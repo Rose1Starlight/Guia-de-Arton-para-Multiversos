@@ -1,0 +1,55 @@
+/* =====================================================================
+   TEMAS — paleta (data-skin) × modo (data-theme: dark | light)
+   Salvo em localStorage: arton_skin e arton_mode ('dark' | 'light' | 'auto').
+   As paletas ficam em css/temas.css.
+   ===================================================================== */
+const SKINS=[
+ ['neon','Neon','Ciano e magenta sobre breu. O visual original.'],
+ ['cyberpunk','Cyberpunk','Amarelo-ácido e rosa, cantos retos e linhas de varredura.'],
+ ['synthwave','Synthwave','Magenta e ciano sobre roxo, com grade de horizonte dos anos 80.'],
+ ['terminal','Terminal','Verde fosforescente em fonte monoespaçada, estilo hacker.'],
+ ['arcade','Arcade','Amarelo e turquesa sobre azul-noite, com grade de pixels.'],
+ ['medieval','Medieval','Pergaminho, ouro velho e ferrugem; letras de manuscrito.'],
+ ['steampunk','Steampunk','Latão polido e azinhavre, de engenhocas e vapor.'],
+ ['floresta','Floresta Élfica','Verdes profundos e dourado suave, textura de folhagem.'],
+ ['arcano','Arcano','Violeta e rosa-místico com poeira de estrelas.'],
+ ['realeza','Realeza','Azul-real e ouro, com trama de brasão.'],
+ ['sakura','Sakura','Rosa de cerejeira e lilás, cantos arredondados e suaves.'],
+ ['mare','Maré','Azul-petróleo e coral, calmo como porto ao entardecer.'],
+ ['gelo','Gelo','Azul glacial e lavanda, frio e limpo como as montanhas.'],
+ ['deserto','Deserto','Areia dourada e terracota, de dunas e caravanas.'],
+ ['pantano','Pântano','Verde-musgo e âmbar, úmido e orgânico.'],
+ ['brasa','Brasa','Laranja de forja e brasas, de dragão e vulcão.'],
+ ['ferro','Ferro','Aço azulado e laranja de bigorna, industrial e anão.'],
+ ['tenebra','Tenebra','Grafite e vermelho-sangue, sóbrio e sombrio.'],
+ ['leitura','Leitura','Tons de papel, baixo brilho: o mais confortável para textos longos.'],
+ ['contraste','Alto contraste','Preto/branco com amarelo ou azul, bordas firmes. Máxima legibilidade.']
+];
+const lerLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+const gravaLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const modoPref=()=>lerLS('arton_mode','auto');
+const modoEfetivo=()=>{const m=modoPref();return m=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m};
+const skinAtual=()=>SKINS.some(s=>s[0]==lerLS('arton_skin','neon'))?lerLS('arton_skin','neon'):'neon';
+
+function aplicaTema(){
+ const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();
+ const mt=document.querySelector('meta[name=theme-color]');
+ if(mt)mt.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07070f'}
+
+function temasModal(){
+ const ef=modoEfetivo(),pref=modoPref(),sk=skinAtual();
+ modal(`<div class="topo"><h2>🎨 Temas</h2><button data-fechar>✕</button></div>
+ <div class="mut2">Modo</div>
+ <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
+ <div class="skins" role="group" aria-label="Paleta">${SKINS.map(([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`).join('')}</div>
+ <p class="dica">Todos os temas têm versão escura e clara. O botão ◐ Modo do topo alterna rapidamente entre elas.</p>`)}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-tm]');if(!b)return;
+ if(b.dataset.tm=='skin')gravaLS('arton_skin',b.dataset.v);
+ if(b.dataset.tm=='modo')gravaLS('arton_mode',b.dataset.v);
+ aplicaTema();temasModal()});
+$('temas').onclick=temasModal;
+$('tema').onclick=()=>{gravaLS('arton_mode',modoEfetivo()=='dark'?'light':'dark');aplicaTema()};
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(modoPref()=='auto')aplicaTema()});
+aplicaTema();
