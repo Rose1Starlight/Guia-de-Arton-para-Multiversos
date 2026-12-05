@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8"><meta name="theme-color" content="#07070f">
+<script>/* aplica o tema salvo antes de pintar (evita piscar) */(function(){try{var r=document.documentElement,k=localStorage.getItem("arton_skin")||"neon",m=localStorage.getItem("arton_mode")||"auto";r.dataset.skin=k;r.dataset.theme=m=="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):m}catch(e){}})()</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guia de Arton para Multiversos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Cinzel:wght@500;700;800&family=Crimson+Pro:wght@400;500;600;700&family=Alegreya:wght@400;500;700&family=Nunito:wght@400;600;700;800&family=Orbitron:wght@700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/navegacao-carrinho.css">
+<link rel="stylesheet" href="css/fichas.css">
+<link rel="stylesheet" href="css/modal.css">
+<link rel="stylesheet" href="css/calc.css">
+<link rel="stylesheet" href="css/pastas.css">
+<link rel="stylesheet" href="css/compendio.css">
+<link rel="stylesheet" href="css/parceiros.css">
+<link rel="stylesheet" href="css/regras.css">
+<link rel="stylesheet" href="css/responsivo.css">
+<link rel="stylesheet" href="css/temas.css">
+</head><body data-view="mercado">
+<header class="wrap"><div class="hl"><div><div class="eyebrow">Tormenta20 // guia, mercado &amp; fichas</div><h1>Guia de Arton <span class="h1sub">para Multiversos</span></h1><div class="mut" id="cont"></div></div><div class="hbtn"><button id="vista" title="Alternar visualização">☰ Compacto</button><button id="temas" title="Escolher tema">🎨 Temas</button><button id="tema" title="Alternar escuro/claro">◐ Modo</button></div></div>
+<nav class="nav" id="nav" aria-label="Seções"><button data-nav="mercado" aria-pressed="true">🛒 Mercado</button><button data-nav="compendio" aria-pressed="false">📚 Compêndio</button><button data-nav="regras" aria-pressed="false">⚖️ Regras</button><button data-nav="fichas" aria-pressed="false">📜 Fichas</button></nav></header>
+<section id="v-mercado">
+<div class="bar"><div class="wrap"><div class="filtros"><input id="q" type="search" placeholder="🔎 Pesquisar itens…  (tecla /)" aria-label="Pesquisar"><select id="fb" aria-label="Livro"></select><select id="fc" aria-label="Categoria"></select>
+<select id="ord" aria-label="Ordem"><option value="c">Por categoria (A–Z)</option><option value="n">Geral (A–Z)</option><option value="a">Menor preço</option><option value="z">Maior preço</option></select></div><div class="chips" id="chips"></div></div></div>
+<main class="wrap"><div id="lista"></div></main>
+</section>
+<section id="v-compendio" hidden><div id="cp"></div></section>
+<section id="v-regras" hidden><div class="wrap" id="rxg"></div></section>
+<section id="v-fichas" hidden><div class="wrap" id="fx"></div></section>
+<button id="abrir" class="pri">🛒 0 · T$ 0</button>
+<dialog id="gaveta"><div class="topo"><h2>Carrinho</h2><button data-fechar="">✕</button></div>
+<div class="rolagem"><div id="cart"></div>
+<div class="ajg"><label for="gdv">Desconto</label><input id="gdv" type="number" min="0" step="any" placeholder="0"><select id="gdu" aria-label="Unidade do desconto"></select></div>
+<div class="ajg"><label for="gav">Acréscimo</label><input id="gav" type="number" min="0" step="any" placeholder="0"><select id="gau" aria-label="Unidade do acréscimo"></select></div>
+<p class="dica" style="margin:0 0 8px">Cada item também tem seu próprio ajuste (desconto ou acréscimo em % ou T$ sobre a linha). Os % globais incidem sobre o subtotal. Valores arredondados a 0,1 T$.</p>
+<div class="tot sm"><span>Itens (preço de tabela)</span><span id="sub0"></span></div>
+<div class="tot sm"><span>Ajustes por item</span><span id="ajit"></span></div>
+<div class="tot"><span>Subtotal</span><span id="sub"></span></div>
+<div class="tot"><span>Desconto</span><span id="des"></span></div>
+<div class="tot"><span>Acréscimo</span><span id="acr"></span></div>
+<div class="tot final"><span>Total</span><span id="total"></span></div>
+<div class="compra"><b>📜 Comprar para a ficha</b><select id="comprador" aria-label="Ficha que recebe a compra" style="margin-top:8px"></select><div class="saldo" id="saldo"></div>
+<label class="chk"><input type="checkbox" id="autoeq">Equipar automaticamente armas e armaduras que couberem</label><div class="aviso" id="aviso"></div><button class="pri" id="comprar" style="width:100%">Comprar e enviar para a ficha</button></div>
+<div class="acoes"><button id="copiar">Copiar lista</button><button id="limpar">Esvaziar</button></div></div></dialog>
+<dialog id="ficha"></dialog>
+<dialog id="modal"></dialog>
+<input type="file" id="impf" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
+<!-- dados -->
+<script src="js/data/items.js"></script>
+<script src="js/data/catalogo.js"></script>
+<script src="js/data/ameacas.js"></script>
+<script src="js/data/atlas.js"></script>
+<script src="js/data/deuses.js"></script>
+<script src="js/data/parceiros.js"></script>
+<script src="js/data/parceiros-jda.js"></script>
+<script src="js/ordem.js"></script>
+<!-- aplicação (a ordem importa) -->
+<script src="js/mercado.js"></script>
+<script src="js/fichas/base.js"></script>
+<script src="js/fichas/render.js"></script>
+<script src="js/fichas/acoes.js"></script>
+<script src="js/fichas/retrato.js"></script>
+<script src="js/fichas/calc.js"></script>
+<script src="js/fichas/pastas.js"></script>
+<script src="js/fichas/parceiros.js"></script>
+<script src="js/regras.js"></script>
+<script src="js/compendio.js"></script>
+<script src="js/mitos.js"></script>
+<script src="js/temas.js"></script>
+<script src="js/init.js"></script>
+<div id="toast" role="status"></div></body></html>
