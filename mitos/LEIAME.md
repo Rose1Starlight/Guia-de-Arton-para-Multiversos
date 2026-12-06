@@ -1,0 +1,84 @@
+# Mitos de Arton — pacote opcional
+
+Esta pasta é independente do resto do site: só tem **dados**. O site carrega o arquivo quando a regra **“Usar Mitos de Arton”** (aba ⚖️ Regras) está ligada.
+
+## Conteúdo (`mitos-de-arton.js`, v1.3.5)
+Fontes: PDF *Mitos de Arton* (pp. 5–33, raças) e a **Prévia 04.12.26** (cap. 1 inteiro, em texto). Só regras foram transcritas; o texto de ambientação não (exceto o texto de cada origem).
+
+**Novidades da v1.3.5.** As linhagens **Cósmica, Gnômica e Onírica** agora são opções da escolha de linhagem do feiticeiro (junto com Dracônica, Feérica e Rubra), em vez de poderes soltos. Incluídos: *Sangue, Apostas e Adagas* (Nobre), *Um Tiro, uma Baixa* (poder de combate) e *Lobo Solitário Revisado* (regra opcional, poder de destino), que estava colado no texto de *Otimismo*. O catálogo de poderes da ficha passou a esconder opções de escolhas já feitas ou bloqueadas.
+
+**Novidades da v1.3.4 — escolhas que dependem de outras.** Uma escolha pode exigir outra (`rq` na classe): ela só aparece depois de a ficha ter o poder exigido.
+- **Arcanista:** a linhagem só aparece depois de escolher o caminho *Feiticeiro*; escolhida a *Linhagem Dracônica*, aparece o tipo de dano (ácido, eletricidade, fogo ou frio).
+- **Frade, Clérigo, Zelote e Ocultista:** quem escolhe *Cultuar o Panteão* escolhe também a energia (positiva ou negativa). Clérigo e Zelote ganharam a opção Panteão.
+- **Cultivador:** o *Clã da Espada* pede o deus (Lin-Wu ou Maaka). **Penitente:** a *Ordem Dracônica* pede o tipo de dano.
+- **Caçador:** *Área de Tormenta* só aparece a partir do 11º nível.
+- **Trocar de classe:** as escolhas feitas pelo botão saem da ficha junto com a classe (e junto com o poder de que dependem, se você o remover); ao voltar para a classe, o aviso de escolha aparece de novo. Poderes adicionados pelo Compêndio não são removidos.
+
+**Novidades da v1.3.3 — Ocultista.** PV 3, PM 6 e 4 perícias à escolha (Religião e Vontade + 4), copiados do Frade (*Deuses de Arton*, p. 38), que o site cria em `js/data/deuses.js`; a habilidade Magias passa a trazer o texto do Frade.
+
+**Novidades da v1.3.2 — Devoção (Devoto Fiel).** A escolha do deus agora também é uma escolha de classe, no 1º nível: **Frade** (20 deuses maiores ou o Panteão — o Frade é criado por `js/data/deuses.js`), **Clérigo** (20 deuses maiores), **Druida, Ermitão e Polimorfo** (Allihanna, Megalokk ou Oceano), **Zelote** (deuses maiores, exceto Lena e Marah) e **Ocultista** (deuses maiores ou o Panteão). Cada opção lista os poderes concedidos do deus que já estão no catálogo. Agora são 27 classes com escolhas.
+
+**Novidades da v1.3.1 — escolhas nas classes do catálogo base.** A mesma função agora cobre as classes de *Tormenta20/Heróis de Arton* (`js/data/escolhas-base.js`) e o Cultivador:
+- **Arcanista:** caminho (bruxo, feiticeiro ou mago) e linhagem do feiticeiro (dracônica, feérica ou rubra) · **Paladino:** Bênção da Justiça (égide ou montaria, 5º nível) · **Treinador:** Treino Especializado (5º) · **Duelista:** Escola de Duelo (2º) · **Vassalo:** caminho do Lorde (9º) · **Bardo e Druida:** três escolas de magia · **Caçador:** terrenos do Explorador (3º, 7º, 11º, 15º e 19º) · **Ermitão:** terrenos associados · **Cultivador:** três escolas de magia (além do clã).
+- **Correção importante:** antes, essas alternativas entravam *todas juntas* na ficha pelas habilidades automáticas (um Arcanista recebia mago + bruxo + feiticeiro + todas as linhagens). Agora cada uma vira uma escolha. Em fichas antigas, ao clicar em ⟳ Sincronizar (ou mudar classe/nível), as alternativas automáticas que sobraram saem e aparece o botão **Escolher**; o que você adicionou à mão é mantido e já conta como escolhido.
+- As heranças *Básica/Aprimorada/Superior* soltas da linhagem continuam no Compêndio, mas não entram sozinhas (a linhagem escolhida já traz as três).
+- Terrenos: o site registra um terreno por vez; aumentar em +2 um terreno já escolhido (alternativa do livro) fica a seu cargo.
+
+**Novidades da v1.3.0 — Escolhas de classe.** Tudo que a classe pede para escolher agora é um item do catálogo (tipo **Escolhas de classe**, 58 itens) que pode ser adicionado pela ficha ou pelo 📚 Compêndio:
+- **Bruxeiro:** escola (1) e sinais (Axii e Igni já marcados no 1º nível; os 3 restantes liberam no 7º) · **Cultivador:** clã · **Penitente:** ordem divina · **Presa de Sangue:** animal totêmico (16) · **Tecelão:** técnicas de seda (1º, 5º, 9º, 13º, 17º e 20º nível; a prévia só traz 2 técnicas).
+- **5º nível:** Intenção (Inquisidor), Caboclo (Vaqueiro), Caminho do Dragoeiro, Transmissão (Eminente), Tutor de Tropas (General), Bênção das Três Deusas (Glorioso), Robótica Especializada (Maquinista) e Caminho Profano (Vingador).
+- **Na ficha:** quando a classe/nível libera uma escolha aparece um aviso com o botão **Escolher** (acima das abas, e na aba 💠 Poderes, que também ganha um ● ). A opção escolhida entra como poder; para trocar, use 🗑 Remover da ficha e o botão volta. Escolhas adicionadas pelo Compêndio contam normalmente.
+- **Para o futuro:** qualquer classe (inclusive de outros pacotes) ganha esse comportamento com um campo `ch` na classe e poderes `t:'escolha'` com o mesmo `g` — veja `js/fichas/escolhas.js`.
+- Não incluí escolhas de uso variável (Pilares do Xamanista, cartas do Oráculo dos Deuses do Cosmólogo, traços do Braço Direito do General), por mudarem a cada uso/aventura ou dependerem de listas fora da prévia.
+
+**Novidades da v1.2.1** (conferência do arquivo contra a Prévia 04.12.26): +11 poderes do Inquisidor (Ataque na Garganta, Aumento de Atributo, Bala de Sal, Bala Injetora, Caçador de Magos, Caçador de Recompensas, Cinturão de Seringas, Costas Quentes, Deslizar na Pista, Encostar o Cano, Entre Facas e Balas); *Alma Bravia* (Inquisidor) refeito, pois carregava o quadro das Seringas; Ferreiro com as 9 habilidades de classe reais (no lugar de "Pontos de Mana" e "Proficiências", que estavam cadastrados como habilidades); +"Barril!" (Pirata), +Bicho Arretado (Vaqueiro), +Hanuman (Punho Divino); Zelote com PV 5 por nível (20 + Con no 1º); história do Bruxeiro e do Punho Divino; nível 20 das tabelas de Vaqueiro, Vingador, Ferreiro e Tecelão sem texto solto.
+
+**Novidades da v1.2.0**: tabela de níveis e história de cada classe, os quadros do General (O Braço Direito), Glorioso (Zelo Virtuoso), Maquinista (Interações) e Tecelão (Técnicas de Seda), e a 26ª origem (Abade do Mosteiro, que vem antes do título “Novas Origens” no texto). As origens do livro seguem as regras de Heróis de Arton, mas em vez de treinar outra perícia da classe você recebe +2 em uma perícia em que já é treinado.
+
+**v1.1.0** (tudo atrás do mesmo botão):
+- **8 classes novas**: Bruxeiro, Cosmólogo, Cultivador, Hemófago, Inquisidor, Penitente, Vaqueiro, Xamanista.
+- **18 classes variantes**: Defensor, Dragoeiro, Eminente, Ferreiro, General, Glorioso, Maquinista, Metaleiro, Ocultista, Piloto, Pirata, Polimorfo, Presa de Sangue, Punho Divino, Tecelão, Tutor, Vingador, Zelote (PV/PM/perícias copiados da classe-base quando o livro diz “como o X básico”).
+- **182 habilidades de classe** (tipo *Habilidade de classe* no Compêndio) das 26 classes.
+- **637 poderes de classe**, incluindo os poderes das classes oficiais (Arcanista … Treinador) e os *Truques* do Treinador (nome “Truque: …”).
+- **57 poderes gerais** (Combate, Destino, Magia e Tormenta), **78 poderes raciais** novos (um por raça citada) e **11 poderes de grupo**.
+- **26 origens**.
+- Não incluídos ainda: itens (armas, armaduras, etc.), distinções, rituais, deuses, regras opcionais e quadros avulsos (Novos Animais Totêmicos, regra opcional Lobo Solitário Revisado).
+- **Quadros laterais incluídos** (aparecem em “Quadros da classe” no cartão da classe): Bruxeiro (sinais, 8 escolas, Bruxeiros Errantes), Cosmólogo (Oráculo Errante), Cultivador (5 clãs e a Jian), Penitente (5 ordens divinas), Xamanista (Pilares), Piloto (Corin), Punho Divino (Clã da Mão Divina). As linhagens Cósmica, Gnômica e Onírica entram como poderes de Arcanista.
+- **37 raças** e **248 poderes** (raciais) da v1.0. Cada poder traz a página do livro (`Mitos de Arton p. N`).
+- Novas raças: Altivo, Andarilho, Averiano, Dampíro, Eirin, Entoma (a base + as 12 famílias como “Entoma (Blattodea)” … “Entoma (Siphonaptera)”), Envar, Valquíria.
+- Raças modulares (cada escolha dos passos virou um poder racial: *Origem: …*, *Tamanho: …*, *Enxerto/Dom/Presente: …*, *Limitação: …*): Amálgamo, Soberano, Vanir, Volün (com a variante Volün Esotérico).
+- Raças extras: Aenir, Alraune, Arachne, Dullahan, Duplo, Jötun, Oni, Pang’rokk.
+- Variantes: Alratann, Gatamigo, Mestiço, Mumificado, Subjugado.
+- Golens (entram como poderes raciais de **Golem**): 5 chassis, 4 fontes de energia, 14 maravilhas mecânicas e as regras de Melhorias para Chassis e Próteses.
+- Tabela 1-1 (atributos, longevidade, devotos) está no resumo de cada raça. Os quadros “Devotos de Si Mesmos” (Vanir) e “Interações Específicas” (Volün) aparecem no cartão da raça.
+- **◎** no fim de um poder = ícone de espiral que o livro usa.
+
+## Como usar
+1. Deixe esta pasta como `mitos/` ao lado do `index.html` (padrão), ou publique-a à parte.
+2. No site: ⚖️ Regras → ligue **Usar Mitos de Arton**. Desligar tira tudo de novo; a escolha fica salva no navegador.
+3. Para apontar para outro endereço (repositório separado): em “Onde está o arquivo?”, cole o endereço do `mitos-de-arton.js`. Use um servidor que entregue JavaScript: **GitHub Pages** (`https://SEU-USUARIO.github.io/REPO/mitos-de-arton.js`) ou **jsDelivr** (`https://cdn.jsdelivr.net/gh/SEU-USUARIO/REPO@main/mitos-de-arton.js`). O link *raw.githubusercontent.com* não serve (o navegador não executa como script).
+
+## Formato (para acrescentar mais coisas depois)
+O arquivo registra `window.ARTON_PACOTES.mitos` com listas no mesmo formato de `js/data/catalogo.js`: `rac`, `pod` e, se quiser, `mag`, `cls`, `ori`. Nomes repetidos são ignorados.
+
+## Pontos do PDF a conferir
+- Dois trechos citam página em branco “(p. @@)”: Entoma (Mantodea) → Garras; Subjugado → Cobaia d’O Fim.
+- Alratann: o PDF diz que Criatura Fúngica “substitui Bênção da Natureza”, mas o poder de Alraune se chama Bênção da Floresta.
+- Amálgamo, Passo 2: o texto diz “pequeno, médio ou grande”, mas lista também Minúsculo (mantive os quatro).
+- Grafias: Hynnin → Hyninn; “Élitros” aparece como “Elitras” no PDF; “Filosofia Jötnar” virou *Filosofia Jötun* no nome do poder. Pequenos erros de digitação do PDF foram corrigidos (órgãos, período, crepitante).
+- Fonte de Energia Arcana/Espiritual/Onírica/Psíquica e as maravilhas de golem não mostram espiral no texto do PDF; confira no livro se alguma deveria ter.
+
+## Conferir na v1.1.0 (extraído de um texto com colunas e quadros misturados)
+- Alguns poderes ainda carregam resto de quadro ou foram cortados pela diagramação. Poderes com texto longo ou cortado (confira no livro): Alterar a Magia, Golpe Final, Super Gattai, Vínculo do Caçador, Yrden, Oráculo dos Deuses, Vínculo das Almas, Peste Rubra (o texto é interrompido pelo quadro “Clãs de Cultivo”), Intenção, Humilhação: Contrição, Vínculo do Ceifador, Tutor de Tropas, Bênção das Três Deusas, Sinfonia da Destruição, Poder de Inventor (Piloto), Kishin, Rei dos Piratas, Ascenção Tribal, Traça de Livros, Campeão Divino.
+- A *Runomancia* do Inventor leva junto o texto do quadro de regras de runas.
+- Os poderes de classe vêm sem a página do livro (campo de fonte só diz “Mitos de Arton”) e sem custo/execução em PM.
+- Grafias do PDF mantidas, com ajuste só de maiúsculas nos títulos (ex.: “Alinkunhá Irmão” × “Alikunhá” na tabela).
+
+- A classe que o livro chama de *Penitente* tem a tabela de níveis intitulada “O Mirmidão” na prévia; mantive o nome Penitente (usado no texto).
+- Os poderes continuam sem página do livro, sem custo em PM e com o pré-requisito dentro do texto (o formato do catálogo não tem campo próprio para isso).
+- Itens, distinções, rituais, deuses e regras opcionais (capítulos 2 em diante) ficam para quando o livro sair.
+
+## Pontos do PDF a conferir (v1.2.1)
+- *Forjar Consciência* (Ferreiro): a prévia termina em “veja Heróis de Arton, p.” sem número; ficou “p. @@”.
+- *Costas Quentes* (Inquisidor): o PDF diz “+5 em Nobreza e em envolvendo ações ilegais” (parece faltar “testes”); mantive o texto original.
+- Tabelas que citam habilidades sem texto na prévia: *Couraça Profana* (Vingador, 6º) e *Portador da Luz* (Metaleiro, 8º; o texto do 8º nível é *Lembrete Mortal*). A tabela do Pirata diz “Insolência” e “Amigos do porto”, e o texto diz “Audácia” e “Amigos no Porto”.

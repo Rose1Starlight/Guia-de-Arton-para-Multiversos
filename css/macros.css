@@ -1,0 +1,39 @@
+/* ===== Vantagem/desvantagem, RD, atributos extras e macros ===== */
+.rbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 14px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.rbar>span{font:700 12px var(--fm);color:var(--mut)}
+.rbar button{font:600 12.5px var(--fm);padding:6px 12px;border-radius:9px}
+.rbar button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 16%,var(--card));color:var(--ac);border-color:var(--ac)}
+.rbar small{margin-left:auto;color:var(--mut);font:500 11px var(--fm)}
+@media(max-width:560px){.rbar small{margin-left:0;width:100%}}
+
+.sk .atc{display:flex;gap:2px;align-items:center;min-width:0}.sk .atc select{flex:1;min-width:0}
+.sk .axb{flex:none;border:1px dashed var(--line);background:none;box-shadow:none;padding:0 5px;height:22px;min-width:22px;border-radius:6px;font:700 11px var(--fm);color:var(--mut);line-height:1}
+.sk .axb:hover{color:var(--ac);border-color:var(--ac);box-shadow:none}
+.sk .axb.on{color:var(--ac);border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+
+.rs.rd{grid-column:1/-1}.rs.rd h4{color:#ffb347}
+.rs .rdck{display:flex;gap:3px;align-items:center;font:600 11px var(--fm);color:var(--mut);cursor:pointer}.rs .rdck input{padding:0;margin:0;accent-color:var(--ac)}
+html[data-theme=light] .rs.rd h4{color:#b86e00}
+
+.mcbar{gap:8px;margin:8px 0 12px;flex-wrap:wrap}.mcbar input[type=search]{flex:1;min-width:150px}.mcbar select{max-width:230px}
+.mc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--bg2)}
+.mc[hidden],.mcg[hidden]{display:none}
+.mch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mch b{font:700 15px var(--fd)}
+.mm{font:600 10px var(--fm);text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:99px;border:1px solid var(--ac);color:var(--ac)}
+.mcd{margin:4px 0 6px;color:var(--mut);font-size:13px;white-space:pre-wrap}
+.mcf{font:500 12.5px var(--fm);display:flex;flex-direction:column;gap:2px;margin:4px 0 8px}
+.mcf em{font-style:normal;color:var(--mut)}.mcf code,.mcprev code{color:var(--ac);background:none;padding:0}
+.mcbad{color:#ff9f43;font:600 12px var(--fm);margin-top:2px}
+.mcprev{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font:500 12.5px var(--fm);min-height:20px}
+.mcprev em{font-style:normal;color:var(--mut)}
+.mc .acoes{margin-top:0}
+
+/* ===== Automação ===== */
+.aubar{gap:10px;margin:8px 0 12px;flex-wrap:wrap}.aubar input[type=search]{flex:1;min-width:160px}.aubar .chk{display:flex;gap:6px;align-items:center;font:500 12px var(--fm);color:var(--mut)}
+.au{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--bg2)}.au.off{opacity:.6}
+.auh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auh .aut{display:flex;gap:6px;align-items:center;cursor:pointer}.auh input[type=checkbox]{accent-color:var(--ac)}
+.auh select{max-width:190px;padding:4px 6px;font-size:12.5px}.auh small{color:var(--mut);font:500 11px var(--fm)}
+.aue{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(70px,1fr) auto auto;gap:6px;align-items:center;margin-top:6px}
+.aue select,.aue input{padding:5px 7px;width:100%;font-size:12.5px}.auv{font:700 13px var(--fm);color:var(--ac);min-width:36px;text-align:right}
+@media(max-width:560px){.aue{grid-template-columns:1fr 1fr auto}.aue select{grid-column:1/-1}}
+.it .b button.on[data-a=auir]{color:var(--ac)}

@@ -1,0 +1,26 @@
+/* Regras opcionais (Heróis de Arton, cap. 4) */
+#v-regras .card{margin-bottom:14px}
+.rxi{padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.25))}
+.rxi.sub{margin-left:26px}
+.rxi .dica{margin:2px 0 0 26px}
+.rxr{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
+.rxr input{width:18px;height:18px;flex:none}
+.rxo{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(128,128,128,.12);min-height:1.2em}
+.rxo:empty{display:none}
+.rxt{overflow-x:auto}
+.rxt table,.rxtb{width:100%;border-collapse:collapse;font-size:13px}
+.rxt th,.rxt td,.rxtb th,.rxtb td{padding:6px 8px;border-bottom:1px solid rgba(128,128,128,.25);text-align:left;vertical-align:top}
+.rxdice{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.rxdice label{display:flex;gap:6px;align-items:center}
+
+/* Mitos de Arton (cartão de ativação) */
+.mtc .badge.on{background:var(--ok,#2e9e5b);color:#fff}
+.mt-msg.erro{border-left:3px solid #d9822b}
+.mt-msg.ok{border-left:3px solid var(--ok,#2e9e5b)}
+.mt-det{margin-top:10px}
+.mt-det summary{cursor:pointer;font-size:14px}
+.mt-det .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.mt-det input[type=text]{flex:1 1 260px;min-width:0}
+.mtc code{font-size:12px}
+.cpq{margin:.4rem 0}.cpq summary{cursor:pointer;font-weight:600}.cpq p{margin:.35rem 0}
+.cpt{border-collapse:collapse;font-size:.9em;margin:.4rem 0;width:100%}.cpt th,.cpt td{border-bottom:1px solid var(--line);padding:2px 6px;text-align:left;vertical-align:top}.cpt td:first-child{white-space:nowrap}

@@ -1,0 +1,30 @@
+/* ===== Navegação Mercado / Compêndio / Fichas ===== */
+.nav{display:flex;gap:6px;margin-top:18px}
+.nav button{font:700 13px var(--fm);letter-spacing:.06em;text-transform:uppercase;padding:9px 18px;border-radius:10px}
+.nav button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 16%,var(--card));color:var(--ac);border-color:var(--ac);box-shadow:0 0 16px color-mix(in srgb,var(--ac) 35%,transparent)}
+body[data-view=fichas] #vista,body[data-view=compendio] #vista{display:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+select{padding-right:8px}
+input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--ac);flex:none}
+input[type=number]{-moz-appearance:textfield}
+textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;width:100%;min-height:90px;resize:vertical}
+
+/* ===== Carrinho: ajustes ===== */
+#gaveta[open]{display:flex;flex-direction:column;overflow:hidden}
+#gaveta .rolagem{flex:1;overflow:auto;margin:0 -8px;padding:0 8px}
+.linha .ajl{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.linha .ajl select{padding:4px 6px;font-size:12px}.linha .ajl input{width:84px;padding:4px 8px;font-size:13px}
+.linha .ajl small{margin-left:auto;font-family:var(--fm)}
+.linha .velho{text-decoration:line-through;color:var(--mut);font-size:12px;margin-right:6px}
+.pos{color:#ff9f43}.neg{color:#2bff95}
+.ajg{display:grid;grid-template-columns:78px 1fr 84px;gap:6px;align-items:center;margin:8px 0}
+.ajg label{font:600 12px var(--fm);color:var(--mut);text-transform:uppercase}
+.ajg input,.ajg select{padding:7px 10px}
+.tot.sm{font-size:13px;color:var(--mut)}
+.compra{background:color-mix(in srgb,var(--ac) 6%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 30%,var(--line));border-radius:14px;padding:12px;margin-top:12px}
+.compra select{width:100%;margin-bottom:8px}
+.compra .saldo{display:flex;justify-content:space-between;font:500 13px var(--fm)}
+.compra label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin:8px 0}
+.aviso{color:#ff9f43;font:600 12.5px var(--fm);margin:6px 0}
+

@@ -1,0 +1,56 @@
+/* Campanhas online (js/nuvem.js) */
+#cmp{padding:18px 18px 90px;max-width:980px}
+#cmp .card{margin-bottom:14px}
+#cmp h2{font-size:20px;margin:0 0 6px}
+#cmp p{margin:.4em 0}
+.nvtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.nvtop .grow{flex:1}
+.nvform{display:grid;gap:10px;max-width:420px}
+.nvform label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.nvform input,.nvform select,.nvinline input{width:100%}
+.nvinline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nvinline input{flex:1 1 200px;width:auto}
+.nvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.nvcamp{display:grid;gap:6px;text-align:left;padding:14px 16px;border-radius:14px}
+.nvcamp b{font-size:17px}
+.nvbadge,.nvb{display:inline-block;font:700 11px var(--fm);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.nvbadge.gm{color:var(--ac2);border-color:color-mix(in srgb,var(--ac2) 55%,var(--line))}
+.nvb.ed{color:#2bff95;border-color:#2bff9566}
+.nvb.ro{color:#ffb020;border-color:#ffb02066}
+.nvsec{margin:16px 0 6px;font:700 12px var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--ac)}
+.nvrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+.nvrow .nvico{font-size:22px}
+.nvrow .nvtx{flex:1 1 180px;display:grid;min-width:0}
+.nvrow .nvtx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nvrow button{padding:6px 12px}
+.nvvazio{color:var(--mut);font-size:14px;padding:8px 2px}
+.nvcode{font:800 26px var(--fm);letter-spacing:.2em;color:var(--ac);padding:2px 12px;border:1px dashed var(--ac);border-radius:10px;user-select:all}
+.nvgeral{border-collapse:collapse;width:100%;max-width:560px}
+.nvgeral th{font:700 11px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);text-align:center}
+.nvgeral td,.nvgeral th{padding:6px 8px;border-bottom:1px solid var(--line)}
+.nvgeral td:not(:first-child){text-align:center}
+.nvgeral input[type=checkbox]{width:20px;height:20px;padding:0}
+.nvmem{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.nvmem span{flex:1}
+.nverr{color:#ff6b81;font-size:14px;min-height:1.2em}
+#nvdlg{width:min(560px,94vw);max-height:90vh;border:1px solid var(--ac);border-radius:16px;background:var(--bg2);color:var(--ink);padding:0;box-shadow:var(--sh)}
+#nvdlg::backdrop{background:#000a;backdrop-filter:blur(3px)}
+#nvdlg .nvd{padding:16px 18px;display:grid;gap:12px}
+#nvdlg .nvdh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#nvdlg h2{font-size:18px;margin:0}
+#nvdlg .nvmem select{max-width:220px}
+/* faixa na ficha de campanha */
+.nvbanner{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--card));font-size:14px}
+.nvbanner.ro{border-color:#ffb020;background:color-mix(in srgb,#ffb020 10%,var(--card))}
+.nvbanner .nvbtns{display:flex;gap:6px;flex-wrap:wrap}
+.nvbanner small{margin-left:4px}
+.nvro input:disabled,.nvro select:disabled,.nvro textarea:disabled{opacity:.85;cursor:not-allowed}
+/* login: Discord, login único e minha conta */
+.nvdisc{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 14px;border:0;border-radius:10px;background:#5865f2;color:#fff;font-weight:700;cursor:pointer}
+.nvdisc:hover{filter:brightness(1.1)}.nvdisc:disabled{opacity:.6;cursor:not-allowed}
+.nvou{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.nvou::before,.nvou::after{content:"";flex:1;height:1px;background:var(--line)}
+.nvform label small{font-weight:400;opacity:.8}
+.nvst{font-size:13px;min-height:1.2em;color:var(--mut)}.nvst.ok{color:#2bff95}.nvst.bad{color:#ff6b81}
+.nvconta h3{margin:16px 0 4px;font:700 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}
+.nvconta p{margin:2px 0 8px}
