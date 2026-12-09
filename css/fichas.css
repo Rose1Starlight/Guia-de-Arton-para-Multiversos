@@ -196,3 +196,5 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .it .idet .idr{margin:3px 0}.it .idet .idd{margin:4px 0;white-space:normal}
 .it .idet ul.ap{margin:3px 0 3px 18px;padding:0}
 .it .n .itn{white-space:normal}.it.aberto .n small{display:block;-webkit-line-clamp:unset}
+
+.aef .aorg{flex:1 1 100%}.aef .aorg input{width:100%}.aef .aorgt{display:block;color:var(--mut)}

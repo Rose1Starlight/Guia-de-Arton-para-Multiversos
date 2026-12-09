@@ -189,7 +189,7 @@ function fbResumo(f,D,p){
   <div class="fgrid fb-g"><label class="fld">Perícia (Ofício)${fbSelOfi(f,'sk',sk)}</label>
    ${proj?'':`<label class="fld">Ajuste da CD (mestre)<input type="number" step="1" data-fb="aj" value="${FB.aj||0}"></label>`}</div>
   ${!proj&&p.cons?`<label class="chk"><input type="checkbox" data-fb="dois" ${FB.dois?'checked':''}> Fabricar <b>2 unidades</b> ao mesmo tempo (−5 no teste, paga as duas)</label>`:''}
-  ${proj?'':`<label class="chk"><input type="checkbox" data-fb="sem" ${FB.sem?'checked':''}> Já tenho a matéria-prima (não descontar da bolsa)</label>`}
+  ${proj?'':`<label class="chk"><input type="checkbox" data-fb="sem" ${FB.sem?'checked':''}> 🆓 Fabricar de graça (já tenho a matéria-prima — não descontar da bolsa)</label>`}
   ${p.pm?`<label class="chk"><input type="checkbox" data-fb="regpm" ${FB.regPM?'checked':''}> Registrar os ${p.pm} PM sacrificados na aba Efeitos (reduz o PM máximo até você desligar o efeito)</label>`:''}
   ${(p.obs||[]).map(o=>`<p class="dica">${esc(o)}</p>`).join('')}`;
  const teste=fbTesteHTML(f,D,{k:sk,cd:cdF,extra:dois,res:FB.res});
@@ -293,7 +293,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(
  if(a=='tmodo'){T_.modo=d.id;return fbRender()}
  if(a=='tchip'){T_.b=d.id=='x'?'':(T_.b||'')+d.id;return fbRender()}
  if(a=='tmodadd'){const n=($('fb-mn')||{}).value.trim(),v=($('fb-mv')||{}).value.trim(),r=rmNorm(v);if(!n||!v)return toast('Dê um nome e um valor (ex.: +2)');if(!r.ok||!r.v)return toast('Valor inválido: use número ou dado (+2, −1, +1d4)');
-  const m={id:uid(),n,v:r.v};F.mods.push(m);T_.mo[m.id]=true;save();return fbRender()}
+  const m={id:uid(),n,v:v.includes('@')?v:r.v};F.mods.push(m);T_.mo[m.id]=true;save();return fbRender()}
  if(a=='tmoddel'){F.mods=F.mods.filter(m=>m.id!=d.id);delete T_.mo[d.id];save();return fbRender()}
  /* rolar */
  if(a=='rolar'){const ctx=fbCtx(f);if(!ctx)return;const r=fbRolarMesa(f,D,ctx.titulo,ctx.k,ctx.cd,ctx.extra);if(r!=null){FB.res=r;fbRender()}return}

@@ -1,7 +1,7 @@
 /* =====================================================================
    AUTOMAÇÃO — efeitos ligados a poderes, magias, itens e parceiros
    Cada fonte (poder f.pod, magia f.mag, item f.inv, parceiro f.parc) pode ter:
-     o.au = [{alvo, v, esc?, q?}]   lista de efeitos
+     o.au = [{alvo, v, esc?, q?, org?}]   lista de efeitos  (org = texto livre: de onde vem o efeito)
         alvo = mesmos alvos da aba Efeitos (+ crit, critm, passo)
         v    = número ou fórmula
         esc  = (só alvos de arma: atk, dano, crit, critm, passo) a quem se aplica:
@@ -94,7 +94,7 @@ function escRot(f,esc){if(!esc||esc=='all')return'';if(esc=='luta')return'corpo 
 /* contribuições por alvo (e escopo): {chave:[{n,v}]} — chave = alvo ou alvo|escopo */
 function autResumo(f){const R={},add=(alvo,esc,n,v)=>{if(!v&&v!==0)return;const k=esc&&esc!='all'?alvo+'|'+esc:alvo;(R[k]=R[k]||[]).push({n,v})};
  f.ef.forEach(e=>{if(e.on)add(e.alvo,'all',(e.n||'Efeito')+' (aba Efeitos)',num(e.v))});
- efAtivos(f).forEach(x=>add(x.alvo,x.esc,x.n,x.v));return R}
+ efAtivos(f).forEach(x=>add(x.alvo,x.esc,x.n+(x.e.org?' ('+x.e.org+')':''),x.v));return R}
 
 /* ---------- aba ---------- */
 function autEscOpts(f,t,o){
@@ -113,7 +113,7 @@ function autEfHTML(t,o,e,i,B,f){
  return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(EFALVO,e.alvo)}</select>
  <input type="text" data-au="v" ${dat} value="${esc(e.v)}" placeholder="1 ou @nivel" aria-label="Valor ou fórmula" title="Número ou fórmula: @nivel, @meio, @treino, @for…@car${t=='parc'?', @pn (nível do parceiro)':''}">
  <span class="auv" title="Valor calculado agora">= ${sgn(efVal(f,e.v,B2))}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
- ${escL||modoL?`<div class="aue2">${escL}${modoL}</div>`:''}
+ <div class="aue2">${escL}${modoL}<label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="ex.: Poção do Mago, Bênção de Lena, item da missão…" aria-label="Origem do efeito" maxlength="80"></label></div>
  ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
 function autFonteHTML(t,o,B,f){const eqb=t=='inv',ativo=o.on!==false;
  return `<div class="au${ativo?'':' off'}" data-aid="${o.id}"><div class="auh"><label class="aut" title="Ligar/desligar todos os efeitos desta fonte"><input type="checkbox" data-au="on" data-t="${t}" data-id="${o.id}" ${ativo?'checked':''}> <b>${esc(fNome(o))}</b></label>
@@ -152,5 +152,6 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if
  else if(d.au=='alvo'){const ef=o.au[+d.i];ef.alvo=el.value;if(!AU_ARMA.has(el.value))delete ef.esc}
  else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
+ else if(d.au=='org'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.org=t;else delete ef.org}
  else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}
  save();renderFichas()});

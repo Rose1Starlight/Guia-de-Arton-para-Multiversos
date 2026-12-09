@@ -14,7 +14,21 @@ const RMOD_CHIPS=['+1','+2','+5','−1','−2','−5','+1d4','+1d6'];
 const RMS={cfg:null,modo:'n',f:null,ml:[]};
 
 /* valida e normaliza "−2", "+1d4", "2+1d6"… → {ok, v:'+2' | '-2' | '+1d4' | ''} */
-function rmNorm(s){s=String(s||'').replace(/[−–—]/g,'-').replace(/\s+/g,'');
+/* @variáveis nos bônus: +@int, -@for, @nivel, @meio, @treino, @luta, @car*2 … (as mesmas das macros) — resolvidas na ficha da rolagem */
+function rmFichaAtual(){const aberto=id=>{const d=document.getElementById(id);return !!(d&&d.open)};
+ if(aberto('magjan')&&typeof MJ!='undefined'&&MJ.f)return MJ.f;
+ if(aberto('rolmod')&&RMS&&RMS.f)return RMS.f;
+ return typeof cur=='function'?cur():null}
+function rmResolve(s){s=String(s||'').replace(/[−–—]/g,'-');if(!s.includes('@'))return {txt:s,bad:[]};
+ const f=rmFichaAtual();if(!f)return {txt:s,bad:['(sem ficha)']};
+ try{const r=mcSubst(s,mcVars(f,derive(f)));return {txt:r.txt,bad:r.bad}}catch(e){return {txt:s,bad:['@']}}}
+/* conta simples sem dados (ex.: 3*2, (3+1)/2) → inteiro (arredonda para baixo); null se não for conta */
+function rmConta(t){t=String(t).replace(/\s+/g,'');if(!/^[\d+\-*\/().]+$/.test(t)||!/[*\/()]/.test(t))return null;
+ try{const r=Function('"use strict";return ('+t+')')();return isFinite(r)?(r<0?Math.ceil(r):Math.floor(r)):null}catch(e){return null}}
+function rmNorm(s){s=String(s||'').replace(/[−–—]/g,'-');
+ if(s.includes('@')){const r=rmResolve(s);if(r.bad.length)return {ok:false,bad:r.bad};s=r.txt}
+ s=s.replace(/\s+/g,'').replace(/\+-/g,'-').replace(/--/g,'+');
+ const c=rmConta(s);if(c!==null)s=String(c);
  if(!s)return {ok:true,v:''};
  if(!RMOD_RX.test(s))return {ok:false};
  let ruim=false;s.replace(/(\d*)d(\d+)/gi,(m,n,l)=>{if((+n||1)>100||+l<1||+l>1000)ruim=true;return m});
@@ -119,9 +133,9 @@ function rmPedir(cfg){
  <p class="rmbase">Base: <code>${esc(cfg.base)}</code></p>
  ${cfg.d20?`<div class="rmseg" role="group" aria-label="Modo do d20">${[['n','Normal'],['v','Vantagem'],['d','Desvantagem']].map(([k,l])=>`<button data-rmm="${k}" aria-pressed="${RMS.modo==k}">${l}</button>`).join('')}</div>
  <div class="rmpool"><label>🎲 Rolar vários d20<select id="rm-pr" data-rml><option value="">Só 1d20 (usa o modo acima)</option><option value="kh1">Pegar o melhor</option><option value="kl1">Pegar o pior</option><option value="dl1">Descartar o menor</option><option value="dh1">Descartar o maior</option></select></label><label>Qtd.${pq('rm-pn',2)}</label></div>`:''}
- <label class="fld">${cfg.dano?'Bônus de dano (número ou dado)':cfg.dbase!=null?'Bônus no ataque (número ou dado)':'Bônus / penalidade (número ou dado)'}<input id="rm-b" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, −1, +1d4"></label>
+ <label class="fld">${cfg.dano?'Bônus de dano (número, dado ou @atributo)':cfg.dbase!=null?'Bônus no ataque (número, dado ou @atributo)':'Bônus / penalidade (número, dado ou @atributo)'}<input id="rm-b" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, −1, +1d4"></label>
  <div class="rmchips">${RMOD_CHIPS.map(c=>`<button data-rmchip="${c}">${c}</button>`).join('')}<button data-rmchip="x" title="Limpar">limpar</button></div>
- ${cfg.dbase!=null?`<label class="fld">Bônus de dano (opcional — número ou dado)<input id="rm-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6"></label>`:''}
+ ${cfg.dbase!=null?`<label class="fld">Bônus de dano (opcional — número, dado ou @atributo)<input id="rm-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6"></label>`:''}
  ${cfg.dano?`<label class="rmck"><input type="checkbox" id="rm-c" ${cfg.crit?'checked':''}> Dano crítico (dados da arma ×${cfg.critM})</label>
  <div class="rmpool"><label>🔁 Rolar o dano várias vezes<select id="rm-rr" data-rml><option value="">Uma vez só</option><option value="maior">Ficar com o maior total</option><option value="menor">Ficar com o menor total</option></select></label><label>Vezes${pq('rm-rn',2)}</label></div>`:''}
  ${rmMacHTML(RMS.f,RMS.ml)}
