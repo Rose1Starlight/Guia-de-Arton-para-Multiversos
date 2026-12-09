@@ -92,6 +92,11 @@ addEventListener('pagehide',saveNow);
 const cur=()=>FX.fichas.find(f=>f.id==FX.ativa)||null;
 function novaFicha(f0,pasta){const f=f0||blank();if(pasta!==undefined)f.pasta=pasta;FX.fichas.push(f);FX.ativa=f.id;save();if(view=='fichas')renderFichas();return f}
 
+/* poder “automático por nome”: a ficha tem o poder e ele não foi desligado na aba Automação (o.on=false) */
+const podAuto=(f,nome)=>(f.pod||[]).some(p=>p.n==nome&&p.on!==false);
+/* espaço que um item ocupa de fato (1 unidade): Inventário organizado reduz 1/2 → 1/4 */
+const espEf=(f,i)=>podAuto(f,'Inventário organizado')&&num(i.esp)==0.5?0.25:num(i.esp);
+
 /* ---------- efeitos ativos → somas por alvo ---------- */
 function efSoma(f){const E={};f.ef.forEach(e=>{if(e.on)E[e.alvo]=(E[e.alvo]||0)+num(e.v)});
  /* efeitos de automação “gerais”; os com escopo (só uma arma, só Luta…) são somados por arma em derive() */
@@ -156,9 +161,12 @@ function derive(f){
   if(s.fl.includes('a'))t+=pda;else t+=pdaAll;if(s.fl.includes('s'))t+=TAMMOD[typeof rxTam=='function'?rxTam(f):f.tam]||0;
   if(s.k=='luta'||s.k=='pont')t+=E.atk||0;if(s.k=='fort'||s.k=='refl'||s.k=='vont')t+=E.res||0;
   sk[s.k]={tot:t,at,ax,tr:!!st.tr};if(st.tr)trein++});
- const vFor=atr.for,limite=num(A.cargaBase)+(vFor>0?vFor*2:vFor)+(E.carga||0),max=limite*2;
- const peso=Math.round(f.inv.reduce((a,i)=>a+(i.car?num(i.q)*num(i.esp):0),0)*100)/100;
- const carga={v:peso,limit:limite,max,pct:clamp(peso*100/(max||1),0,100),sob:peso>limite,acima:peso>max};
+ /* Inventário organizado (JdA p. 130): +Inteligência no limite de espaços; itens de 1/2 espaço ocupam 1/4 */
+ const invOrg=podAuto(f,'Inventário organizado'),bIO=invOrg?atr.int:0;
+ const vFor=atr.for,limite=num(A.cargaBase)+(vFor>0?vFor*2:vFor)+(E.carga||0)+bIO,max=limite*2;
+ const espIt=i=>invOrg&&num(i.esp)==0.5?0.25:num(i.esp);
+ const peso=Math.round(f.inv.reduce((a,i)=>a+(i.car?num(i.q)*espIt(i):0),0)*100)/100;
+ const carga={v:peso,limit:limite,max,pct:clamp(peso*100/(max||1),0,100),sob:peso>limite,acima:peso>max,io:invOrg,ioBonus:bIO};
  const cd=10+meio+atr[A.cdAtr||'int']+(E.cd||0),rd=Math.max(0,num(f.rd&&f.rd.v)+(E.rd||0));
  const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
  const atq=[{id:'des',n:'Desarmado',sk:'luta',dano:'1d3',critA:20,critM:2,tdano:'Impacto',datr:'for',ba:0,bd:0,des:true},...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
