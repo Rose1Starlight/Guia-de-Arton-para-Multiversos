@@ -189,3 +189,10 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .fb-pn small{display:block;font:500 11.5px var(--fm);color:var(--mut)}.fb-pa{display:flex;gap:6px;flex-wrap:wrap}
 .fb-rec{display:grid;gap:4px;margin-top:6px}
 @media(max-width:560px){.fb-proj{grid-template-columns:1fr}}
+
+/* item expandido / minimizado */
+.it .itn{cursor:pointer}.it .itn .seta{display:inline-block;width:1em;color:var(--ac)}
+.it .idet{grid-column:1/-1;border-top:1px dashed var(--line);margin-top:4px;padding-top:6px;font-size:13px;line-height:1.45}
+.it .idet .idr{margin:3px 0}.it .idet .idd{margin:4px 0;white-space:normal}
+.it .idet ul.ap{margin:3px 0 3px 18px;padding:0}
+.it .n .itn{white-space:normal}.it.aberto .n small{display:block;-webkit-line-clamp:unset}

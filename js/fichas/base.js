@@ -93,7 +93,7 @@ const cur=()=>FX.fichas.find(f=>f.id==FX.ativa)||null;
 function novaFicha(f0,pasta){const f=f0||blank();if(pasta!==undefined)f.pasta=pasta;FX.fichas.push(f);FX.ativa=f.id;save();if(view=='fichas')renderFichas();return f}
 
 /* poder “automático por nome”: a ficha tem o poder e ele não foi desligado na aba Automação (o.on=false) */
-const podAuto=(f,nome)=>(f.pod||[]).some(p=>p.n==nome&&p.on!==false);
+const podAuto=(f,nome)=>((f&&f.pod)||[]).some(p=>p.n==nome&&p.on!==false);
 /* espaço que um item ocupa de fato (1 unidade): Inventário organizado reduz 1/2 → 1/4 */
 const espEf=(f,i)=>podAuto(f,'Inventário organizado')&&num(i.esp)==0.5?0.25:num(i.esp);
 

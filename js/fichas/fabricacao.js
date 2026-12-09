@@ -16,7 +16,7 @@
    PROJETOS: inicia (paga a matéria-prima), marca o tempo que passa e faz o teste final. RECEITAS: salva e recarrega configurações.
    Dados na ficha:  f.fab = {mods:[{id,n,v}], rec:[{id,n,c}], proj:[…]}
    ===================================================================== */
-const FB={modo:'item',q:'',base:'',mel:[],enc:[],mats:[],aj:0,sk:'',res:'',mag:'',tipo:'pocao',pmx:0,dois:false,sem:false,
+const FB={modo:'item',q:'',base:'',mel:[],enc:[],mats:[],aj:0,sk:'',res:'',mag:'',tipo:'pocao',pmx:0,apc:{},dois:false,sem:false,
  rep:'',repRes:'',proj:'',regPM:true,od:{},
  t:{modo:'',pr:'',pn:2,b:'',obs:'',max:false,ins:false,mo:{},pod:{},pb:{},mac:{}}};
 const FB_MODOS=[['item','🔨 Item'],['mag','🧪 Poção / pergaminho'],['esp','🔮 Mágico específico'],['proj','⏳ Projetos'],['rep','🔧 Consertar'],['ide','🔍 Identificar'],['sus','🪙 Sustento']];
@@ -67,11 +67,12 @@ function fbPlano(f){
    itens:[it],resumo:sup?[sels.length?sels.length+' melhoria'+(sels.length>1?'s':''):'',slots?slots+' encanto'+(slots>1?'s':''):''].filter(Boolean).join(' + '):''});
   if(i.p==null)base.obs.push('Item sem preço de tabela (custo zero).');
   return base}
- if(FB.modo=='mag'){const m=CAT().mag.find(x=>x.n==FB.mag);if(!m)return null;const poc=FB.tipo=='pocao',pm=num(m.c)+(poc?Math.max(0,Math.round(num(FB.pmx))):0),preco=30*Math.max(1,pm)**2;
-  const it={id:uid(),k:'fab|'+FB.tipo+'|'+m.n,n:(poc?'Poção de ':'Pergaminho de ')+m.n,c:'Itens mágicos',tipo:'item',q:1,esp:.5,p:preco,eq:false,car:true,
-   d:`${poc?'Poção':'Pergaminho'} de ${m.n} (${m.ci}º círculo, ${pm} PM). ${poc?'Beber':'Ler'} aplica a magia como se você a lançasse. Uso único.`};
-  Object.assign(base,{cons:true,cd:20+pm,sk:FB.sk||(poc?'alqu':'arte'),pm:0,tempo:'1 dia',preco,nome:it.n,itens:[it],resumo:`${m.ci}º círculo · ${pm} PM`});
-  base.obs.push(poc?'Quem fabrica precisa ter a magia (ou poder apropriado). Aprimoramentos somam PM e deixam a poção mais cara e difícil.':'Pergaminho não recebe aprimoramentos na fabricação — só ao ser ativado.');
+ if(FB.modo=='mag'){const m=CAT().mag.find(x=>x.n==FB.mag);if(!m)return null;const poc=FB.tipo=='pocao',ap=fbAps(m),adj=Math.round(num(FB.pmx)),pm=Math.max(1,num(m.c)+ap.pm+adj),preco=30*pm**2;
+  const apTxt=ap.L.map(a=>(a.n>1?'×'+a.n+' ':'')+a.t.replace(/\.\s*$/,'')),adjTxt=adj?'Ajuste manual de PM: '+(adj>0?'+':'−')+Math.abs(adj)+'.':'';
+  const it={id:uid(),k:'fab|'+FB.tipo+'|'+m.n,n:(poc?'Poção de ':'Pergaminho de ')+m.n,c:'Itens mágicos',tipo:'item',q:1,esp:.5,p:preco,eq:false,car:true,apl:ap.L.map(a=>({t:a.t,n:a.n})),
+   d:`${poc?'Poção':'Pergaminho'} de ${m.n} (${m.ci}º círculo, ${pm} PM). ${poc?'Beber':'Ler'} aplica a magia como se você a lançasse. Uso único.`+(apTxt.length?' Aprimoramentos: '+apTxt.join(' | ')+'.':'')+(adjTxt?' '+adjTxt:'')};
+  Object.assign(base,{cons:true,cd:20+pm,sk:FB.sk||(poc?'alqu':'arte'),pm:0,tempo:'1 dia',preco,nome:it.n,itens:[it],resumo:`${m.ci}º círculo · ${pm} PM`+(ap.L.length?` · ${ap.L.reduce((a,x)=>a+x.n,0)} aprimoramento(s)`:'')});
+  base.obs.push('Quem fabrica precisa ter a magia (ou poder apropriado). Aprimoramentos e ajustes de PM mudam o PM final e, com isso, o preço e a CD (preço = T$ 30 × PM², CD = 20 + PM; mínimo 1 PM).');
   return base}
  if(FB.modo=='esp'){const i=fbItem(FB.base);if(!i)return null;const t=fbTier(i),it=novoItem(i),poc=/^Poções/.test(i.c);
   const inf=fbInfo(i.c),pmEst=poc?Math.max(1,Math.round(Math.sqrt(num(i.p)/30))):0;
@@ -81,6 +82,9 @@ function fbPlano(f){
   base.obs.push('Itens específicos não recebem encantos nem melhorias.');
   return base}
  return null}
+
+/* aprimoramentos marcados na fabricação de poção/pergaminho: {pm: soma do custo, L:[{t,n,i}]} */
+function fbAps(m){const L=[];let pm=0;(m.ap||[]).forEach((a,i)=>{const n=Math.max(0,Math.round(num(FB.apc[i])));if(!n)return;const pa=apParse(a);pm+=pa.cost*n;L.push({t:String(a).trim(),n,i})});return {pm,L}}
 
 /* ---------- ficha: Ofício, bônus, mesa de teste ---------- */
 const fbOficios=f=>skillList(f).filter(s=>/^Ofício/.test(s.l));
@@ -129,8 +133,11 @@ function fbOpcoes(f,p){let h='';
    <small class="dica">${esc(melResumo(m.txt)).slice(0,200)}</small></div>`}).join('')||'<p class="dica">Nenhuma melhoria serve a este item.</p>'}</div><p class="dica">“Aprimorado” (bônus em perícia) você aplica depois, pelo ✨ do inventário.</p></details>`;
   if(arma)h+=`<details class="fb-det" ${fbD('enc',FB.enc.length>0)}><summary>🔮 Encantos <span class="mut2">(${FB.enc.length} marcado${FB.enc.length==1?'':'s'} · Tabela 8-7)</span></summary><div class="mellist">${encLista(it).map(m=>{const on=FB.enc.includes(m.n),bl=fbBloqEnc(m);
    return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-fb="enc" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n.replace(/\s*\(encanto opcional\)/,' (opcional)'))}</b>${encSlots(m)>1?' <small>(conta como 2)</small>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label><small class="dica">${esc(melResumo(m.txt)).replace(/\s*Pré-requisito:.*$/,'').slice(0,200)}</small></div>`}).join('')}</div></details>`}
- if(FB.modo=='mag')h+=`<div class="fgrid fb-g"><label class="fld">Tipo<select data-fb="tipo"><option value="pocao"${FB.tipo=='pocao'?' selected':''}>🧪 Poção</option><option value="perg"${FB.tipo=='perg'?' selected':''}>📜 Pergaminho</option></select></label>
-  ${FB.tipo=='pocao'?`<label class="fld">PM extra (aprimoramentos)<input type="number" min="0" step="1" data-fb="pmx" value="${FB.pmx||0}"></label>`:''}</div>${(()=>{const m=CAT().mag.find(x=>x.n==FB.mag);return m&&FB.tipo=='pocao'&&m.ap&&m.ap.length?`<details class="fb-det" ${fbD('apr',false)}><summary>Aprimoramentos da magia</summary><ul class="ap">${m.ap.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></details>`:''})()}`;
+ if(FB.modo=='mag'){const m=CAT().mag.find(x=>x.n==FB.mag),ap=m?fbAps(m):{pm:0,L:[]};
+  h+=`<div class="fgrid fb-g"><label class="fld">Tipo<select data-fb="tipo"><option value="pocao"${FB.tipo=='pocao'?' selected':''}>🧪 Poção</option><option value="perg"${FB.tipo=='perg'?' selected':''}>📜 Pergaminho</option></select></label>
+  <label class="fld">Ajuste de PM (negativo reduz)<input type="number" step="1" data-fb="pmx" value="${FB.pmx||0}" placeholder="ex.: −1, +2"></label></div>`;
+  if(m&&m.ap&&m.ap.length)h+=`<details class="fb-det" ${fbD('apr',ap.L.length>0)}><summary>✨ Aprimoramentos da magia <span class="mut2">(${ap.L.reduce((a,x)=>a+x.n,0)} aplicado${ap.L.reduce((a,x)=>a+x.n,0)==1?'':'s'} · ${ap.pm>=0?'+':'−'}${Math.abs(ap.pm)} PM)</span></summary><div class="mjaps">${m.ap.map((a,i)=>{const pa=apParse(a),n=Math.max(0,Math.round(num(FB.apc[i])));
+   return `<div class="mjap${n?' on':''}"><div class="mjapc"><button data-fb="apdn" data-i="${i}" aria-label="Menos um">−</button><b>${n}</b><button data-fb="apup" data-i="${i}" aria-label="Mais um">＋</button></div><div class="mjapt"><b class="pc">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)} PM</b> ${esc(pa.txt)}</div></div>`}).join('')}</div><p class="dica">Cada aprimoramento soma (ou reduz) PM, como na janela de lançar. Eles ficam registrados na descrição do item fabricado.</p></details>`}
  return h}
 
 /* ---- a mesa de teste: tudo que modifica a rolagem ---- */
@@ -250,7 +257,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.
  else if(a=='aj')FB.aj=Math.round(num(el.value));
  else if(a=='res')FB.res=el.value===''?'':Math.round(num(el.value));
  else if(a=='tipo'){FB.tipo=el.value;FB.sk='';FB.res=''}
- else if(a=='pmx'){FB.pmx=Math.max(0,Math.round(num(el.value)));FB.res=''}
+ else if(a=='pmx'){FB.pmx=Math.round(num(String(el.value).replace(/[−–]/g,'-')));FB.res=''}
  else if(a=='dois'){FB.dois=el.checked;FB.res=''}
  else if(a=='sem')FB.sem=el.checked;
  else if(a=='regpm')FB.regPM=el.checked;
@@ -269,7 +276,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.
  fbRender()});
 
 /* guarda/recarrega a configuração atual como receita */
-const fbCfg=()=>JSON.parse(JSON.stringify({modo:FB.modo,base:FB.base,mag:FB.mag,tipo:FB.tipo,pmx:FB.pmx,mel:FB.mel,enc:FB.enc,mats:FB.mats,sk:FB.sk,aj:FB.aj,dois:FB.dois}));
+const fbCfg=()=>JSON.parse(JSON.stringify({modo:FB.modo,base:FB.base,mag:FB.mag,tipo:FB.tipo,pmx:FB.pmx,apc:FB.apc,mel:FB.mel,enc:FB.enc,mats:FB.mats,sk:FB.sk,aj:FB.aj,dois:FB.dois}));
 const FB_ACOES_CHANGE=new Set(FB_CHANGE.concat(['q']));
 /* concluir: itens no inventário, PM sacrificados */
 function fbEntrega(f,p,mult){
@@ -278,9 +285,10 @@ function fbEntrega(f,p,mult){
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(!el||!el.closest('#v-fichas'))return;const d=el.dataset,a=d.fb;if(FB_ACOES_CHANGE.has(a))return;
  const f=cur();if(!f)return;const D=derive(f),F=fbF(f),T_=FB.t;
- if(a=='modo'){FB.modo=d.id;FB.q='';FB.res='';FB.sk='';FB.aj=0;FB.repRes='';FB.proj='';FB.base='';FB.mel=[];FB.enc=[];FB.mats=[];FB.mag='';FB.dois=false;return fbRender()}
- if(a=='pick'){if(FB.modo=='mag')FB.mag=d.id;else FB.base=d.id;FB.mel=[];FB.enc=[];FB.mats=[];FB.res='';FB.sk='';FB.aj=0;FB.dois=false;FB.q='';return fbRender()}
- if(a=='limpar'){FB.res='';FB.mel=[];FB.enc=[];FB.mats=[];FB.aj=0;FB.dois=false;return fbRender()}
+ if(a=='modo'){FB.modo=d.id;FB.q='';FB.res='';FB.sk='';FB.aj=0;FB.repRes='';FB.proj='';FB.base='';FB.mel=[];FB.enc=[];FB.mats=[];FB.mag='';FB.apc={};FB.pmx=0;FB.dois=false;return fbRender()}
+ if(a=='pick'){if(FB.modo=='mag'){FB.mag=d.id;FB.apc={};FB.pmx=0}else FB.base=d.id;FB.mel=[];FB.enc=[];FB.mats=[];FB.res='';FB.sk='';FB.aj=0;FB.dois=false;FB.q='';return fbRender()}
+ if(a=='apup'||a=='apdn'){const i=+d.i;FB.apc[i]=Math.max(0,Math.round(num(FB.apc[i]))+(a=='apup'?1:-1));FB.res='';return fbRender()}
+ if(a=='limpar'){FB.apc={};FB.pmx=0;FB.res='';FB.mel=[];FB.enc=[];FB.mats=[];FB.aj=0;FB.dois=false;return fbRender()}
  /* mesa de teste */
  if(a=='tmodo'){T_.modo=d.id;return fbRender()}
  if(a=='tchip'){T_.b=d.id=='x'?'':(T_.b||'')+d.id;return fbRender()}

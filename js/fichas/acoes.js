@@ -81,6 +81,9 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'sksave':{const n=$v('k-n').trim();if(!n)break;const k='c_'+uid();f.per[k]={custom:true,n,at0:$v('k-at'),at:$v('k-at'),tr:false,o:0};closeModal();save();renderFichas();break}
  case 'skdel':e.stopPropagation();if(confirm('Remover esta perícia?')){delete f.per[id];save();renderFichas()}break;
  /* inventário */
+ case 'iabre':{UI.iopen=UI.iopen||{};if(UI.iopen[id])delete UI.iopen[id];else UI.iopen[id]=1;mantemScroll(()=>renderFichas());break}
+ case 'iabretudo':{UI.iopen=UI.iopen||{};f.inv.forEach(i=>UI.iopen[i.id]=1);mantemScroll(()=>renderFichas());break}
+ case 'ifechatudo':{UI.iopen={};mantemScroll(()=>renderFichas());break}
  case 'iq':{const it=f.inv.find(i=>i.id==id);if(it.q+ +v<1)return removerItem(f,it);it.q+=+v;save();renderFichas();break}
  case 'ieq':{const it=f.inv.find(i=>i.id==id);it.eq=!it.eq;if(it.eq&&(it.tipo=='armadura'||it.tipo=='escudo'))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});
   if(it.eq&&it.tipo=='arma'&&f.inv.filter(x=>x.eq&&x.tipo=='arma').length>2)toast('Atenção: mais de 2 armas empunhadas');save();renderFichas();break}
