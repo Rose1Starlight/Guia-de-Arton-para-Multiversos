@@ -156,7 +156,7 @@ function mcPrev(){const f=cur(),e=$('mc-prev');if(!f||!e)return;const V=mcVars(f
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!el.closest('#v-fichas,#modal'))return;const a=el.dataset.a;if(!/^(rmodo|rmtoggle|skax|skaxok|mc.*)$/.test(a))return;
  const f=cur(),id=el.dataset.id;if(!f)return;
  switch(a){
- case 'rmodo':{RM.m=id;try{localStorage.setItem('arton_rmodo',id)}catch(_){}document.querySelectorAll('#fx .rbar button[data-a=rmodo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));break}
+ case 'rmodo':{RM.m=id;document.querySelectorAll('#fx .rbar button[data-a=rmodo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));break}
  case 'rmtoggle':{RMOD.on=!RMOD.on;try{localStorage.setItem('arton_rmod',RMOD.on?'1':'0')}catch(_){}document.querySelectorAll('#fx .rbar button[data-a=rmtoggle]').forEach(b=>b.setAttribute('aria-pressed',RMOD.on));toast(RMOD.on?'Janela de modificadores ligada':'Janela desligada: os cliques rolam direto');break}
  case 'skax':skaxModal(f,id);break;
  case 'skaxok':{const k=id,s=skillList(f).find(x=>x.k==k);if(!s)break;const st=(f.per[k]=f.per[k]||{}),at=st.at||s.at;

@@ -198,9 +198,9 @@ function logRoll(titulo,formula,detalhe,total,cls){ROLLS.unshift({titulo,formula
 const rollsHTML=()=>ROLLS.map(r=>`<div class="rl ${r.cls||''}"><b>${esc(r.titulo)}</b><span class="r">${r.total}</span><small>${esc(r.formula)} · ${esc(r.detalhe)} · ${r.h}</small></div>`).join('')||'<p class="dica">Clique num atributo, perícia ou ataque para rolar.</p>';
 /* --- modo de rolagem: n=normal · v=vantagem (2d20, fica o maior) · d=desvantagem (2d20, fica o menor).
    Shift+clique força vantagem; Alt ou Ctrl+clique força desvantagem. --- */
-const RM={m:(()=>{try{const v=localStorage.getItem('arton_rmodo');return v=='v'||v=='d'?v:'n'}catch(e){return 'n'}})()};
+const RM={m:(()=>{try{localStorage.removeItem('arton_rmodo')}catch(e){}return 'n'})()};   /* sempre abre em Normal (o modo escolhido vale só até recarregar) */
 let LASTEV={s:false,a:false};
-document.addEventListener('click',e=>{LASTEV={s:e.shiftKey,a:e.altKey||e.ctrlKey||e.metaKey}},true);
+document.addEventListener('click',e=>{LASTEV={s:e.shiftKey,a:e.altKey}},true);
 const rmodo=(forca)=>forca&&forca!='auto'?forca:LASTEV.s?'v':LASTEV.a?'d':RM.m;
 /* janela de modificadores antes de rolar (js/fichas/rolmod.js): ligada por padrão; desliga pelo botão da barra de rolagem */
 const RMOD={on:(()=>{try{return localStorage.getItem('arton_rmod')!='0'}catch(e){return true}})()};

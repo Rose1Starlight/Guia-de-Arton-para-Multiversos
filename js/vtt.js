@@ -479,7 +479,7 @@ function vtRola(t,f,tipo,k){let d;try{d=derive(f)}catch(e){return}const n=vtLb(t
   if(o.max)tx=rmMaxTxt(tx);   /* 🎯 valor máximo: cada dado vira seu maior resultado */
   if(typeof chRodar=='function'){chRodar(tx,undefined,undefined,{modo:md=='v'||md=='d'?md:'n'});toast('🎲 Rolagem enviada ao chat (botão “Mesa”)')}};
  rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),depois:()=>{vtSync();VT.mfH='';vtMF()}})}
-const VT_TABS=[['res','🎯 Resumo'],['tok','🎭 Token'],['pod','💠 Poderes'],['mag','✨ Magias'],['mac','🎲 Macros'],['inv','🎒 Itens']];
+const VT_TABS=[['res','🎯 Resumo'],['tok','🎭 Token'],['pod','💠 Poderes'],['mag','✨ Magias'],['mac','🎲 Macros'],['inv','🎒 Itens'],['fab','🔨 Fabricar'],['aut','⚙️ Auto']];
 const vtAz=(a,b)=>String(a).localeCompare(String(b),'pt'),vtTx=(s,n)=>{s=String(s||'');return esc(s.length>n?s.slice(0,n)+'…':s)};
 /* “pasta” dentro da mini-ficha: grupo recolhível (lembra aberto/fechado) */
 const vtPst=(k,nome,n,corpo)=>`<details class="vtpst" data-vtpk="${esc(k)}"${VT.ui.ab[k]===false?'':' open'}><summary>📁 ${esc(nome)} <small>${n}</small></summary>${corpo}</details>`;
@@ -529,6 +529,8 @@ function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.t
  ${(d.atq||[]).length?`<div class="vtat">${d.atq.map((a,i)=>`<div><span><b>${esc(a.n||'Ataque')}</b><small>${vtSg(a.bAtq)} · ${esc(a.danoF||'—')} · ${a.critA}${a.critA<20?'-20':''}/x${a.critM}</small></span><button data-vtb="mf-atq" data-k="${i}" title="Rolar ataque e dano">🎲</button></div>`).join('')}</div>`:''}
  <details class="vtpst" data-vtpk="res:per"${U.ab['res:per']===false?'':' open'}><summary>📁 Perícias</summary><div class="vtper">${PER.filter(p=>d.sk[p[0]]).map(p=>`<button data-vtb="mf-per" data-k="${p[0]}" class="${d.sk[p[0]].tr?'tr':''}">${esc(p[1])}<b>${vtSg(d.sk[p[0]].tot)}</b></button>`).join('')}</div></details>`;
  else if(tab=='tok')corpo=vtTokCampos(t);
+ else if(tab=='fab'){let h='';try{h=fabHTML(f,d)}catch(err){h='<p class="mut">Não foi possível abrir a fabricação: '+esc(err.message)+'</p>'}corpo=`<div class="vtfab">${h}</div>`}
+ else if(tab=='aut'){let h='';try{h=autHTML(f,d)}catch(err){h='<p class="mut">Não foi possível abrir a automação: '+esc(err.message)+'</p>'}corpo=`<div class="vtfab vtaut">${h}</div>`}
  else corpo=`<input type="search" class="vtmfq" data-vtmfq placeholder="Filtrar…" value="${esc(VT.mfQ)}" aria-label="Filtrar a lista"><div class="vtlista">${tab=='pod'?vtLPod(f,ed):tab=='mag'?vtLMag(f,ed,d):tab=='mac'?vtLMac(f,d):vtLInv(f,ed)}</div>`;
  const h=`<div class="vtmfh"><div><b>${esc(f.nome)}</b><small>${esc([f.raca,cl].filter(Boolean).join(' · '))}</small></div>
   <button data-vtb="mf-fs-" title="Letra menor">A−</button><span class="vtfsg" data-vtrsz="fs" title="Clique, segure e arraste para os lados para mudar o tamanho da letra">Aa</span><button data-vtb="mf-fs+" title="Letra maior">A+</button>

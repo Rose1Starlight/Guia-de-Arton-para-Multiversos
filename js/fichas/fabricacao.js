@@ -245,10 +245,18 @@ function fabHTML(f,D){
   <p class="dica">Fabrique itens e deixe a ficha cuidar das contas: preço, matéria-prima (⅓), CD, tempo e PM. Na <b>mesa de teste</b> entram vantagem/desvantagem, kh/kl, bônus e penalidades, poderes, macros e macros de chat. Ao concluir, o item vai para o inventário (cada unidade separada) e a matéria-prima sai da bolsa.</p></div>${corpo}`}
 
 /* ---------- eventos ---------- */
-function fbRender(){mantemScroll(()=>renderFichas())}
-document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||el.dataset.fb!='q')return;FB.q=el.value;const r=$('fb-res');if(r)r.innerHTML=fbResultados()});
+/* contexto: a mesma tela serve a aba da ficha (#v-fichas) e a aba 🔨 da mini-ficha do VTT (#vtmf) */
+const FBX={mini:false};
+const fbRaiz=el=>el&&el.closest?el.closest('#vtmf,#v-fichas'):null;
+const fbMiniF=()=>{try{return vtFicha(VT.tokens.find(x=>x.id==VT.mf))}catch(e){return null}};
+const fbQ=(el,id)=>{const r=fbRaiz(el);return r?r.querySelector('#'+id):null};
+/* ficha do evento (null = não pode editar) */
+function fbFichaEv(el){const mini=!!(el.closest&&el.closest('#vtmf'));FBX.mini=mini;if(!mini)return cur();
+ const f=fbMiniF();if(f&&typeof vtFichaEd=='function'&&!vtFichaEd(f)){toast('Somente leitura: você não pode editar esta ficha.');return null}return f}
+function fbRender(){if(FBX.mini){try{save();vtSync()}catch(e){}VT.mfH='';vtMF();return}mantemScroll(()=>renderFichas())}
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||el.dataset.fb!='q')return;FB.q=el.value;const r=fbQ(el,'fb-res');if(r)r.innerHTML=fbResultados()});
 const FB_CHANGE=['mel','mat','enc','sk','aj','res','tipo','pmx','dois','sem','repit','regpm','tpr','tpn','tb','tobs','tmax','tins','tmod','tpod','tpodb','tmac'];
-document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.fb||!el.closest('#v-fichas'))return;const f=cur();if(!f)return;const a=d.fb,T_=FB.t;
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.fb||!fbRaiz(el))return;const f=fbFichaEv(el);if(!f)return;const a=d.fb,T_=FB.t;
  if(!FB_CHANGE.includes(a))return;
  if(a=='mel'){const l=new Set(FB.mel);el.checked?l.add(d.n):l.delete(d.n);FB.mel=[...l];if(!l.has('Material Especial'))FB.mats=[]}
  else if(a=='mat'){const l=new Set(FB.mats);el.checked?l.add(d.n):l.delete(d.n);FB.mats=[...l]}
@@ -283,8 +291,8 @@ function fbEntrega(f,p,mult){
  for(let x=0;x<mult;x++)p.itens.forEach(src=>{const it=JSON.parse(JSON.stringify(src));it.id=uid();it.q=1;it.eq=false;f.inv.push(it)});
  if(p.pm&&FB.regPM)f.ef.push({n:'PM sacrificados — '+p.nome,alvo:'pm',v:-p.pm,on:true,fab:1})}
 
-document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(!el||!el.closest('#v-fichas'))return;const d=el.dataset,a=d.fb;if(FB_ACOES_CHANGE.has(a))return;
- const f=cur();if(!f)return;const D=derive(f),F=fbF(f),T_=FB.t;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(!el||!fbRaiz(el))return;const d=el.dataset,a=d.fb;if(FB_ACOES_CHANGE.has(a))return;
+ const f=fbFichaEv(el);if(!f)return;const D=derive(f),F=fbF(f),T_=FB.t;
  if(a=='modo'){FB.modo=d.id;FB.q='';FB.res='';FB.sk='';FB.aj=0;FB.repRes='';FB.proj='';FB.base='';FB.mel=[];FB.enc=[];FB.mats=[];FB.mag='';FB.apc={};FB.pmx=0;FB.dois=false;return fbRender()}
  if(a=='pick'){if(FB.modo=='mag'){FB.mag=d.id;FB.apc={};FB.pmx=0}else FB.base=d.id;FB.mel=[];FB.enc=[];FB.mats=[];FB.res='';FB.sk='';FB.aj=0;FB.dois=false;FB.q='';return fbRender()}
  if(a=='apup'||a=='apdn'){const i=+d.i;FB.apc[i]=Math.max(0,Math.round(num(FB.apc[i]))+(a=='apup'?1:-1));FB.res='';return fbRender()}
@@ -292,7 +300,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(
  /* mesa de teste */
  if(a=='tmodo'){T_.modo=d.id;return fbRender()}
  if(a=='tchip'){T_.b=d.id=='x'?'':(T_.b||'')+d.id;return fbRender()}
- if(a=='tmodadd'){const n=($('fb-mn')||{}).value.trim(),v=($('fb-mv')||{}).value.trim(),r=rmNorm(v);if(!n||!v)return toast('Dê um nome e um valor (ex.: +2)');if(!r.ok||!r.v)return toast('Valor inválido: use número ou dado (+2, −1, +1d4)');
+ if(a=='tmodadd'){const n=((fbQ(el,'fb-mn')||{}).value||'').trim(),v=((fbQ(el,'fb-mv')||{}).value||'').trim(),r=rmNorm(v);if(!n||!v)return toast('Dê um nome e um valor (ex.: +2)');if(!r.ok||!r.v)return toast('Valor inválido: use número ou dado (+2, −1, +1d4)');
   const m={id:uid(),n,v:v.includes('@')?v:r.v};F.mods.push(m);T_.mo[m.id]=true;save();return fbRender()}
  if(a=='tmoddel'){F.mods=F.mods.filter(m=>m.id!=d.id);delete T_.mo[d.id];save();return fbRender()}
  /* rolar */

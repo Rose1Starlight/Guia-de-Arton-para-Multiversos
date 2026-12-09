@@ -137,16 +137,25 @@ function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f)
   <p class="dica">Deslocamento total: <b>${num(f.desl)+(D.E.desl||0)} m</b> · RD total: <b>${D.rd}</b> · PV máx.: <b>${D.pvMax}</b> · PM máx.: <b>${D.pmMax}</b></p>`:'<p class="dica">Nada ativo. Os efeitos ligados aparecem aqui, já somados.</p>'}</div>
   ${autArmasHTML(D)}</div></div>`}
 
-/* ---------- eventos ---------- */
+/* ---------- eventos ---------- (a aba da ficha e a aba ⚙️ da mini-ficha do VTT usam os mesmos) */
 const autFonte=(f,t,id)=>(AU_LISTA[t]?AU_LISTA[t](f):[]).find(x=>x.id==id);
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!el.closest('#v-fichas'))return;const a=el.dataset.a;if(a!='audel'&&a!='auir')return;const f=cur();if(!f)return;
- if(a=='audel'){const o=autFonte(f,el.dataset.t,el.dataset.id);if(o&&o.au){o.au.splice(+el.dataset.i,1);save();renderFichas()}}
- if(a=='auir'){const o=autFonte(f,el.dataset.id,el.dataset.pid);if(o){UI.tab='aut';UI.auq=fNome(o);UI.auall=true;renderFichas()}}});
-document.addEventListener('input',e=>{const el=e.target;if(el.id=='auq'){UI.auq=el.value;clearTimeout(autT);autT=setTimeout(()=>{const p=el.selectionStart;renderFichas();const n=$('auq');if(n){n.focus();n.setSelectionRange(p,p)}},250)}});
+function autCtx(el){const mini=!!(el.closest&&el.closest('#vtmf'));
+ if(!mini)return {mini,f:cur()};
+ let f=null;try{f=vtFicha(VT.tokens.find(x=>x.id==VT.mf))}catch(e){}
+ if(f&&typeof vtFichaEd=='function'&&!vtFichaEd(f)){toast('Somente leitura: você não pode editar esta ficha.');return {mini,f:null}}
+ return {mini,f}}
+function autRender(mini){if(mini){try{save();vtSync()}catch(e){}VT.mfH='';vtMF()}else renderFichas()}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!el.closest('#v-fichas,#vtmf'))return;const a=el.dataset.a;if(a!='audel'&&a!='auir'&&!(a=='ieq'&&el.closest('#vtmf')))return;const {mini,f}=autCtx(el);if(!f)return;
+ if(a=='audel'){const o=autFonte(f,el.dataset.t,el.dataset.id);if(o&&o.au){o.au.splice(+el.dataset.i,1);save();autRender(mini)}}
+ if(a=='auir'){const o=autFonte(f,el.dataset.id,el.dataset.pid);if(o){UI.tab='aut';UI.auq=fNome(o);UI.auall=true;renderFichas()}}
+ if(a=='ieq'){const it=f.inv.find(i=>i.id==el.dataset.id);if(it){it.eq=!it.eq;if(it.eq&&(it.tipo=='armadura'||it.tipo=='escudo'))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});save();autRender(true)}}});
 let autT;
-document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if(!f)return;
- if(el.id=='auall'){UI.auall=el.checked;renderFichas();return}
- if(!d||!d.au)return;const o=autFonte(f,d.t,d.id);if(!o)return;
+document.addEventListener('input',e=>{const el=e.target;if(el.id=='auq'){const mini=!!el.closest('#vtmf');UI.auq=el.value;clearTimeout(autT);autT=setTimeout(()=>{const p=el.selectionStart;
+ if(mini){VT.mfH='';vtMF();const n=document.querySelector('#vtmf #auq');if(n){n.focus();n.setSelectionRange(p,p)}return}
+ renderFichas();const n=$('auq');if(n){n.focus();n.setSelectionRange(p,p)}},250)}});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d)return;
+ if(el.id=='auall'){UI.auall=el.checked;autRender(!!el.closest('#vtmf'));return}
+ if(!d.au)return;const {mini,f}=autCtx(el);if(!f)return;const o=autFonte(f,d.t,d.id);if(!o)return;
  if(d.au=='on'){o.on=el.checked;if(el.checked)delete o.on}
  else if(d.au=='preset'){const p=AU_PRE[+el.value];if(!p)return;const ne={alvo:p[1],v:p[2]};if(AU_ARMA.has(p[1])&&d.t=='inv'&&o.tipo=='arma')ne.esc='self';(o.au=o.au||[]).push(ne)}
  else if(d.au=='alvo'){const ef=o.au[+d.i];ef.alvo=el.value;if(!AU_ARMA.has(el.value))delete ef.esc}
@@ -154,4 +163,4 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
  else if(d.au=='org'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.org=t;else delete ef.org}
  else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}
- save();renderFichas()});
+ save();autRender(mini)});
