@@ -1,0 +1,63 @@
+/* ===== Vantagem/desvantagem, RD, atributos extras e macros ===== */
+.rbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 14px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.rbar>span{font:700 12px var(--fm);color:var(--mut)}
+.rbar button{font:600 12.5px var(--fm);padding:6px 12px;border-radius:9px}
+.rbar button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 16%,var(--card));color:var(--ac);border-color:var(--ac)}
+.rbar small{margin-left:auto;color:var(--mut);font:500 11px var(--fm)}
+@media(max-width:560px){.rbar small{margin-left:0;width:100%}}
+
+.sk .atc{display:flex;gap:2px;align-items:center;min-width:0}.sk .atc select{flex:1;min-width:0}
+.sk .axb{flex:none;border:1px dashed var(--line);background:none;box-shadow:none;padding:0 5px;height:22px;min-width:22px;border-radius:6px;font:700 11px var(--fm);color:var(--mut);line-height:1}
+.sk .axb:hover{color:var(--ac);border-color:var(--ac);box-shadow:none}
+.sk .axb.on{color:var(--ac);border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+
+.rs.rd{grid-column:1/-1}.rs.rd h4{color:#ffb347}
+.rs .rdck{display:flex;gap:3px;align-items:center;font:600 11px var(--fm);color:var(--mut);cursor:pointer}.rs .rdck input{padding:0;margin:0;accent-color:var(--ac)}
+html[data-theme=light] .rs.rd h4{color:#b86e00}
+
+.mcbar{gap:8px;margin:8px 0 12px;flex-wrap:wrap}.mcbar input[type=search]{flex:1;min-width:150px}.mcbar select{max-width:230px}
+.mc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--bg2)}
+.mc[hidden],.mcg[hidden]{display:none}
+.mch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mch b{font:700 15px var(--fd)}
+.mm{font:600 10px var(--fm);text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:99px;border:1px solid var(--ac);color:var(--ac)}
+.mcd{margin:4px 0 6px;color:var(--mut);font-size:13px;white-space:pre-wrap}
+.mcf{font:500 12.5px var(--fm);display:flex;flex-direction:column;gap:2px;margin:4px 0 8px}
+.mcf em{font-style:normal;color:var(--mut)}.mcf code,.mcprev code{color:var(--ac);background:none;padding:0}
+.mcbad{color:#ff9f43;font:600 12px var(--fm);margin-top:2px}
+.mcprev{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font:500 12.5px var(--fm);min-height:20px}
+.mcprev em{font-style:normal;color:var(--mut)}
+.mc .acoes{margin-top:0}
+
+/* ===== Automação ===== */
+.aubar{gap:10px;margin:8px 0 12px;flex-wrap:wrap}.aubar input[type=search]{flex:1;min-width:160px}.aubar .chk{display:flex;gap:6px;align-items:center;font:500 12px var(--fm);color:var(--mut)}
+.au{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--bg2)}.au.off{opacity:.6}
+.auh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auh .aut{display:flex;gap:6px;align-items:center;cursor:pointer}.auh input[type=checkbox]{accent-color:var(--ac)}
+.auh select{max-width:190px;padding:4px 6px;font-size:12.5px}.auh small{color:var(--mut);font:500 11px var(--fm)}
+.aue{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(70px,1fr) auto auto;gap:6px;align-items:center;margin-top:6px}
+.aue select,.aue input{padding:5px 7px;width:100%;font-size:12.5px}.auv{font:700 13px var(--fm);color:var(--ac);min-width:36px;text-align:right}
+@media(max-width:560px){.aue{grid-template-columns:1fr 1fr auto}.aue select{grid-column:1/-1}}
+.it .b button.on[data-a=auir]{color:var(--ac)}
+
+/* automação: escopo e ativação por efeito */
+.aef{padding:4px 0;border-top:1px dashed var(--line)}.aef:first-of-type{border-top:0}.aef.off{opacity:.55}
+.aue2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin-top:4px}
+.aef2{display:flex;flex-direction:column;gap:2px;font:600 10.5px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.aef2 select{padding:4px 6px;font:500 12.5px var(--fs,inherit);text-transform:none;letter-spacing:0;width:100%}
+.aoff{display:block;margin-top:2px;color:#ff9f43;font:500 11px var(--fm)}
+.aesc{font-style:normal;font:600 10.5px var(--fm);color:var(--ac);border:1px solid var(--ac);border-radius:99px;padding:0 6px;margin-left:4px}
+.auh .mini.on{border-color:var(--ac);color:var(--ac)}
+/* melhorias de itens (js/fichas/melhorias.js) */
+.mellist{display:grid;gap:6px;max-height:55vh;overflow:auto;margin-top:8px;padding-right:4px}
+.melr{border:1px solid var(--bd,#4443);border-radius:8px;padding:6px 10px}
+.melr.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.melr.off{opacity:.55}
+.melr label{display:block;cursor:pointer}.melr small.dica{display:block;margin:2px 0 0}
+.melr select{margin:4px 0}
+
+/* custo da macro (PM / PV / contadores) */
+.mch .cost{font:800 12px var(--fm);color:#4da3ff;border:1px solid #4da3ff66;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.mch .cost.pvc{color:#ff7a59;border-color:#ff7a5966}
+html[data-theme=light] .mch .cost{color:#1a5fc4;border-color:#1a5fc466}
+html[data-theme=light] .mch .cost.pvc{color:#c2410c;border-color:#c2410c66}
+.mccusto{margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
+.mccusto .gh{margin-bottom:4px}

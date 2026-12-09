@@ -1,0 +1,35 @@
+/* =====================================================================
+   ECONOMIA DE MEMÓRIA  (carregado por último, junto de js/economia.js)
+   1) Cartões fora da tela não gastam memória de layout/pintura
+      (content-visibility:auto — os elementos continuam no DOM, mas o navegador
+       só monta a árvore de renderização do que está visível).
+   2) Modo econômico (botão 🍃 Eco): remove as camadas fixas animadas dos fundos
+      (cada uma é uma camada de GPU do tamanho da tela), animações, transições e
+      desfoques. Usa o atributo próprio html[data-eco=on] para não brigar com o
+      interruptor de animações da aba Temas.
+   ===================================================================== */
+
+/* 1) renderização preguiçosa — altura estimada só até o cartão aparecer pela 1ª vez */
+.item{content-visibility:auto;contain-intrinsic-block-size:auto 300px}
+#lista.compacta .item{contain-intrinsic-block-size:auto 64px}
+.cpi{content-visibility:auto;contain-intrinsic-block-size:auto 130px}
+
+/* 2) modo econômico */
+html[data-eco=on]::before,html[data-eco=on]::after,
+html[data-eco=on] body::before,html[data-eco=on] body::after{display:none!important;animation:none!important;will-change:auto!important}
+html[data-eco=on] body{background-attachment:scroll!important}
+html[data-eco=on] *,html[data-eco=on] *::before,html[data-eco=on] *::after{
+  animation:none!important;transition:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important}
+html[data-eco=on] .item:hover{transform:none}
+
+/* botão do cabeçalho */
+#eco[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+
+/* telas estreitas: o botão vira só o ícone e a fileira de botões pode quebrar linha
+   (sem isso o 6º botão do cabeçalho gerava rolagem horizontal no celular) */
+@media(max-width:480px){
+  .hbtn{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+  #eco{font-size:0;padding:7px 9px}
+  #eco::before{content:"🍃";font:15px/1 system-ui,sans-serif}
+}

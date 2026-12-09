@@ -1,0 +1,121 @@
+/* ===== Ajustes de layout: aba Fichas (desktop) e celular =====
+   Carregado por último. Usa container queries no .fmain, então o layout
+   responde à largura REAL disponível (com ou sem a lateral aberta). */
+
+/* ---------- cabeçalho do site mais compacto na aba Fichas ---------- */
+body[data-view=fichas] header{padding-top:18px;padding-bottom:6px}
+body[data-view=fichas] h1{font-size:clamp(28px,4.2vw,46px)}
+body[data-view=fichas] h1 .h1sub{display:inline;font-size:.5em;margin:0 0 0 .5em;letter-spacing:.12em}
+body[data-view=fichas] .eyebrow{margin-bottom:4px}
+body[data-view=fichas] .nav{margin-top:12px}
+body[data-view=fichas] .fl{padding-top:10px}
+
+/* ---------- área principal vira "container" ---------- */
+.fmain{container-type:inline-size;container-name:fm}
+
+/* ---------- lateral (desktop) ---------- */
+.fl{grid-template-columns:268px minmax(0,1fr);gap:16px}
+.fside{top:10px;max-height:calc(100vh - 20px)}
+.sfoot{grid-template-columns:repeat(3,1fr)}
+.sfoot button{padding:7px 4px;font-size:11.5px}
+.ftree{min-height:80px}
+
+/* ---------- cabeçalho da ficha ---------- */
+.fhead{grid-template-columns:minmax(0,1fr) 210px;gap:16px}
+.fhead .fgrid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important}
+.fld.nome input{font-size:clamp(18px,2.4vw,24px)}
+.lvl{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);align-self:start}
+.xpl input{width:76px}
+
+/* ---------- abas da ficha: fixas no topo, quebram linha no desktop ---------- */
+.ftabs{position:sticky;top:0;z-index:4;flex-wrap:wrap;overflow:visible;margin:12px 0;padding:8px 6px;
+ background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);
+ border-radius:14px;border:1px solid var(--line)}
+.ftabs button{padding:7px 14px}
+
+/* ---------- colunas do conteúdo seguem a largura do container ---------- */
+@container fm (max-width:760px){
+ .main2,.fhead{grid-template-columns:1fr}
+ .lvl{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left}
+ .lvl>small:nth-child(1){grid-column:1;grid-row:1}
+ .lvl>b{grid-column:1;grid-row:2;font-size:30px;line-height:1}
+ .lvl>small:nth-child(3){grid-column:2;grid-row:1/3}
+ .lvl>.xpl{grid-column:1/-1;justify-content:flex-start;margin-top:8px!important}
+ .lvl>.xp,.lvl>small:last-child{grid-column:1/-1}
+}
+@container fm (max-width:520px){
+ .res{grid-template-columns:1fr}
+ .it{grid-template-columns:minmax(0,1fr) auto}
+ .it .b{grid-column:1/-1;justify-content:flex-end}
+}
+
+/* ---------- celular / tablet: lateral vira gaveta ---------- */
+@media(max-width:900px){
+ .fl,.fl.min{grid-template-columns:minmax(0,1fr)}
+ .fl .fside,.fl.min .fside{display:flex;position:fixed;z-index:30;top:0;left:0;bottom:0;max-height:none;width:min(88vw,340px);
+  border-radius:0 18px 18px 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 0 60px #000c;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+ .fl.min .fside{transform:translateX(-105%);visibility:hidden;pointer-events:none}
+ .fl:not(.min)::before{content:"";position:fixed;inset:0;z-index:29;background:#02020acc;backdrop-filter:blur(3px)}
+ /* botão que abre a gaveta: sempre visível, mostra a ficha ativa */
+ .fl .sidebtn,.fl:not(.min) .sidebtn{display:inline-flex;align-items:center;gap:8px;margin-bottom:10px;padding:9px 14px;font-size:13px;max-width:100%}
+ .fl .sidebtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw;font-family:var(--fd)}
+ .ftree{min-height:160px}
+ .fside .mini,.fside .fmv,.fside .pbt{min-width:34px;min-height:34px}
+ .fside .fmv,.fside .pbt{opacity:1}
+}
+
+/* ---------- celular ---------- */
+@media(max-width:600px){
+ .wrap{padding:0 12px}
+ header{padding-top:18px}
+ body[data-view=fichas] header{padding-top:12px}
+ .hl{align-items:flex-start;flex-wrap:nowrap}
+ .hl>div:first-child{min-width:0}
+ body[data-view=fichas] #cont{display:none}
+ body[data-view=fichas] .eyebrow{font-size:10px;letter-spacing:.16em}
+ .nav{margin-top:10px}
+ .hbtn button{padding:7px 10px}
+ /* menu principal: rola na horizontal em vez de estourar */
+ .nav{overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px;gap:5px}
+ .nav::-webkit-scrollbar{display:none}
+ .nav button{flex:none;padding:9px 12px;font-size:12px}
+ body[data-view=fichas] h1 .h1sub{display:block;margin:4px 0 0;font-size:.42em}
+
+ .card{padding:12px}
+ .fhead .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ .fld input,.fld select,textarea{font-size:16px}  /* evita o zoom automático do iOS */
+ .fld.nome input{font-size:20px}
+ .cls{gap:6px}
+ .cls .c{flex:1 1 100%}
+ .cls .c select{flex:1;max-width:none;min-height:34px}
+ .cls button,.mini{min-height:34px;min-width:34px}
+
+ /* abas: uma linha com rolagem lateral e "dica" de que há mais */
+ .ftabs{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin:10px -12px;padding:8px 12px;border-radius:0;border-left:0;border-right:0;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 28px),transparent)}
+ .ftabs::-webkit-scrollbar{display:none}
+ .ftabs button{scroll-snap-align:center;padding:9px 14px;white-space:nowrap}
+
+ .sk,.skh{grid-template-columns:20px 20px minmax(0,1fr) 66px 38px 46px;gap:4px}
+ .coin{flex:1 1 28%}.coin input{width:100%!important}
+ .totc{margin-left:0;width:100%;text-align:left}
+ #abrir{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:12px 18px}
+ #fx{padding-bottom:96px}
+ #toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ #ficha{width:calc(100% - 16px);padding:16px}
+}
+
+/* telas de toque: alvos maiores */
+@media(pointer:coarse){
+ .frow,.phead{padding:10px 8px}
+ .ftabs button{min-height:40px}
+ .atr button.v{min-height:40px}
+}
+
+/* ===== cabeçalhos de grupo (listas por categoria) ===== */
+.cabg,.cpgh{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:14px 0 2px;padding:0 2px 6px;border-bottom:1px solid var(--line);
+ font:700 13px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--ac)}
+.cabg:first-child,.cpgh:first-child{margin-top:0}
+.cabg small,.cpgh small{font:600 11px var(--fm);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.cplista .cpgh{margin:18px 0 0}

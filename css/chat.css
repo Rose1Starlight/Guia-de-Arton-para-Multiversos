@@ -1,0 +1,47 @@
+/* MESA — chat de rolagens (js/chat.js) */
+#chatbtn{position:fixed;left:18px;bottom:18px;z-index:7;border-radius:12px;padding:14px 20px;font:700 15px var(--fm);box-shadow:0 0 26px color-mix(in srgb,var(--ac) 40%,transparent)}
+#chbadge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--ac2);color:var(--on);font:800 12px/20px var(--fm);text-align:center}
+#chat{position:fixed;left:18px;bottom:76px;z-index:8;width:min(430px,calc(100vw - 24px));height:min(72vh,600px);display:flex;flex-direction:column;background:var(--bg);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:16px;box-shadow:0 0 50px color-mix(in srgb,var(--ac) 22%,transparent),0 20px 50px #0008;overflow:hidden}
+#chat[hidden]{display:none}
+#chat header{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
+#chat header b{flex:1;font:700 14px var(--fm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat header select{padding:6px 8px;font-size:13px;border-radius:8px}
+#chat header button{padding:6px 10px;border-radius:8px}
+#chlista{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+#chlista .dica{margin:auto;text-align:center;color:var(--mut);font-size:13px;padding:10px}
+.cm{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--mut);border-radius:10px;padding:7px 10px;max-width:100%}
+.cm.eu{border-left-color:var(--ac)}
+.cm.oc{border-left-color:var(--ac2);background:color-mix(in srgb,var(--ac2) 8%,var(--card))}
+.cm.lc{opacity:.92;border-style:dashed}
+.chm{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:12px;color:var(--mut)}
+.chm b{color:var(--ink)}
+.chm time{margin-left:auto;font-family:var(--fm)}
+.chlock,.chav{font:700 11px var(--fm);padding:1px 7px;border-radius:99px;border:1px solid var(--ac2);color:var(--ac2)}
+.chav{border-color:var(--line);color:var(--mut)}
+.cp{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
+.cp:first-of-type{border-top:0}
+.cp .ct{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.cp .cr{font:800 22px/1 var(--fm);color:var(--ac)}
+.cp small{grid-column:1/-1;color:var(--mut);font:12px var(--fm);overflow-wrap:anywhere}
+.cp.crit .cr,.cp.crit .ct{color:#ffd24a}.cp.crit{background:linear-gradient(90deg,#ffd24a14,transparent)}
+.cp.fail .cr,.cp.fail .ct{color:#ff5d73}
+.ctx{font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.ctx.erro{color:#ff8a8a}
+.chhelp{font-size:12.5px;line-height:1.55}.chhelp code{font-family:var(--fm);background:var(--bg2);padding:1px 5px;border-radius:5px}
+#chform{display:flex;gap:8px;padding:8px 10px 4px;border-top:1px solid var(--line)}
+#chform input{flex:1;font-size:16px}
+#chchips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 10px 10px}
+#chchips button{padding:4px 10px;font-size:12.5px;border-radius:99px}
+@media(max-width:600px){#chat{left:8px;right:8px;width:auto;bottom:70px;height:min(78vh,620px)}#chatbtn{left:10px;bottom:12px;padding:12px 16px}}
+
+/* chat móvel e redimensionável */
+#chat{resize:both;overflow:hidden;min-width:280px;min-height:220px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px)}
+#chat header{cursor:grab;touch-action:none;user-select:none}
+#chat.movendo,#chatbtn.movendo{cursor:grabbing;opacity:.92;transition:none}
+#chat.movendo header{cursor:grabbing}
+#chatbtn{cursor:grab;touch-action:none}
+#chpos{font-size:15px;line-height:1}
+@media(max-width:600px){#chat{min-width:0}}
+
+#chmesa{padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
+#chmesa label{display:flex;gap:8px;align-items:center;font:700 12px var(--fm);color:var(--mut)}
+#chmesa select{flex:1;min-width:0;padding:5px 8px;font-size:13px;border-radius:8px}

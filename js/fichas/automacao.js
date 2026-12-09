@@ -1,0 +1,156 @@
+/* =====================================================================
+   AUTOMAÇÃO — efeitos ligados a poderes, magias, itens e parceiros
+   Cada fonte (poder f.pod, magia f.mag, item f.inv, parceiro f.parc) pode ter:
+     o.au = [{alvo, v, esc?, q?}]   lista de efeitos
+        alvo = mesmos alvos da aba Efeitos (+ crit, critm, passo)
+        v    = número ou fórmula
+        esc  = (só alvos de arma: atk, dano, crit, critm, passo) a quem se aplica:
+                 'all' (padrão: todas as armas) · 'luta' · 'pont' · 'self' (só o item dono do efeito)
+                 · 'i:<id do item>' (uma arma específica; 'i:des' = Desarmado)
+        q    = (só itens) quando o efeito vale:
+                 'p' passivo (sempre, mesmo na mochila) · 'e' só empunhado/vestido/em uso
+                 Padrão: armas, armaduras e escudos → 'e'; demais itens → 'p'.
+     o.on = false         desliga a fonte inteira (padrão: ligada)
+   O valor aceita número ou fórmula com @nivel @meio @treino @for @des @con @int @sab @car
+   (atributos já com base + racial + temp + bônus de efeitos de atributo), @pn (nível do parceiro: 1 a 3) e + − * / ( )
+   — ex.: @nivel, @meio+1, @car*2, @nivel/2 (arredonda p/ baixo).
+   efSoma() (base.js) soma os efeitos “gerais”; derive() (base.js) soma por arma os efeitos com escopo.
+
+   Alvos de arma:
+     crit   margem de ameaça: +1 muda 19 para 18 (negativo piora; limite 2 a 20)
+     critm  multiplicador de crítico: +1 muda x2 para x3
+     passo  passos de dano do dado da arma (Tabela 3-2 do livro, PASSOS_T abaixo): +1 muda 1d8 para 1d10
+   ===================================================================== */
+const AU_TIPO={pod:'Poder',mag:'Magia',inv:'Item',parc:'Parceiro'};
+const AU_LISTA={pod:f=>f.pod,mag:f=>f.mag,inv:f=>f.inv,parc:f=>f.parc||[]};
+const fontes=f=>Object.keys(AU_LISTA).flatMap(t=>AU_LISTA[t](f).map(o=>({t,o})));
+const fNome=o=>o.nome||o.n||'(sem nome)';
+const AU_EQ=['arma','armadura','escudo'];
+const AU_ARMA=new Set(['atk','dano','crit','critm','passo']);
+/* PASSOS DE DANO — Tabela 3-2: Dano de Armas (livro). Cada linha: [formas do dado “Normal”, [−2, −1, Normal, +1, +2, +3 passos]].
+   O dado da arma é procurado na coluna Normal (1d12, 2d6 e 3d4 estão na mesma linha; 1d8 e 2d4 também). Um dado que só
+   aparece em outras colunas (1d2, 3d6, 4d8…) anda a partir de onde aparece. Vários passos = um passo de cada vez. Máximo 4d12, mínimo 1. */
+const PASSOS_T=[
+ [['1d3'],['1','1d2','1d3','1d4','1d6','1d8']],
+ [['1d4'],['1d2','1d3','1d4','1d6','1d8','1d10']],
+ [['1d6'],['1d3','1d4','1d6','1d8','1d10','1d12']],
+ [['1d8','2d4'],['1d4','1d6','1d8','1d10','1d12','3d6']],
+ [['1d10'],['1d6','1d8','1d10','1d12','3d6','4d6']],
+ [['1d12','2d6','3d4'],['1d8','1d10','1d12','3d6','4d6','4d8']],
+ [['2d8'],['1d10','2d6','2d8','3d8','4d8','4d10']],
+ [['2d10'],['2d6','2d8','2d10','3d10','4d10','4d12']]];
+function passo1(k,dir){
+ const L=PASSOS_T.find(([ks])=>ks.includes(k));if(L)return L[1][2+dir];
+ let b=null;PASSOS_T.forEach(([,c])=>c.forEach((v,j)=>{if(v==k&&(!b||(dir>0?j<b.j:j>b.j)))b={c,j}}));
+ return b?b.c[clamp(b.j+dir,0,5)]:k}
+/* sobe/desce n passos no primeiro dado da expressão: passoDano('1d8+2',1) → '1d10+2'; dado fora da tabela não muda */
+function passoDano(s,n){n=Math.trunc(n)||0;s=String(s||'');if(!n)return s;
+ const m=s.match(/(\d+)d(\d+)/);if(!m)return s;let k=m[1]+'d'+m[2];const dir=n>0?1:-1;
+ for(let i=0;i<Math.abs(n);i++)k=passo1(k,dir);
+ return s.replace(m[0],k)}
+/* modo de ativação de um efeito: 'p' passivo · 'e' só empunhado/vestido */
+const efModoPad=(t,o)=>t=='inv'&&AU_EQ.includes(o.tipo)?'e':'p';
+const efModo=(t,o,e)=>t=='inv'&&(e.q=='e'||e.q=='p')?e.q:efModoPad(t,o);
+const autAtivo=(t,o)=>o.on!==false&&(t!='inv'||!AU_EQ.includes(o.tipo)||!!o.eq);   // (legado) fonte inteira
+const autAtivoEf=(t,o,e)=>o.on!==false&&(efModo(t,o,e)!='e'||!!o.eq);
+const efModoRot=o=>o.tipo=='arma'?'empunhada':AU_EQ.includes(o.tipo)?'vestida':'equipado (em uso)';
+
+function efBase(f,at){const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),B={nivel,meio:Math.floor(nivel/2),treino:nivel>14?6:nivel>6?4:2};
+ ATR.forEach(([k])=>{const a=f.attr[k];B[k]=num(a.b)+num(a.r)+num(a.t)+(at?num(at[k]):0)});return B}
+/* bônus de atributo vindos de efeitos (aba Efeitos, regras da raça/mesa e automação de poderes/itens…): {for:+2, con:+1…}.
+   As fórmulas dos próprios efeitos de atributo usam só base+racial+temp (evita laço); todos os outros efeitos (PV, PM, Defesa…)
+   enxergam o atributo já com esses bônus — assim “PV = @con” acompanha um “Atributo Constituição +2”. */
+const efAtrDe=k=>String(k).startsWith('atr:')?String(k).slice(4):'';
+function efAtrBonus(f){const T={},B0=efBase(f),add=(alvo,v)=>{const k=efAtrDe(alvo);if(k&&v)T[k]=(T[k]||0)+v};
+ f.ef.forEach(e=>{if(e.on)add(e.alvo,num(e.v))});
+ if(typeof rxEfeitos=='function'){const X={};try{rxEfeitos(f,X)}catch(err){}for(const k in X)add(k,X[k])}
+ fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
+  const B2=t=='parc'?{...B0,pn:clamp(+o.niv||1,1,3)}:B0;
+  o.au.forEach(e=>{if(efAtrDe(e.alvo)&&autAtivoEf(t,o,e))add(e.alvo,efVal(f,e.v,B2))})});
+ return T}
+function efVal(f,v,B){if(typeof v=='number')return isFinite(v)?v:0;let s=String(v??'').trim();if(!s)return 0;B=B||efBase(f,efAtrBonus(f));
+ s=s.replace(/,/g,'.').replace(/[−–]/g,'-').replace(/@([a-z]+)/gi,(m,k)=>'('+(B[k.toLowerCase()]??0)+')');
+ if(!/^[\d+\-*\/().\s]+$/.test(s))return 0;try{const r=Function('"use strict";return ('+s+')')();return isFinite(r)?(r<0?Math.ceil(r):Math.floor(r)):0}catch(e){return 0}}
+const AU_L=Object.fromEntries(EFALVO);
+const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['PV fixo','pv','5'],['PM fixo','pm','3'],['Defesa','def','2'],['Defesa = meio nível','def','@meio'],['RD','rd','2'],['Deslocamento (m)','desl','3'],['Testes de ataque','atk','1'],['Dano das armas','dano','2'],
+ ['Margem de ameaça +1 (19 → 18)','crit','1'],['Multiplicador de crítico +1','critm','1'],['Passo de dano +1 (1d8 → 1d10)','passo','1'],
+ ['CD de habilidades e magias','cd','1'],['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
+ ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1']];
+
+/* efeitos ligados agora, já calculados: [{alvo,v,esc,n,t,o,e}] — esc já resolvido ('self' vira 'i:<id>') */
+function efAtivos(f){const B0=efBase(f),B=efBase(f,efAtrBonus(f)),L=[];
+ fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
+  o.au.forEach(e=>{if(!autAtivoEf(t,o,e))return;
+   const Bx=efAtrDe(e.alvo)?B0:B,B2=t=='parc'?{...Bx,pn:clamp(+o.niv||1,1,3)}:Bx;
+   let esc=e.esc||'all';if(esc=='self')esc=t=='inv'?'i:'+o.id:'all';
+   if(!AU_ARMA.has(e.alvo))esc='all';
+   L.push({alvo:e.alvo,v:efVal(f,e.v,B2),esc,n:fNome(o),t,o,e})})});
+ return L}
+/* a que armas um escopo se aplica (w = arma de derive().atq; sk = 'luta' | 'pont') */
+const efEscCasa=(esc,w,sk)=>esc=='luta'?sk=='luta':esc=='pont'?sk=='pont':String(esc).startsWith('i:')?esc.slice(2)==w.id:true;
+function escRot(f,esc){if(!esc||esc=='all')return'';if(esc=='luta')return'corpo a corpo';if(esc=='pont')return'à distância';
+ if(esc=='i:des')return'Desarmado';const it=f.inv.find(x=>'i:'+x.id==esc);return it?it.n:'(item removido)'}
+
+/* contribuições por alvo (e escopo): {chave:[{n,v}]} — chave = alvo ou alvo|escopo */
+function autResumo(f){const R={},add=(alvo,esc,n,v)=>{if(!v&&v!==0)return;const k=esc&&esc!='all'?alvo+'|'+esc:alvo;(R[k]=R[k]||[]).push({n,v})};
+ f.ef.forEach(e=>{if(e.on)add(e.alvo,'all',(e.n||'Efeito')+' (aba Efeitos)',num(e.v))});
+ efAtivos(f).forEach(x=>add(x.alvo,x.esc,x.n,x.v));return R}
+
+/* ---------- aba ---------- */
+function autEscOpts(f,t,o){
+ const L=[['all','Todas as armas (geral)'],['luta','Só corpo a corpo (Luta)'],['pont','Só à distância (Pontaria)']];
+ if(t=='inv'&&o.tipo=='arma')L.push(['self','Só esta arma ('+o.n+')']);
+ L.push(['i:des','Só Desarmado']);
+ f.inv.filter(x=>x.tipo=='arma'&&!(t=='inv'&&x.id==o.id)).sort((a,b)=>AZ(a.n,b.n)).forEach(x=>L.push(['i:'+x.id,'Só: '+x.n]));
+ return L}
+function autEfHTML(t,o,e,i,B,f){
+ const at=autAtivoEf(t,o,e),arma=AU_ARMA.has(e.alvo),dat=`data-t="${t}" data-id="${o.id}" data-i="${i}"`,Bx=efAtrDe(e.alvo)?efBase(f):B,B2=t=='parc'?{...Bx,pn:clamp(+o.niv||1,1,3)}:Bx;
+ let escL='';
+ if(arma){const L=autEscOpts(f,t,o),cur_=e.esc||'all';if(!L.some(x=>x[0]==cur_))L.push([cur_,'(item removido)']);
+  escL=`<label class="aef2">Aplica-se a<select data-au="esc" ${dat} aria-label="Aplica-se a">${optsOf(L,cur_)}</select></label>`}
+ let modoL='';
+ if(t=='inv'){modoL=`<label class="aef2">Ativo quando<select data-au="q" ${dat} aria-label="Ativo quando">${optsOf([['p','Passivo (sempre, até na mochila)'],['e','Só '+efModoRot(o)]],efModo(t,o,e))}</select></label>`}
+ return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(EFALVO,e.alvo)}</select>
+ <input type="text" data-au="v" ${dat} value="${esc(e.v)}" placeholder="1 ou @nivel" aria-label="Valor ou fórmula" title="Número ou fórmula: @nivel, @meio, @treino, @for…@car${t=='parc'?', @pn (nível do parceiro)':''}">
+ <span class="auv" title="Valor calculado agora">= ${sgn(efVal(f,e.v,B2))}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
+ ${escL||modoL?`<div class="aue2">${escL}${modoL}</div>`:''}
+ ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
+function autFonteHTML(t,o,B,f){const eqb=t=='inv',ativo=o.on!==false;
+ return `<div class="au${ativo?'':' off'}" data-aid="${o.id}"><div class="auh"><label class="aut" title="Ligar/desligar todos os efeitos desta fonte"><input type="checkbox" data-au="on" data-t="${t}" data-id="${o.id}" ${ativo?'checked':''}> <b>${esc(fNome(o))}</b></label>
+  <small>${AU_TIPO[t]}${eqb?' · '+(o.eq?'✓ '+efModoRot(o):'fora de uso'):''}</small>
+  ${eqb?`<button class="mini${o.eq?' on':''}" data-a="ieq" data-id="${o.id}" title="${o.eq?'Tirar de uso':'Colocar em uso'}">${o.eq?'Tirar':'Usar'}</button>`:''}<span class="grow"></span>
+  <select data-au="preset" data-t="${t}" data-id="${o.id}" aria-label="Adicionar efeito"><option value="">＋ Efeito…</option>${AU_PRE.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('')}</select></div>
+  ${(o.au||[]).map((e,i)=>autEfHTML(t,o,e,i,B,f)).join('')||'<p class="dica" style="margin:4px 0 0">Sem efeitos. Use “＋ Efeito…”.</p>'}</div>`}
+function autArmasHTML(D){
+ const L=D.atq.filter(w=>w.mods.length||w.passos||w.critA!=w.critA0||w.critM!=w.critM0);
+ return `<div class="card"><h3>Armas com a automação aplicada</h3><table class="ct"><tbody>${D.atq.map(w=>`<tr><th>${esc(w.n)}<small>${w.mods.length?w.mods.map(esc).join(' · '):'sem alterações'}</small></th><td><b>${esc(w.danoF||'—')}</b> · crít. ${w.critA<20?w.critA+'/':''}x${w.critM}<br><small>ataque ${sgn(w.bAtq)}</small></td></tr>`).join('')}</tbody></table>
+ <p class="dica">${L.length?'Só armas empunhadas aparecem aqui (mais o Desarmado). ':'Nenhuma arma alterada. '}Efeitos de margem de ameaça, multiplicador e passos de dano usam o escopo escolhido em cada efeito.</p></div>`}
+function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f),q=norm(UI.auq||''),todos=!!UI.auall||!!q;
+ const match=x=>!q||norm(fNome(x.o)).includes(q),com=F.filter(x=>(x.o.au||[]).length&&match(x)),sem=F.filter(x=>!(x.o.au||[]).length&&match(x)).sort((a,b)=>AZ(fNome(a.o),fNome(b.o)));
+ const ord=k=>EFALVO.findIndex(x=>x[0]==k.split('|')[0]),ordem=Object.keys(R).sort((a,b)=>ord(a)-ord(b)||(a<b?-1:1));
+ return `<div class="main2"><div class="col"><div class="card"><h3>Automação de poderes, magias, itens e parceiros</h3>
+  <p class="dica">Dê efeitos a qualquer poder, magia, item ou parceiro da ficha: eles somam sozinhos em PV, PM, atributos, Defesa, RD, perícias, ataque, dano etc. Os alvos <b>Margem de ameaça</b>, <b>Multiplicador de crítico</b> e <b>Passo de dano</b> alteram as armas — escolha em <i>Aplica-se a</i> se vale para <b>todas</b> as armas ou só para <b>uma</b>. Em itens, <i>Ativo quando</i> define se o efeito vale <b>sempre</b> (passivo) ou só com o item <b>empunhado/vestido</b>. Fórmulas: <code>@nivel</code>, <code>@meio</code>, <code>@car</code>, <code>@nivel/2</code>${F.some(x=>x.t=='parc')?', <code>@pn</code> (nível do parceiro)':''}.</p>
+  <div class="row aubar"><input type="search" id="auq" placeholder="Buscar poder, magia, item ou parceiro…" value="${esc(UI.auq||'')}" aria-label="Buscar fonte"><label class="chk"><input type="checkbox" id="auall" ${UI.auall?'checked':''}>mostrar também os sem automação</label></div>
+  ${com.map(x=>autFonteHTML(x.t,x.o,B,f)).join('')||`<p class="dica">${F.length?'Nenhuma fonte com automação'+(q?' para essa busca':' ainda')+'. Marque “mostrar também os sem automação” ou busque pelo nome.':'Adicione poderes, magias, itens ou parceiros à ficha primeiro.'}</p>`}
+  ${todos&&sem.length?`<div class="gh">Sem automação${sem.length>40?' (40 primeiros)':''}</div>${sem.slice(0,40).map(x=>autFonteHTML(x.t,x.o,B,f)).join('')}`:''}</div></div>
+ <div class="col"><div class="card"><h3>Total automático por alvo</h3>${ordem.length?`<table class="ct"><tbody>${ordem.map(k=>{const L=R[k],tot=L.reduce((a,x)=>a+x.v,0),[alvo,esc_]=k.split('|'),er=escRot(f,esc_);return `<tr><th>${esc(AU_L[alvo]||alvo)}${er?` <em class="aesc">só ${esc(er)}</em>`:''}<small>${L.map(x=>esc(x.n)+' '+sgn(x.v)).join(' · ')}</small></th><td><b>${sgn(tot)}</b></td></tr>`}).join('')}</tbody></table>
+  <p class="dica">Deslocamento total: <b>${num(f.desl)+(D.E.desl||0)} m</b> · RD total: <b>${D.rd}</b> · PV máx.: <b>${D.pvMax}</b> · PM máx.: <b>${D.pmMax}</b></p>`:'<p class="dica">Nada ativo. Os efeitos ligados aparecem aqui, já somados.</p>'}</div>
+  ${autArmasHTML(D)}</div></div>`}
+
+/* ---------- eventos ---------- */
+const autFonte=(f,t,id)=>(AU_LISTA[t]?AU_LISTA[t](f):[]).find(x=>x.id==id);
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!el.closest('#v-fichas'))return;const a=el.dataset.a;if(a!='audel'&&a!='auir')return;const f=cur();if(!f)return;
+ if(a=='audel'){const o=autFonte(f,el.dataset.t,el.dataset.id);if(o&&o.au){o.au.splice(+el.dataset.i,1);save();renderFichas()}}
+ if(a=='auir'){const o=autFonte(f,el.dataset.id,el.dataset.pid);if(o){UI.tab='aut';UI.auq=fNome(o);UI.auall=true;renderFichas()}}});
+document.addEventListener('input',e=>{const el=e.target;if(el.id=='auq'){UI.auq=el.value;clearTimeout(autT);autT=setTimeout(()=>{const p=el.selectionStart;renderFichas();const n=$('auq');if(n){n.focus();n.setSelectionRange(p,p)}},250)}});
+let autT;
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if(!f)return;
+ if(el.id=='auall'){UI.auall=el.checked;renderFichas();return}
+ if(!d||!d.au)return;const o=autFonte(f,d.t,d.id);if(!o)return;
+ if(d.au=='on'){o.on=el.checked;if(el.checked)delete o.on}
+ else if(d.au=='preset'){const p=AU_PRE[+el.value];if(!p)return;const ne={alvo:p[1],v:p[2]};if(AU_ARMA.has(p[1])&&d.t=='inv'&&o.tipo=='arma')ne.esc='self';(o.au=o.au||[]).push(ne)}
+ else if(d.au=='alvo'){const ef=o.au[+d.i];ef.alvo=el.value;if(!AU_ARMA.has(el.value))delete ef.esc}
+ else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
+ else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
+ else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}
+ save();renderFichas()});

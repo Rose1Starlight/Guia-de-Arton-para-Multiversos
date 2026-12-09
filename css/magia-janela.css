@@ -1,0 +1,26 @@
+/* ===== Janela de lançar magia (js/fichas/magia-janela.js) — reaproveita o visual da janela de modificadores ===== */
+#magjan{width:min(560px,calc(100% - 24px));border-radius:18px;max-height:92vh;overflow:auto}
+#magjan h2{margin:0;font-size:18px}
+#magjan .fld{margin-bottom:6px}
+.mjsec{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font:700 12px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.mjsec small{text-transform:none;letter-spacing:0;font-weight:500}
+.mjsec .acc{margin-left:auto}.mjsec select{max-width:230px;font:600 12.5px var(--fm)}
+.mjaps{display:grid;gap:6px;max-height:34vh;overflow:auto;padding-right:4px}
+.mjap{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.mjap.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.mjapc{display:flex;gap:4px;align-items:center;flex:none}
+.mjapc b{min-width:18px;text-align:center;font:800 14px var(--fm)}
+.mjapc button{padding:2px 9px;border-radius:8px;font:700 14px var(--fm)}
+.mjapt{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.mjapt .pc{color:#4da3ff;font:800 12px var(--fm);margin-right:4px}
+html[data-theme=light] .mjapt .pc{color:#1a5fc4}
+.mjmod{display:grid;grid-template-columns:auto minmax(90px,1.6fr) repeat(3,minmax(54px,1fr)) auto;gap:6px;align-items:end;margin-bottom:6px}
+.mjmod label{display:flex;flex-direction:column;gap:2px;font:600 10.5px var(--fm);color:var(--mut)}
+.mjmod input[type=text],.mjmod input[type=number]{width:100%;padding:5px 7px;font-size:12.5px}
+.mjmod input[type=checkbox]{accent-color:var(--ac);align-self:center}
+@media(max-width:520px){.mjmod{grid-template-columns:auto 1fr auto}.mjmod label{grid-column:span 1}}
+.mjhalf{justify-content:flex-end}.mjhalf span{display:flex;gap:6px;align-items:center;padding-bottom:7px;font:600 12.5px var(--fm)}
+#magjan .rmprev{margin-top:14px}
+#magjan .rmprev .ct{width:100%;margin:6px 0}
+#magjan .lim{margin:6px 0;font-size:12.5px}
+#magjan .rmpool input[type=text]{width:100%;padding:7px 8px;border-radius:9px;font:600 13px var(--fm)}

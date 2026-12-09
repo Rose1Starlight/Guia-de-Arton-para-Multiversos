@@ -1,0 +1,14 @@
+/* ===== Abas da ficha arrastáveis (js/fichas/abas.js) ===== */
+.ftabs button{position:relative;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.ftabs button:active{cursor:grabbing}
+.ftabs .abadrag{opacity:.3;box-shadow:none!important}
+.ftabs .aba-antes::before,.ftabs .aba-depois::after{content:"";position:absolute;top:-3px;bottom:-3px;width:4px;border-radius:4px;background:var(--ac2,var(--ac));box-shadow:0 0 10px var(--ac2,var(--ac));z-index:2}
+.ftabs .aba-antes::before{left:-5px}.ftabs .aba-depois::after{right:-5px}
+.abaghost{position:fixed;left:0;top:0;z-index:9999;margin:0;pointer-events:none;opacity:.95;cursor:grabbing;
+ font:600 13px var(--fm);padding:7px 14px;border-radius:10px;white-space:nowrap;
+ background:color-mix(in srgb,var(--ac) 22%,var(--card));color:var(--ac);border:1px solid var(--ac);
+ box-shadow:0 10px 28px #0008,0 0 18px color-mix(in srgb,var(--ac) 40%,transparent);transform-origin:0 0}
+body.abasarrastando{-webkit-user-select:none;user-select:none;cursor:grabbing}
+body.abasarrastando *{cursor:grabbing!important}
+.ftabs .abareset{cursor:pointer;opacity:.75;font-size:14px;padding:7px 11px}
+.ftabs .abareset:hover{opacity:1}
