@@ -473,7 +473,7 @@ const vtOb=s=>String(s||'').replace(/[:;#]/g,'').trim().slice(0,80);
 function vtRola(t,f,tipo,k){let d;try{d=derive(f)}catch(e){return}const n=vtLb(t.hNome?'???':(t.nome||f.nome));let lab,mod,w=null;
  if(tipo=='atr'){lab=ATRN[k][1];mod=d.atr[k]}
  else if(tipo=='per'){if(!d.sk[k])return;const p=PER.find(x=>x[0]==k);lab=vtLb(p?p[1]:k);mod=d.sk[k].tot}
- else{w=d.atq[k];if(!w)return;lab=vtLb(w.n);mod=w.bAtq}
+ else{w=d.atq[k];if(!w)return;if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}lab=vtLb(w.n);mod=w.bAtq}
  const go=o=>{o=o||{};const ob=[vtOb(o.obs),o.max?'valor máximo':''].filter(Boolean).join(', '),md=o.modo||rmodo();
   let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF?` ; dano: ${w.danoF}${o.dbonus||''}`:'');
   if(o.max)tx=rmMaxTxt(tx);   /* 🎯 valor máximo: cada dado vira seu maior resultado */

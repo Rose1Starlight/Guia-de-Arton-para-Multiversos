@@ -117,7 +117,18 @@ function novoItem(i){
   Object.assign(it,{tipo:'arma',dano:dm?dm[0]:'',critA:+cm[1]||20,critM:+cm[2]||2,alc:s['Alcance']||'—',tdano:s['Tipo']||'',atq:pont?'pont':'luta',datr:pont?'':'for',ba:0,bd:0,dd:s['Dano']||''});
  }else if(/^Armaduras (leves|pesadas)/.test(i.c)){Object.assign(it,{tipo:'armadura',def:sint(s['Defesa']),pen:penNeg(s['Penalidade']),pesada:/pesadas/.test(i.c)})}
  else if(i.c=='Escudos'){Object.assign(it,{tipo:'escudo',def:sint(s['Defesa']),pen:penNeg(s['Penalidade']),pesada:false})}
+ else if(i.n=='Espada-Deus'){Object.assign(it,ED_ITEM)}
  return it}
+/* ---------- Espada-Deus (artefato, JdA p. 346) ----------
+   Espada longa (19) atroz, precisa, pungente, ameaçadora, magnífica e veloz, dano básico 2d12.
+   Ameaçadora duplica a margem (19 → 17) antes da Precisa (+1 → 16). Pungente +2 ataque e Atroz +2 dano (totais da Tabela 3-8),
+   Magnífica +4 ataque e dano → +6/+6. Ignora RD, crítico vale até contra imunes, indestrutível. Só usa quem tiver
+   15 níveis em classes com Luta como perícia inicial (os demais erram todos os ataques). Ajuste ED_CLASSES se a sua mesa usar outra lista. */
+const ED_CLASSES=['barbaro','bucaneiro','cacador','cavaleiro','guerreiro','lutador','paladino'];
+const ED_ITEM={tipo:'arma',art:'espada-deus',esp:1,dano:'2d12',critA:16,critM:2,alc:'—',tdano:'Corte',atq:'luta',datr:'for',ba:6,bd:6,dd:'2d12',
+ d:'Artefato: espada longa atroz, precisa, pungente, ameaçadora, magnífica e veloz (dano 2d12; +6 em ataque e dano; ameaça 16). Ignora redução de dano, seus críticos afetam até criaturas imunes a crítico e ela é indestrutível. Veloz: Ataque Extra do guerreiro, só com esta arma. Só quem tem 15 níveis em classes com Luta como perícia inicial consegue usá-la; os demais erram todos os ataques.'};
+const edNiv=f=>(f.classes||[]).reduce((a,c)=>ED_CLASSES.some(k=>norm(c.n||'').includes(k))?a+(+c.niv||0):a,0);
+const edOk=f=>edNiv(f)>=15;
 /* Itens NÃO se empilham: cada unidade comprada vira um item separado na ficha
    (dá para ter melhorias/encantos/estado diferentes em cada um). Use o botão ⑂ para separar montes antigos. */
 function addInv(f,i,q){const n=Math.max(1,Math.round(q)||1),L=[];for(let x=0;x<n;x++){const it=novoItem(i);it.q=1;f.inv.push(it);L.push(it)}return L}
@@ -178,7 +189,8 @@ function derive(f){
   const critA0=w.critA||20,critM0=w.critM||2,critA=clamp(critA0-(E.crit||0)-S('crit'),2,20),critM=Math.max(2,critM0+(E.critm||0)+S('critm'));
   const passos=(E.passo||0)+S('passo'),dano0=w.dano||'',dano=typeof passoDano=='function'?passoDano(dano0,passos):dano0;
   const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
-  return {id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
+  const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
+  return {bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
  return {E,nivel,meio,treino,atr,rd,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
@@ -222,11 +234,13 @@ function rmExtra(o){if(!o||!o.bonus)return null;const x=rolar(o.bonus,1,o.max);r
 function teste(titulo,mod,extra,o){const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,e=rmExtra(o);
  logRoll(titulo,`${x.f||'1d20'}${mod?sgn(mod):''}${e?e.f:''}`,x.txt+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(extra?' · '+extra:''),r+mod+(e?e.tot:0),x.mx==20?'crit':x.un&&r==1?'fail':'')}
 const lastAtq={};
-function atacar(f,D,id,o){const w=D.atq.find(x=>x.id==id);if(!w)return;const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,crit=x.mx>=w.critA,e=rmExtra(o);lastAtq[id]=crit;
+function atacar(f,D,id,o){const w=D.atq.find(x=>x.id==id);if(!w)return;
+ if(w.bloq){logRoll('Ataque: '+w.n,'—','⚠️ A Espada-Deus só pode ser usada por quem tem 15 níveis em classes com Luta como perícia inicial: o ataque erra automaticamente.',0,'fail');return}
+ const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,crit=x.mx>=w.critA,e=rmExtra(o);lastAtq[id]=crit;
  logRoll('Ataque: '+w.n,`${x.f||'1d20'}${sgn(w.bAtq)}${e?e.f:''}`,`${x.txt}${crit?' · ameaça '+w.critA+'+':''}${e?' · mod. '+e.det:''}${o&&o.obs?' · '+o.obs:''}`,r+w.bAtq+(e?e.tot:0),crit?'crit':x.un&&r==1?'fail':'')}
 function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)return toast('Esta arma não tem dano definido');
  let x=rolar(w.danoF,crit?w.critM:1,o&&o.max),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
  if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max));   /* rolar o dano várias vezes e ficar com o maior / menor total */
   x=L.reduce((a,b)=>(mx?b.tot>a.tot:b.tot<a.tot)?b:a);rp=` · ${mx?'maior':'menor'} de ${L.length} rolagens: ${L.map(y=>y.tot).join(', ')}`}
- logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:''),Math.max(0,x.tot+(e?e.tot:0)),crit?'crit':'')}
+ logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+(e?e.tot:0)),crit?'crit':'')}
 
