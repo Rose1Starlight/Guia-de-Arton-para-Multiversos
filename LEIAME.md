@@ -3,6 +3,8 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **🛡️ Escudo do Mestre começa minimizado na aba Regras:** clique no título para abrir (o estado é lembrado enquanto a página estiver aberta). Na janela do VTT ele continua abrindo já aberto.
+- **🛡️ Escudo do Mestre no VTT (`js/vtt-escudo.js`, `css/vtt-escudo.css`):** botão **🛡️** na barra flutuante da esquerda (só o mestre vê; em mesa pessoal/local, o dono) abre uma janela com o mesmo Escudo da aba Regras — referência rápida, teste estendido/misto, surpresa, objetos, XP, tesouro, Baralho do Caos, Joia da Alma, riqueza e Espada-Deus. A janela **arrasta** pelo cabeçalho (duplo clique minimiza), **redimensiona** pela alça do canto, tem **↻** (recarrega a lista de fichas) e **✕**. Os sorteios continuam indo para o chat da mesa. Posição e tamanho ficam salvos neste aparelho. Nada muda no Supabase.
 - **🛡️ Escudo do Mestre — lacunas dos caps. 5 e 8 preenchidas (`js/mestre-extra.js`, carrega depois de `mestre.js`):**
   - **Referência nova (abas recolhíveis):** testes mistos/abertos/em grupo e interrupções; custos especiais (componente material, penalidade e sacrifício de PM); habilidades gerais que faltavam (Agarrar Aprimorado, Escalada, Escavação, Natação e Voo com a queda de 150 m/rodada); duração (áreas, descarregar, morte e duração); objetos e testes de resistência; Tabela 5-4 de armas, armaduras e escudos com a escala de PV; Percebendo os Inimigos e Atrasar com vários atrasos; Mapa de Batalha; Espada-Deus.
   - **🏊 Teste misto:** todos rolam contra a CD e, entre os aprovados, o maior total vence (empate → maior bônus → desempate rolado). Modo “só oposto” também. Traz o bônus da perícia direto das fichas.

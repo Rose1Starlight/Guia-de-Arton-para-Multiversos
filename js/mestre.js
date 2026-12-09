@@ -91,7 +91,12 @@ function msHTML(){const nds=['1/4','1/2',...Array.from({length:20},(_,i)=>String
  <div id="ms-tout" class="rxo">${MS.log.join('')}</div>
  <p class="dica">Tabelas 8-1 e 8-2 com as faixas oficiais (+% e 2D aplicados). Os itens usam as Tabelas 8-3 a 8-15 com os mesmos pesos (melhorias e encantos que contam como dois, encantos só de escudo, material especial e itens específicos incluídos). <b>Tesouro médio por cena</b> (Tabela 8-6): ${T86.map((v,i)=>`${i+1}º T$ ${msNum(v)}`).join(' · ')}. Ao longo de um nível, o grupo deve ganhar ~4× esse valor. Criaturas sem tesouro (ex.: aparições) podem ser compensadas pelo contratante ao fim da aventura.</p>${msExtras()}</div>`}
 const msLog=h=>{msChat(h);MS.log.unshift(`<div class="rxi">${h}</div>`);MS.log=MS.log.slice(0,8);const e=$('ms-tout');if(e)e.innerHTML=MS.log.join('')};
-(function(){const old=rxRenderG;rxRenderG=function(){old.apply(this,arguments);const r=$('rxg');if(r)r.insertAdjacentHTML('afterbegin',msHTML())}})();
+/* na aba Regras o Escudo começa minimizado (clique no título para abrir; lembra o estado enquanto a página estiver aberta). Na janela do VTT ele abre já aberto. */
+function msMinimiza(c){if(!c||!c.classList.contains('card')||c.querySelector(':scope>details.msmin'))return;const h=c.querySelector(':scope>h2');if(!h)return;
+ const d=document.createElement('details');d.className='msmin';d.open=!!MS.aberto;const sm=document.createElement('summary');sm.style.cursor='pointer';
+ c.insertBefore(d,h);sm.appendChild(h);d.appendChild(sm);while(d.nextSibling)d.appendChild(d.nextSibling);
+ d.addEventListener('toggle',()=>{MS.aberto=d.open})}
+(function(){const old=rxRenderG;rxRenderG=function(){old.apply(this,arguments);const r=$('rxg');if(r){r.insertAdjacentHTML('afterbegin',msHTML());msMinimiza(r.firstElementChild)}}})();
 document.addEventListener('click',e=>{const el=e.target.closest('[data-ms]');if(!el)return;const a=el.dataset.ms,id=el.dataset.id,x=MS.ext;
  if(a=='xp'){const o=$('ms-xout');if(o)o.innerHTML=msXP()}
  else if(a=='tes')msLog(msTesouro($('ms-tnd').value,$('ms-tm').value));
