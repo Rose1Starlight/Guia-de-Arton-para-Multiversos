@@ -141,7 +141,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if
  if(!d.p)return;
  let v=el.type=='checkbox'?el.checked:el.type=='number'?(el.value===''?0:(d.ty=='int'?Math.max(0,Math.round(num(el.value))):num(el.value))):el.value;
  if(d.p=='aj.manual'&&v){const D0=derive(f);f.pv.max=D0.pvMax;f.pm.max=D0.pmMax}
- setp(f,d.p,v);if(d.p=='raca')hbAuto(f);save();
+ setp(f,d.p,v);if(d.p=='raca'||d.p=='origem')hbAuto(f);save();
  if(d.r||/^per\.[^.]+\.tr$/.test(d.p)&&UI.sk=='trein'){renderFichas();return}
  if(/^per\.[^.]+\.tr$/.test(d.p))skFilter();
  refresh()});

@@ -4,10 +4,10 @@
    ===================================================================== */
 const CPCATS=[['pod','💠','Poderes'],['mag','✨','Magias'],['cls','🛡️','Classes'],['rac','🧬','Raças'],['ori','🏷️','Origens'],['par','🐾','Parceiros']];
 const CPNOME={pod:['poder','poderes'],mag:['magia','magias'],cls:['classe','classes'],rac:['raça','raças'],ori:['origem','origens'],par:['parceiro','parceiros']};
-const LIVROS=[['jda','Jogo do Ano'],['her','Heróis de Arton'],['ame','Ameaças de Arton'],['atl','Atlas de Arton'],['deu','Deuses de Arton'],['bes','Bestiário de Arton'],['dmn','Deuses Menores'],['out','Outros / sem fonte']];
+const LIVROS=[['jda','Jogo do Ano'],['her','Heróis de Arton'],['ame','Ameaças de Arton'],['atl','Atlas de Arton'],['deu','Deuses de Arton'],['bes','Bestiário de Arton'],['dmn','Deuses Menores'],['lib','A Libertação de Valkaria'],['out','Outros / sem fonte']];
 /* raças do livro básico não têm fonte (f): contam como Jogo do Ano */
 const racLivro=o=>o.f?livroDe(o.f):'jda';
-const livroDe=f=>{f=norm(f||'');return f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
+const livroDe=f=>{f=norm(f||'');return f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const EXEC_FILTRO=['passive','action','move','full','reaction','free','special'];
 

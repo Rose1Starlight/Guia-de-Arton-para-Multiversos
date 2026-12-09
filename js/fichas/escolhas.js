@@ -23,6 +23,8 @@
      Remover uma escolha da qual outras dependem (ex.: o caminho “Feiticeiro” e sua linhagem) leva os dependentes junto.
    ===================================================================== */
 const CHVISTO={};
+/* fontes extras (ex.: origem Criação dos Deuses), registradas pelos arquivos de dados em CH_EXTRA */
+const chExtra=f=>(window.CH_EXTRA||[]).filter(x=>x.quando(f)).map(x=>({nome:x.nome,ch:x.ch(f)}));
 /* fontes de escolha da ficha: cada classe (com o nível somado) e a raça (se tiver ch) */
 function chFontes(f){
  const C=CAT(),out=[],niveis={};let tot=0;
@@ -30,6 +32,7 @@ function chFontes(f){
  Object.entries(niveis).forEach(([nome,niv])=>{const cl=C.cls.find(k=>k.n==nome);if(cl&&cl.ch)out.push({nome,niv,src:cl,raca:false})});
  const r=f.raca?(C.rac||[]).find(k=>norm(k.n)==norm(f.raca)):null;
  if(r&&r.ch)out.push({nome:r.n,niv:Math.max(1,tot),src:r,raca:true});
+ chExtra(f).forEach(x=>out.push({nome:x.nome,niv:1,src:x,raca:false,extra:true}));
  return out}
 /* a opção p (de um grupo g) já pode ser escolhida? (ro = poderes exigidos por opção) */
 const chRo=(f,g,nome,eu)=>{const r=g.ro&&g.ro[nome];return !r||r.some(n=>f.pod.some(q=>q!==eu&&q.n==n))};
@@ -38,7 +41,7 @@ const chQtd=(g,raca)=>g.q.map(([nv,t])=>raca?`${t} à escolha`:`${t} no ${nv}º 
 /* situação de cada escolha das classes e da raça da ficha */
 function chInfo(f){
  const C=CAT(),out=[];
- chFontes(f).forEach(({nome,niv,src,raca})=>{
+ chFontes(f).forEach(({nome,niv,src,raca,extra})=>{
   src.ch.forEach(g=>{
    const ops=C.pod.filter(p=>p.t=='escolha'&&p.g==g.g&&(g.sg?g.op.includes(p.n):p.s==nome));if(!ops.length)return;/* sg: opções compartilhadas entre raças, filtradas pela lista op */
    const bloq=!!(g.rq&&!g.rq.some(n=>f.pod.some(p=>p.n==n)));
@@ -46,7 +49,7 @@ function chInfo(f){
    g.q.forEach(([nv,tot])=>{if(niv>=nv)perm=tot;else if(!prox)prox=[nv,tot]});
    if(bloq)perm=0;
    const nomes=new Set(g.op),tem=f.pod.filter(p=>(p.t=='escolha'&&p.g==g.g&&(!g.sg||nomes.has(p.n)))||((p.s==nome||g.sg)&&nomes.has(p.n)&&!(raca&&p.auto&&p.t=='racial')));/* poder racial automático antigo (de quando chassi/fonte eram fixos) não conta como escolha feita */
-   out.push({cl:nome,niv,g,ops,perm,prox,tem,bloq,raca,falta:Math.max(0,perm-tem.length)})})});
+   out.push({cl:nome,niv,g,ops,perm,prox,tem,bloq,raca,extra,falta:Math.max(0,perm-tem.length)})})});
  return out}
 const chPend=f=>{try{return chInfo(f).filter(x=>x.falta>0)}catch(e){return[]}};
 const chMarca=f=>chPend(f).length?' ●':'';
@@ -56,7 +59,7 @@ function chLimpa(f){
  while(mudou){mudou=false;
   f.pod=f.pod.filter(p=>{
    if(p.t!='escolha'||!p.cx)return true;
-   const src=[...C.cls.filter(k=>cls.has(k.n)),...(C.rac||[]).filter(k=>norm(k.n)==rc)].find(k=>(k.ch||[]).some(z=>z.g==p.g)),g=src&&src.ch.find(k=>k.g==p.g);
+   const src=[...C.cls.filter(k=>cls.has(k.n)),...(C.rac||[]).filter(k=>norm(k.n)==rc),...chExtra(f)].find(k=>(k.ch||[]).some(z=>z.g==p.g)),g=src&&src.ch.find(k=>k.g==p.g);
    const fora=!src||!!(g&&g.sg&&!g.op.includes(p.n))||!!(g&&g.rq&&!g.rq.some(n=>f.pod.some(q=>q!==p&&q.n==n)))||!!(g&&!chRo(f,g,p.n,p));
    if(fora){mudou=true;tot++;return false}return true})}
  return tot}
@@ -99,7 +102,7 @@ function chModal(gid){
  const f=cur();if(!f)return'';const x=chInfo(f).find(i=>i.g.g==gid);if(!x)return'';
  const tem=new Set(x.tem.map(p=>p.n)),fx=new Set(x.g.fx||[]),mn=x.g.mn||{},multi=x.falta>1;
  const ops=x.ops.filter(p=>!tem.has(p.n)&&(mn[p.n]||0)<=x.niv&&chRo(f,x.g,p.n));
- return `<h2>${esc(x.g.n)} <span class="badge">${x.raca?'Raça '+esc(x.cl):esc(x.cl)+' · nível '+x.niv}</span></h2>
+ return `<h2>${esc(x.g.n)} <span class="badge">${x.extra?esc(x.cl):x.raca?'Raça '+esc(x.cl):esc(x.cl)+' · nível '+x.niv}</span></h2>
  <p class="dica">${x.g.nota?esc(x.g.nota)+' ':''}${multi?`Marque até <b>${x.falta}</b> opções.`:'Escolha <b>uma</b> opção.'} Toque no nome para ler o texto.</p>
  <div class="mlist">${ops.map(p=>`<div class="chop"><input type="${multi?'checkbox':'radio'}" name="chop" value="${esc(p.n)}" aria-label="${esc(p.n)}"${multi&&fx.has(p.n)?' checked':''}><details class="pw"><summary><b>${esc(p.n)}</b>${multi&&fx.has(p.n)?'<small>inicial</small>':''}</summary><div class="corpo"><p>${esc(p.d)}</p>${p.f?`<small class="mut2">${esc(p.f)}</small>`:''}</div></details></div>`).join('')||'<p class="dica">Não há mais opções disponíveis.</p>'}</div>
  <div class="row" style="margin-top:12px;gap:8px"><button class="pri" data-a="chok" data-id="${esc(gid)}">Confirmar</button><button type="button" onclick="closeModal()">Cancelar</button></div>`}

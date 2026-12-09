@@ -20,6 +20,8 @@ function hbDesejadas(f){
  const vistos=new Set();
  f.classes.forEach(c=>{if(!c.n)return;const cl=C.cls.find(k=>k.n==c.n);
   C.pod.forEach(p=>{if(p.t=='ability'&&!p.na&&p.s==c.n&&hbNivel(p,cl)<=c.niv&&!vistos.has(hbKey(p))){vistos.add(hbKey(p));out.push(p)}})});
+ /* origem Criação dos Deuses: já vem com o poder Escolhido dos Deuses e o traço de espírito */
+ if(norm(f.origem||'')==norm('Criação dos Deuses'))C.pod.forEach(p=>{if((p.t=='geral'&&p.n=='Escolhido dos Deuses')||(p.t=='origem'&&p.s=='Criação dos Deuses'))out.push(p)});
  return out}
 /* devolve {add,rem}; não salva nem redesenha */
 function hbSync(f,limpar){
