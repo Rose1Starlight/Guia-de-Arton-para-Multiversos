@@ -14,7 +14,7 @@
    ===================================================================== */
 const NV={sb:null,estado:'iniciando',user:null,nome:'',camps:[],camp:null,membros:[],perfis:{},lista:[],grants:[],perm:{},
  canal:null,modo:'entrar',login:'',conta:false,form:{},chk:{},ocupado:false,erro:'',sync:'ok',syncMsg:'',dlg:null,tsync:0,trec:0,poll:0,emSync:false,denovo:false};
-const NV_LISTA='id,owner_id,kind,rev,updated_at,nome:data->>nome,jog:data->>jog,raca:data->>raca,classes:data->classes';
+const NV_LISTA='id,owner_id,kind,rev,updated_at,nome:data->>nome,jog:data->>jog,raca:data->>raca,classes:data->classes,imgv:data->>imgv,imgp:data->imgPos';
 const NV_LOGIN_RE=/^[a-z0-9_.]{3,20}$/;
 const nvDom=()=>String((window.NUVEM_CFG||{}).dominioLogin||'login.guiadearton.app').replace(/^@/,'');
 const nvSint=e=>!!e&&String(e).toLowerCase().endsWith('@'+nvDom().toLowerCase());   // e-mail "de mentira" criado para contas só com login
@@ -393,7 +393,7 @@ function nvHLista(){
  <div class="card"><h3>Entrar com código de convite</h3><div class="nvinline"><input id="nv-codigo" maxlength="20" placeholder="código do mestre" autocapitalize="off"><button data-nv="camp-entrar">Entrar</button></div></div>`}
 function nvLinha(r,caminho){
  const ed=!!NV.perm[r.id],gm=nvEhMestre(),meu=r.owner_id==NV.user.id,dono=r.owner_id&&!meu?nvNome(r.owner_id):'';
- return `<div class="nvrow" draggable="true" data-cpdrag="f:${r.id}" data-cpdrop="f:${r.id}"><span class="nvico">${r.kind=='npc'?'👹':'🧙'}</span><div class="nvtx"><b>${esc(r.nome||'Sem nome')}</b><small>${esc(nvCls(r))} · nv ${nvNiv(r)}${dono?' · jogador: '+esc(dono):''}${caminho?` · <span class="cppath">📁 ${esc(caminho)}</span>`:''}</small></div>
+ return `<div class="nvrow" draggable="true" data-cpdrag="f:${r.id}" data-cpdrop="f:${r.id}"><span class="nvico" data-cid="${r.id}">${r.kind=='npc'?'👹':'🧙'}</span><div class="nvtx"><b>${esc(r.nome||'Sem nome')}</b><small>${esc(nvCls(r))} · nv ${nvNiv(r)}${dono?' · jogador: '+esc(dono):''}${caminho?` · <span class="cppath">📁 ${esc(caminho)}</span>`:''}</small></div>
  <span class="nvb ${ed?'ed':'ro'}">${ed?'✏️ pode editar':'👁 só leitura'}</span>
  <button class="pri" data-nv="abrir" data-id="${r.id}">Abrir</button>
  ${gm?`<button data-nv="perm" data-id="${r.id}" title="Permissões desta ficha" aria-label="Permissões">🔑</button>`:''}
@@ -533,3 +533,32 @@ document.addEventListener('keydown',e=>{if(e.key!='Enter'||!e.target.id)return;
 
 document.addEventListener('input',e=>{const t=e.target;if(t&&(t.id=='nv-login'||t.id=='nv-clogin'))nvChecaLogin(t)});
 nvInit();
+
+/* ---------- retrato da ficha como ícone na lista da campanha ----------
+   A lista só traz campos leves (imgv = carimbo da imagem, imgp = enquadramento). A imagem em si é buscada em lotes,
+   reduzida a miniatura e guardada em memória por carimbo: só baixa de novo se a imagem da ficha mudar. */
+NV.th=NV.th||{};
+const nvChaveImg=r=>String(r.imgv||'x');
+function nvMini(src){return new Promise(ok=>{const i=new Image();i.onload=()=>{const k=Math.min(1,128/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.max(1,Math.round(i.naturalWidth*k)),h=Math.max(1,Math.round(i.naturalHeight*k)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);try{ok(c.toDataURL('image/webp',.8))}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
+function nvPintaIcos(){document.querySelectorAll('.nvico[data-cid]').forEach(el=>{
+ const id=el.dataset.cid,t=NV.th[id],r=(NV.lista||[]).find(x=>x.id==id);
+ if(t&&t.u){const p=(r&&r.imgp)||{},x=Number.isFinite(+p.x)?+p.x:50,y=Number.isFinite(+p.y)?+p.y:50;
+  if(!el.classList.contains('nvimg')){el.dataset.em=el.textContent;el.textContent=''}
+  el.classList.add('nvimg');el.style.backgroundImage='url("'+t.u.replace(/["\\\s]/g,c=>encodeURIComponent(c))+'")';el.style.backgroundPosition=x+'% '+y+'%'}
+ else if(el.classList.contains('nvimg')){el.classList.remove('nvimg');el.style.backgroundImage='';el.textContent=el.dataset.em||'🧙'}})}
+async function nvThumbs(){
+ if(NV.thBusy||!NV.sb||!Array.isArray(NV.lista))return;
+ const falta=()=>NV.lista.filter(r=>!NV.th[r.id]||NV.th[r.id].k!==nvChaveImg(r));
+ if(!falta().length)return;
+ NV.thBusy=true;let ok=true;
+ try{for(let lote=falta().slice(0,6);lote.length;lote=falta().slice(0,6)){
+  const {data,error}=await NV.sb.from('characters').select('id,img:data->>img').in('id',lote.map(r=>r.id));
+  if(error)throw error;
+  for(const r of lote){const d=(data||[]).find(x=>x.id==r.id);let u=(d&&d.img)||'';
+   if(/^data:image\//.test(u))u=await nvMini(u);else if(!/^https?:\/\/\S+$/i.test(u))u='';
+   NV.th[r.id]={k:nvChaveImg(r),u}}
+  nvPintaIcos()}}
+ catch(e){ok=false}
+ NV.thBusy=false;
+ if(ok&&falta().length)setTimeout(nvThumbs,300)}
+;(function(){const _r=nvRender;nvRender=function(){const x=_r.apply(this,arguments);try{nvPintaIcos();nvThumbs()}catch(e){}return x}})();

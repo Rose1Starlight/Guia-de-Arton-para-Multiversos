@@ -29,24 +29,32 @@ function msRiqueza(t,plus){const col={n:0,a:1,M:2}[t];const r=Math.min(100,d_(10
 function msDinheiro(v){if(!v)return null;const R=v.match(/^R(.+?)([naM])(\+?)$/);
  if(R){const q=msD(R[1]),nm={n:'menor',a:'média',M:'maior'}[R[2]];const vs=Array.from({length:q},()=>msRiqueza(R[2],R[3]));return `${q} riqueza${q>1?'s':''} ${nm}${q>1?(nm=='média'?'s':'es'):''}: ${vs.map(x=>'T$ '+msNum(x)).join(', ')} (total T$ ${msNum(vs.reduce((a,b)=>a+b,0))})`}
  const [e,cur]=v.split(' '),[d,m]=e.split('*');return `${msNum(msD(d)*(+m||1))} ${cur}`}
-const msW=(t,b=0)=>{const r=Math.min(100,d_(100)+b);return t.find(x=>r<=x[0])||t[t.length-1]};
+const msW=(t,b=0,cap=100)=>{const r=Math.min(cap,d_(100)+b);return t.find(x=>r<=x[0])||t[t.length-1]};
+/* livro de origem (T = Tormenta20 não aparece): AA Ameaças, DA Deuses, HA Heróis de Arton */
+const msLv=y=>y[3]&&y[3]!='T'?` [${y[3]} p. ${y[4]}]`:'';
 const msPreco=n=>{const i=(typeof ITEMS!='undefined'?ITEMS:[]).find(x=>norm(x.n)==norm(n));return i&&i.p?` (T$ ${msNum(i.p)})`:''};
 const msTipo=()=>{const r=d_(6);return r<=3?'arma':r<=5?'armadura':'esot'};
 const MAT=['aço-rubi','adamante','gelo eterno','madeira Tollon','matéria vermelha','mitral'];
-const DUPLA=/^(Atroz|Pungente|Sob medida)$/,DUPLO_E=/^(Energética|Lancinante|Magnífica|Guardião)$/,SO_ESC=/^(Animado|Esmagador)$/;
-function msSuperior(n){const k=msTipo(),b=msW(TT[k])[1],col=TT.sup[{arma:0,armadura:1,esot:2}[k]],ms=[];let tot=0,g=0;
- while(tot<n&&g++<80){let m=msW(col)[1];const dois=DUPLA.test(m);if(dois&&n-tot<2)continue;if(ms.some(x=>x.startsWith(m)))continue;if(m=='Material especial')m+=': '+MAT[d_(6)-1];ms.push(m);tot+=dois?2:1}
- return `${b} superior (${ms.join(', ')})`}
-function msMagico(c,forca){const nm={n:'Menor',a:'Médio',M:'Maior'}[c],k={n:1,a:2,M:3}[c],r=forca=='arma'?1:d_(6);
- if(r>=4){const a=msW(TT[{n:'acMen',a:'acMed',M:'acMai'}[c]])[1];return `Acessório ${nm.toLowerCase()}: ${a}${msPreco(a)}`}
- const arma=r<=2,base=msW(TT[arma?'arma':'armadura'])[1],escudo=/Escudo/.test(base),en=[];let tot=0,g=0;
- while(tot<k&&g++<80){const x=d_(100);if(x>90){const e=msW(TT[arma?'armaEsp':'defEsp'])[1];return `${arma?'Arma específica':'Armadura/escudo específico'}: ${e}${msPreco(e)}`}
-  const e=TT[arma?'encA':'encD'].find(y=>x<=y[0])[1];if(en.includes(e)||(!arma&&SO_ESC.test(e)&&!escudo))continue;const dois=DUPLO_E.test(e);if(dois&&k-tot<2)continue;en.push(e);tot+=dois?2:1}
- return `${arma?'Arma mágica '+({Menor:'menor',Médio:'média',Maior:'maior'})[nm]:'Armadura/escudo mágico '+nm.toLowerCase()}: ${base} (${en.join(', ')})`}
+const msEscudo=/^(Escudo|Broquel)/;   /* base de armadura/escudo que é escudo (encantos marcados E/A dependem disso) */
+function msSuperior(n){const k=msTipo(),b=msW(TT[k]),col=TT.sup[{arma:0,armadura:1,esot:2}[k]],ms=[];let tot=0,g=0;
+ while(tot<n&&g++<80){const y=msW(col);let m=y[1];const dois=y[2]=='D';if(dois&&n-tot<2)continue;if(ms.some(x=>x.startsWith(m)))continue;if(y[2]=='M')m+=': '+MAT[d_(6)-1];ms.push(m+msLv(y));tot+=dois?2:1}
+ return `${b[1]}${msLv(b)} superior (${ms.join(', ')})`}
+/* Mágico: 1d6 → 1-2 arma · 3 armadura/escudo · 4 esotérico · 5-6 acessório. Armas, armaduras e esotéricos rolam encantos (1/2/3 por categoria);
+   91-100 no d% do encanto = item específico. Marcadores em TT: D conta como dois · A só armadura · E só escudo · N só com 2+ encantos. */
+function msMagico(c,forca){const nm={n:'menor',a:'médio',M:'maior'}[c],k={n:1,a:2,M:3}[c],r=forca=='arma'?1:d_(6);
+ if(r>=5){const a=msW(TT[{n:'acMen',a:'acMed',M:'acMai'}[c]]);return `Acessório ${nm}: ${a[1]} (T$ ${msNum(a[2])})${msLv(a)}`}
+ const t=r<=2?'arma':r==3?'armadura':'esot',base=msW(TT[t]),escudo=msEscudo.test(base[1]),
+  tab=TT[{arma:'encA',armadura:'encD',esot:'encE'}[t]],esp=TT[{arma:'armaEsp',armadura:'defEsp',esot:'esotEsp'}[t]],en=[],usados=[];let tot=0,g=0;
+ while(tot<k&&g++<120){const x=d_(100);
+  if(x>90){const e=msW(esp);return `${({arma:'Arma específica',armadura:'Armadura/escudo específico',esot:'Esotérico específico'})[t]}: ${e[1]}${msLv(e)}${msPreco(e[1])}`}
+  const y=tab.find(z=>x<=z[0]),f=y[2];if(usados.includes(y[1]))continue;
+  if((f=='A'&&escudo)||(f=='E'&&!escudo)||(f=='N'&&k<2))continue;   /* não se aplica ao item: role de novo */
+  const dois=f=='D';if(dois&&k-tot<2)continue;usados.push(y[1]);en.push(y[1]+msLv(y));tot+=dois?2:1}
+ return `${({arma:'Arma mágica',armadura:'Armadura/escudo mágico',esot:'Esotérico mágico'})[t]} ${nm}: ${base[1]}${msLv(base)} (${en.join(', ')})`}
 function msItem(v){if(!v)return null;let m;
- if(v=='D')return 'Diverso: '+msW(TT.div)[1];
- if(v[0]=='E'){const g=()=>msW(TT[msTipo()])[1];return 'Equipamento: '+(v=='E2'?`${g()} ou ${g()} (escolha)`:g())}
- if(m=v.match(/^P(.+?)(\+?)$/)){const q=msD(m[1]);return `${q} poç${q>1?'ões':'ão'}: `+Array.from({length:q},()=>{const p=msW(TT.poc,m[2]?20:0);return `${p[1]} (T$ ${msNum(p[2])})`}).join('; ')}
+ if(v=='D'){const d=msW(TT.div);return 'Diverso: '+d[1]+msLv(d)}
+ if(v[0]=='E'){const g=()=>{const e=msW(TT[msTipo()]);return e[1]+msLv(e)};return 'Equipamento: '+(v=='E2'?`${g()} ou ${g()} (escolha)`:g())}
+ if(m=v.match(/^P(.+?)(\+?)$/)){const q=msD(m[1]);return `${q} poç${q>1?'ões':'ão'}: `+Array.from({length:q},()=>{const p=msW(TT.poc,m[2]?20:0,120);return `${p[1]} (T$ ${msNum(p[2])})${msLv(p)}`}).join('; ')}
  if(m=v.match(/^S(\d)(2?)$/))return m[2]?`${msSuperior(+m[1])} — ou — ${msSuperior(+m[1])} (escolha)`:msSuperior(+m[1]);
  if(m=v.match(/^M([naM])(2?)$/))return m[2]?`${msMagico(m[1])} — ou — ${msMagico(m[1])} (escolha)`:msMagico(m[1]);return v}
 function msTesouro(nd,mod){const t=T81[nd];if(!t)return '';if(mod=='nenhum')return '<p>Esta criatura não traz tesouro.</p>';
@@ -87,9 +95,9 @@ function msHTML(){const nds=['1/4','1/2',...Array.from({length:20},(_,i)=>String
  <div class="gh">🧗 Teste estendido (pp. 222–223)</div><div id="ms-ext">${msExtHTML()}</div>
  <p class="dica">Acumule sucessos antes de 3 falhas. Aberto: cada teste com perícia diferente. Em grupo: todos rolam por rodada e somam. Perícia usada para ajudar não pode ser usada de novo. Opções do mestre: interrupção pode contar como falha (ou falha total); penalidade por falha (ex.: −2 cumulativo em negociação ou 3d6 de dano ao escalar); novas tentativas permitidas, salvo consequências (armadilha dispara).</p>
  <div class="gh">⭐ Experiência (p. 326)</div><div class="row"><label class="fld">ND<input id="ms-xnd" value="1" style="width:60px"></label><label class="fld">Personagens<input id="ms-xp" type="number" value="4" min="1" style="width:60px"></label><label class="fld">Nível do grupo<input id="ms-xnv" type="number" value="1" min="1" max="20" style="width:60px"></label><label class="fld">Resultado<select id="ms-xr"><option value="v">Vencido (100%)</option><option value="e">Empate (50%)</option><option value="d">Derrota (25%)</option></select></label><button class="pri" data-ms="xp">Calcular</button></div><div id="ms-xout" class="rxo"></div>${msXpFichas()}<p class="dica"><b>XP alternativo:</b> pode premiar boa interpretação, com moderação. <b>Avanço por marcos:</b> sem XP; todos sobem de nível ao atingir um marco de história definido pelo mestre (em geral, o fim da aventura). <b>Recompensas fora de jogo:</b> 1 PM temporário ou pequeno bônus a quem ajuda a mesa (marcar sessão, lanche, arrumar a sala).</p>
- <div class="gh">💎 Tesouro por ND (pp. 327–331)</div><div class="row"><label class="fld">ND<select id="ms-tnd">${o}</select></label><label class="fld">Tesouro da criatura<select id="ms-tm"><option value="padrao">Padrão</option><option value="metade">Metade</option><option value="dobro">Dobro</option><option value="nenhum">Nenhum</option></select></label><button class="pri" data-ms="tes">Rolar tesouro</button><button class="mini" data-ms="riq" data-id="n">Riqueza menor</button><button class="mini" data-ms="riq" data-id="a">média</button><button class="mini" data-ms="riq" data-id="M">maior</button><button class="mini" data-ms="mag" data-id="n">Item mágico menor</button><button class="mini" data-ms="mag" data-id="a">médio</button><button class="mini" data-ms="mag" data-id="M">maior</button></div>
+ <div class="gh">💎 Tesouro por ND (pp. 327–331)</div><div class="row"><label class="fld">ND<select id="ms-tnd">${o}</select></label><label class="fld">Tesouro da criatura<select id="ms-tm"><option value="padrao">Padrão</option><option value="metade">Metade</option><option value="dobro">Dobro</option><option value="nenhum">Nenhum</option></select></label><button class="pri" data-ms="tes">Rolar tesouro</button><button class="mini" data-ms="riq" data-id="n">Riqueza menor</button><button class="mini" data-ms="riq" data-id="a">média</button><button class="mini" data-ms="riq" data-id="M">maior</button><button class="mini" data-ms="mag" data-id="n">Item mágico menor</button><button class="mini" data-ms="mag" data-id="a">médio</button><button class="mini" data-ms="mag" data-id="M">maior</button><button class="mini" data-ms="limpar" title="Apaga o histórico de rolagens exibido aqui (o chat da mesa não é alterado)">🧹 Limpar rolagens</button></div>
  <div id="ms-tout" class="rxo">${MS.log.join('')}</div>
- <p class="dica">Tabelas 8-1 e 8-2 com as faixas oficiais (+% e 2D aplicados). Os itens usam as Tabelas 8-3 a 8-15 com os mesmos pesos (melhorias e encantos que contam como dois, encantos só de escudo, material especial e itens específicos incluídos). <b>Tesouro médio por cena</b> (Tabela 8-6): ${T86.map((v,i)=>`${i+1}º T$ ${msNum(v)}`).join(' · ')}. Ao longo de um nível, o grupo deve ganhar ~4× esse valor. Criaturas sem tesouro (ex.: aparições) podem ser compensadas pelo contratante ao fim da aventura.</p>${msExtras()}</div>`}
+ <p class="dica">Tabelas 8-1 e 8-2 com as faixas oficiais (+% e 2D aplicados). Os itens usam a planilha oficial de geração de tesouros, que soma ao livro básico os itens de <b>Ameaças de Arton (AA)</b>, <b>Deuses de Arton (DA)</b> e <b>Heróis de Arton (HA)</b> — o livro e a página aparecem entre colchetes; se você não tem o livro, role de novo ou use o próximo item da lista. Inclui melhorias e encantos que contam como dois, encantos só de escudo ou só de armadura, material especial, esotéricos mágicos e itens específicos. Poções com +% podem chegar às de d% 101-120. Se uma melhoria não se aplicar ao item (ex.: melhoria de arma de fogo), role de novo. <b>Tesouro médio por cena</b> (Tabela 8-6): ${T86.map((v,i)=>`${i+1}º T$ ${msNum(v)}`).join(' · ')}. Ao longo de um nível, o grupo deve ganhar ~4× esse valor. Criaturas sem tesouro (ex.: aparições) podem ser compensadas pelo contratante ao fim da aventura.</p>${msExtras()}</div>`}
 const msLog=h=>{msChat(h);MS.log.unshift(`<div class="rxi">${h}</div>`);MS.log=MS.log.slice(0,8);const e=$('ms-tout');if(e)e.innerHTML=MS.log.join('')};
 /* na aba Regras o Escudo começa minimizado (clique no título para abrir; lembra o estado enquanto a página estiver aberta). Na janela do VTT ele abre já aberto. */
 function msMinimiza(c){if(!c||!c.classList.contains('card')||c.querySelector(':scope>details.msmin'))return;const h=c.querySelector(':scope>h2');if(!h)return;
@@ -102,6 +110,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-ms]');if(
  else if(a=='tes')msLog(msTesouro($('ms-tnd').value,$('ms-tm').value));
  else if(a=='riq')msLog(`💰 Riqueza ${({n:'menor',a:'média',M:'maior'})[id]}: <b>T$ ${msNum(msRiqueza(id))}</b>`);
  else if(a=='mag')msLog('✨ '+esc(msMagico(id)));
+ else if(a=='limpar'){MS.log=[];document.querySelectorAll('#ms-tout,[data-msid="ms-tout"]').forEach(e=>{e.innerHTML=''})}
  else if(a[0]=='x'){if(a=='xs'){x.s++;x.t++}if(a=='xf'){x.f++;x.t++}if(a=='xz'){x.s=x.f=x.t=0}const o=$('ms-ext');if(o)o.innerHTML=msExtHTML()}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-msx]');if(!el)return;const k=el.dataset.msx;MS.ext[k]=k=='cum'?el.checked:+el.value;const o=$('ms-ext');if(o)o.innerHTML=msExtHTML()});
 /* ---------- extras: persistência, chat, Baralho do Caos, Joia da Alma, riqueza, XP nas fichas ---------- */

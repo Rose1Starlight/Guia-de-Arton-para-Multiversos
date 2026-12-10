@@ -54,3 +54,5 @@
 .nvst{font-size:13px;min-height:1.2em;color:var(--mut)}.nvst.ok{color:#2bff95}.nvst.bad{color:#ff6b81}
 .nvconta h3{margin:16px 0 4px;font:700 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}
 .nvconta p{margin:2px 0 8px}
+/* retrato da ficha como ícone na lista da campanha */
+.nvrow .nvico.nvimg,#entdlg .nvrow .nvico.nvimg{width:36px;height:36px;flex:none;border-radius:50%;font-size:0;background-size:cover;background-repeat:no-repeat;border:1px solid var(--line)}

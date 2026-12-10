@@ -11,7 +11,7 @@ function imgReduzir(file){return new Promise((ok,err)=>{
    g.drawImage(im,0,0,w,h);let out=c.toDataURL('image/webp',.88);   // webp preserva transparência
    if(!out.startsWith('data:image/webp')){g.globalCompositeOperation='destination-over';g.fillStyle='#0d0d1c';g.fillRect(0,0,w,h);out=c.toDataURL('image/jpeg',.88)}
    ok(out)};im.src=rd.result};rd.readAsDataURL(file)})}
-function imgSet(v){const f=cur();if(!f)return;f.img=v;f.imgPos={x:50,y:50};save();renderFichas();
+function imgSet(v){const f=cur();if(!f)return;f.img=v;f.imgv=Date.now();f.imgPos={x:50,y:50};save();renderFichas();
  if(FXERR)toast('⚠️ Sem espaço para salvar a imagem — use um link ou uma imagem menor');}
 async function imgArquivo(file){try{imgSet(await imgReduzir(file))}catch(e){toast(typeof e=='string'?e:'Não foi possível usar a imagem')}}
 const imgUrlOk=u=>/^https?:\/\/\S+$/i.test(u)||/^data:image\/[a-z+.-]+;base64,/i.test(u);
@@ -22,7 +22,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'imglink':{const b=$('rt-link');if(b){b.hidden=false;const i=$('rt-url');i.value=/^https?:/.test(f.img)?f.img:'';i.focus()}break}
  case 'imglinkx':$('rt-link').hidden=true;break;
  case 'imglinkok':{const u=($v('rt-url')||'').trim();if(!imgUrlOk(u))return toast('Cole o endereço completo da imagem (começa com https://)');imgSet(u);break}
- case 'imgdel':f.img='';save();renderFichas();break;
+ case 'imgdel':f.img='';f.imgv=Date.now();save();renderFichas();break;
  case 'imgzoom':modal(`<div class="topo"><h2>${esc(f.nome)}</h2><button data-fechar>✕</button></div><img class="rt-big" src="${esc(f.img)}" alt="Aparência de ${esc(f.nome)}" referrerpolicy="no-referrer">`);break;
  }});
 document.addEventListener('change',e=>{if(e.target.id=='rt-file'){const fl=e.target.files[0];e.target.value='';if(fl)imgArquivo(fl)}});
