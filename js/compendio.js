@@ -4,10 +4,12 @@
    ===================================================================== */
 const CPCATS=[['pod','💠','Poderes'],['mag','✨','Magias'],['cls','🛡️','Classes'],['rac','🧬','Raças'],['ori','🏷️','Origens'],['par','🐾','Parceiros']];
 const CPNOME={pod:['poder','poderes'],mag:['magia','magias'],cls:['classe','classes'],rac:['raça','raças'],ori:['origem','origens'],par:['parceiro','parceiros']};
-const LIVROS=[['jda','Jogo do Ano'],['her','Heróis de Arton'],['ame','Ameaças de Arton'],['atl','Atlas de Arton'],['deu','Deuses de Arton'],['bes','Bestiário de Arton'],['dmn','Deuses Menores'],['lib','A Libertação de Valkaria'],['out','Outros / sem fonte']];
+const LIVROS=[['jda','Jogo do Ano'],['her','Heróis de Arton'],['ame','Ameaças de Arton'],['atl','Atlas de Arton'],['deu','Deuses de Arton'],['bes','Bestiário de Arton'],['dmn','Deuses Menores'],['lib','A Libertação de Valkaria'],['db','Dragão Brasil'],['out','Outros / sem fonte']];
 /* raças do livro básico não têm fonte (f): contam como Jogo do Ano */
 const racLivro=o=>o.f?livroDe(o.f):'jda';
-const livroDe=f=>{f=norm(f||'');return f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
+/* classes base são do Jogo do Ano; variantes sem fonte vêm de Heróis de Arton */
+const clsLivro=o=>o.f?livroDe(o.f):o.v?'her':'jda';
+const livroDe=f=>{f=norm(f||'');return f.startsWith('dragao brasil')?'db':f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const EXEC_FILTRO=['passive','action','move','full','reaction','free','special'];
 
@@ -44,7 +46,8 @@ const SPEC={
   {k:'tp',tipo:'sel',ph:'Todas as classes',opts:()=>[['base','Classes base'],['var','Variantes (Heróis de Arton)']],test:(o,v)=>v=='base'?!o.v:!!o.v},
   {k:'v',tipo:'sel',ph:'Variante de…',opts:()=>[...new Set(CAT().cls.map(c=>c.v).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(v=>[v,v]),test:(o,v)=>o.v==v},
   {k:'pv',tipo:'sel',ph:'PV por nível',opts:()=>[...new Set(CAT().cls.map(c=>c.pv))].sort((a,b)=>a-b).map(v=>[String(v),v+' PV por nível']),test:(o,v)=>o.pv==+v},
-  {k:'pm',tipo:'sel',ph:'PM por nível',opts:()=>[...new Set(CAT().cls.map(c=>c.pm))].sort((a,b)=>a-b).map(v=>[String(v),v+' PM por nível']),test:(o,v)=>o.pm==+v}],
+  {k:'pm',tipo:'sel',ph:'PM por nível',opts:()=>[...new Set(CAT().cls.map(c=>c.pm))].sort((a,b)=>a-b).map(v=>[String(v),v+' PM por nível']),test:(o,v)=>o.pm==+v},
+  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>{const tem=new Set(CAT().cls.map(clsLivro));return LIVROS.filter(l=>tem.has(l[0]))},test:(o,v)=>clsLivro(o)==v}],
  rac:()=>[
   {k:'bon',tipo:'sel',ph:'Bônus em…',opts:()=>ATR.map(a=>[a[0],'Bônus em '+a[1]]),test:(o,v)=>(o.a[v]||0)>0},
   {k:'pen',tipo:'sel',ph:'Penalidade em…',opts:()=>ATR.map(a=>[a[0],'Penalidade em '+a[1]]),test:(o,v)=>(o.a[v]||0)<0},
@@ -56,7 +59,7 @@ const SPEC={
  par:()=>[
   {k:'t',tipo:'sel',ph:'Todos os tipos',opts:()=>PTIPOS,test:(o,v)=>(o.tp||[o.t]).includes(v)},
   {k:'s',tipo:'sel',ph:'Qualquer subtipo especial',opts:()=>[...new Set(CAT().par.map(o=>o.st).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(v=>[v,cap(v)]),test:(o,v)=>o.st==v},
-  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>[['jda','Jogo do Ano'],['ame','Ameaças de Arton'],['deu','Deuses de Arton'],['bes','Bestiário de Arton']],test:(o,v)=>livroDe(o.f)==v},
+  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>[['jda','Jogo do Ano'],['ame','Ameaças de Arton'],['deu','Deuses de Arton'],['bes','Bestiário de Arton'],['db','Dragão Brasil']],test:(o,v)=>livroDe(o.f)==v},
   {k:'tam',tipo:'sel',ph:'Qualquer tamanho de montaria',opts:()=>[['peq','Pequeno'],['med','Médio'],['gra','Grande'],['eno','Enorme']],test:(o,v)=>o.tam==v||(o.tm||[]).includes(v)}]};
 const ORDS={
  pod:[['cat','Por categoria (A–Z)'],['n','Geral (A–Z)'],['rel','Relevância da busca'],['ca','Menor custo'],['cd','Maior custo'],['f','Fonte']],
@@ -136,7 +139,7 @@ function magRow(x){
 const atalho=(rot,go)=>`<button class="mini" data-cp="go" data-go="${esc(JSON.stringify(go))}">${rot} →</button>`;
 function clsCard(x){
  const o=x.o,rx=CPRX,ab=podConta('ability',o.n),pc=podConta('classe',o.n),ec=podConta('escolha',o.n);
- return `<article class="cpc"><div class="cpch"><b>${hl(o.n,rx)}</b><span class="badge">${o.v?'Variante de '+esc(o.v):'Classe base'}</span></div>
+ return `<article class="cpc"><div class="cpch"><b>${hl(o.n,rx)}</b><span class="badge">${o.v?'Variante de '+esc(o.v):'Classe base'}</span>${o.f?`<span class="badge">${esc(o.f)}</span>`:''}</div>
   ${o.pv?`<div class="cpstats"><span><b>${o.pv}</b> PV/nível</span><span><b>${o.pm}</b> PM/nível</span><span><b>${o.np}</b> perícias à escolha</span></div>`:''}
   <p><b>Perícias.</b> ${hl(o.in,rx)}</p>${o.nv&&o.nv.length?`<details class="cpq"><summary>Tabela de níveis</summary><table class="cpt"><tr><th>Nível</th><th>Habilidades de classe</th></tr>${o.nv.map(r=>`<tr><td>${r[0]}º</td><td>${hl(r[1],rx)}</td></tr>`).join('')}</table></details>`:''}${o.d?`<details class="cpq"><summary>História da classe</summary><p class="mut2">${hl(o.d,rx)}</p></details>`:''}${o.ch&&o.ch.length&&typeof chResumo=='function'?`<details class="cpq"><summary>Escolhas da classe (${o.ch.length})</summary>${chResumo(o)}</details>`:''}${o.x&&o.x.length?`<details class="cpq"><summary>Quadros da classe (${o.x.length})</summary>${o.x.map(x=>`<p class="mut2"><b>${esc(x[0])}.</b> ${hl(x[1],rx)}</p>`).join('')}</details>`:''}
   <div class="row cplinks">${ab?atalho(`Habilidades de classe (${ab})`,{cat:'pod',f:{t:'ability',s:o.n}}):''}${pc?atalho(`Poderes de classe (${pc})`,{cat:'pod',f:{t:'classe',s:o.n}}):''}${ec?atalho(`Escolhas da classe (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div></article>`}

@@ -31,7 +31,7 @@ const grupo=c=>GRUPOS.find(g=>g[2](c));let gAtual='';
 function chips(){$('chips').innerHTML=[['🌎',''],...GRUPOS].map(g=>`<button data-g="${g[1]}" aria-pressed="${gAtual==g[1]}">${g[0]} ${g[1]||'Tudo'}</button>`).join('')}
 const tags=i=>Object.entries(i.s).map(([a,v])=>`<span><b>${a}</b> ${v=='*'?'0 acoplado / 1 solto':v.replace('.',',')}</span>`).join('');
 const cab=i=>`<div class="cab"><div class="ico" aria-hidden="true">${grupo(i.c)[0]}</div><div><div class="nome">${esc(i.n)}</div><div class="mut">${i.c}</div></div></div>`;
-const onde=i=>`${BOOKS[i.b].nome} · tabela p. ${i.t}${i.d?' · descrição p. '+i.d:''}`;
+const onde=i=>/^DB/.test(i.b)?`${BOOKS[i.b].nome} · p. ${i.t}`:`${BOOKS[i.b].nome} · tabela p. ${i.t}${i.d?' · descrição p. '+i.d:''}`;
 const gIdx=i=>{const k=GRUPOS.indexOf(grupo(i.c));return k<0?99:k};
 let res=[],lim=60;
 function list(){const q=norm($('q').value.trim()),b=$('fb').value,c=$('fc').value,o=$('ord').value;
@@ -39,11 +39,11 @@ function list(){const q=norm($('q').value.trim()),b=$('fb').value,c=$('fc').valu
 function draw(){$('cont').textContent=res.length+' de '+ITEMS.length+' itens';
  const LV={H:'Heróis',D:'Deuses',A:'Ameaças',J:'Jogo do Ano'};
  const porCat=$('ord').value=='c';let ult=null,cnt={};if(porCat)res.forEach(i=>cnt[i.c]=(cnt[i.c]||0)+1);
- $('lista').innerHTML=res.slice(0,lim).map((i,n)=>(porCat&&i.c!==ult?(ult=i.c,`<h3 class="cabg">${grupo(i.c)?grupo(i.c)[0]+' ':''}${esc(i.c)} <small>${cnt[i.c]}</small></h3>`):'')+`<article class="item" data-g="${grupo(i.c)[1]}" style="--d:${(n%12)*35}ms"><span class="livro">${LV[i.b]}</span>${cab(i)}<div class="preco">${T(i.p)}</div><div class="tags">${tags(i)}</div>${i.txt?`<p class="resumo">${esc(i.txt.replace(/\n/g,' '))}</p>`:''}<div class="mut">${onde(i)}</div>
- <div class="rod"><button class="pri" data-add="${esc(key(i))}">+ Carrinho</button><button data-ler="${esc(key(i))}">${i.txt?'📖 Ficha':'Ficha'}</button></div></article>`).join('')||'<p class="mut" style="grid-column:1/-1;text-align:center;padding:60px 0;font-size:16px">🕯️ Nenhum item encontrado nas prateleiras.</p>'}
+ $('lista').innerHTML=res.slice(0,lim).map((i,n)=>(porCat&&i.c!==ult?(ult=i.c,`<h3 class="cabg">${grupo(i.c)?grupo(i.c)[0]+' ':''}${esc(i.c)} <small>${cnt[i.c]}</small></h3>`):'')+`<article class="item" data-g="${grupo(i.c)[1]}" style="--d:${(n%12)*35}ms"><span class="livro">${LV[i.b]||(/^DB/.test(i.b)?'DB '+i.b.slice(2):BOOKS[i.b].nome)}</span>${cab(i)}<div class="preco">${T(i.p)}</div><div class="tags">${tags(i)}</div>${i.txt?`<p class="resumo">${esc(i.txt.replace(/\n/g,' '))}</p>`:''}<div class="mut">${onde(i)}</div>
+ <div class="rod"><button class="pri" data-add="${esc(key(i))}">+ Carrinho</button><button data-addf="${esc(key(i))}" title="Adicionar o item direto na ficha, sem cobrar">+ Ficha</button><button data-ler="${esc(key(i))}">${i.txt?'📖 Ficha':'Ficha'}</button></div></article>`).join('')||'<p class="mut" style="grid-column:1/-1;text-align:center;padding:60px 0;font-size:16px">🕯️ Nenhum item encontrado nas prateleiras.</p>'}
 addEventListener('scroll',()=>{if(view=='mercado'&&lim<res.length&&innerHeight+scrollY>document.body.offsetHeight-600){lim+=60;draw()}});
 function fichaItem(k){const i=byKey[k];$('ficha').style.setProperty('--gc',getComputedStyle(document.querySelector(`.item[data-g="${grupo(i.c)[1]}"]`)||document.body).getPropertyValue('--gc')||'');const p=(i.d||i.t)-BOOKS[i.b].off,u=!i.lp&&pdf[i.b]&&pdf[i.b]+'#page='+p;
- $('ficha').innerHTML=`<div class="topo">${cab(i)}<button data-fechar>✕</button></div><div class="topo"><span class="preco">${T(i.p)}</span><button class="pri" data-add="${esc(k)}">+ Carrinho</button></div><div class="tags">${tags(i)}</div><p class="mut">${onde(i)}</p>`+
+ $('ficha').innerHTML=`<div class="topo">${cab(i)}<button data-fechar>✕</button></div><div class="topo"><span class="preco">${T(i.p)}</span><button class="pri" data-add="${esc(k)}">+ Carrinho</button><button data-addf="${esc(k)}" title="Adicionar o item direto na ficha, sem cobrar">+ Ficha</button></div><div class="tags">${tags(i)}</div><p class="mut">${onde(i)}</p>`+
  (i.txt?`<div class="texto-desc">${esc(i.txt)}</div>`:'')+
  (u?`<a href="${u}" target="_blank" style="color:var(--ac)">Abrir página no PDF</a><iframe src="${u}" title="Página do livro"></iframe>`:(!i.txt?`<p>Para ver a descrição original, selecione seu PDF de <b>${BOOKS[i.b].nome}</b>:</p><input type="file" accept="application/pdf" data-pdf="${i.b}" data-item="${esc(k)}">`:''));
  if(!$('ficha').open)$('ficha').showModal()}
@@ -92,9 +92,20 @@ function compraUI(c){
  $('saldo').className='saldo';$('aviso').textContent=msg;$('comprar').disabled=!ok;$('autoeq').checked=autoEquip;
 }
 
+/* adiciona o item direto no inventário da ficha escolhida (sem cobrar, sem passar pelo carrinho) */
+function adicionarNaFicha(k){
+ const i=byKey[k];if(!i)return;
+ const fs=FX.fichas.filter(f=>!ehNuvem(f)||NVMETA[f.id].edit);
+ const f=fs.find(f=>f.id==buyerId)||fs.find(f=>f.id==FX.ativa)||fs[0];
+ if(!f)return toast('Crie uma ficha para receber o item');
+ const novos=addInv(f,i,1);if(autoEquip)autoEquipar(f,novos);
+ save();if(view=='fichas')renderFichas();
+ toast(`${i.n} adicionado a ${f.nome||'a ficha'}`)}
+
 /* ---------- eventos do mercado ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('button')||e.target,d=el.dataset;
  if(d.add){const k=d.add;cart[k]??={q:0,a:{u:'-%',v:''}};cart[k].q++;drawCart();toast(byKey[k].n+' no carrinho')}
+ if(d.addf)adicionarNaFicha(d.addf);
  if(d.rm){delete cart[d.rm];drawCart()}
  if(d.q){cart[d.q].q=Math.max(1,cart[d.q].q+ +d.v);drawCart()}
  if(d.ler)fichaItem(d.ler);
