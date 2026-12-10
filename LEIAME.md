@@ -3,6 +3,12 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **🖱️ Menu de botão direito no VTT (`js/vtt-menu.js`, `css/vtt-menu.css`, gancho em `js/chat.js`):**
+  - **No token:** ⚔️ **Atacar** (lista as armas da ficha do token selecionado), 🥋 **Manobra de combate** (Agarrar, Derrubar, Desarmar, Empurrar — Luta × Luta — e Fintar — Enganação × Reflexos), 🔍 **Analisar** (Defesa, PV/PM, Fort/Refl/Vont e RD, respeitando o que o mestre ocultou), 💥 **Aplicar dano…**, ✚ **Curar…**, 📜 abrir ficha, ⏱️ iniciativa, 🙈 ocultar, ⧉ duplicar e 🗑 remover.
+  - **Quem ataca:** o token **selecionado** (clique nele antes); o alvo é o token em que você clicou com o botão direito. Se clicar com o direito no próprio token selecionado, o menu pede para clicar no alvo (Esc cancela).
+  - **No mapa vazio:** novo token aqui, trocar de ferramenta (medir, círculo, cone…), limpar medição, centralizar vista, rolar iniciativa.
+  - **Chat da mesa:** o ataque usa a mesma janela de modificadores da ficha e compara com a Defesa do alvo (ACERTOU/ERROU; se errou, o dano não aparece). No dano saem os botões **💥 −N**, **½**, **🛡 −RD** e **✚ +N**, que mexem no PV do token e da ficha ligada (PV temporário primeiro). Só o mestre ou o dono do token consegue aplicar. Manobras mostram vencedor e o efeito.
+  - **Arrastar** com o botão direito continua movendo a vista; no celular, **segure o dedo ~0,5 s**. Nada muda no Supabase (os botões vão dentro de `partes`).
 - **🖼️ Retrato da ficha como ícone na campanha (`js/nuvem.js`, `js/vtt.js`, `js/fichas/retrato.js`, `css/nuvem.css`):**
   - Na lista de fichas da campanha (e na janela de entregas), o 🧙/👹 vira a **imagem da Aparência** do personagem, com o mesmo enquadramento. Sem imagem, continua o emoji.
   - A imagem é baixada em lotes, reduzida a miniatura e guardada em memória; só baixa de novo quando a imagem da ficha muda (a ficha ganha um carimbo `imgv` ao trocar ou apagar o retrato).

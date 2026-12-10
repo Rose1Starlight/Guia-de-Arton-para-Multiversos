@@ -1,0 +1,269 @@
+/* ============================================================
+   🖱️ MENU DE BOTÃO DIREITO NO VTT (token e mapa)
+   • Botão direito (ou segurar o dedo ~0,5 s) num TOKEN: Atacar, Manobras de combate, Analisar,
+     Dano/Cura manual, Iniciativa, Abrir ficha, Duplicar, Ocultar, Remover.
+   • Botão direito no MAPA vazio: novo token aqui, ferramentas, centralizar vista, medição, iniciativa.
+   • Quem ataca = o token SELECIONADO (clique nele antes); o alvo = o token em que você clicou com o botão direito.
+     Se clicar com o direito no próprio token selecionado, o menu pede para você clicar no alvo.
+   • O resultado vai para o chat da mesa. Se acertou, o dano vem com botões
+     [💥 Dano] [½] [🛡 −RD] [✚ Curar] que mexem no PV (temporário primeiro) do token/ficha do alvo.
+   • Arrastar com o botão direito continua movendo a vista (só abre o menu se o mouse não andou).
+   Nada muda no Supabase: os botões viajam dentro de `partes` (jsonb) da tabela "rolagens".
+   Carrega DEPOIS de vtt.js e chat.js.
+   ============================================================ */
+(function(){
+ if(typeof VT=='undefined'||typeof vtLigaCanvas!='function')return;
+ const VM={el:null,voltar:null,itens:[],alvo:null,aplicados:new Set()};
+ const nomeT=t=>t.hNome&&!vtVe(t)?'???':(t.nome||'Token');
+ const sg=n=>(n>=0?'+':'')+n;
+ const cur=(s,k)=>vtLb(s).replace(/[()]/g,'').trim().slice(0,k);   /* trecho curto e sem : ; # para o rótulo da rolagem */
+ const deriv=f=>{try{return derive(f)}catch(e){return null}};
+
+ /* ---------- menu (visual parecido com o do Owlbear) ---------- */
+ function fecha(){if(VM.el){VM.el.remove();VM.el=null}VM.voltar=null;VM.itens=[]}
+ function desenha(its,x,y,tit,voltar){
+  VM.voltar=typeof voltar=='function'?voltar:null;
+  if(!VM.el){VM.el=document.createElement('div');VM.el.id='vtm';VM.el.setAttribute('role','menu');document.body.appendChild(VM.el);
+   VM.el.addEventListener('contextmenu',e=>e.preventDefault())}
+  VM.itens=its;VM.x=x;VM.y=y;
+  VM.el.innerHTML=(tit?`<div class="vtm-tit">${tit}</div>`:'')+(VM.voltar?`<button class="vtm-i" data-vtmv role="menuitem"><span class="vtm-ic">‹</span><span class="vtm-tx">Voltar</span></button><div class="vtm-sep"></div>`:'')+
+   its.map((it,i)=>it.sep?'<div class="vtm-sep"></div>':it.rot?`<div class="vtm-rot">${it.rot}</div>`:
+    `<button class="vtm-i${it.dis?' vtm-dis':''}${it.perigo?' vtm-per':''}" data-vtmi="${i}" role="menuitem"${it.dis?' disabled':''}><span class="vtm-ic">${it.ic||''}</span><span class="vtm-tx">${it.tx}${it.sub?` <small>${it.sub}</small>`:''}</span>${it.nav?'<span class="vtm-nav">›</span>':''}</button>`).join('');
+  const w=VM.el.offsetWidth,h=VM.el.offsetHeight,W=innerWidth,H=innerHeight;
+  VM.el.style.left=Math.max(6,Math.min(x,W-w-6))+'px';VM.el.style.top=Math.max(6,Math.min(y,H-h-6))+'px'}
+ function formNum(tit,ok,x,y,pai){
+  desenha([],x,y,tit,pai);
+  const f=document.createElement('div');f.className='vtm-form';
+  f.innerHTML='<input type="number" min="0" inputmode="numeric" placeholder="valor" aria-label="Valor"><button class="vtm-ok">OK</button>';
+  VM.el.appendChild(f);const inp=f.querySelector('input'),go=()=>{const v=Math.floor(+inp.value);if(!(v>=0)){inp.focus();return}fecha();ok(v)};
+  f.querySelector('button').onclick=go;inp.onkeydown=e=>{if(e.key=='Enter')go();e.stopPropagation()};setTimeout(()=>inp.focus(),30)}
+
+ document.addEventListener('pointerdown',e=>{if(VM.el&&!VM.el.contains(e.target))fecha()},true);
+ document.addEventListener('keydown',e=>{if(e.key=='Escape'){if(VM.alvo){VM.alvo=null;cursor(false);toast('Alvo cancelado.')}fecha()}});
+ addEventListener('resize',fecha);
+ document.addEventListener('click',e=>{
+  const v=e.target.closest&&e.target.closest('[data-vtmv]');
+  if(v&&VM.el){const f=VM.voltar;if(f)f();else fecha();return}
+  const b=e.target.closest&&e.target.closest('[data-vtmi]');
+  if(!b||!VM.el||!VM.el.contains(b))return;
+  const it=VM.itens[+b.dataset.vtmi];if(!it||it.dis)return;
+  const x=VM.x,y=VM.y;
+  if(it.nav){it.fn(x,y);return}
+  fecha();it.fn&&it.fn(x,y)});
+
+ /* ---------- ligar no canvas ---------- */
+ const orig=vtLigaCanvas;
+ window.vtLigaCanvas=function(cv){orig(cv);liga(cv)};
+ function cursor(on){const cv=document.getElementById('vtcv');if(cv)cv.classList.toggle('vtm-mira',!!on)}
+ function liga(cv){
+  const pai=cv.parentElement;if(!pai||pai._vtm)return;pai._vtm=1;
+  let st=null,tm=0;const para=()=>{clearTimeout(tm);tm=0};
+  pai.addEventListener('contextmenu',e=>{if(e.target===cv)e.preventDefault()},true);
+  pai.addEventListener('pointerdown',e=>{
+   if(e.target!==cv)return;
+   if(VM.alvo&&e.button==0){e.preventDefault();e.stopPropagation();escolheAlvo(e);return}
+   if(e.button==2){st={x:e.clientX,y:e.clientY,mv:false};return}
+   if(e.button==0){fecha();
+    if(e.pointerType=='touch'){const x=e.clientX,y=e.clientY;st={x,y,mv:false,tq:1};tm=setTimeout(()=>{if(st&&!st.mv){const a=st;st=null;abre({clientX:x,clientY:y})}},520)}}},true);
+  pai.addEventListener('pointermove',e=>{if(st&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>(st.tq?9:5)){st.mv=true;para()}},true);
+  const fimP=e=>{para();if(st&&!st.tq&&e.button==2&&!st.mv)abre(e);st=null};
+  pai.addEventListener('pointerup',fimP,true);pai.addEventListener('pointercancel',()=>{para();st=null},true)}
+ function escolheAlvo(e){
+  const A=VM.alvo,t=vtHit(vtPt(e));
+  if(!t||t.id==A.t.id){toast('Clique em outro token para ser o alvo (Esc cancela).');return}
+  VM.alvo=null;cursor(false);
+  const cb=A.cb;cb(A.t,t,e.clientX,e.clientY)}
+
+ /* ---------- abrir ---------- */
+ function abre(e){
+  if(!VT.open)return;
+  fecha();
+  const p=vtPt(e),t=vtHit(p);
+  const its=t?menuToken(t,e):menuMapa(p);
+  if(!its.length)return;
+  desenha(its,e.clientX,e.clientY,t?`🎭 ${esc(nomeT(t))}${vtDefTxt(t)}`:'🗺️ Mapa')}
+ function vtDefTxt(t){const ve=vtVe(t);return ve&&+t.def>0?` <small>· Defesa ${+t.def}</small>`:''}
+ const atacante=()=>{const a=VT.tokens.find(x=>x.id==VT.sel);return a&&vtFicha(a)&&vtPode(a)?a:null};
+
+ /* ---------- menu do TOKEN ---------- */
+ function menuToken(T,e){
+  const its=[],A=atacante(),outro=A&&A.id!=T.id,fT=vtFicha(T),eu=A&&A.id==T.id;
+  const raiz=()=>desenha(menuToken(T,e),VM.x,VM.y,`🎭 ${esc(nomeT(T))}${vtDefTxt(T)}`);
+  if(outro){
+   its.push({ic:'⚔️',tx:'Atacar',sub:`com ${esc(nomeT(A))}`,nav:1,fn:(x,y)=>menuArmas(A,T,x,y,raiz)});
+   its.push({ic:'🥋',tx:'Manobra de combate',nav:1,fn:(x,y)=>menuManobras(A,T,x,y,raiz)})}
+  else if(eu||(!A&&fT&&vtPode(T))){
+   const Q=eu?A:T;
+   its.push({ic:'⚔️',tx:'Atacar…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuArmas(a,b,x,y,null))});
+   its.push({ic:'🥋',tx:'Manobra…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuManobras(a,b,x,y,null))})}
+  its.push({ic:'🔍',tx:'Analisar',fn:()=>analisa(T,e.clientX,e.clientY)});
+  its.push({sep:1});
+  if(vtPode(T)){
+   its.push({ic:'💥',tx:'Aplicar dano…',nav:1,fn:(x,y)=>formNum(`💥 Dano em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'dano'),x,y,raiz)});
+   its.push({ic:'✚',tx:'Curar…',nav:1,fn:(x,y)=>formNum(`✚ Cura em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'cura'),x,y,raiz)})}
+  if(fT)its.push({ic:'📜',tx:'Abrir ficha',fn:()=>{VT.sel=T.id;VT.mf=T.id;vtPainel();vtMF();vtDraw()}});
+  if(vtGmI()){
+   const I=vtIni(),na=I.l.includes(T.id);
+   its.push(na?{ic:'⏱️',tx:'Remover da iniciativa',fn:()=>{I.l=I.l.filter(x=>x!=T.id);if(I.t==T.id)I.t=I.l[0]||null;vtIniSalva()}}
+              :{ic:'⏱️',tx:'Adicionar à iniciativa',fn:()=>vtIniAdd([T.id])});
+   its.push({ic:T.oculto?'👁️':'🙈',tx:T.oculto?'Mostrar aos jogadores':'Ocultar dos jogadores',fn:()=>vtAplica('oculto',!T.oculto,T.id)})}
+  if(vtPode(T)){
+   its.push({sep:1});
+   its.push({ic:'⧉',tx:'Duplicar',fn:()=>vtDup(T)});
+   its.push({ic:'🗑',tx:'Remover token',perigo:1,fn:()=>{VT.sel=T.id;vtAcao('apagar')}})}
+  return its}
+
+ function pedeAlvo(Q,cb){
+  VM.alvo={t:Q,cb};cursor(true);
+  toast(`🎯 Clique no alvo de ${nomeT(Q)} (Esc cancela)`)}
+
+ /* ---------- menu do MAPA ---------- */
+ function menuMapa(p){
+  const its=[];
+  if(vtGmI())its.push({ic:'📍',tx:'Novo token aqui',fn:()=>vtNovo({x:Math.floor(p.x),y:Math.floor(p.y)})});
+  document.querySelectorAll('#vtt [data-vtf]').forEach(b=>{
+   const k=b.dataset.vtf;if(k==VT.fer)return;
+   const tx=(b.getAttribute('title')||b.textContent||k).trim().replace(/\s*\(.*?\)\s*$/,'').slice(0,34);
+   its.push({ic:(b.textContent||'').trim().slice(0,2)||'🔧',tx:'Ferramenta: '+esc(tx.replace(/^[^\p{L}\d]+/u,'')),fn:()=>vtFerr(k)})});
+  if(VT.fer!='sel')its.push({ic:'🖱️',tx:'Voltar à seleção',fn:()=>vtFerr('sel')});
+  if(VT.med)its.push({ic:'✕',tx:'Limpar medição',fn:()=>vtLimpaMed()});
+  its.push({sep:1});
+  its.push({ic:'🎯',tx:'Centralizar vista (100%)',fn:()=>{VT.zoom=1;VT.px=40;VT.py=20;vtDraw()}});
+  if(vtGmI()&&(vtIni().l||[]).length)its.push({ic:'🎲',tx:'Rolar iniciativa',fn:()=>vtIniRola()});
+  if(VT.sel)its.push({ic:'⭕',tx:'Desselecionar',fn:()=>{VT.sel=null;VT.mf=null;vtPainel();vtDraw()}});
+  return its}
+
+ /* ---------- ATACAR ---------- */
+ function menuArmas(A,T,x,y,pai){
+  const f=vtFicha(A),d=f&&deriv(f);
+  if(!d||!d.atq||!d.atq.length){toast('Esta ficha não tem armas/ataques.');return}
+  const its=d.atq.map((w,i)=>({ic:w.bloq?'⛔':'🗡️',tx:esc(w.n),sub:`${sg(w.bAtq)}${w.danoF?' · '+esc(w.danoF):''}`,fn:()=>ataque(A,T,i)}));
+  desenha(its,x,y,`⚔️ ${esc(nomeT(A))} → ${esc(nomeT(T))}`,pai)}
+ function ataque(A,T,k){
+  const f=vtFicha(A);let d;try{d=derive(f)}catch(e){return}
+  const w=d.atq[k];if(!w)return;
+  if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}
+  const n=cur(A.hNome?'???':(A.nome||f.nome),11),mod=w.bAtq,lab=cur(w.n,13),alvoN=cur(nomeT(T),10);
+  const go=o=>{o=o||{};const ob=[vtOb(o.obs),o.max?'valor máximo':''].filter(Boolean).join(', '),md=o.modo||rmodo();
+   let tx=`${n} — ${lab} → ${alvoN}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${sg(mod)}${o.bonus||''} ca${w.critA} x${w.critM}`+(ob?` # ${ob}`:'')+(w.danoF?` ; dano: ${w.danoF}${o.dbonus||''}`:'');
+   if(o.max&&typeof rmMaxTxt=='function')tx=rmMaxTxt(tx);
+   executaAtaque(tx,md,A,T,w)};
+  rmPedir({titulo:'Ataque: '+w.n+' → '+nomeT(T),base:'1d20'+sg(mod),d20:true,dbase:w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),depois:()=>{vtSync();VT.mfH='';vtMF()}})}
+ function executaAtaque(tx,md,A,T,w){
+  let ps;try{ps=dxLinha(tx,{modo:md=='v'||md=='d'?md:'n'})}catch(e){toast('⚠️ '+e.message);return}
+  if(!ps.length)return;
+  const atq=ps[0],def=+T.def>0?+T.def:0,tot=+atq.total,nat20=/20 natural/.test(atq.detalhe||''),falhaC=atq.cls=='fail';
+  let acerto=null;
+  if(def>0)acerto=nat20||(!falhaC&&tot>=def);
+  const alvoT=nomeT(T);
+  if(acerto===true)atq.titulo+=` → ACERTOU${def?` (Defesa ${def})`:''}`;
+  else if(acerto===false){atq.titulo+=` → ERROU (Defesa ${def})`;if(atq.cls=='crit')atq.cls='';ps=[atq]}
+  else atq.titulo+=' → compare com a Defesa do alvo';
+  if(acerto!==false){
+   const danos=ps.slice(1),soma=danos.reduce((a,p)=>a+(+p.total||0),0);
+   if(danos.length){
+    const u=danos[danos.length-1];
+    u.ac={k:'dano',t:T.id,n:alvoT,v:Math.max(0,soma),tp:w.tdano||''};
+    if(danos.length>1)u.detalhe=(u.detalhe?u.detalhe+' · ':'')+'soma das partes de dano: '+soma}}
+  publica(ps)}
+ function publica(ps){
+  if(typeof chPublicaGrupo=='function')chPublicaGrupo(ps);
+  toast('🎲 Rolagem enviada ao chat (botão “Mesa”)')}
+
+ /* ---------- MANOBRAS ---------- */
+ const MANOBRAS=[
+  {k:'agarrar',ic:'🤼',n:'Agarrar',a:'luta',d:'luta',nota:'Se vencer: alvo agarrado (desprevenido, imóvel, −2 em ataques, só armas leves).'},
+  {k:'derrubar',ic:'🦵',n:'Derrubar',a:'luta',d:'luta',nota:'Se vencer: alvo caído. Vencendo por 5+, ainda o empurra 1 q.',margem:(df)=>df>=5?'empurra 1 q':''},
+  {k:'desarmar',ic:'🗡️',n:'Desarmar',a:'luta',d:'luta',nota:'Se vencer: o alvo solta o item empunhado.'},
+  {k:'empurrar',ic:'💨',n:'Empurrar',a:'luta',d:'luta',nota:'Se vencer: empurra 1,5 m, +1,5 m a cada 5 pontos de diferença.',margem:(df)=>`${1.5+1.5*Math.floor(Math.max(0,df)/5)} m`},
+  {k:'fintar',ic:'🎭',n:'Fintar',a:'enga',d:'refl',nota:'Se vencer: alvo desprevenido contra seu próximo ataque (até o fim do seu próximo turno).'}];
+ const SKN=k=>{const p=PER.find(x=>x[0]==k);return p?p[1]:k};
+ function menuManobras(A,T,x,y,pai){
+  const its=MANOBRAS.map(m=>({ic:m.ic,tx:m.n,sub:`${SKN(m.a)} × ${SKN(m.d)}`,fn:()=>manobra(A,T,m)}));
+  desenha(its,x,y,`🥋 ${esc(nomeT(A))} → ${esc(nomeT(T))}`,pai)}
+ function manobra(A,T,m){
+  const f=vtFicha(A),d=f&&deriv(f);if(!d||!d.sk[m.a]){toast('Não consegui ler a perícia '+SKN(m.a)+' da ficha.');return}
+  const mod=d.sk[m.a].tot,n=cur(A.hNome?'???':(A.nome||f.nome),11),alvoN=cur(nomeT(T),10);
+  const go=o=>{o=o||{};const ob=[vtOb(o.obs),o.max?'valor máximo':''].filter(Boolean).join(', '),md=o.modo||rmodo();
+   let tx=`${n} — ${m.n} → ${alvoN}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${sg(mod)}${o.bonus||''}`+(ob?` # ${ob}`:'');
+   if(o.max&&typeof rmMaxTxt=='function')tx=rmMaxTxt(tx);
+   executaManobra(tx,md,A,T,m,mod+0)};
+  rmPedir({titulo:'Manobra: '+m.n+' → '+nomeT(T),base:'1d20'+sg(mod),d20:true,run:go,f,semCusto:true,depois:()=>{}})}
+ function executaManobra(tx,md,A,T,m,modA){
+  let ps;try{ps=dxLinha(tx,{modo:md=='v'||md=='d'?md:'n'})}catch(e){toast('⚠️ '+e.message);return}
+  const a=ps[0];if(!a)return;
+  const fT=vtFicha(T),dT=fT&&deriv(fT),podeRolar=!!dT&&dT.sk[m.d]&&(vtGmI()||vtPode(T));
+  if(podeRolar){
+   const modD=dT.sk[m.d].tot,nT=cur(nomeT(T),11);
+   let r;try{r=dxLinha(`${nT} — ${SKN(m.d)} (oposto): 1d20${sg(modD)}`,{modo:'n'})}catch(e){r=null}
+   if(r&&r[0]){
+    const b=r[0],ta=+a.total,tb=+b.total;
+    let res,cls='';
+    if(ta>tb||(ta==tb&&modA>modD)){res='VENCEU';cls='crit'}
+    else if(ta<tb||(ta==tb&&modA<modD)){res='PERDEU';cls='fail'}
+    else res='EMPATE — rolem de novo';
+    a.titulo+=` → ${res}`;a.cls=cls||a.cls;
+    if(res=='VENCEU'){const df=ta-tb,mg=m.margem?m.margem(df):'';a.detalhe=(a.detalhe?a.detalhe+' · ':'')+m.nota.replace(/^Se vencer: /,'Efeito: ')+(mg?` [${mg}]`:'')}
+    publica([a,b]);return}}
+  a.detalhe=(a.detalhe?a.detalhe+' · ':'')+(fT?`o mestre/dono rola ${SKN(m.d)} do alvo`:`o alvo rola ${SKN(m.d)}`)+' · '+m.nota;
+  publica([a])}
+
+ /* ---------- ANALISAR ---------- */
+ function analisa(T,x,y){
+  const ve=vtVe(T),f=vtFicha(T),d=f&&deriv(f),L=[];
+  const mostraPV=ve||!(T.hPV||T.hN),mostraPM=ve||!(T.hPM||T.hN);
+  if(+T.def>0&&(ve||!T.hN))L.push(['🛡️ Defesa',+T.def]);
+  if(mostraPV&&+T.pvm>0)L.push(['❤️ PV',`${T.pv}/${T.pvm}${+T.pvt>0?` (+${T.pvt} temp.)`:''}`]);
+  if(mostraPM&&+T.pmm>0)L.push(['🔷 PM',`${T.pm}/${T.pmm}${+T.pmt>0?` (+${T.pmt} temp.)`:''}`]);
+  if(+T.desl>0)L.push(['👟 Deslocamento',T.desl+' m']);
+  if(ve&&d){
+   ['fort','refl','vont'].forEach(k=>{if(d.sk[k])L.push(['🎲 '+SKN(k),sg(d.sk[k].tot)])});
+   if(d.rd!=null&&+d.rd>0)L.push(['🛡 RD',d.rd])}
+  L.push(['📏 Tamanho',(+T.tam||1)+' q']);
+  const linhas=L.map(r=>`<div class="vtm-lin"><span>${r[0]}</span><b>${esc(String(r[1]))}</b></div>`).join('');
+  fecha();
+  VM.el=document.createElement('div');VM.el.id='vtm';VM.el.className='vtm-card';document.body.appendChild(VM.el);
+  VM.el.innerHTML=`<div class="vtm-tit">🔍 ${esc(nomeT(T))}</div>${linhas||'<div class="vtm-rot">Nada visível para você neste token.</div>'}<div class="vtm-sep"></div><button class="vtm-i" data-vtmc><span class="vtm-ic">📣</span><span class="vtm-tx">Enviar ao chat</span></button>`;
+  const w=VM.el.offsetWidth,h=VM.el.offsetHeight;VM.el.style.left=Math.max(6,Math.min(x,innerWidth-w-6))+'px';VM.el.style.top=Math.max(6,Math.min(y,innerHeight-h-6))+'px';
+  VM.el.querySelector('[data-vtmc]').onclick=()=>{
+   fecha();
+   publica([{titulo:'🔍 Analisar: '+nomeT(T),formula:L.map(r=>r[0].replace(/^\S+\s/,'')+' '+r[1]).join(' · '),detalhe:'',total:'—',cls:''}])}}
+
+ /* ---------- aplicar dano / cura no token (e na ficha ligada) ---------- */
+ function pvMuda(id,qtd,modo,extra){
+  qtd=Math.max(0,Math.floor(+qtd||0));
+  if(!VT.tokens||!VT.tokens.length||!VT.mesa){toast('Abra o VTT na mesa deste token para aplicar dano.');return false}
+  const t=VT.tokens.find(x=>x.id==id);
+  if(!t){toast('Esse token não está na mesa aberta agora (ou foi removido).');return false}
+  if(!vtPode(t)){toast('Só o mestre ou o dono do token aplica dano/cura nele.');return false}
+  const pv0=vtN(t.pv,0),pvt0=vtN(t.pvt,0),max=vtN(t.pvm,0);let pv=pv0,pvt=pvt0,tx;
+  if(modo=='cura'){pv=max>0?Math.max(pv0,Math.min(max,pv0+qtd)):pv0+qtd;tx='foi curado'}
+  else{let r=qtd;const a=Math.min(pvt,r);pvt-=a;r-=a;pv-=r;tx='sofreu dano'}
+  if(pvt!=pvt0)vtAplica('pvt',pvt,id);
+  if(pv!=pv0)vtAplica('pv',pv,id);
+  VT.mfH='';try{vtMF()}catch(e){}vtPainel(true);vtDraw();
+  const oculto=t.hPV||t.hN,nome=nomeT(t),cai=modo!='cura'&&max>0&&pv<=0;
+  if(typeof chPublicaGrupo=='function')chPublicaGrupo([{titulo:`${modo=='cura'?'✚':'💥'} ${nome} ${tx}`+(extra?` (${extra})`:'')+(cai?' — caiu a 0 PV ou menos!':''),formula:oculto?'':`PV ${pv0} → ${pv}${pvt0!=pvt?` · temp. ${pvt0} → ${pvt}`:''}`,detalhe:'',total:(modo=='cura'?'+':'−')+qtd,cls:modo=='cura'?'':'fail'}]);
+  toast(`${modo=='cura'?'✚':'💥'} ${nome}: ${qtd} ${modo=='cura'?'de cura':'de dano'}`);
+  return true}
+ window.vtmPvMuda=pvMuda;
+
+ /* ---------- botões dentro do chat ---------- */
+ function rdDe(id){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha(t),d=f&&deriv(f);return d&&+d.rd>0?Math.floor(+d.rd):0}
+ window.vtmChatBtns=function(ac,m,i){
+  if(!ac||ac.k!='dano')return '';
+  const key=(m.id||'x')+':'+i,ap=VM.aplicados.has(key),v=+ac.v||0,rd=rdDe(ac.t);
+  const b=(a,tx,ti)=>`<button class="vtm-cb${ap?' ok':''}" data-vtma="${a}" data-t="${esc(ac.t)}" data-v="${v}" data-k="${esc(key)}" title="${esc(ti)}">${tx}</button>`;
+  return `<div class="vtm-cbs"><span class="vtm-alvo">🎯 ${esc(ac.n||'alvo')}</span>${b('dano',`💥 −${v}`,'Aplica o dano (PV temporário primeiro)')}${b('meio',`½ −${Math.floor(v/2)}`,'Metade do dano (ex.: teste de resistência)')}${rd?b('rd',`🛡 −${Math.max(0,v-rd)}`,`Desconta RD ${rd} do alvo`):''}${b('cura',`✚ +${v}`,'Cura esse valor')}${ap?'<small class="vtm-ap">✔ aplicado</small>':''}</div>`};
+ document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-vtma]');if(!b)return;
+  e.preventDefault();
+  const a=b.dataset.vtma,id=b.dataset.t,v=+b.dataset.v||0,k=b.dataset.k;
+  if(VM.aplicados.has(k)&&!confirm('Este dano já foi aplicado por você. Aplicar de novo?'))return;
+  let ok=false;
+  if(a=='dano')ok=pvMuda(id,v,'dano');
+  else if(a=='meio')ok=pvMuda(id,Math.floor(v/2),'dano','metade');
+  else if(a=='rd'){const rd=rdDe(id);ok=pvMuda(id,Math.max(0,v-rd),'dano','RD '+rd)}
+  else if(a=='cura')ok=pvMuda(id,v,'cura');
+  if(ok){VM.aplicados.add(k);if(typeof chRender=='function')chRender()}});
+})();

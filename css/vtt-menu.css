@@ -1,0 +1,28 @@
+/* Menu de botão direito do VTT + botões de dano/cura no chat — ver js/vtt-menu.js */
+#vtm{position:fixed;z-index:80;min-width:230px;max-width:min(320px,92vw);padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 40px #000a,0 0 0 1px color-mix(in srgb,var(--ac) 25%,transparent);font-size:14px;color:var(--ink);user-select:none}
+#vtm .vtm-tit{padding:6px 10px 8px;font-weight:700;border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
+#vtm .vtm-tit small{font-weight:400;color:var(--mut)}
+#vtm .vtm-i{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;text-align:left;box-shadow:none}
+#vtm .vtm-i:hover:not(:disabled){background:color-mix(in srgb,var(--ac) 14%,transparent);box-shadow:none}
+#vtm .vtm-i:focus-visible{outline:2px solid var(--ac)}
+#vtm .vtm-ic{width:22px;text-align:center;flex:none}
+#vtm .vtm-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+#vtm .vtm-tx small{display:block;color:var(--mut);font-size:12px}
+#vtm .vtm-nav{color:var(--mut)}
+#vtm .vtm-dis{opacity:.45;cursor:not-allowed}
+#vtm .vtm-per .vtm-tx{color:#ff5d73}
+#vtm .vtm-sep{height:1px;margin:4px 6px;background:var(--line)}
+#vtm .vtm-rot{padding:8px 10px;color:var(--mut);font-size:13px}
+#vtm .vtm-form{display:flex;gap:6px;padding:6px 8px 8px}
+#vtm .vtm-form input{flex:1;padding:8px 10px;font-size:16px}
+#vtm .vtm-ok{padding:8px 14px;background:var(--ac);color:var(--on);border:0;font-weight:700}
+#vtm.vtm-card{min-width:210px}
+#vtm .vtm-lin{display:flex;justify-content:space-between;gap:16px;padding:5px 10px}
+#vtm .vtm-lin b{font-family:var(--fm)}
+#vtcv.vtm-mira{cursor:crosshair}
+/* botões no chat */
+.vtm-cbs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.vtm-alvo{font-size:12px;color:var(--mut)}
+.vtm-cb{padding:4px 9px;border-radius:8px;font-size:13px;font-family:var(--fm)}
+.vtm-cb.ok{opacity:.55}
+.vtm-ap{color:#3ddc84}
