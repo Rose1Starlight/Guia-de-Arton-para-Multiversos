@@ -123,6 +123,8 @@
  function menuMapa(p){
   const its=[];
   if(vtGmI())its.push({ic:'📍',tx:'Novo token aqui',fn:()=>vtNovo({x:Math.floor(p.x),y:Math.floor(p.y)})});
+  if(window.vtPgPing)its.push({ic:'📌',tx:'Ping aqui',fn:()=>vtPgPing(p.x,p.y,false)});
+  if(window.vtPgPing&&VT.gm&&VT.cid)its.push({ic:'👁',tx:'Levar a vista dos jogadores até aqui',fn:()=>vtPgPing(p.x,p.y,true)});
   if(vtGmI()&&window.vtAmAbre)its.push({ic:'🐉',tx:'Ameaça aqui…',fn:()=>vtAmAbre({x:Math.floor(p.x),y:Math.floor(p.y)})});
   document.querySelectorAll('#vtt [data-vtf]').forEach(b=>{
    const k=b.dataset.vtf;if(k==VT.fer)return;

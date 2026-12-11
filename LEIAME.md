@@ -3,6 +3,7 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **📍 Ponteiro e Ping no VTT (`js/vtt-ping.js`, `css/vtt-ping.css`, `ping/`; ganchos em `vtt.js` e `vtt-menu.js`):** adaptação do módulo Foundry “Pointer and Pings”. Segure **X** para mostrar o cursor aos outros, **Z** dá um ping no cursor (ou ferramenta **📍 Ping** / botão direito → *Ping aqui*). O mestre usa **Shift+Z** (ou botão direito → *Levar a vista dos jogadores até aqui*) para mover a vista de todos. Botão **👆** configura estilo, cor, tamanho, duração e teclas. Detalhes em `ping/LEIAME.md`. Nada muda no Supabase.
 - **💥 Poderes que causam dano — automação com opções (`js/fichas/poder-dano.js`, `css/poder-dano.css`, ganchos em `render.js`, `acoes.js`, `rolmod.js` e `vtt.js`):**
   - **Botão 💥 Usar** nos poderes com dano (aba 💠 Poderes e mini-ficha do VTT). Ele substitui o “Usar” simples: abre uma janela, gasta o custo (PM + contadores, temporários primeiro, tudo ou nada) e rola o dano no chat da mesa.
   - **Raio Arcano pronto:** 1d8 de essência, **+1d8 por círculo acima do 1º** (círculo máximo vem do nível e pode ser editado, útil em multiclasse), CD da ficha e “Reflexos reduz à metade” (a rolagem mostra também o valor de quem passou no teste).

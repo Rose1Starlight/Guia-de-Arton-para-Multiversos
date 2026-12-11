@@ -90,6 +90,7 @@ function vtAssina(){vtDesassina();if(!VT.cid||!NV.sb.channel)return;const c=VT.c
  ch.on('broadcast',{event:'med'},p=>{const m=p.payload;if(!m)return;if(m.t=='x')delete VT.rem[m.u];else{VT.rem[m.u]=Object.assign({},m,{ts:Date.now()});setTimeout(vtDraw,15500)}vtDraw()});
  ch.on('broadcast',{event:'mov'},p=>{const m=p.payload,t=VT.tokens.find(x=>x.id==m.id);if(t&&!(VT.drag&&VT.drag.t.id==t.id)){t.x=m.x;t.y=m.y;vtDraw()}});
  ch.on('broadcast',{event:'bgimg'},p=>vtRecebeBg(p.payload));
+ ch.on('broadcast',{event:'ptr'},p=>{if(window.vtPgRecv)vtPgRecv('ptr',p.payload)});ch.on('broadcast',{event:'png'},p=>{if(window.vtPgRecv)vtPgRecv('png',p.payload)});
  ch.on('broadcast',{event:'bgask'},p=>{const m=p.payload;if(VT.gm&&m&&vtUsada('local:'+m.id))vtEnviaBg('local:'+m.id)});
  ch.subscribe();VT.canal=ch;
  VT.poll=setInterval(()=>{if(!document.hidden&&VT.open&&!VT.drag)vtCarrega()},20000)}   // plano B (tokens ocultados somem aqui)
@@ -734,7 +735,7 @@ const vtLocalSalvaSeLocal=()=>{if(!VT.cid)vtLocalSalva()};
 /* ---------- abrir / fechar ---------- */
 function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.id='vtt';d.hidden=true;
  d.innerHTML=`<div class="vtbar"><b class="vtlogo">🗺️ <span id="vttit">Mesa tática</span></b><select id="vtctx" aria-label="Trocar de mesa: pessoal ou campanha" title="Trocar entre a sua mesa pessoal e as mesas das suas campanhas" hidden></select>
- <div class="vtferr" role="group" aria-label="Ferramentas">${[['sel','🖐 Mover','Selecionar e mover (V)'],['regua','📏 Régua','Medir distância (R)'],['circ','⭕ Círculo','Círculo/esfera (C)'],['cone','📐 Cone','Cone (K)'],['linha','➖ Linha','Linha (L)'],['quad','⬜ Quadrado','Quadrado/cubo (Q)'],['mapa','🧩 Mapas','Mover e redimensionar os mapas da cena (M) — só o mestre']].map(([k,l,t])=>`<button data-vtf="${k}" title="${t}" aria-pressed="${k=='sel'}"><span class="vti">${l.split(' ')[0]}</span><span class="vtl"> ${l.split(' ').slice(1).join(' ')}</span></button>`).join('')}</div>
+ <div class="vtferr" role="group" aria-label="Ferramentas">${[['sel','🖐 Mover','Selecionar e mover (V)'],['regua','📏 Régua','Medir distância (R)'],['circ','⭕ Círculo','Círculo/esfera (C)'],['cone','📐 Cone','Cone (K)'],['linha','➖ Linha','Linha (L)'],['quad','⬜ Quadrado','Quadrado/cubo (Q)'],['ping','📍 Ping','Ping: clique no mapa (tecla Z no cursor; mestre + Shift leva a vista de todos)'],['mapa','🧩 Mapas','Mover e redimensionar os mapas da cena (M) — só o mestre']].map(([k,l,t])=>`<button data-vtf="${k}" title="${t}" aria-pressed="${k=='sel'}"><span class="vti">${l.split(' ')[0]}</span><span class="vtl"> ${l.split(' ').slice(1).join(' ')}</span></button>`).join('')}</div>
  <button data-vtb="novo">＋<span class="vtl"> Token</span></button><select id="vtfic" aria-label="Criar token a partir de uma ficha"></select>
  <button data-vtb="ini-abrir" id="vtinib" aria-pressed="false" title="Mostrar/ocultar a iniciativa">⚔️<span class="vtl"> Iniciativa</span></button>
  <button data-vtb="cenb" id="vtcenb" aria-pressed="true" title="Mostrar/ocultar as cenas (só mestre)">🎬<span class="vtl"> Cenas</span></button><button data-vtb="mapb" id="vtmapbb" aria-pressed="true" title="Mostrar/ocultar a biblioteca de mapas (só mestre)">🖼️<span class="vtl"> Mapas</span></button>
