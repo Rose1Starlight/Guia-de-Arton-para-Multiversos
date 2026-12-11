@@ -67,7 +67,7 @@ function headHTML(f,D){
   ${(()=>{const c=CAT().cls.find(k=>k.n==f.classes[0]?.n);return c?`<details class="dica"><summary>Perícias de ${esc(c.n)} (${c.np} à escolha) — treinadas agora: ${D.trein}</summary>${esc(c.in)}</details>`:''})()}
   ${raca&&raca.d?`<details class="dica"><summary>Habilidades de ${esc(raca.n)}</summary>${esc(raca.d)}${raca.f?` <i>(${esc(raca.f)})</i>`:''}</details>`:''}
   ${ori?`<details class="dica"><summary>Origem: ${esc(ori.n)}${ori.r?' ('+esc(ori.r)+')':''}</summary><b>Benefício.</b> ${esc(ori.b)}<br><b>Itens.</b> ${esc(ori.i)}${ori.x?`<br><b>${esc(ori.x[0])}.</b> ${esc(ori.x[1])}`:''}</details>`:''}
-  </div>${divHTML(f)}</div>
+  ${typeof distHTML=='function'?distHTML(f):''}</div>${divHTML(f)}</div>
  </div>
  <div class="lvl"><small class="mut2">NÍVEL</small><b data-out="nivel"></b><small class="mut2">treino <span data-out="treino"></span> · meio nível <span data-out="meio"></span></small>
   <div class="xpl" style="margin-top:10px"><span>XP</span><input type="number" data-p="xp" value="${f.xp}" min="0"><span>/ <span data-out="xpN"></span></span></div><div class="xp"><i data-bar="xp"></i></div><small class="mut2" data-out="xpMsg"></small></div></div>`}
@@ -180,7 +180,7 @@ function magHTML(f,D){const L=f.mag;return `<div class="card"><h3>Magias <span c
  ${[1,2,3,4,5].map(c=>{const g=L.filter(p=>p.ci==c).sort((a,b)=>a.n.localeCompare(b.n,'pt',AZO));return g.length?`<div class="gh">${c}º círculo</div>`+g.map(p=>pwHTML(p,'mag')).join(''):''}).join('')||'<p class="dica">Nenhuma magia ainda. Use “Do catálogo” para buscar no catálogo de magias.</p>'}</div>`}
 
 /* ---- biografia / efeitos / ajustes ---- */
-function bioHTML(f){const P=f.prof;return `<div class="main2"><div class="col"><div class="card"><h3>Biografia</h3>${[['apar','Aparência'],['pers','Personalidade'],['hist','História'],['obj','Objetivos'],['notas','Anotações']].map(([k,l])=>`<label class="fld" style="margin-bottom:10px">${l}<textarea data-p="bio.${k}" data-live="1">${esc(f.bio[k])}</textarea></label>`).join('')}</div></div>
+function bioHTML(f){const P=f.prof;return `<div class="main2"><div class="col">${typeof distBioHTML=='function'?distBioHTML(f):''}<div class="card"><h3>Biografia</h3>${[['apar','Aparência'],['pers','Personalidade'],['hist','História'],['obj','Objetivos'],['notas','Anotações']].map(([k,l])=>`<label class="fld" style="margin-bottom:10px">${l}<textarea data-p="bio.${k}" data-live="1">${esc(f.bio[k])}</textarea></label>`).join('')}</div></div>
  <div class="col"><div class="card"><h3>Traços</h3>${fld('Idiomas',ip('idiomas',f.idiomas,'data-live="1" placeholder="Comum, Élfico…"'))}<br>${fld('Resistências, imunidades e sentidos',`<textarea data-p="tracos" data-live="1" style="min-height:70px">${esc(f.tracos)}</textarea>`)}
  <div class="gh">Proficiências — armas</div><div class="tg">${[['simples','Simples'],['marcial','Marciais'],['exotica','Exóticas'],['fogo','De fogo']].map(([k,l])=>`<label><input type="checkbox" data-a2="prof" data-id="armas.${k}" ${P.armas.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
  <div class="gh">Proficiências — armaduras</div><div class="tg">${[['lev','Leves'],['pes','Pesadas'],['esc','Escudos']].map(([k,l])=>`<label><input type="checkbox" data-a2="prof" data-id="arm.${k}" ${P.arm.includes(k)?'checked':''}>${l}</label>`).join('')}</div></div></div></div>`}

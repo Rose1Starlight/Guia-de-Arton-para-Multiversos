@@ -16,7 +16,7 @@ const ALC={self:'Pessoal',touch:'Toque',short:'Curto',medium:'Médio',long:'Long
 const DUR={inst:'Instantânea',scene:'Cena',turn:'Turno',round:'Rodada',sust:'Sustentada',minute:'Minutos',hour:'Horas',day:'Dias',perm:'Permanente',special:'Especial'};
 const ESC={abj:'Abjuração',adv:'Adivinhação',con:'Convocação',enc:'Encantamento',evo:'Evocação',ilu:'Ilusão',nec:'Necromancia',tra:'Transmutação'};
 const MTIPO={arc:'Arcana',div:'Divina',uni:'Universal'};
-const PTIPO={ability:'Habilidades de classe',classe:'Poderes de classe',escolha:'Escolhas de classe e raça',racial:'Poderes raciais',origem:'Poderes de origem',geral:'Poderes gerais',concedido:'Poderes concedidos',grupo:'Poderes de grupo',custom:'Personalizados'};
+const PTIPO={ability:'Habilidades de classe',classe:'Poderes de classe',escolha:'Escolhas de classe e raça',racial:'Poderes raciais',origem:'Poderes de origem',geral:'Poderes gerais',concedido:'Poderes concedidos',grupo:'Poderes de grupo',distincao:'Poderes de distinção',custom:'Personalizados'};
 const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD)'],['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
 
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
@@ -66,7 +66,7 @@ const CALC0=()=>({ct:'arma',
 const RX0=()=>({idade:'jovem',comp:'',super:false,idc:[],obj:{t:'',txt:'',ben:false,pen:false,ok:false},papel:'',les:0,mb:{v:0,t:0}});
 
 /* ---------- ficha em branco ---------- */
-function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',origem:'',div:'',tam:'med',xp:0,
+function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',origem:'',div:'',dist:[],distOk:{},tam:'med',xp:0,
  classes:[{n:'',niv:1,pv:0,pm:0}],
  attr:Object.fromEntries(ATR.map(a=>[a[0],{b:0,r:0,t:0}])),
  pv:{v:0,t:0,max:0},pm:{v:0,t:0,max:0},def:{atr:'des',o:0},desl:9,
