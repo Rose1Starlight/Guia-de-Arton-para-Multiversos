@@ -486,7 +486,7 @@ const vtPst=(k,nome,n,corpo)=>`<details class="vtpst" data-vtpk="${esc(k)}"${VT.
 const vtIt=(k,nome,sub,btn,corpo)=>`<details class="vtit" data-vtk="${esc(k)}" data-nm="${esc(norm(nome+' '+sub))}"${VT.abIt.has(k)?' open':''}><summary><span class="vtitn"><b>${esc(nome)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${btn||''}</summary>${corpo?`<div class="vtcorpo">${corpo}</div>`:''}</details>`;
 const vtVazio=t=>`<p class="mut vtvz">${t}</p>`;
 function vtLPod(f,ed){const gr=Object.keys(PTIPO).map(k=>[PTIPO[k],(f.pod||[]).filter(p=>(p.t||'custom')==k).sort((a,b)=>vtAz(a.n,b.n))]).filter(g=>g[1].length);
- return gr.map(([n,L])=>vtPst('pod:'+n,n,L.length,L.map(p=>vtIt('pod:'+p.id,p.n,[p.s,EXEC[p.e]].filter(Boolean).join(' · '),temCusto(p)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="pod:${p.id}" title="Usar (gasta ${esc(custoRot(f,p))})">${esc(custoRot(f,p))}</button>`:`<span class="vtcost">${esc(custoRot(f,p))}</span>`):'',vtTx(p.d,800)+(p.f?`<small class="mut"> ${esc(p.f)}</small>`:''))).join(''))).join('')||vtVazio('Nenhum poder nesta ficha.')}
+ return gr.map(([n,L])=>vtPst('pod:'+n,n,L.length,L.map(p=>vtIt('pod:'+p.id,p.n,[p.s,EXEC[p.e]].filter(Boolean).join(' · '),pdTem(p)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="pod:${p.id}" title="Usar e rolar o dano (opções na janela)">💥 ${esc(custoRot(f,p)||'Dano')}</button>`:`<span class="vtcost">${esc(custoRot(f,p)||'dano')}</span>`):temCusto(p)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="pod:${p.id}" title="Usar (gasta ${esc(custoRot(f,p))})">${esc(custoRot(f,p))}</button>`:`<span class="vtcost">${esc(custoRot(f,p))}</span>`):'',vtTx(p.d,800)+(p.f?`<small class="mut"> ${esc(p.f)}</small>`:''))).join(''))).join('')||vtVazio('Nenhum poder nesta ficha.')}
 function vtLMag(f,ed,d){const cs=[...new Set((f.mag||[]).map(p=>+p.ci||0))].sort((a,b)=>a-b);
  return cs.map(c=>{const L=f.mag.filter(p=>(+p.ci||0)==c).sort((a,b)=>vtAz(a.n,b.n));return vtPst('mag:'+c,c+'º círculo',L.length,L.map(p=>{
   const meta=[MTIPO[p.t],ESC[p.es],EXEC[p.e],p.al?ALC[p.al]||p.al:'',p.av,p.ar&&'Área: '+p.ar,p.ef&&'Efeito: '+p.ef,p.du?(DUR[p.du]||p.du)+(p.ds?' ('+p.ds+')':''):'',p.rs&&'Resist.: '+p.rs,p.dm&&p.dm.length?'Dano: '+p.dm.join(' + '):''].filter(Boolean);
@@ -546,6 +546,7 @@ function vtUsar(k){const [tipo,id]=k.split(':'),tk=VT.tokens.find(x=>x.id==VT.mf
  if(!vtFichaEd(f)){toast('Somente leitura: você não pode editar esta ficha.');return}
  const p=(tipo=='mag'?f.mag:tipo=='inv'?f.inv:f.pod).find(x=>x.id==id);if(!p)return;
  const fim=()=>{vtSync();VT.mfH='';vtMF()};
+ if(tipo=='pod'&&typeof pdTem=='function'&&pdTem(p))return pdAbrir(f,p,fim);     /* poder com dano: janela de opções (js/fichas/poder-dano.js) */
  if(tipo=='mag')return mjLancar(f,p,fim);                 /* janela de lançar magia (aprimoramentos, PM, bônus, valor máximo, macros) */
  const g=gastarRec(f,p);if(g===false)return;
  toast(`${p.n}: ${g}`);

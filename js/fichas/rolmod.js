@@ -17,6 +17,7 @@ const RMS={cfg:null,modo:'n',f:null,ml:[]};
 /* @variáveis nos bônus: +@int, -@for, @nivel, @meio, @treino, @luta, @car*2 … (as mesmas das macros) — resolvidas na ficha da rolagem */
 function rmFichaAtual(){const aberto=id=>{const d=document.getElementById(id);return !!(d&&d.open)};
  if(aberto('magjan')&&typeof MJ!='undefined'&&MJ.f)return MJ.f;
+ if(aberto('poddano')&&typeof PD!='undefined'&&PD.f)return PD.f;
  if(aberto('rolmod')&&RMS&&RMS.f)return RMS.f;
  return typeof cur=='function'?cur():null}
 function rmResolve(s){s=String(s||'').replace(/[−–—]/g,'-');if(!s.includes('@'))return {txt:s,bad:[]};
