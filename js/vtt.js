@@ -137,7 +137,7 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
   let by=y+s-2-((mPV?bh+1:0)+(mPM?bh+1:0))+1;
   if(mPV){bar(by,bh,t.pv,t.pvm,pc>.5?'#30a46c':pc>.25?'#f5a524':'#e5484d',t.pvt,'#22d3ee');by+=bh+1}
   if(mPM){bar(by,bh,t.pm,t.pmm,'#3e8bff',t.pmt,'#f5c542');by+=bh+1}
-  if(t.def>0){g.fillStyle='#1e3a8a';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x+s-6,y+8,10,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.def,x+s-6,y+8.5)}
+  if(t.def>0&&(ve||!t.hDef)){g.fillStyle='#1e3a8a';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x+s-6,y+8,10,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.def,x+s-6,y+8.5)}
   {const nm=(t.hNome&&vtNomeVe(t)?'🙈 ':'')+vtNm(t);if(nm){const fs=S>=30?12:10;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.font='700 '+fs+'px sans-serif';g.textAlign='center';NMS.push({nm,x:x+s/2,y:y-4,fs,a:t.oculto?.45:1})}}   // nome sempre acima do token (desenhado numa 2ª passada, por cima de todos os tokens e barras)
   if(t.id==VT.sel&&VT.fer=='sel'&&vtPode(t)){g.globalAlpha=1;g.fillStyle='#ffd24a';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x+s-5,y+s-5,10,10);g.strokeRect(x+s-5,y+s-5,10,10)}   // alça: redimensionar
   g.restore()});
@@ -445,7 +445,7 @@ function vtIniTurno(d){const I=vtIni();if(!I.l.length)return;let i=I.l.indexOf(I
  if(i>=I.l.length){i=0;I.r++}else if(i<0){if(I.r>1){I.r--;i=I.l.length-1}else i=0}I.t=I.l[i];vtIniSalva()}
 function vtIniRodada(d){const I=vtIni();I.r=Math.max(1,I.r+d);I.t=I.l[0]||null;vtIniSalva()}
 function vtIniOrdena(){const I=vtIni(),v=id=>{const t=VT.tokens.find(x=>x.id==id);return t&&t.ini!=null?+t.ini:-999};I.l.sort((a,b)=>v(b)-v(a));vtIniSalva()}
-function vtIniRola(){const I=vtIni();I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(!t)return;const f=vtFicha(t);let m=0;try{if(f)m=derive(f).sk.inic.tot}catch(e){}
+function vtIniRola(){const I=vtIni();I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(!t)return;const f=vtFicha(t);let m=0;try{if(f)m=derive(f).sk.inic.tot;else if(t.imod!=null)m=+t.imod||0}catch(e){}   // token-ameaça: usa a Iniciativa da ficha do livro
  t.ini=1+Math.floor(Math.random()*20)+m;vtSalvaT(t,true)});vtIniOrdena();I.t=I.l[0]||null;I.r=1;vtIniSalva();toast('Iniciativas roladas (d20 + Iniciativa da ficha) e ordenadas')}
 function vtIniMove(id,d){const I=vtIni(),i=I.l.indexOf(id),j=i+d;if(i<0||j<0||j>=I.l.length)return;[I.l[i],I.l[j]]=[I.l[j],I.l[i]];vtIniSalva()}
 function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGmI(),ib=$('vtinib');
@@ -503,7 +503,8 @@ const vtNomeUI=(t,pd)=>pd?`<label class="chk" title="Os outros jogadores veem '?
 const vtOcultaUI=t=>`<div class="vtocul"><small>🙈 Só para o mestre — esconder dos jogadores:</small>
  <label class="chk"><input type="checkbox" data-vt="hN"${t.hN?' checked':''}> Números de PV/PM</label>
  <label class="chk"><input type="checkbox" data-vt="hPV"${t.hPV?' checked':''}> Barra de PV</label>
- <label class="chk"><input type="checkbox" data-vt="hPM"${t.hPM?' checked':''}> Barra de PM</label></div>`;
+ <label class="chk"><input type="checkbox" data-vt="hPM"${t.hPM?' checked':''}> Barra de PM</label>
+  <label class="chk"><input type="checkbox" data-vt="hDef"${t.hDef?' checked':''}> Defesa</label></div>`;
 /* campos do token (nome, cor, tamanho, imagem, ficha, dono…) dentro da mini-ficha */
 function vtTokCampos(t){const pd=vtPode(t),dis=pd?'':' disabled',ed=VT.gm||!VT.cid,fs=vtFichas();
  const f=(k,l,ty,ex)=>`<label>${l}<input data-vt="${k}" type="${ty||'number'}" value="${esc(t[k]==null?'':t[k])}" ${ex||''}${dis}></label>`;
@@ -645,16 +646,16 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
  const tt=$('vttit');if(tt)tt.textContent=(VT.tit||'Mesa tática')+' · '+(C.nome||'Cena');
  const fal=vtFaltam();if(fal.length)h+=`<div class="vts vtaviso">🖼️ Esta cena usa ${fal.length>1?fal.length+' imagens guardadas':'uma imagem guardada'} só no aparelho do mestre. ${VT.cid&&!VT.gm?`⏳ Pedindo ao mestre${VT.bgProg?` — recebendo ${VT.bgProg}%`:'…'} <small>(vem direto pela conexão em tempo real, sem ser gravada no servidor; o mestre precisa estar com o VTT aberto).</small> Ou escolha você mesmo o arquivo:`:'Escolha o arquivo de novo:'} ${fal.map(k=>{const L=C.cam.find(x=>x.src==k);return `<button data-vtb="arq-bgre" data-id="${esc(k)}">📁 ${esc(L&&L.nome||'arquivo')}</button>`}).join('')}</div>`;
  if(t&&vtFicha(t)){h+=`<div class="vts"><div class="vtsh"><b>🎭 ${esc(t.nome||'Token')}</b></div><small class="vtlig">🔗 Os dados deste token ficam na mini-ficha (aba 🎭 Token).</small><div class="vtbt"><button data-vtb="mf">📜 Abrir mini-ficha</button>${vtPode(t)?'<button data-vtb="apagar" title="Tira só o token do mapa; a ficha continua guardada (Del)">🗑 Remover token</button>':''}</div></div>`}
- else if(t){const pd=vtPode(t),lig=!!vtFicha(t),dis=pd?'':' disabled',f=(k,l,ty,ex,bl)=>`<label>${l}<input data-vt="${k}" type="${ty||'number'}" value="${esc(t[k]==null?'':t[k])}" ${ex||''}${pd&&!bl?'':' disabled'}></label>`;
+ else if(t){const am=!!(window.vtAmTem&&vtAmTem(t)),pd=vtPode(t),lig=!!vtFicha(t),dis=pd?'':' disabled',f=(k,l,ty,ex,bl)=>`<label>${l}<input data-vt="${k}" type="${ty||'number'}" value="${esc(t[k]==null?'':t[k])}" ${ex||''}${pd&&!bl?'':' disabled'}></label>`;
   const donos=VT.cid&&VT.gm&&typeof NV!='undefined'?`<label>Dono (move o token)<select data-vt="owner"><option value="">— ninguém (só mestre) —</option>${Object.keys(NV.perfis||{}).map(u=>`<option value="${u}"${t.owner==u?' selected':''}>${esc(nvNome(u))}</option>`).join('')}</select></label>`:'';
-  const mn=!!VT.ui.tokMin;h+=`<div class="vts${mn?' min':''}"><div class="vtsh"><b>🎭 ${esc(t.nome||'Token')}</b>${mn&&t.pvm>0?`<small>PV ${t.pv}/${t.pvm}${t.pvt>0?` +${t.pvt}`:''}${t.pmm>0?` · PM ${t.pm}/${t.pmm}${t.pmt>0?` +${t.pmt}`:''}`:''}</small>`:''}<button data-vtb="tok-min" title="${mn?'Expandir':'Minimizar'} o token">${mn?'▸':'▾'}</button></div>${lig?'<small class="vtlig">🔗 PV/PM sincronizados com a ficha</small>':''}${f('nome','Nome','text')}
-  <div class="vtg vtg3">${vtVe(t)||!(t.hPV||t.hN)?f('pv','PV')+f('pvm','PV máx.','number','',lig):''}${vtVe(t)||!(t.hPM||t.hN)?f('pm','PM')+f('pmm','PM máx.','number','',lig):''}${vtVe(t)||!(t.hPV||t.hN)?f('pvt','PV temp.','number','min="0"'):''}${vtVe(t)||!(t.hPM||t.hN)?f('pmt','PM temp.','number','min="0"'):''}${f('def','Defesa','number','',lig)}${f('desl','Desloc. (m)','number','step="1.5" min="0"',lig)}${f('ini','Iniciativa')}</div>
+  const mn=!!VT.ui.tokMin;h+=`<div class="vts${mn?' min':''}"><div class="vtsh"><b>🎭 ${esc(t.nome||'Token')}</b>${mn&&t.pvm>0?`<small>PV ${t.pv}/${t.pvm}${t.pvt>0?` +${t.pvt}`:''}${t.pmm>0?` · PM ${t.pm}/${t.pmm}${t.pmt>0?` +${t.pmt}`:''}`:''}</small>`:''}<button data-vtb="tok-min" title="${mn?'Expandir':'Minimizar'} o token">${mn?'▸':'▾'}</button></div>${lig?'<small class="vtlig">🔗 PV/PM sincronizados com a ficha</small>':''}${am?'<div class="vtbt"><button data-vtam="mini">📜 Mini ficha</button></div>':''}${f('nome','Nome','text')}
+  <div class="vtg vtg3">${am?'':`${vtVe(t)||!(t.hPV||t.hN)?f('pv','PV')+f('pvm','PV máx.','number','',lig):''}${vtVe(t)||!(t.hPM||t.hN)?f('pm','PM')+f('pmm','PM máx.','number','',lig):''}${vtVe(t)||!(t.hPV||t.hN)?f('pvt','PV temp.','number','min="0"'):''}${vtVe(t)||!(t.hPM||t.hN)?f('pmt','PM temp.','number','min="0"'):''}${vtVe(t)||!t.hDef?f('def','Defesa','number','',lig):''}${f('desl','Desloc. (m)','number','step="1.5" min="0"',lig)}`}${f('ini','Iniciativa')}</div>
   <div class="vtg"><label>Tamanho (q)<input data-vt="tam" type="number" step="0.5" min="0.5" max="10" value="${t.tam}"${dis}></label>${f('cor','Cor','color')}</div>
   <label>Ficha vinculada<select data-vt="char"${dis}><option value="">— nenhuma —</option>${vtOpts(fs,t.char)}</select></label>
-  ${f('img','Imagem (link)','text','placeholder="https://… ou use os botões"')}
-  <div class="vtbt"><button data-vtb="flip"${dis} title="Espelhar a imagem (F)">⇋ Virar</button><button data-vtb="arq-tok"${dis}>📁 Do aparelho</button>${lig?`<button data-vtb="img-ficha"${dis}>🖼 Da ficha</button>`:''}</div>
-  <div class="vtg"><label>Valor<input id="vtdelta" type="number" min="0" value="1"${dis}></label><label>Em<select id="vtalvo"><option value="pv">PV</option><option value="pm">PM</option><option value="pvt">PV temp.</option><option value="pmt">PM temp.</option></select></label></div>
-  <div class="vtbt"><button data-vtb="dano"${dis}>💥 Dano</button><button data-vtb="cura"${dis}>💚 Cura</button></div>
+  ${am?'':`${f('img','Imagem (link)','text','placeholder="https://… ou use os botões"')}`}
+  <div class="vtbt"><button data-vtb="flip"${dis} title="Espelhar a imagem (F)">⇋ Virar</button>${am?'':`<button data-vtb="arq-tok"${dis}>📁 Do aparelho</button>`}${lig?`<button data-vtb="img-ficha"${dis}>🖼 Da ficha</button>`:''}</div>
+  ${am?'':`<div class="vtg"><label>Valor<input id="vtdelta" type="number" min="0" value="1"${dis}></label><label>Em<select id="vtalvo"><option value="pv">PV</option><option value="pm">PM</option><option value="pvt">PV temp.</option><option value="pmt">PM temp.</option></select></label></div>
+  <div class="vtbt"><button data-vtb="dano"${dis}>💥 Dano</button><button data-vtb="cura"${dis}>💚 Cura</button></div>`}
   <div class="vtbt">${lig?'<button data-vtb="mf">📜 Mini-ficha</button><button data-vtb="ficha">↻ Da ficha</button>':''}${ed?'<button data-vtb="ini-add1">⚔️ À iniciativa</button>':''}</div>
   ${vtNomeUI(t,pd)}${ed?`<label class="chk" title="Tecla H com o token selecionado"><input type="checkbox" data-vt="oculto"${t.oculto?' checked':''}> 🙈 Ocultar o token dos jogadores (H)</label>${vtOcultaUI(t)}`:''}${donos}
   ${pd?'<div class="vtbt"><button data-vtb="dup" title="Cria uma cópia (Ctrl+D)">⧉ Duplicar token</button></div>':''}${ed||pd?'<div class="vtbt"><button data-vtb="apagar">🗑 Remover token</button></div>':''}</div>`}
@@ -674,11 +675,11 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
  const pc=$('vtpanc'),sc=pc.scrollTop;pc.innerHTML=h;pc.scrollTop=sc;const dg=$('vtgrd');if(dg)dg.addEventListener('toggle',()=>VT.mgAberta=dg.open);const dt=$('vtcena');if(dt)dt.addEventListener('toggle',()=>VT.cenaAberta=dt.open);
  const fsel=$('vtfic');if(fsel)fsel.innerHTML='<option value="">📜 Token da ficha…</option>'+vtOpts(fs,'')}
 function vtAplica(k,v,id){const t=VT.tokens.find(x=>x.id==(id||VT.sel));if(!t||!vtPode(t))return;
- if(['pv','pvm','pvt','pm','pmm','pmt','def','desl'].includes(k))v=vtN(v,0);if(k=='pvt'||k=='pmt')v=Math.max(0,v);else if(k=='ini')v=v===''||v==null?null:vtN(v,0);else if(k=='tam')v=Math.max(.5,Math.min(10,Math.round(vtN(v,1)*2)/2));else if(k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM')v=!!v;else if(k=='owner')v=v||null;
+ if(['pv','pvm','pvt','pm','pmm','pmt','def','desl'].includes(k))v=vtN(v,0);if(k=='pvt'||k=='pmt')v=Math.max(0,v);else if(k=='ini')v=v===''||v==null?null:vtN(v,0);else if(k=='tam')v=Math.max(.5,Math.min(10,Math.round(vtN(v,1)*2)/2));else if(k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')v=!!v;else if(k=='owner')v=v||null;
  t[k]=v;
  if(k=='char'){const f=vtFicha(t);delete VT.vis[t.id];if(f){vtDaFicha(f,t);vtPush(t);if(!t.img)vtPuxaImg(f,t)}}
  if(k=='pv'||k=='pm'||k=='pvt'||k=='pmt')vtPush(t);
- vtSalvaT(t);vtDraw();if(k=='ini'||k=='char'||k=='nome'||k=='tam'||k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM')vtPainel(true);
+ vtSalvaT(t);vtDraw();if(k=='ini'||k=='char'||k=='nome'||k=='tam'||k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')vtPainel(true);
  if(k=='nome'||k=='tam'){const h=$('vtpan').querySelector('.vts b');if(h)h.textContent='🎭 '+(t.nome||'Token')}}
 function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
  if(a=='cenb'||a=='mapb'){const k=a=='cenb'?'cen':'mapb';VT.ui[k]=!VT.ui[k];vtUiSalva();vtCenBand();return}

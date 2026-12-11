@@ -31,13 +31,13 @@ const grupo=c=>GRUPOS.find(g=>g[2](c));let gAtual='';
 function chips(){$('chips').innerHTML=[['🌎',''],...GRUPOS].map(g=>`<button data-g="${g[1]}" aria-pressed="${gAtual==g[1]}">${g[0]} ${g[1]||'Tudo'}</button>`).join('')}
 const tags=i=>Object.entries(i.s).map(([a,v])=>`<span><b>${a}</b> ${v=='*'?'0 acoplado / 1 solto':v.replace('.',',')}</span>`).join('');
 const cab=i=>`<div class="cab"><div class="ico" aria-hidden="true">${grupo(i.c)[0]}</div><div><div class="nome">${esc(i.n)}</div><div class="mut">${i.c}</div></div></div>`;
-const onde=i=>/^DB/.test(i.b)?`${BOOKS[i.b].nome} · p. ${i.t}`:`${BOOKS[i.b].nome} · tabela p. ${i.t}${i.d?' · descrição p. '+i.d:''}`;
+const onde=i=>/^(DB|V$)/.test(i.b)?`${BOOKS[i.b].nome} · p. ${i.t}`:`${BOOKS[i.b].nome} · tabela p. ${i.t}${i.d?' · descrição p. '+i.d:''}`;
 const gIdx=i=>{const k=GRUPOS.indexOf(grupo(i.c));return k<0?99:k};
 let res=[],lim=60;
 function list(){const q=norm($('q').value.trim()),b=$('fb').value,c=$('fc').value,o=$('ord').value;
  res=ITEMS.filter(i=>norm(i.n).includes(q)&&(!b||i.b==b)&&(!c||i.c==c)&&(!gAtual||grupo(i.c)[1]==gAtual)).sort((x,y)=>o=='c'?(gIdx(x)-gIdx(y))||AZ(x.c,y.c)||AZ(x.n,y.n):o=='n'?AZ(x.n,y.n):o=='a'?(x.p??Infinity)-(y.p??Infinity):(y.p??-1)-(x.p??-1));lim=60;draw()}
 function draw(){$('cont').textContent=res.length+' de '+ITEMS.length+' itens';
- const LV={H:'Heróis',D:'Deuses',A:'Ameaças',J:'Jogo do Ano'};
+ const LV={H:'Heróis',D:'Deuses',A:'Ameaças',J:'Jogo do Ano',V:'Vectora'};
  const porCat=$('ord').value=='c';let ult=null,cnt={};if(porCat)res.forEach(i=>cnt[i.c]=(cnt[i.c]||0)+1);
  $('lista').innerHTML=res.slice(0,lim).map((i,n)=>(porCat&&i.c!==ult?(ult=i.c,`<h3 class="cabg">${grupo(i.c)?grupo(i.c)[0]+' ':''}${esc(i.c)} <small>${cnt[i.c]}</small></h3>`):'')+`<article class="item" data-g="${grupo(i.c)[1]}" style="--d:${(n%12)*35}ms"><span class="livro">${LV[i.b]||(/^DB/.test(i.b)?'DB '+i.b.slice(2):BOOKS[i.b].nome)}</span>${cab(i)}<div class="preco">${T(i.p)}</div><div class="tags">${tags(i)}</div>${i.txt?`<p class="resumo">${esc(i.txt.replace(/\n/g,' '))}</p>`:''}<div class="mut">${onde(i)}</div>
  <div class="rod"><button class="pri" data-add="${esc(key(i))}">+ Carrinho</button><button data-addf="${esc(key(i))}" title="Adicionar o item direto na ficha, sem cobrar">+ Ficha</button><button data-ler="${esc(key(i))}">${i.txt?'📖 Ficha':'Ficha'}</button></div></article>`).join('')||'<p class="mut" style="grid-column:1/-1;text-align:center;padding:60px 0;font-size:16px">🕯️ Nenhum item encontrado nas prateleiras.</p>'}
@@ -136,7 +136,7 @@ document.addEventListener('keydown',e=>{if(e.key=='/'&&(view=='mercado'||view=='
 
 /* ---------- navegação Mercado / Fichas ---------- */
 let view='mercado';
-function go(v){view=v;document.body.dataset.view=v;$('v-mercado').hidden=v!='mercado';$('v-compendio').hidden=v!='compendio';$('v-fichas').hidden=v!='fichas';$('v-regras').hidden=v!='regras';$('v-campanhas').hidden=v!='campanhas';
+function go(v){view=v;document.body.dataset.view=v;$('v-mercado').hidden=v!='mercado';$('v-compendio').hidden=v!='compendio';$('v-fichas').hidden=v!='fichas';$('v-regras').hidden=v!='regras';$('v-ameacas').hidden=v!='ameacas';$('v-campanhas').hidden=v!='campanhas';
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nav==v));
- if(v=='fichas'){renderFichas()}else if(v=='campanhas'){if(typeof nvRender=='function')nvRender()}else if(v=='compendio')renderCompendio();else if(v=='regras')rxRenderG();else draw();
+ if(v=='fichas'){renderFichas()}else if(v=='campanhas'){if(typeof nvRender=='function')nvRender()}else if(v=='compendio')renderCompendio();else if(v=='regras')rxRenderG();else if(v=='ameacas')amxRender();else draw();
  try{history.replaceState(null,'','#'+v)}catch(e){}scrollTo(0,0)}

@@ -1,0 +1,55 @@
+/* 🐉 Ameaça no VTT — js/vtt-ameaca.js */
+#vtam{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#0009;padding:8px}
+#vtam[hidden]{display:none}
+#vtam .vtamc{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a;font-size:13px}
+#vtam .vtamh{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;background:color-mix(in srgb,var(--ac) 16%,var(--card));border-bottom:1px solid var(--line);flex:none}
+#vtam .vtamh .grow{flex:1}
+#vtam .vtamh button{width:30px;height:30px;padding:0;border-radius:8px}
+#vtamb{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 12px;scrollbar-width:thin}
+#vtam .vtamf{display:flex;flex-wrap:wrap;gap:6px}
+#vtam .vtamf input{flex:1 1 200px;min-width:0}
+#vtam .vtamo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:8px 0 2px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#vtam .vtamq input{width:60px}
+#vtam .vtamn{margin:6px 0}
+#vtam .vtaml{display:flex;flex-direction:column;gap:6px}
+#vtam .vtamr{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#vtam .vtami{display:flex;flex-direction:column;min-width:0}
+#vtam .vtami small{opacity:.75}
+#vtam .vtamx{display:flex;gap:4px}
+#vtam .vtamfc{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:6px;font-size:12px;max-height:260px;overflow:auto}
+#vtamp .vtamst{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;margin:4px 0}
+#vtamp .vtamat{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+#vtamp .vtamat button{text-align:left}
+#vtamp details{margin:6px 0;font-size:12px}
+#vtamp details .amst,#vtamp details .amatq{margin:2px 0}
+#vtamp details p{margin:4px 0}
+/* mini ficha da ameaça */
+#vtamf{position:absolute;left:130px;top:80px;width:430px;height:min(74vh,680px);max-width:calc(100% - 12px);z-index:8;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid color-mix(in srgb,#c0392b 55%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a;font-size:12.5px}
+#vtamf[hidden]{display:none}
+#vtamf.min{height:auto!important}
+#vtamf.min #vtamfc,#vtamf.min .vtamfz{display:none}
+#vtamf .vtamfh{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;background:color-mix(in srgb,#c0392b 22%,var(--card));border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;flex:none}
+#vtamf .vtamfh .grow{flex:1}
+#vtamf .vtamfh button{width:30px;height:30px;padding:0;border-radius:8px}
+#vtamfc{flex:1;min-height:0;overflow-y:auto;padding:6px 10px 14px;scrollbar-width:thin}
+#vtamfc details{margin:8px 0;border-top:1px solid var(--line);padding-top:4px}
+#vtamfc summary{cursor:pointer;font-weight:700;margin:2px 0 4px}
+#vtamfc .vtamfv{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px 6px;margin:6px 0}
+#vtamfc .vtamfv label{display:flex;flex-direction:column;font-size:11px;opacity:.9}
+#vtamfc .vtamfv input,#vtamfc .vtamd input{width:100%;min-width:0}
+#vtamfc .vtamd input{width:64px}
+#vtamfc .vtamrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
+#vtamfc .vtamrow button{padding:4px 8px;font-size:12px}
+#vtamfc .vtamcol{flex-direction:column;align-items:stretch}
+#vtamfc .vtamcol button{text-align:left}
+#vtamfc .vtamhb{margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+#vtamfc .vtamhx{font-size:12px;opacity:.9;margin:2px 0 4px;white-space:pre-wrap}
+#vtamfc .vtamcd{font-size:11px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--ac) 25%,transparent)}
+#vtamfc .vtamres{margin-top:6px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px}
+#vtamfc .vtamres ul{margin:4px 0 0 16px;padding:0}
+#vtamf .vtamfz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,color-mix(in srgb,#c0392b 80%,transparent) 52% 60%,transparent 60% 72%,color-mix(in srgb,#c0392b 80%,transparent) 72% 80%,transparent 80%);border-bottom-right-radius:14px}
+@media(max-width:760px){#vtamf{left:6px!important;width:calc(100% - 12px)!important}}
+#vtamfc .vtamfoto{display:flex;gap:10px;align-items:center;margin:4px 0 8px}
+#vtamfc .vtamimg{flex:none;width:96px;height:96px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:40px}
+#vtamfc .vtamimg img{width:100%;height:100%;object-fit:cover}
+#vtamfc .vtamfb{flex:1}

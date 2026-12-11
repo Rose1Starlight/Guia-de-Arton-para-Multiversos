@@ -83,25 +83,27 @@
   if(!its.length)return;
   desenha(its,e.clientX,e.clientY,t?`🎭 ${esc(nomeT(t))}${vtDefTxt(t)}`:'🗺️ Mapa')}
  function vtDefTxt(t){const ve=vtVe(t);return ve&&+t.def>0?` <small>· Defesa ${+t.def}</small>`:''}
- const atacante=()=>{const a=VT.tokens.find(x=>x.id==VT.sel);return a&&vtFicha(a)&&vtPode(a)?a:null};
+ const atacante=()=>{const a=VT.tokens.find(x=>x.id==VT.sel);return a&&(vtFicha(a)||(a.am&&vtGmI()))&&vtPode(a)?a:null};   /* token-ameaça (js/vtt-ameaca.js) ataca com os ataques da ficha do livro */
 
  /* ---------- menu do TOKEN ---------- */
  function menuToken(T,e){
-  const its=[],A=atacante(),outro=A&&A.id!=T.id,fT=vtFicha(T),eu=A&&A.id==T.id;
+  const its=[],A=atacante(),outro=A&&A.id!=T.id,fT=vtFicha(T)||(T.am&&vtGmI()?T:null),eu=A&&A.id==T.id;
   const raiz=()=>desenha(menuToken(T,e),VM.x,VM.y,`🎭 ${esc(nomeT(T))}${vtDefTxt(T)}`);
   if(outro){
    its.push({ic:'⚔️',tx:'Atacar',sub:`com ${esc(nomeT(A))}`,nav:1,fn:(x,y)=>menuArmas(A,T,x,y,raiz)});
-   its.push({ic:'🥋',tx:'Manobra de combate',nav:1,fn:(x,y)=>menuManobras(A,T,x,y,raiz)})}
+   if(vtFicha(A))its.push({ic:'🥋',tx:'Manobra de combate',nav:1,fn:(x,y)=>menuManobras(A,T,x,y,raiz)})}
   else if(eu||(!A&&fT&&vtPode(T))){
    const Q=eu?A:T;
    its.push({ic:'⚔️',tx:'Atacar…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuArmas(a,b,x,y,null))});
-   its.push({ic:'🥋',tx:'Manobra…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuManobras(a,b,x,y,null))})}
+   if(vtFicha(Q))its.push({ic:'🥋',tx:'Manobra…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuManobras(a,b,x,y,null))})}
   its.push({ic:'🔍',tx:'Analisar',fn:()=>analisa(T,e.clientX,e.clientY)});
   its.push({sep:1});
   if(vtPode(T)){
    its.push({ic:'💥',tx:'Aplicar dano…',nav:1,fn:(x,y)=>formNum(`💥 Dano em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'dano'),x,y,raiz)});
    its.push({ic:'✚',tx:'Curar…',nav:1,fn:(x,y)=>formNum(`✚ Cura em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'cura'),x,y,raiz)})}
-  if(fT)its.push({ic:'📜',tx:'Abrir ficha',fn:()=>{VT.sel=T.id;VT.mf=T.id;vtPainel();vtMF();vtDraw()}});
+  if(fT&&!T.am)its.push({ic:'📜',tx:'Abrir ficha',fn:()=>{VT.sel=T.id;VT.mf=T.id;vtPainel();vtMF();vtDraw()}});
+  if(T.am&&vtGmI()){its.push({ic:'📜',tx:'Mini ficha da ameaça',fn:()=>{VT.sel=T.id;vtPainel();vtDraw();if(window.vtAmMini)vtAmMini(T)}});
+   its.push({ic:'💎',tx:'Sortear tesouro',fn:()=>{if(window.vtAmTesouro)vtAmTesouro(T)}})}
   if(vtGmI()){
    const I=vtIni(),na=I.l.includes(T.id);
    its.push(na?{ic:'⏱️',tx:'Remover da iniciativa',fn:()=>{I.l=I.l.filter(x=>x!=T.id);if(I.t==T.id)I.t=I.l[0]||null;vtIniSalva()}}
@@ -121,6 +123,7 @@
  function menuMapa(p){
   const its=[];
   if(vtGmI())its.push({ic:'📍',tx:'Novo token aqui',fn:()=>vtNovo({x:Math.floor(p.x),y:Math.floor(p.y)})});
+  if(vtGmI()&&window.vtAmAbre)its.push({ic:'🐉',tx:'Ameaça aqui…',fn:()=>vtAmAbre({x:Math.floor(p.x),y:Math.floor(p.y)})});
   document.querySelectorAll('#vtt [data-vtf]').forEach(b=>{
    const k=b.dataset.vtf;if(k==VT.fer)return;
    const tx=(b.getAttribute('title')||b.textContent||k).trim().replace(/\s*\(.*?\)\s*$/,'').slice(0,34);
@@ -135,10 +138,16 @@
 
  /* ---------- ATACAR ---------- */
  function menuArmas(A,T,x,y,pai){
+  if(A.am&&!vtFicha(A)){const L=window.vtAmAtqs?vtAmAtqs(A):[];if(!L.length){toast('Esta ameaça não tem ataques na ficha.');return}
+   desenha(L.map((w,i)=>({ic:'🗡️',tx:esc(w.n),sub:`${sg(w.bAtq)}${w.danoF?' · '+esc(w.danoF):''}`,fn:()=>ataqueAm(A,T,i)})),x,y,`⚔️ ${esc(nomeT(A))} → ${esc(nomeT(T))}`,pai);return}
   const f=vtFicha(A),d=f&&deriv(f);
   if(!d||!d.atq||!d.atq.length){toast('Esta ficha não tem armas/ataques.');return}
   const its=d.atq.map((w,i)=>({ic:w.bloq?'⛔':'🗡️',tx:esc(w.n),sub:`${sg(w.bAtq)}${w.danoF?' · '+esc(w.danoF):''}`,fn:()=>ataque(A,T,i)}));
   desenha(its,x,y,`⚔️ ${esc(nomeT(A))} → ${esc(nomeT(T))}`,pai)}
+ function ataqueAm(A,T,k){
+  const w=(window.vtAmAtqs?vtAmAtqs(A):[])[k];if(!w)return;
+  const tx=`${cur(A.hNome?'???':A.nome,11)} — ${cur(w.n,13)} → ${cur(nomeT(T),10)}: 1d20${sg(w.bAtq)} ca${w.critA} x${w.critM}`+(w.danoF?` ; dano: ${w.danoF}`:'');
+  executaAtaque(tx,rmodo(),A,T,w)}
  function ataque(A,T,k){
   const f=vtFicha(A);let d;try{d=derive(f)}catch(e){return}
   const w=d.atq[k];if(!w)return;
@@ -156,8 +165,8 @@
   let acerto=null;
   if(def>0)acerto=nat20||(!falhaC&&tot>=def);
   const alvoT=nomeT(T);
-  if(acerto===true)atq.titulo+=` → ACERTOU${def?` (Defesa ${def})`:''}`;
-  else if(acerto===false){atq.titulo+=` → ERROU (Defesa ${def})`;if(atq.cls=='crit')atq.cls='';ps=[atq]}
+  if(acerto===true)atq.titulo+=` → ACERTOU${def&&!T.hDef?` (Defesa ${def})`:''}`;
+  else if(acerto===false){atq.titulo+=` → ERROU${T.hDef?'':` (Defesa ${def})`}`;if(atq.cls=='crit')atq.cls='';ps=[atq]}
   else atq.titulo+=' → compare com a Defesa do alvo';
   if(acerto!==false){
    const danos=ps.slice(1),soma=danos.reduce((a,p)=>a+(+p.total||0),0);
@@ -212,7 +221,7 @@
  function analisa(T,x,y){
   const ve=vtVe(T),f=vtFicha(T),d=f&&deriv(f),L=[];
   const mostraPV=ve||!(T.hPV||T.hN),mostraPM=ve||!(T.hPM||T.hN);
-  if(+T.def>0&&(ve||!T.hN))L.push(['🛡️ Defesa',+T.def]);
+  if(+T.def>0&&(ve||!T.hDef))L.push(['🛡️ Defesa',+T.def]);
   if(mostraPV&&+T.pvm>0)L.push(['❤️ PV',`${T.pv}/${T.pvm}${+T.pvt>0?` (+${T.pvt} temp.)`:''}`]);
   if(mostraPM&&+T.pmm>0)L.push(['🔷 PM',`${T.pm}/${T.pmm}${+T.pmt>0?` (+${T.pmt} temp.)`:''}`]);
   if(+T.desl>0)L.push(['👟 Deslocamento',T.desl+' m']);

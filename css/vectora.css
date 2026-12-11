@@ -1,0 +1,60 @@
+/* ☁️ Vectora dentro do VTT (janela flutuante) — js/vectora.js */
+#vtvec{position:absolute;width:480px;height:min(72vh,640px);max-width:calc(100% - 12px);z-index:8;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a;font-size:13px}
+#vtvec[hidden]{display:none}
+.vxwh{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;background:color-mix(in srgb,var(--ac) 16%,var(--card));border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;flex:none}
+.vxwh .grow{flex:1}
+.vxwh button{width:30px;height:30px;padding:0;border-radius:8px;display:grid;place-items:center}
+.vxbarra{display:flex;gap:6px;padding:8px 10px;flex:none}
+.vxbarra input{flex:1;min-width:0}
+.vxbarra button{padding:4px 8px;font-size:12px;border-radius:8px;white-space:nowrap}
+#vtvecc{flex:1;min-height:0;overflow-y:auto;padding:0 10px 16px;scrollbar-width:thin}
+.vxsz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--ac) 55% 63%,transparent 63% 75%,var(--ac) 75% 83%,transparent 83%)}
+#vtvec.min{height:auto!important}
+#vtvec.min>:not(.vxwh){display:none}
+.vxd{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg2)}
+.vxd>summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 10px;cursor:pointer;list-style:none}
+.vxd>summary::-webkit-details-marker{display:none}
+.vxd>summary::before{content:"▸";color:var(--ac);width:12px}
+.vxd[open]>summary::before{content:"▾"}
+.vxd>summary:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.vxdc{padding:0 10px 10px}
+.vxg>summary{font-size:15px;background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:10px}
+.vxg[open]>summary{margin-bottom:6px}
+.vxd p{margin:8px 0;line-height:1.55}
+.vxd h4{margin:14px 0 6px;color:var(--ac)}
+.vxd.sel{border-color:var(--ac2);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac2) 45%,transparent)}
+.vxh{margin:14px 0 6px;font:700 15px var(--fd)}
+.vxh{margin:22px 0 4px}
+.vxpg{font:600 11px var(--fm);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
+.vxesp{font-size:13.5px;margin:8px 0 14px;padding:6px 12px;border-left:3px solid var(--ac2);background:color-mix(in srgb,var(--ac2) 7%,transparent);border-radius:0 8px 8px 0}
+.vxset,.vxnd,.vxcat,.vxsp{font:600 11px var(--fm);border-radius:6px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac)}
+.vxnd{color:var(--ac2);border-color:color-mix(in srgb,var(--ac2) 50%,transparent)}
+.vxcat{color:var(--mut);border-color:var(--line);margin-left:8px;font-weight:500}
+.vxsp{margin-left:6px;color:var(--mut);border-color:var(--line);font-weight:500}
+.vxdono{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.vxl p,.vxn p{margin:6px 0;font-size:14px;line-height:1.6}
+.vxof{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--gc,var(--ac));border-radius:10px;background:var(--card)}
+.vxoft{flex:1 1 240px;min-width:0}
+.vxoft p{margin:4px 0 0;font-size:13.5px;color:var(--mut);line-height:1.55}
+.vxofr{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:0 0 auto}
+.vxofr .preco{font-size:15px}
+.vxbt{display:flex;flex-wrap:wrap;gap:6px}
+.vxbt button{padding:5px 10px;font-size:12.5px;border-radius:8px}
+.vxex{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:13.5px;line-height:1.6}
+.vxmodos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}
+.vxmodos>div{padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}
+.vxtb{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.vxtb td,.vxtb th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.vxtb td:last-child{white-space:nowrap}
+.vxres td:last-child{white-space:normal}.vxres td:first-child{white-space:nowrap;font-family:var(--fm);font-weight:700}
+.vxrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.vxrow input,.vxrow select{flex:1 1 180px}
+.vxcalc{margin-top:16px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--ac) 50%,var(--line));border-radius:12px}
+.vxout{font-size:14px;margin-top:8px}.vxrow .vxout{margin:0}
+.vxmil{padding-left:22px;line-height:1.7}.vxbib{padding-left:20px;line-height:1.7}.vxper{margin:6px 0 0;padding-left:22px}
+.vxst{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--fm);margin:8px 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vxst b{color:var(--mut);font-weight:600}
+.vxatq{font-size:13.5px;margin:4px 0}
+.vxmin{font-size:13px;color:var(--mut);margin:8px 0;line-height:1.6}
+.vxeh .vxnum{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font:700 12px var(--fm);background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);padding:0;border:0}
+@media(max-width:760px){#vtvec{left:6px!important;width:calc(100% - 12px)!important}.vxofr{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:space-between}}

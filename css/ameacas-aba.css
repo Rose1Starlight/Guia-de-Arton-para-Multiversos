@@ -1,0 +1,26 @@
+/* 🐉 Aba Ameaças */
+body[data-view=ameacas] #vista{display:none}
+#v-ameacas{padding-bottom:110px}
+.amfil{display:flex;flex-wrap:wrap;gap:8px;padding:10px 2px}
+.amfil select{max-width:100%;font-size:15px}
+.amgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px;align-items:start}
+.amc{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.amh{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.amh h4{margin:0;font:700 17px var(--fd);flex:1 1 auto}
+.amnd{color:var(--ac2);border-color:color-mix(in srgb,var(--ac2) 50%,transparent)}
+.amsub{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:6px 0;font-size:12.5px;color:var(--mut)}
+.amsub .vxcat{margin-left:0}
+.amres{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:6px 0}
+.amst{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13.5px;margin:6px 0}
+.amatq{margin:8px 0;padding:6px 10px;border-left:3px solid var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55}
+.amfc p{margin:7px 0;font-size:13.5px;line-height:1.6}
+.ammin{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;line-height:1.6}
+.amc details{margin:8px 0}
+.amc summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--ac)}
+.amme{text-align:center;padding:16px 0}
+
+.amrl{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid currentColor}.amrl-Solo{color:#c0392b}.amrl-Lacaio{color:#7f8c8d}.amrl-Especial{color:#8e44ad}
+
+/* selo do livro (AA = Ameaças de Arton, BA = Bestiário de Arton) */
+.amlv{font-weight:700}.amlv-AA{color:#b9770e;border-color:color-mix(in srgb,#b9770e 50%,transparent)}.amlv-BA{color:#1e8449;border-color:color-mix(in srgb,#1e8449 50%,transparent)}.amlv-DB{color:#c0392b;border-color:color-mix(in srgb,#c0392b 50%,transparent)}.amlv-JA{color:#6c3fb5;border-color:color-mix(in srgb,#6c3fb5 50%,transparent)}
+.amtg{color:#2471a3}
