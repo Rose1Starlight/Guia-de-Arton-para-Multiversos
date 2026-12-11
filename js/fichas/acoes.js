@@ -133,7 +133,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if(!f)return;
  if(el.id=='skf'){UI.sk=el.value;skFilter();return}
  if(el.id=='q-rd'){UI.rdOn=el.checked;return}
- if(d.mf!==undefined){UI.mf[d.mf]=el.value===''?'':(d.mf=='c'?+el.value:el.value);const sc=0;modal(catHTML());return}
+ if(d.mf!==undefined){UI.mf[d.mf]=el.value===''?'':(d.mf=='c'?+el.value:el.value);if(d.mf=='t'&&UI.cat=='pod')UI.mf.s='';const sc=0;modal(catHTML());return}
  if(d.a2=='divsel'){const tk=divToks(f),i=+d.id,X=UI.divX||(UI.divX={});let v=el.value;if(v=='__outra'){v=(prompt('Nome da divindade:')||'').trim();if(!v){renderFichas();return}}
   if(i<tk.length){if(v)tk[i]=v;else tk.splice(i,1)}else if(v){tk.push(v);if(X[f.id])X[f.id]--}
   f.div=[...new Set(tk)].join(', ');save();renderFichas();return}

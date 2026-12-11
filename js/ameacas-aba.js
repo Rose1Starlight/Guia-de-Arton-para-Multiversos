@@ -4,7 +4,7 @@
    Cada ficha tem lv (livro); o filtro de seção mostra as seções do livro escolhido. Usa $, esc, norm, toast (mercado.js).
    ===================================================================== */
 const AMX={q:'',lv:'',g:'',nd:'',tp:'',rl:'',ord:'nd',aberto:{},lim:60};
-const AMLV={'Ameaças de Arton':'AA','Bestiário de Arton':'BA','Dragão Brasil 228':'DB 228','Dragão Brasil 229':'DB 229','Dragão Brasil 230':'DB 230','Dragão Brasil 231':'DB 231','Dragão Brasil 232':'DB 232','Dragão Brasil 233':'DB 233','Jogo do Ano':'JA'};
+const AMLV={'Ameaças de Arton':'AA','Bestiário de Arton':'BA','Dragão Brasil 228':'DB 228','Dragão Brasil 229':'DB 229','Dragão Brasil 230':'DB 230','Dragão Brasil 231':'DB 231','Dragão Brasil 232':'DB 232','Dragão Brasil 233':'DB 233','Jogo do Ano':'JA','Deuses de Arton':'DA'};
 const amxLv=a=>a.lv||'Ameaças de Arton';
 const amxNdv=s=>s==='S'?100:s==='S+'?101:s.includes('/')?(+s.split('/')[0])/(+s.split('/')[1]):(+s||0);
 const amxTipo=t=>(t.match(/^[^\s(]+/)||[''])[0];

@@ -36,6 +36,9 @@ function sToks(s){
   const fam=t.match(/^(Qareen|Moreau)\s+(da|das|do|dos)\b/);if(fam)out.push(fam[1])});
  return out}
 const sTem=(s,v)=>{v=norm(v||'');return sToks(s).some(t=>norm(t)==v)};
+/* filtro dependente: o 2º filtro de poderes muda conforme o tipo escolhido */
+const SUBPH={classe:'Todas as classes e variantes',ability:'Todas as classes',racial:'Todas as raças',origem:'Todas as origens',concedido:'Todas as divindades',escolha:'Qualquer classe ou raça',grupo:'Qualquer grupo',distincao:'Qualquer distinção',geral:'Qualquer origem'};
+const subPh=t=>SUBPH[t]||'Classe / raça / origem / divindade';
 function sOpcoes(lista){
  const m=new Map();
  lista.forEach(p=>sToks(p.s).forEach(t=>{const k=norm(t);if(!m.has(k))m.set(k,t)}));

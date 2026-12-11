@@ -11,3 +11,25 @@
 .dst-pw .tg{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:0 8px;margin-left:6px;color:var(--mut)}
 .dst-n{display:inline-block;background:var(--ac);color:var(--on);border-radius:99px;padding:0 10px;font-weight:700}
 .dst-warn{font-size:12.5px;color:#ffb84d;margin:6px 0}
+/* aba 🎖️ Distinção — layout compacto */
+.dst-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.dst-bar .grow{flex:1}
+.dst-bar .seg{display:flex;gap:4px;flex-wrap:wrap}
+.dst-main{margin:0 0 12px}.dst-main>summary{cursor:pointer;list-style:none}.dst-main>summary::-webkit-details-marker{display:none}
+.dst-main>summary h3{margin:0;display:inline-block}.dst-main>summary::before{content:"▸ ";color:var(--ac)}.dst-main[open]>summary::before{content:"▾ "}
+.dst-main[open]>summary{margin-bottom:8px}
+.dst-pws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:6px;align-items:start}
+.dst-pws>p{grid-column:1/-1}
+.dst-card details.dst-pw2{margin:0;padding:6px 10px}
+.dst-pw2>summary{display:flex;gap:8px;align-items:center;justify-content:space-between;list-style:none}
+.dst-pw2>summary::-webkit-details-marker{display:none}
+.dst-pw2>summary .nm{min-width:0;overflow-wrap:anywhere}
+.dst-pw2>summary .mini{flex:none}
+.dst-pw2.on{border-color:var(--ac)}
+.dst-pw2[open]{grid-column:1/-1}
+.dst-card .dst-h{margin:14px 0 6px}
+/* grupos recolhíveis na aba Poderes */
+details.gg>summary{list-style:none;cursor:pointer}details.gg>summary::-webkit-details-marker{display:none}
+details.gg>summary.gh::before{content:"▾ "}details.gg:not([open])>summary.gh::before{content:"▸ "}
+details.gg>summary .gn{margin-left:6px;color:var(--mut);font-weight:400}
+.dst-main>summary{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.dst-main>summary h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dst-main>summary::before{flex:none}

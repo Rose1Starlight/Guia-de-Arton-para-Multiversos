@@ -24,11 +24,16 @@ try{
 function saveCart(){try{localStorage.setItem('arton',JSON.stringify({cart,gadj,buyer:buyerId,autoEquip}))}catch(e){}}
 
 /* ---------- filtros e lista ---------- */
-$('fb').innerHTML='<option value="">Todos os livros</option>'+Object.entries(BOOKS).map(([k,b])=>`<option value="${k}">${b.nome}</option>`).join('');
-$('fc').innerHTML='<option value="">Todas as categorias</option>'+[...new Set(ITEMS.map(i=>i.c))].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(c=>`<option>${c}</option>`).join('');
 const GRUPOS=[['⚔️','Armas',c=>/^(Armas|Munições)/.test(c)&&!/mágicas/.test(c)],['🛡️','Proteção',c=>/^(Armaduras|Escudos)/.test(c)&&!/mágicos/.test(c)],['✨','Mágicos',c=>/mágic|Artefatos/.test(c)],['⚗️','Alquímicos',c=>/^Alquímicos/.test(c)],['🍖','Alimentação',c=>/^Alimentação/.test(c)],['🐎','Animais e veículos',c=>/^(Animais|Veículos)/.test(c)],['🏰','Bases e serviços',c=>/^(Bases|Mobílias|Serviços)/.test(c)],['🎒','Equipamentos',c=>true]];
 const grupo=c=>GRUPOS.find(g=>g[2](c));let gAtual='';
-function chips(){$('chips').innerHTML=[['🌎',''],...GRUPOS].map(g=>`<button data-g="${g[1]}" aria-pressed="${gAtual==g[1]}">${g[0]} ${g[1]||'Tudo'}</button>`).join('')}
+/* filtros dependentes: livro, categoria e grupo só listam o que ainda tem itens com os outros filtros */
+function mfFacetas(){
+ const b=$('fb').value,c=$('fc').value,g=gAtual;
+ const livros=new Set(ITEMS.filter(i=>(!c||i.c==c)&&(!g||grupo(i.c)[1]==g)).map(i=>i.b));
+ $('fb').innerHTML='<option value="">Todos os livros</option>'+Object.entries(BOOKS).filter(([k])=>livros.has(k)||k==b).map(([k,x])=>`<option value="${k}"${k==b?' selected':''}>${x.nome}</option>`).join('');
+ const cats=[...new Set(ITEMS.filter(i=>(!b||i.b==b)&&(!g||grupo(i.c)[1]==g)).map(i=>i.c))];if(c&&!cats.includes(c))cats.push(c);
+ $('fc').innerHTML='<option value="">Todas as categorias'+(g?' de '+g.toLowerCase():'')+'</option>'+cats.sort((x,y)=>x.localeCompare(y,'pt',AZO)).map(x=>`<option${x==c?' selected':''}>${x}</option>`).join('')}
+function chips(){const b=$('fb').value,tem=new Set(ITEMS.filter(i=>!b||i.b==b).map(i=>grupo(i.c)[1]));$('chips').innerHTML=[['🌎',''],...GRUPOS].filter(g=>!g[1]||tem.has(g[1])||g[1]==gAtual).map(g=>`<button data-g="${g[1]}" aria-pressed="${gAtual==g[1]}">${g[0]} ${g[1]||'Tudo'}</button>`).join('')}
 const tags=i=>Object.entries(i.s).map(([a,v])=>`<span><b>${a}</b> ${v=='*'?'0 acoplado / 1 solto':v.replace('.',',')}</span>`).join('');
 const cab=i=>`<div class="cab"><div class="ico" aria-hidden="true">${grupo(i.c)[0]}</div><div><div class="nome">${esc(i.n)}</div><div class="mut">${i.c}</div></div></div>`;
 const onde=i=>/^(DB|V$)/.test(i.b)?`${BOOKS[i.b].nome} · p. ${i.t}`:`${BOOKS[i.b].nome} · tabela p. ${i.t}${i.d?' · descrição p. '+i.d:''}`;
@@ -109,7 +114,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('button')||e.tar
  if(d.rm){delete cart[d.rm];drawCart()}
  if(d.q){cart[d.q].q=Math.max(1,cart[d.q].q+ +d.v);drawCart()}
  if(d.ler)fichaItem(d.ler);
- if(d.g!==undefined&&el.closest('#chips')){gAtual=d.g;$('fc').value='';chips();list()}
+ if(d.g!==undefined&&el.closest('#chips')){gAtual=d.g;$('fc').value='';mfFacetas();chips();list()}
  if(d.nav)go(d.nav);
  if('fechar' in d||el.tagName=='DIALOG'&&(e.offsetX<0||e.offsetX>el.offsetWidth||e.offsetY<0||e.offsetY>el.offsetHeight))el.closest('dialog').close()});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.pdf&&e.target.files[0]){pdf[d.pdf]=URL.createObjectURL(e.target.files[0]);pdfFiles[d.pdf]=e.target.files[0];fichaItem(d.item)}});
@@ -132,7 +137,10 @@ $('comprar').onclick=()=>comprar();
 $('vista').onclick=()=>{const c=$('lista').classList.toggle('compacta');$('vista').textContent=c?'▦ Cards':'☰ Compacto'};
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.item');if(c){const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}});
 document.addEventListener('keydown',e=>{if(e.key=='/'&&(view=='mercado'||view=='compendio')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();(view=='mercado'?$('q'):$('cq')).focus()}});
-['q','fb','fc','ord'].forEach(id=>$(id).oninput=()=>{if(id=='fc'){gAtual='';chips()}list()});
+['q','fb','fc','ord'].forEach(id=>$(id).oninput=()=>{
+ if(id=='fc'){if($('fc').value)gAtual='';mfFacetas();chips()}
+ else if(id=='fb'){const b=$('fb').value;if(gAtual&&b&&!ITEMS.some(i=>i.b==b&&grupo(i.c)[1]==gAtual))gAtual='';if($('fc').value&&b&&!ITEMS.some(i=>i.b==b&&i.c==$('fc').value))$('fc').value='';mfFacetas();chips()}
+ list()});
 
 /* ---------- navegação Mercado / Fichas ---------- */
 let view='mercado';

@@ -27,7 +27,7 @@ function optsDin(cat,key,dict,somente){
 const SPEC={
  pod:()=>[
   {k:'t',tipo:'sel',ph:'Todos os tipos',opts:()=>Object.entries(PTIPO).filter(x=>x[0]!='custom'),test:(o,v)=>o.t==v},
-  {k:'s',tipo:'txt',ph:'Classe / origem / divindade…',list:'dl-cps',test:(o,v)=>{const nv=norm(v);return sToks(o.s).some(t=>norm(t).includes(nv))},txt:v=>'“'+v+'”'},
+  {k:'s',tipo:'sel',get ph(){return subPh(CP.f.pod.t)},opts:()=>sOpcoes(CAT().pod).map(x=>[x,x]),test:(o,v)=>sTem(o.s,v)},
   {k:'e',tipo:'sel',ph:'Qualquer execução',opts:()=>optsDin('pod','e',EXEC,EXEC_FILTRO),test:(o,v)=>o.e==v},
   {k:'c',tipo:'sel',ph:'Qualquer custo',opts:()=>[['0','Sem custo (0 PM)'],['1','1 PM'],['2','2 PM'],['3','3 PM'],['4','4 PM ou mais']],test:(o,v)=>v=='4'?o.c>=4:o.c==+v},
   {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>LIVROS,test:(o,v)=>livroDe(o.f)==v}],
@@ -180,11 +180,23 @@ function cpCats(){
  $('ccats').innerHTML=CPCATS.map(([k,ic,nm])=>`<button data-cpcat="${k}" aria-pressed="${CP.cat==k}">${ic} ${nm} <b>${CAT()[k].length}</b></button>`).join('');
  $('cord').innerHTML=ORDS[CP.cat].map(([v,l])=>`<option value="${v}"${CP.ord[CP.cat]==v?' selected':''}>${l}</option>`).join('');
  $('cord').hidden=ORDS[CP.cat].length<2}
+/* filtros dependentes (facetas): cada lista só traz valores que ainda dão resultado com os outros filtros */
+function cpFacetas(cat,F){
+ const specs=SPEC[cat](),itens=CAT()[cat],out={};
+ specs.forEach(sp=>{if(sp.tipo!='sel')return;
+  const outros=specs.filter(x=>x!==sp&&!vazio(F[x.k])),base=itens.filter(o=>outros.every(x=>x.test(o,F[x.k])));
+  out[sp.k]=sp.opts().filter(([a])=>base.some(o=>sp.test(o,String(a))))});
+ return out}
+function cpPoda(){/* remove valores que deixaram de existir após mudar outro filtro */
+ const F=CP.f[CP.cat];let mudou=true,n=0;
+ while(mudou&&n++<4){mudou=false;const fc=cpFacetas(CP.cat,F);
+  Object.keys(fc).forEach(k=>{if(!vazio(F[k])&&!fc[k].some(([a])=>String(a)==String(F[k]))){delete F[k];mudou=true}})}}
 function cpFiltros(){
- const F=CP.f[CP.cat],specs=SPEC[CP.cat](),box=$('cfil');
+ const F=CP.f[CP.cat],specs=SPEC[CP.cat](),box=$('cfil'),FC=cpFacetas(CP.cat,F);
  $('cpfil').hidden=!specs.length;
  box.innerHTML=specs.map(s=>{const v=F[s.k];
-  if(s.tipo=='sel')return `<select data-cf="${s.k}" aria-label="${esc(s.ph)}"><option value="">${esc(s.ph)}</option>${s.opts().map(([a,b])=>`<option value="${esc(a)}"${String(v)==String(a)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  if(s.tipo=='sel'&&!FC[s.k].length&&vazio(v))return '';
+  if(s.tipo=='sel')return `<select data-cf="${s.k}" aria-label="${esc(s.ph)}"><option value="">${esc(s.ph)}</option>${FC[s.k].map(([a,b])=>`<option value="${esc(a)}"${String(v)==String(a)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
   if(s.tipo=='txt')return `<input type="search" data-cf="${s.k}" list="${s.list}" placeholder="${esc(s.ph)}" value="${esc(v||'')}" aria-label="${esc(s.ph)}" autocomplete="off">`;
   if(s.tipo=='num')return `<input type="number" min="0" data-cf="${s.k}" placeholder="${esc(s.ph)}" value="${esc(v??'')}" aria-label="${esc(s.ph)}" style="width:104px">`;
   if(s.tipo=='chk')return `<label class="chk cpchk"><input type="checkbox" data-cf="${s.k}"${v?' checked':''}> ${esc(s.lbl)}</label>`;
@@ -220,15 +232,15 @@ document.addEventListener('change',e=>{
  const el=e.target;if(!el.closest||!el.closest('#cp'))return;
  if(el.id=='cdesc'){CP.desc=el.checked;cpLista();return}
  if(el.id=='cord'){CP.ord[CP.cat]=el.value;cpLista();return}
- if(el.dataset.cf!==undefined&&el.type!='search'&&el.type!='number'){CP.f[CP.cat][el.dataset.cf]=el.type=='checkbox'?el.checked:el.value;cpLista()}});
+ if(el.dataset.cf!==undefined&&el.type!='search'&&el.type!='number'){CP.f[CP.cat][el.dataset.cf]=el.type=='checkbox'?el.checked:el.value;cpPoda();cpFiltros();cpLista()}});
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('#cp [data-cpcat],#cp [data-cpm],#cp [data-cp]');if(!b)return;
  const d=b.dataset;
  if(d.cpcat){CP.cat=d.cpcat;cpCats();cpFiltros();cpLista();scrollTo({top:0,behavior:'smooth'});return}
  if(d.cpm){const F=CP.f[CP.cat],cur_=F[d.cpm]||[],spec=SPEC[CP.cat]().find(s=>s.k==d.cpm),val=spec&&typeof spec.opts()[0][0]=='number'?+d.v:d.v,i=cur_.indexOf(val);
-  F[d.cpm]=i<0?[...cur_,val]:cur_.filter(x=>x!==val);b.setAttribute('aria-pressed',i<0);cpLista();return}
+  F[d.cpm]=i<0?[...cur_,val]:cur_.filter(x=>x!==val);b.setAttribute('aria-pressed',i<0);cpPoda();cpFiltros();cpLista();return}
  const a=d.cp,F=CP.f[CP.cat];
- if(a=='rm'){delete F[d.k];cpFiltros();cpLista()}
+ if(a=='rm'){delete F[d.k];cpPoda();cpFiltros();cpLista()}
  else if(a=='clear'){CP.f[CP.cat]={};cpFiltros();cpLista()}
  else if(a=='mais'){CP.lim+=60;cpDesenha()}
  else if(a=='addpar'||a=='copypar'){
