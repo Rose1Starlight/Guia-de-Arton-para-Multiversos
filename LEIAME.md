@@ -3,6 +3,7 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **📱 Layout no celular (`css/responsivo.css`, final do arquivo):** os botões nos títulos dos cartões (`.acc`) deixam de ser `float` e passam a quebrar linha ao lado do título — o float espremia a grade de atributos numa coluna estreita e sobrepunha textos em Ataques/Contadores. No celular: atributos em 3 colunas, PV/PM lado a lado, ataques com os botões abaixo do texto, linha de efeito empilhada e retrato/zoom em largura total.
 - **⚙️ Novos alvos e condição de nível na Automação / aba 🧪 Efeitos (`base.js`, `automacao.js`, `render.js`, `acoes.js`):**
   - **Perícias baseadas em: atributo** (`pa:for`…`pa:car`): soma em todas as perícias cujo atributo-base seja aquele (respeita o atributo trocado na própria perícia).
   - **Testes de atributo: atributo** (`ta:for`…`ta:car`): soma só ao clicar no valor do atributo (o valor do atributo em si não muda; aparece “teste +N” embaixo dele).

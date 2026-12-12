@@ -119,3 +119,21 @@ body[data-view=fichas] .fl{padding-top:10px}
 .cabg:first-child,.cpgh:first-child{margin-top:0}
 .cabg small,.cpgh small{font:600 11px var(--fm);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 .cplista .cpgh{margin:18px 0 0}
+
+/* ===== correção de layout (celular): o float do .acc nos títulos dos cartões espremia grades e listas ===== */
+.card h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.card h3 .acc{float:none;margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;min-width:0}
+@media(max-width:600px){
+ .atrs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .atr .in label{grid-template-columns:1fr;gap:1px;text-align:center}
+ .res{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .res .rs.df,.res .rs.rd{grid-column:1/-1}
+ .ata{grid-template-columns:minmax(0,1fr)}
+ .ata .bt{justify-content:flex-start;flex-wrap:wrap}
+ .ata .bt button{min-height:38px}
+ .rt-box,.rt-zoom,.rt-pos,.rt-link{max-width:none}
+ .ef{grid-template-columns:auto minmax(0,1fr) auto}
+ .ef input[type=text]{grid-column:2/3}
+ .ef select,.ef input[type=number]{grid-column:1/-1}
+ .ef .mini{grid-column:3;grid-row:1}
+}
