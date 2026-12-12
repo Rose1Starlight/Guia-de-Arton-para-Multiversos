@@ -62,14 +62,14 @@ async function pzLigar(){
  PZ.on=true;pzSave();PZS.estado='carregando';PZS.msg='';pzRemover();pzRefresh();
  try{
   const p=await pzBuscar(PZ.url||PZ_URL_PADRAO),r=pzAplicar(p);pzAjustar(p);
-  PZS.info={nome:p.nome||'Prazeres de Arton',versao:p.versao||'',reg:Array.isArray(p.reg)?p.reg:[],...r};PZS.estado='ok'
+  PZS.info={nome:p.nome||'Prazeres de Arton',versao:p.versao||'',reg:Array.isArray(p.reg)?p.reg:[],tab:p.tab||null,...r};PZS.estado='ok'
  }catch(e){PZS.estado='erro';PZS.msg=e.message}
  pzRefresh()}
 function pzDesligar(){PZ.on=false;pzSave();pzRemover();PZS.estado='off';PZS.msg='';pzRefresh()}
 
 /* ---------- cartão na aba Regras ---------- */
 function pzRegHTML(){
- const r=(PZS.info&&PZS.info.reg)||[];if(!r.length)return '';
+ const r=((PZS.info&&PZS.info.reg)||[]).filter(s=>!(PZS.info.tab&&/^Tabela I–[13]/.test(s[0])));if(!r.length)return '';
  return `<details class="pz-det"><summary>📖 Regras de Prazeres de Arton (referência, ${r.length} seções)</summary>${r.map(([t,x])=>`<details class="pz-sec"><summary><b>${esc(t)}</b></summary>${String(x).split('\n').map(p=>`<p class="dica">${esc(p)}</p>`).join('')}</details>`).join('')}</details>`}
 function pzCardHTML(){
  const st=PZS.estado,badge=st=='ok'?'ligado':st=='carregando'?'carregando…':st=='erro'?'erro':'desligado';
@@ -81,7 +81,7 @@ function pzCardHTML(){
  <p class="dica"><b>Conteúdo adulto (18+).</b> Suplemento de regras eróticas: cenas de estímulo, biologia, raças, classes, poderes, matrimônio e gestação. Use só se todos da mesa concordarem; nada é obrigatório. Fica num arquivo separado e só é carregado quando você liga.</p>
  <label class="rxr"><input type="checkbox" data-pz="tog" ${PZ.on?'checked':''}> <b>Usar Prazeres de Arton</b></label>
  <div class="rxo mt-msg ${st}">${msg}</div>
- ${st=='ok'?pzRegHTML():''}
+ ${st=='ok'?(typeof pzTabelasHTML=='function'?pzTabelasHTML():'')+pzRegHTML():''}
  <details class="mt-det"><summary>Onde está o arquivo?</summary>
   <div class="row"><input type="text" id="pz-url" value="${esc(PZ.url)}" spellcheck="false" aria-label="Endereço do arquivo de Prazeres de Arton"><button class="mini" data-pz="url">Salvar e recarregar</button><button class="mini" data-pz="padrao">Padrão</button></div>
   <p class="dica">Padrão: <code>${PZ_URL_PADRAO}</code> (pasta ao lado do <code>index.html</code>). Se publicar num repositório à parte, cole aqui o endereço do arquivo (GitHub Pages ou jsDelivr — o link “raw.githubusercontent.com” não funciona como script).</p></details></div>`}

@@ -17,7 +17,7 @@ const DUR={inst:'Instantânea',scene:'Cena',turn:'Turno',round:'Rodada',sust:'Su
 const ESC={abj:'Abjuração',adv:'Adivinhação',con:'Convocação',enc:'Encantamento',evo:'Evocação',ilu:'Ilusão',nec:'Necromancia',tra:'Transmutação'};
 const MTIPO={arc:'Arcana',div:'Divina',uni:'Universal'};
 const PTIPO={ability:'Habilidades de classe',classe:'Poderes de classe',escolha:'Escolhas de classe e raça',racial:'Poderes raciais',origem:'Poderes de origem',geral:'Poderes gerais',concedido:'Poderes concedidos',grupo:'Poderes de grupo',distincao:'Poderes de distinção',custom:'Personalizados'};
-const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD)'],['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['pa:'+a[0],'Perícias baseadas em: '+a[1]]),...ATR.map(a=>['ta:'+a[0],'Testes de atributo: '+a[1]]),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
+const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD)'],['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
 
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
 const CAT=()=>CATALOGO;
@@ -101,11 +101,7 @@ const podAuto=(f,nome)=>((f&&f.pod)||[]).some(p=>p.n==nome&&p.on!==false);
 const espEf=(f,i)=>podAuto(f,'Inventário organizado')&&num(i.esp)==0.5?0.25:num(i.esp);
 
 /* ---------- efeitos ativos → somas por alvo ---------- */
-/* condição de nível: e.nv = 'impar' | 'par' (padrão: qualquer nível). Usa o nível total do personagem. */
-const nivTotal=f=>(f.classes||[]).reduce((a,c)=>a+(+c.niv||0),0);
-const nvOk=(f,e)=>!e||!e.nv||e.nv=='all'||(e.nv=='impar'?nivTotal(f)%2==1:nivTotal(f)%2==0);
-const NV_OPTS=[['all','Qualquer nível'],['impar','Só nível ímpar'],['par','Só nível par']];
-function efSoma(f){const E={};f.ef.forEach(e=>{if(e.on&&nvOk(f,e))E[e.alvo]=(E[e.alvo]||0)+num(e.v)});
+function efSoma(f){const E={};f.ef.forEach(e=>{if(e.on)E[e.alvo]=(E[e.alvo]||0)+num(e.v)});
  /* efeitos de automação “gerais”; os com escopo (só uma arma, só Luta…) são somados por arma em derive() */
  if(typeof efAtivos=='function')efAtivos(f).forEach(x=>{if(x.esc!='all')return;E[x.alvo]=(E[x.alvo]||0)+x.v});
  if(typeof rxEfeitos=='function')rxEfeitos(f,E);return E}
@@ -175,7 +171,7 @@ function derive(f){
  if(esc&&!PR.includes('esc'))semProf.push({it:esc,tipo:'escudo',k:'esc'});
  const pdaAll=semProf.reduce((a,x)=>a+num(x.it.pen),0);
  const sk={};let trein=0;
- skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['pa:'+at]||0);
+ skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0);
   if(s.fl.includes('a'))t+=pda;else t+=pdaAll;if(s.fl.includes('s'))t+=TAMMOD[typeof rxTam=='function'?rxTam(f):f.tam]||0;
   if(s.k=='luta'||s.k=='pont')t+=E.atk||0;if(s.k=='fort'||s.k=='refl'||s.k=='vont')t+=E.res||0;
   sk[s.k]={tot:t,at,ax,tr:!!st.tr};if(st.tr)trein++});
@@ -198,8 +194,8 @@ function derive(f){
   const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
   return {bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
- const xpA=XPT(nivel),xpN=XPT(nivel+1),ta={};ATR.forEach(([k])=>ta[k]=E['ta:'+k]||0);   // bônus em testes de atributo puro
- return {E,ta,nivel,meio,treino,atr,rd,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
+ const xpA=XPT(nivel),xpN=XPT(nivel+1);
+ return {E,nivel,meio,treino,atr,rd,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];

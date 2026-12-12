@@ -11,7 +11,7 @@
                  'p' passivo (sempre, mesmo na mochila) · 'e' só empunhado/vestido/em uso
                  Padrão: armas, armaduras e escudos → 'e'; demais itens → 'p'.
      o.on = false         desliga a fonte inteira (padrão: ligada)
-   O valor aceita número ou fórmula com @nivel @meio @treino @impar @par @for @des @con @int @sab @car
+   O valor aceita número ou fórmula com @nivel @meio @treino @for @des @con @int @sab @car
    (atributos já com base + racial + temp + bônus de efeitos de atributo), @pn (nível do parceiro: 1 a 3) e + − * / ( )
    — ex.: @nivel, @meio+1, @car*2, @nivel/2 (arredonda p/ baixo).
    efSoma() (base.js) soma os efeitos “gerais”; derive() (base.js) soma por arma os efeitos com escopo.
@@ -55,18 +55,18 @@ const autAtivo=(t,o)=>o.on!==false&&(t!='inv'||!AU_EQ.includes(o.tipo)||!!o.eq);
 const autAtivoEf=(t,o,e)=>o.on!==false&&(efModo(t,o,e)!='e'||!!o.eq);
 const efModoRot=o=>o.tipo=='arma'?'empunhada':AU_EQ.includes(o.tipo)?'vestida':'equipado (em uso)';
 
-function efBase(f,at){const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),B={nivel,meio:Math.floor(nivel/2),treino:nivel>14?6:nivel>6?4:2,impar:nivel%2,par:1-nivel%2};
+function efBase(f,at){const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),B={nivel,meio:Math.floor(nivel/2),treino:nivel>14?6:nivel>6?4:2};
  ATR.forEach(([k])=>{const a=f.attr[k];B[k]=num(a.b)+num(a.r)+num(a.t)+(at?num(at[k]):0)});return B}
 /* bônus de atributo vindos de efeitos (aba Efeitos, regras da raça/mesa e automação de poderes/itens…): {for:+2, con:+1…}.
    As fórmulas dos próprios efeitos de atributo usam só base+racial+temp (evita laço); todos os outros efeitos (PV, PM, Defesa…)
    enxergam o atributo já com esses bônus — assim “PV = @con” acompanha um “Atributo Constituição +2”. */
 const efAtrDe=k=>String(k).startsWith('atr:')?String(k).slice(4):'';
 function efAtrBonus(f){const T={},B0=efBase(f),add=(alvo,v)=>{const k=efAtrDe(alvo);if(k&&v)T[k]=(T[k]||0)+v};
- f.ef.forEach(e=>{if(e.on&&nvOk(f,e))add(e.alvo,num(e.v))});
+ f.ef.forEach(e=>{if(e.on)add(e.alvo,num(e.v))});
  if(typeof rxEfeitos=='function'){const X={};try{rxEfeitos(f,X)}catch(err){}for(const k in X)add(k,X[k])}
  fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
   const B2=t=='parc'?{...B0,pn:clamp(+o.niv||1,1,3)}:B0;
-  o.au.forEach(e=>{if(efAtrDe(e.alvo)&&autAtivoEf(t,o,e)&&nvOk(f,e))add(e.alvo,efVal(f,e.v,B2))})});
+  o.au.forEach(e=>{if(efAtrDe(e.alvo)&&autAtivoEf(t,o,e))add(e.alvo,efVal(f,e.v,B2))})});
  return T}
 function efVal(f,v,B){if(typeof v=='number')return isFinite(v)?v:0;let s=String(v??'').trim();if(!s)return 0;B=B||efBase(f,efAtrBonus(f));
  s=s.replace(/,/g,'.').replace(/[−–]/g,'-').replace(/@([a-z]+)/gi,(m,k)=>'('+(B[k.toLowerCase()]??0)+')');
@@ -80,7 +80,7 @@ const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['
 /* efeitos ligados agora, já calculados: [{alvo,v,esc,n,t,o,e}] — esc já resolvido ('self' vira 'i:<id>') */
 function efAtivos(f){const B0=efBase(f),B=efBase(f,efAtrBonus(f)),L=[];
  fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
-  o.au.forEach(e=>{if(!autAtivoEf(t,o,e)||!nvOk(f,e))return;
+  o.au.forEach(e=>{if(!autAtivoEf(t,o,e))return;
    const Bx=efAtrDe(e.alvo)?B0:B,B2=t=='parc'?{...Bx,pn:clamp(+o.niv||1,1,3)}:Bx;
    let esc=e.esc||'all';if(esc=='self')esc=t=='inv'?'i:'+o.id:'all';
    if(!AU_ARMA.has(e.alvo))esc='all';
@@ -93,7 +93,7 @@ function escRot(f,esc){if(!esc||esc=='all')return'';if(esc=='luta')return'corpo 
 
 /* contribuições por alvo (e escopo): {chave:[{n,v}]} — chave = alvo ou alvo|escopo */
 function autResumo(f){const R={},add=(alvo,esc,n,v)=>{if(!v&&v!==0)return;const k=esc&&esc!='all'?alvo+'|'+esc:alvo;(R[k]=R[k]||[]).push({n,v})};
- f.ef.forEach(e=>{if(e.on&&nvOk(f,e))add(e.alvo,'all',(e.n||'Efeito')+' (aba Efeitos)',num(e.v))});
+ f.ef.forEach(e=>{if(e.on)add(e.alvo,'all',(e.n||'Efeito')+' (aba Efeitos)',num(e.v))});
  efAtivos(f).forEach(x=>add(x.alvo,x.esc,x.n+(x.e.org?' ('+x.e.org+')':''),x.v));return R}
 
 /* ---------- aba ---------- */
@@ -110,11 +110,10 @@ function autEfHTML(t,o,e,i,B,f){
   escL=`<label class="aef2">Aplica-se a<select data-au="esc" ${dat} aria-label="Aplica-se a">${optsOf(L,cur_)}</select></label>`}
  let modoL='';
  if(t=='inv'){modoL=`<label class="aef2">Ativo quando<select data-au="q" ${dat} aria-label="Ativo quando">${optsOf([['p','Passivo (sempre, até na mochila)'],['e','Só '+efModoRot(o)]],efModo(t,o,e))}</select></label>`}
- const nvL=`<label class="aef2">Nível<select data-au="nv" ${dat} aria-label="Condição de nível">${optsOf(NV_OPTS,e.nv||'all')}</select></label>`;
  return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(EFALVO,e.alvo)}</select>
  <input type="text" data-au="v" ${dat} value="${esc(e.v)}" placeholder="1 ou @nivel" aria-label="Valor ou fórmula" title="Número ou fórmula: @nivel, @meio, @treino, @for…@car${t=='parc'?', @pn (nível do parceiro)':''}">
  <span class="auv" title="Valor calculado agora">= ${sgn(efVal(f,e.v,B2))}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
- <div class="aue2">${escL}${modoL}${nvL}<label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="ex.: Poção do Mago, Bênção de Lena, item da missão…" aria-label="Origem do efeito" maxlength="80"></label></div>
+ <div class="aue2">${escL}${modoL}<label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="ex.: Poção do Mago, Bênção de Lena, item da missão…" aria-label="Origem do efeito" maxlength="80"></label></div>
  ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
 function autFonteHTML(t,o,B,f){const eqb=t=='inv',ativo=o.on!==false;
  return `<div class="au${ativo?'':' off'}" data-aid="${o.id}"><div class="auh"><label class="aut" title="Ligar/desligar todos os efeitos desta fonte"><input type="checkbox" data-au="on" data-t="${t}" data-id="${o.id}" ${ativo?'checked':''}> <b>${esc(fNome(o))}</b></label>
@@ -130,7 +129,7 @@ function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f)
  const match=x=>!q||norm(fNome(x.o)).includes(q),com=F.filter(x=>(x.o.au||[]).length&&match(x)),sem=F.filter(x=>!(x.o.au||[]).length&&match(x)).sort((a,b)=>AZ(fNome(a.o),fNome(b.o)));
  const ord=k=>EFALVO.findIndex(x=>x[0]==k.split('|')[0]),ordem=Object.keys(R).sort((a,b)=>ord(a)-ord(b)||(a<b?-1:1));
  return `<div class="main2"><div class="col"><div class="card"><h3>Automação de poderes, magias, itens e parceiros</h3>
-  <p class="dica">Dê efeitos a qualquer poder, magia, item ou parceiro da ficha: eles somam sozinhos em PV, PM, atributos, Defesa, RD, perícias, ataque, dano etc. Os alvos <b>Margem de ameaça</b>, <b>Multiplicador de crítico</b> e <b>Passo de dano</b> alteram as armas — escolha em <i>Aplica-se a</i> se vale para <b>todas</b> as armas ou só para <b>uma</b>. Em itens, <i>Ativo quando</i> define se o efeito vale <b>sempre</b> (passivo) ou só com o item <b>empunhado/vestido</b>. Os alvos <b>Perícias baseadas em: atributo</b> somam em todas as perícias cujo atributo-base seja aquele, e <b>Testes de atributo</b> somam só ao clicar no valor do atributo. Em <i>Nível</i> o efeito pode valer só em nível <b>ímpar</b> ou <b>par</b>. Fórmulas: <code>@nivel</code>, <code>@meio</code>, <code>@car</code>, <code>@nivel/2</code>, <code>@impar</code>/<code>@par</code> (1 ou 0)${F.some(x=>x.t=='parc')?', <code>@pn</code> (nível do parceiro)':''}.</p>
+  <p class="dica">Dê efeitos a qualquer poder, magia, item ou parceiro da ficha: eles somam sozinhos em PV, PM, atributos, Defesa, RD, perícias, ataque, dano etc. Os alvos <b>Margem de ameaça</b>, <b>Multiplicador de crítico</b> e <b>Passo de dano</b> alteram as armas — escolha em <i>Aplica-se a</i> se vale para <b>todas</b> as armas ou só para <b>uma</b>. Em itens, <i>Ativo quando</i> define se o efeito vale <b>sempre</b> (passivo) ou só com o item <b>empunhado/vestido</b>. Fórmulas: <code>@nivel</code>, <code>@meio</code>, <code>@car</code>, <code>@nivel/2</code>${F.some(x=>x.t=='parc')?', <code>@pn</code> (nível do parceiro)':''}.</p>
   <div class="row aubar"><input type="search" id="auq" placeholder="Buscar poder, magia, item ou parceiro…" value="${esc(UI.auq||'')}" aria-label="Buscar fonte"><label class="chk"><input type="checkbox" id="auall" ${UI.auall?'checked':''}>mostrar também os sem automação</label></div>
   ${com.map(x=>autFonteHTML(x.t,x.o,B,f)).join('')||`<p class="dica">${F.length?'Nenhuma fonte com automação'+(q?' para essa busca':' ainda')+'. Marque “mostrar também os sem automação” ou busque pelo nome.':'Adicione poderes, magias, itens ou parceiros à ficha primeiro.'}</p>`}
   ${todos&&sem.length?`<div class="gh">Sem automação${sem.length>40?' (40 primeiros)':''}</div>${sem.slice(0,40).map(x=>autFonteHTML(x.t,x.o,B,f)).join('')}`:''}</div></div>
@@ -162,7 +161,6 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d)retu
  else if(d.au=='alvo'){const ef=o.au[+d.i];ef.alvo=el.value;if(!AU_ARMA.has(el.value))delete ef.esc}
  else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
- else if(d.au=='nv'){const ef=o.au[+d.i];if(el.value=='all')delete ef.nv;else ef.nv=el.value}
  else if(d.au=='org'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.org=t;else delete ef.org}
  else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}
  save();autRender(mini)});

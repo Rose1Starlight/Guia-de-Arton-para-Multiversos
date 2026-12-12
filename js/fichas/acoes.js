@@ -67,7 +67,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'cdel':f.classes.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'clv':{const c=f.classes[+id],n=c.niv+ +v;if(n>=1&&D.nivel+ +v<=20){c.niv=n;hbAuto(f);save();renderFichas()}break}
  case 'racial':{const r=CAT().rac.find(r=>norm(r.n)==norm(f.raca));if(r){ATR.forEach(([k])=>f.attr[k].r=r.a[k]||0);if(r.tam)f.tam=r.tam;save();renderFichas();toast('Bônus racial aplicado')}break}
- case 'rolla':rmTeste('Teste de '+ATRN[id][1],D.atr[id]+(D.ta[id]||0));break;
+ case 'rolla':rmTeste('Teste de '+ATRN[id][1],D.atr[id]);break;
  case 'rolls':rmTeste(skillList(f).find(s=>s.k==id).l,D.sk[id].tot);break;
  case 'atq':rmAtacar(f,D,id);break;
  case 'dano':rmDano(f,D,id,false);break;

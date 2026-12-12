@@ -96,7 +96,7 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .pw .meta{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.pw .meta span{font:500 11.5px var(--fm);background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:6px;padding:2px 8px}
 .pw .acoes{margin:0}
 .gh{margin:16px 0 6px;font:700 12px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--ac)}
-.ef{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 74px minmax(0,.7fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.ef{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 74px auto;gap:6px;align-items:center;margin-bottom:6px}
 .ef input[type=text],.ef select,.ef input[type=number]{padding:6px 8px;width:100%}
 @media(max-width:640px){.ef{grid-template-columns:auto 1fr 1fr}.ef input[type=number]{grid-column:2}}
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px}

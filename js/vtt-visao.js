@@ -62,11 +62,11 @@ function formaPath(g,o,X,Y,S){g.beginPath();
  else if(o.t=='c'){g.arc(X(o.x),Y(o.y),o.r*S,0,7)}
  else if(o.t=='p'){for(let i=0;i<o.pts.length;i+=2)i?g.lineTo(X(o.pts[i]),Y(o.pts[i+1])):g.moveTo(X(o.pts[i]),Y(o.pts[i+1]));g.closePath()}}
 function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.style.display='none';return}
- const C=mesh(),N=C&&C.nev;if(!N||(!N.on&&!N.esc)){o.style.display='none';return}
+ const C=mesh(),N=C&&C.nev;if(!N||!N.on){o.style.display='none';return}
  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,W=Math.round(r.width*d),H=Math.round(r.height*d);
  o.style.display='';o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';
  if(o.width!=W||o.height!=H){o.width=W;o.height=H}
- const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita();o.style.opacity=mestre&&N.on?.5:1;
+ const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita();o.style.opacity=mestre?.5:1;
  const g=o.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
  const F=cvs('F',W,H),fg=F.getContext('2d');fg.setTransform(d,0,0,d,0,0);fg.globalCompositeOperation='source-over';fg.clearRect(0,0,r.width,r.height);fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);
  (N.ops||[]).forEach(op=>{fg.globalCompositeOperation=op.op?'destination-out':'source-over';fg.fillStyle='#000';formaPath(fg,op,X,Y,S);fg.fill()});
@@ -76,7 +76,7 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
   LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);lg.save();polyPath(lg,pts,X,Y);lg.clip();
    const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,.25)');
    lg.fillStyle=gr;lg.fillRect(0,0,r.width,r.height);lg.restore()})}
- if(N.on&&N.din){const fs=fontes();
+ if(N.din){const fs=fontes();
   if(fs.length){const A=cvs('A',W,H),ag=A.getContext('2d');ag.setTransform(d,0,0,d,0,0);ag.globalCompositeOperation='source-over';ag.clearRect(0,0,r.width,r.height);
    fs.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,pts=visPoly(cx,cy,80,segs),T=cvs('T',W,H),tg=T.getContext('2d');tg.setTransform(d,0,0,d,0,0);tg.globalCompositeOperation='source-over';tg.clearRect(0,0,r.width,r.height);
     tg.fillStyle='#fff';polyPath(tg,pts,X,Y);tg.fill();
@@ -88,11 +88,11 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
   else if(!mestre){/* jogador sem token com visão: tudo escuro */}
   else{fg.globalCompositeOperation='destination-out';fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);fg.globalCompositeOperation='source-over'}}   // mestre sem tokens-fonte: sem névoa na visão dinâmica
  /* cena escura: escurece o que está visível mas sem luz */
- if(N.esc){g.save();g.fillStyle='rgba(4,6,30,'+(N.esl==null?.7:Math.max(0,Math.min(.97,N.esl/100)))+')';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Lm,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
+ if(N.esc){g.save();g.fillStyle='rgba(4,6,30,.5)';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Lm,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
  /* brilho colorido das luzes (por cima do mapa, só onde não há névoa depois) */
  if(N.esc){g.save();g.globalCompositeOperation='lighter';LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);g.save();polyPath(g,pts,X,Y);g.clip();
    const gr=g.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+'55');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),l.cor+'22');gr.addColorStop(1,l.cor+'00');g.fillStyle=gr;g.fillRect(0,0,r.width,r.height);g.restore()});g.restore()}
- if(N.on){g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(F,0,0);g.restore()}}
+ g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(F,0,0);g.restore()}
 const d0=window.vtDraw;
 let lastEd=null;
 window.vtDraw=function(){const x=d0.apply(this,arguments);try{const e=edita();if(e!==lastEd){lastEd=e;if(window.VX&&VX.atualizaBotoes)VX.atualizaBotoes()}pintaFog()}catch(er){}return x};
@@ -256,13 +256,11 @@ function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');retur
  else if(f=='nev'){const N=nevC();
   b.innerHTML=`<label class="vxck"><input type="checkbox" id="no"${N.on?' checked':''}> Névoa ligada (jogadores só veem o que for revelado)</label>
   <label class="vxck"><input type="checkbox" id="nd"${N.din?' checked':''}> 👁 Visão dinâmica (tokens de jogadores enxergam; paredes bloqueiam)</label>
-  <label class="vxck"><input type="checkbox" id="ne"${N.esc?' checked':''}> 🌑 Escurecer o mapa (só as luzes e a visão no escuro iluminam)</label>
-  <div class="vxrow"><label>Escuridão <input type="range" id="nl" min="0" max="97" step="1" value="${N.esl==null?70:N.esl}" style="width:130px"> <b id="nlv">${N.esl==null?70:N.esl}%</b></label></div>
+  <label class="vxck"><input type="checkbox" id="ne"${N.esc?' checked':''}> 🌑 Cena escura (precisa de luz ou visão no escuro)</label>
   <div class="vxrow"><label>Forma <select id="nf">${opts([['r','Retângulo'],['c','Círculo'],['p','Polígono (cliques; Enter fecha)']],ST.nev.forma)}</select></label><label>Ação <select id="na">${opts([['1','Revelar'],['0','Ocultar']],String(ST.nev.acao))}</select></label></div>
   <div class="vxrow"><button type="button" data-nv="rev">☀️ Revelar tudo</button><button type="button" data-nv="oc">🌑 Ocultar tudo</button><button type="button" data-nv="ud">↶ Última</button></div>
   <small class="mut">Mestre vê a névoa semitransparente. Em “Ver como jogador” ela fica opaca. Dica: com visão dinâmica, dê 👁 e 💡 aos tokens em 🎛️ Token+.</small>`;
-  b.oninput=e=>{if(e.target.id=='nl'){N.esl=+e.target.value;b.querySelector('#nlv').textContent=N.esl+'%';vtDraw()}};
-  b.onchange=e=>{N.on=b.querySelector('#no').checked;N.din=b.querySelector('#nd').checked;N.esc=b.querySelector('#ne').checked;if(N.esc&&N.esl==null)N.esl=70;if(e.target.id=='nl'){N.esl=+e.target.value}b.querySelector('#nlv').textContent=(N.esl==null?70:N.esl)+'%';ST.nev.forma=b.querySelector('#nf').value;ST.nev.acao=+b.querySelector('#na').value;pre.poly=null;salva()};
+  b.onchange=e=>{N.on=b.querySelector('#no').checked;N.din=b.querySelector('#nd').checked;N.esc=b.querySelector('#ne').checked;ST.nev.forma=b.querySelector('#nf').value;ST.nev.acao=+b.querySelector('#na').value;pre.poly=null;salva()};
   b.onclick=e=>{const t=e.target.closest('[data-nv]');if(!t)return;const k=t.dataset.nv;
    if(k=='rev'){N.ops=[{op:1,t:'r',x:-500,y:-500,w:1000,h:1000}];N.on=true}else if(k=='oc'){N.ops=[];N.on=true}else if(k=='ud'){N.ops.pop()}
    salva();abrePaleta('nev')}}
