@@ -53,6 +53,7 @@
  /* usado por js/vtt-menu.js (botão direito → Atacar) */
  window.vtAmTem=t=>gm()&&!!(t&&t.am&&por(t.am));
  window.vtAmAtqs=t=>{const a=t&&t.am?por(t.am):null;return a?atqs(a):[]};
+ window.vtAmSave=(t,k)=>{const a=t&&t.am?por(t.am):null;return a&&a[k]!=null&&a[k]!==''?nm(a[k]):null};   /* k: fo | re | vo (usado pelo dano em área do VTT) */
 
  /* ---------- rolagens no chat da mesa ---------- */
  function pub(ps,nome){

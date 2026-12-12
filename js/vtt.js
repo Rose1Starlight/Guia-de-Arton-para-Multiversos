@@ -92,6 +92,7 @@ function vtAssina(){vtDesassina();if(!VT.cid||!NV.sb.channel)return;const c=VT.c
  ch.on('broadcast',{event:'bgimg'},p=>vtRecebeBg(p.payload));
  ch.on('broadcast',{event:'ptr'},p=>{if(window.vtPgRecv)vtPgRecv('ptr',p.payload)});ch.on('broadcast',{event:'png'},p=>{if(window.vtPgRecv)vtPgRecv('png',p.payload)});
  ch.on('broadcast',{event:'bgask'},p=>{const m=p.payload;if(VT.gm&&m&&vtUsada('local:'+m.id))vtEnviaBg('local:'+m.id)});
+ ['hnd','anm','sig'].forEach(ev=>ch.on('broadcast',{event:ev},p=>{if(window.vxRecv)vxRecv(ev,p.payload)}));   // handout, animações, sinais extras
  ch.subscribe();VT.canal=ch;
  VT.poll=setInterval(()=>{if(!document.hidden&&VT.open&&!VT.drag)vtCarrega()},20000)}   // plano B (tokens ocultados somem aqui)
 function vtEnvia(x,forca){if(!VT.canal)return;const n=Date.now();if(!forca&&n-VT.tb<50)return;VT.tb=n;
@@ -114,6 +115,7 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
  const S=vtS(),C=VT.cena,X=x=>x*S+VT.px,Y=y=>y*S+VT.py;
  vtCamDraw(g,C,S,X,Y);
+ if(window.vxBaixo)try{vxBaixo(g,S,X,Y,r)}catch(e){}   // gancho: terreno, objetos, desenhos, áreas fixas (js/vtt-combate.js e js/vtt-visao.js)
  if(C.grade&&S>=10){g.save();g.strokeStyle=C.gc||'#969bc8';g.globalAlpha=Math.max(.05,Math.min(1,vtN(C.ga,35)/100));g.lineWidth=Math.max(.5,Math.min(8,vtN(C.gw,1)||1));g.beginPath();
   for(let x=((VT.px%S)+S)%S;x<r.width;x+=S){g.moveTo(Math.round(x)+.5,0);g.lineTo(Math.round(x)+.5,r.height)}
   for(let y=((VT.py%S)+S)%S;y<r.height;y+=S){g.moveTo(0,Math.round(y)+.5);g.lineTo(r.width,Math.round(y)+.5)}g.stroke();g.restore()}
@@ -143,6 +145,7 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
   if(t.id==VT.sel&&VT.fer=='sel'&&vtPode(t)){g.globalAlpha=1;g.fillStyle='#ffd24a';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x+s-5,y+s-5,10,10);g.strokeRect(x+s-5,y+s-5,10,10)}   // alça: redimensionar
   g.restore()});
  NMS.forEach(o=>{g.save();g.globalAlpha=o.a;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.lineJoin='round';g.font='700 '+o.fs+'px sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.strokeText(o.nm,o.x,o.y);g.fillText(o.nm,o.x,o.y);g.restore()});
+ if(window.vxAlto)try{vxAlto(g,S,X,Y,r)}catch(e){}   // gancho: condições, auras, alvo, seleção, notas
  const rot=(x,y,txt,cor)=>{g.save();g.font='700 12px sans-serif';const w=g.measureText(txt).width+12;g.fillStyle='rgba(8,8,20,.85)';g.fillRect(x+8,y-26,w,22);g.strokeStyle=cor;g.lineWidth=1;g.strokeRect(x+8,y-26,w,22);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x+14,y-15);g.restore()};
  const forma=(m,cor,quem)=>{const a={x:X(m.a.x),y:Y(m.a.y)},b={x:X(m.b.x),y:Y(m.b.y)},dx=m.b.x-m.a.x,dy=m.b.y-m.a.y,L=Math.hypot(dx,dy),th=Math.atan2(dy,dx);let tx;
   g.save();g.fillStyle=cor+'44';g.strokeStyle=cor;g.lineWidth=2;
