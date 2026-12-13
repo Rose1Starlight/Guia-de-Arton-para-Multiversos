@@ -31,7 +31,7 @@ VX.desfaz=fn=>{VX.undo.push(fn);if(VX.undo.length>60)VX.undo.shift()};
 VX.poeCanvas=cv=>{};
 /* janelinha flutuante e arrastável dentro do #vtt */
 VX.janela=(id,titulo,html,w)=>{let el=$(id);const nova=!el;
- if(nova){el=document.createElement('div');el.id=id;el.className='vxw';$('vtt').appendChild(el);el.style.left=Math.max(8,Math.round(innerWidth/2-(w||320)/2))+'px';el.style.top='84px'}
+ if(nova){el=document.createElement('div');el.id=id;el.className='vxw';$('vtt').appendChild(el);el.style.left=Math.max(8,Math.round(innerWidth/2-(w||320)/2))+'px';el.style.top='calc(var(--vt-t,76px) + 8px)'}
  el.style.width=Math.min(w||320,innerWidth-16)+'px';
  el.innerHTML=`<div class="vxh"><b>${titulo}</b><button type="button" data-vxc="1" aria-label="Fechar">✕</button></div><div class="vxb">${html}</div>`;el.hidden=false;
  const h=el.querySelector('.vxh');h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();const r=el.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;

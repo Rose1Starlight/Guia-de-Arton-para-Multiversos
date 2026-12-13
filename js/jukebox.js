@@ -6,6 +6,8 @@
    • Em campanha, o mestre TRANSMITE em tempo real (broadcast do Realtime — nada vai para o banco)
      e todo jogador com a campanha aberta ouve junto. “Prévia” = só o mestre ouve.
    • Várias músicas podem tocar ao mesmo tempo (＋🎵), cada uma com seu volume.
+   • 🟢 SPOTIFY: links de faixa, álbum, playlist ou podcast do Spotify tocam pelo player oficial (embed). Cada aparelho toca pela PRÓPRIA conta
+     do Spotify (logado no navegador = faixa inteira; sem login = prévia de 30 s). O Spotify não deixa o site controlar o volume (0 = pausa).
    • Cada aparelho tem seu próprio volume (geral e por música/ambiência) e botão de mudo. A janelinha do player
      pode ser movida, redimensionada, fechada e reaberta. Jogadores podem sugerir faixas.
    • A biblioteca fica só neste navegador (localStorage); há exportar/importar em arquivo.
@@ -22,7 +24,7 @@ const jbLib0=()=>({v:1,m:[],a:[],s:[],l:[]});
 const jbSt0=()=>({m:null,x:[],a:{},v:{m:80,a:70,s:90},r:0});
 const JB_MAXX=5;   /* músicas extras tocando junto com a principal (total = 1 + 5) */
 const JB={sel:(()=>{try{return localStorage.getItem('arton_jb_mesa')||'auto'}catch(e){return 'auto'}})(),open:false,tab:'mus',lib:jbLib0(),cid:undefined,gm:true,canal:null,bc:true,hb:0,st:jbSt0(),
- loc:{m:100,a:100,s:100,mute:false,i:{}},eng:{t:{},a:{}},sfx:{},ytq:[],ytl:false,
+ loc:{m:100,a:100,s:100,mute:false,i:{}},eng:{t:{},a:{}},sfx:{},ytq:[],ytl:false,spq:[],spl:false,spApi:null,
  blobs:{},q:'',tag:'',pl:null,sug:[],bloq:false,ctx:null,drag:false,tc:0,ytMin:false,init:false,mw:null,mpos:null,mOff:false,mv:null,nowK:''};
 const jb$=id=>document.getElementById(id);
 const jbUid=()=>crypto.randomUUID?crypto.randomUUID():'j'+Date.now()+Math.random().toString(36).slice(2);
@@ -135,6 +137,11 @@ function jbAvisoLocal(extra){if(!JB.cid||!JB.bc||!JB.gm||JB.avLoc)return;
 const jbMe=()=>(typeof NV!='undefined'&&NV.user)?NV.user.id:null;
 const jbCl=(v,d)=>isFinite(v)?Math.min(100,Math.max(0,v)):d;
 function jbYtId(u){const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|music\.youtube\.com\/watch\?(?:[^#]*&)?v=)([\w-]{11})/i);return m?m[1]:null}
+/* Spotify: aceita https://open.spotify.com/(intl-xx/)track|album|playlist|episode|show|artist/ID e spotify:track:ID → 'track:ID' */
+const JB_SPRE=/^(track|album|playlist|episode|show|artist):[A-Za-z0-9]{10,32}$/;
+function jbSpId(u){u=String(u||'').trim();const m=u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/|embed\/|embed-podcast\/)*(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,32})/i)||u.match(/^spotify:(track|album|playlist|episode|show|artist):([A-Za-z0-9]{10,32})$/i);return m?m[1].toLowerCase()+':'+m[2]:null}
+const jbSpUrl=sp=>'https://open.spotify.com/'+sp.replace(':','/');
+const jbNormU=u=>{u=String(u||'').trim();return /^spotify:/i.test(u)&&jbSpId(u)?jbSpUrl(jbSpId(u)):u};
 function jbFmt(s){s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
 const jbMu=()=>JB.loc.mute?0:1;
 const jbLI=id=>{const v=JB.loc.i&&JB.loc.i[id];return v==null?1:jbCl(+v,100)/100};   /* volume LOCAL (só deste aparelho) de uma faixa/camada */
@@ -154,13 +161,13 @@ const jbTracks=()=>[JB.st.m,...(JB.st.x||[])].filter(Boolean);
 const jbTrk=tk=>jbTracks().find(x=>x.tk==tk);
 /* posição alvo da música: p = posição quando t0 (relógio local) — nunca comparamos relógios de aparelhos */
 function jbTarget(m){if(!m.on)return m.p||0;let t=(m.p||0)+(Date.now()-(m.t0||Date.now()))/1000;const d=jbDur(JB.eng.t[m.tk]);if(m.lp&&d>1)t%=d;return Math.max(0,t)}
-function jbDur(E){if(!E)return 0;try{return E.k=='y'?((E.yr&&E.yp.getDuration())||0):(E.a.duration||0)}catch(e){return 0}}
-function jbTime(E){if(!E)return 0;try{return E.k=='y'?((E.yr&&E.yp.getCurrentTime())||0):(E.a.currentTime||0)}catch(e){return 0}}
-function jbIsPlaying(E){if(!E)return false;try{return E.k=='y'?!!(E.yr&&E.yp.getPlayerState()==1):!E.a.paused}catch(e){return false}}
-function jbSeekE(E,t){if(!E)return;try{if(E.k=='y'){if(E.yr)E.yp.seekTo(t,true)}else E.a.currentTime=t}catch(e){}}
-function jbPlayE(E){if(!E)return;try{if(E.k=='y'){if(E.yr)E.yp.playVideo()}else{const p=E.a.play();if(p&&p.catch)p.catch(()=>jbBloq())}}catch(e){}}
-function jbPauseE(E){if(!E)return;try{if(E.k=='y'){if(E.yr)E.yp.pauseVideo()}else E.a.pause()}catch(e){}}
-function jbVolE(E,m){if(!E||!m)return;const v=jbVT(m);try{if(E.k=='y'){if(E.yr)E.yp.setVolume(Math.round(v*100))}else E.a.volume=v}catch(e){}}
+function jbDur(E){if(!E)return 0;try{if(E.k=='s')return E.dur||0;return E.k=='y'?((E.yr&&E.yp.getDuration())||0):(E.a.duration||0)}catch(e){return 0}}
+function jbTime(E){if(!E)return 0;try{if(E.k=='s')return E.ready?Math.max(0,Math.min(E.dur||1e9,E.pos+(E.paused?0:(Date.now()-E.tUp)/1000))):0;return E.k=='y'?((E.yr&&E.yp.getCurrentTime())||0):(E.a.currentTime||0)}catch(e){return 0}}
+function jbIsPlaying(E){if(!E)return false;try{if(E.k=='s')return !!(E.ready&&!E.paused);return E.k=='y'?!!(E.yr&&E.yp.getPlayerState()==1):!E.a.paused}catch(e){return false}}
+function jbSeekE(E,t){if(!E)return;try{if(E.k=='s'){if(E.col||!E.ctl)return;if(!E.started||!E.ready){E.seekTo=t;return}E.ctl.seek(Math.max(0,Math.floor(t)));return}if(E.k=='y'){if(E.yr)E.yp.seekTo(t,true)}else E.a.currentTime=t}catch(e){}}
+function jbPlayE(E){if(!E)return;try{if(E.k=='s'){if(E.ctl&&E.ready&&!E.mudo){E.cmdT=Date.now();E.ctl.resume()}return}if(E.k=='y'){if(E.yr)E.yp.playVideo()}else{const p=E.a.play();if(p&&p.catch)p.catch(()=>jbBloq())}}catch(e){}}
+function jbPauseE(E){if(!E)return;try{if(E.k=='s'){if(E.ctl&&E.ready){E.cmdT=Date.now();E.ctl.pause()}return}if(E.k=='y'){if(E.yr)E.yp.pauseVideo()}else E.a.pause()}catch(e){}}
+function jbVolE(E,m){if(!E||!m)return;const v=jbVT(m);try{if(E.k=='s'){/* o embed do Spotify não tem volume: volume zerado/mudo = pausa */const mudo=v<=0;if(mudo&&!E.mudo){E.mudo=true;jbPauseE(E)}else if(!mudo&&E.mudo){E.mudo=false;if(m.on)jbPlayE(E)}return}if(E.k=='y'){if(E.yr)E.yp.setVolume(Math.round(v*100))}else E.a.volume=v}catch(e){}}
 function jbYT(cb){if(window.YT&&YT.Player){cb();return}JB.ytq.push(cb);if(JB.ytl)return;JB.ytl=true;
  const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}JB.ytq.splice(0).forEach(f=>{try{f()}catch(e){}})};
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{JB.ytl=false;toast('Não consegui carregar o player do YouTube (bloqueado ou sem internet).')};document.head.appendChild(s)}
@@ -177,15 +184,40 @@ function jbYTCria(E,id,t){const w=jb$('jkyw-'+E.tk),box=w&&w.querySelector('.jky
   onReady:e=>{E.yr=true;const m=jbTrk(E.tk);jbVolE(E,m);if(!m||!m.on)e.target.pauseVideo();else e.target.playVideo();jbUiAll()},
   onStateChange:e=>{if(e.data===0)jbMEnd(E)},
   onError:e=>{const c=e&&e.data;if(c===153||c===152)toast('YouTube recusou o player (erro '+c+'). Abra o site por https:// (não direto do arquivo) e confira se nenhuma extensão bloqueia o referrer.');else if(c===101||c===150)toast('O dono deste vídeo não permite tocar fora do YouTube. Escolha outro.');jbErroFaixa(E)}}})}
-function jbMStart(m){const E={tk:m.tk,sr:m.sr||0,k:m.y?'y':'a',fim:false};JB.eng.t[m.tk]=E;const t=jbTarget(m);
+/* Spotify: um embed oficial por faixa, controlado pela iFrame API (https://open.spotify.com/embed/iframe-api/v1) */
+function jbSP(cb){if(JB.spApi){cb(JB.spApi);return}JB.spq.push(cb);if(JB.spl)return;JB.spl=true;
+ const prev=window.onSpotifyIframeApiReady;window.onSpotifyIframeApiReady=api=>{JB.spApi=api;try{prev&&prev(api)}catch(e){}JB.spq.splice(0).forEach(f=>{try{f(api)}catch(e){}})};
+ const s=document.createElement('script');s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;s.onerror=()=>{JB.spl=false;toast('Não consegui carregar o player do Spotify (bloqueado ou sem internet).')};document.head.appendChild(s)}
+function jbSWrap(E){const box=jb$('jkyts');if(!box||jb$('jkyw-'+E.tk))return;const w=document.createElement('div');w.className='jkyt jksp'+(E.col?' col':'');w.id='jkyw-'+E.tk;
+ w.innerHTML='<div class="jkytp"></div><button data-jk="ytmin" title="Encolher/ampliar os players" aria-label="Encolher ou ampliar os players">⤡</button>';box.appendChild(w)}
+function jbSpFim(E){if(!E||JB.eng.t[E.tk]!==E||E.col||Date.now()-(E.fimT||0)<4000)return;E.fimT=Date.now();jbMEnd(E)}
+function jbSpCria(E,sp){const [tp,id]=sp.split(':');
+ jbSP(api=>{if(JB.eng.t[E.tk]!==E)return;const w=jb$('jkyw-'+E.tk),alvo=w&&w.querySelector('.jkytp');if(!alvo)return;
+  try{api.createController(alvo,{uri:'spotify:'+tp+':'+id,width:'100%',height:E.col?352:152},ctl=>{
+   if(JB.eng.t[E.tk]!==E){try{ctl.destroy()}catch(e){}return}
+   E.ctl=ctl;
+   ctl.addListener('ready',()=>{if(JB.eng.t[E.tk]!==E)return;E.ready=true;jbMApply();jbUiAll()});
+   ctl.addListener('playback_update',ev=>{const d=ev&&ev.data;if(!d||JB.eng.t[E.tk]!==E)return;
+    const pp=E.pos,pd=E.dur,pausado=E.paused;
+    E.ready=true;E.pos=(+d.position||0)/1000;E.dur=(+d.duration||0)/1000;E.paused=!!d.isPaused;E.tUp=Date.now();if(!E.paused)E.started=true;
+    if(E.started&&JB.bloq&&!E.paused){JB.bloq=false;jbUiAll()}
+    if(E.seekTo!=null&&E.started&&E.dur>0){const x=E.seekTo;E.seekTo=null;if(x>2&&!E.col)try{ctl.seek(Math.floor(x))}catch(e){}}
+    /* fim da faixa (só faixa/episódio; álbum e playlist seguem sozinhos) */
+    if(!E.col&&E.started&&E.dur>0&&(E.pos>=E.dur-0.6||(E.paused&&!pausado&&pd>0&&pp>=pd-2&&Date.now()-(E.cmdT||0)>2500)))return jbSpFim(E);
+    /* o mestre apertou play/pause dentro do próprio embed → vale para a mesa */
+    const m=jbTrk(E.tk);
+    if(JB.gm&&m&&E.started&&!E.mudo&&!d.isBuffering&&E.paused===m.on&&Date.now()-(E.cmdT||0)>2500&&!E.fim){jbToggle(m)}})
+  })}catch(e){toast('Não consegui abrir o player do Spotify.')}})}
+function jbMStart(m){const E={tk:m.tk,sr:m.sr||0,k:m.y?'y':m.sp?'s':'a',fim:false};JB.eng.t[m.tk]=E;const t=jbTarget(m);
  if(m.y){jbYWrap(E);jbYT(()=>{if(JB.eng.t[E.tk]!==E)return;jbYTCria(E,m.y,t)})}
+ else if(m.sp){E.col=!/^(track|episode):/.test(m.sp);E.ready=false;E.paused=true;E.started=false;E.pos=0;E.dur=0;E.tUp=Date.now();E.seekTo=(!E.col&&t>2)?t:null;jbSWrap(E);jbSpCria(E,m.sp)}
  else{const a=new Audio();E.a=a;a.preload='auto';a.loop=!!m.lp;a.volume=jbVT(m);{const src=jbSrc(m.u);if(src)a.src=src}
   a.addEventListener('ended',()=>jbMEnd(E));a.addEventListener('error',()=>jbErroFaixa(E));
   a.addEventListener('loadedmetadata',()=>{const c=jbTrk(E.tk),x=c?jbTarget(c):t;if(x>1)try{a.currentTime=Math.min(x,Math.max(0,(a.duration||x)-0.5))}catch(e){}},{once:true});
   if(m.on&&a.getAttribute('src'))jbPlayE(E)}
- setTimeout(()=>jbCheckBloq(E),2800)}
+ setTimeout(()=>jbCheckBloq(E),2800);if(m.sp)setTimeout(()=>jbCheckBloq(E),7000)}
 function jbMStop(tk){const E=JB.eng.t[tk];delete JB.eng.t[tk];
- try{if(E){if(E.k=='a'){E.a.pause();E.a.removeAttribute('src');E.a.load()}else if(E.yp&&E.yp.destroy)E.yp.destroy()}}catch(e){}
+ try{if(E){if(E.k=='a'){E.a.pause();E.a.removeAttribute('src');E.a.load()}else if(E.k=='s'){if(E.ctl&&E.ctl.destroy)E.ctl.destroy()}else if(E.yp&&E.yp.destroy)E.yp.destroy()}}catch(e){}
  const w=jb$('jkyw-'+tk);if(w)w.remove()}
 function jbMApply(){const T=jbTracks(),ids=new Set(T.map(x=>x.tk));
  Object.keys(JB.eng.t).forEach(tk=>{if(!ids.has(tk))jbMStop(tk)});
@@ -195,7 +227,7 @@ function jbMApply(){const T=jbTracks(),ids=new Set(T.map(x=>x.tk));
   if(E.k=='a'&&jbIsLoc(m.u)&&JB.blobs[m.u]&&!E.a.getAttribute('src')){E.err=false;E.a.src=JB.blobs[m.u];try{E.a.load()}catch(e){}}   /* arquivo local terminou de carregar depois da faixa */
   if((m.sr||0)!=E.sr){E.sr=m.sr||0;E.fim=false;jbSeekE(E,jbTarget(m))}
   if(m.on){if(!jbIsPlaying(E)&&!E.fim)jbPlayE(E);
-   if(!JB.gm&&!E.fim){const t=jbTarget(m),c=jbTime(E),d=jbDur(E);if(Math.abs(c-t)>3&&(!d||t<d-1))jbSeekE(E,t)}}
+   if(!JB.gm&&!E.fim&&!E.col&&(E.k!='s'||E.started)){const t=jbTarget(m),c=jbTime(E),d=jbDur(E);if(Math.abs(c-t)>3&&(!d||t<d-1))jbSeekE(E,t)}}
   else if(jbIsPlaying(E))jbPauseE(E)})}
 function jbMEnd(E){if(!E||JB.eng.t[E.tk]!==E)return;const m=jbTrk(E.tk);if(!m)return;
  if(m.lp){jbSeekE(E,0);jbPlayE(E);if(JB.gm){m.p=0;m.t0=Date.now();m.on=true;jbPush()}return}
@@ -205,7 +237,7 @@ function jbMEnd(E){if(!E||JB.eng.t[E.tk]!==E)return;const m=jbTrk(E.tk);if(!m)re
 function jbErroFaixa(E){if(!E||JB.eng.t[E.tk]!==E||E.err)return;E.err=true;const m=jbTrk(E.tk);toast('Não consegui tocar '+(m?'“'+m.n+'”':'a faixa')+'. O link é direto/permitido?')}
 function jbBloq(){if(JB.bloq)return;JB.bloq=true;jbUiAll()}
 function jbCheckBloq(E){if(JB.eng.t[E.tk]!==E)return;const m=jbTrk(E.tk);if(!m||!m.on||E.fim)return;
- try{if(E.k=='y'){if(E.yr){const s=E.yp.getPlayerState();if(s===-1||s===5)jbBloq()}}else if(E.a.paused)jbBloq()}catch(e){}}
+ try{if(E.k=='s'){if(!E.started)jbBloq()}else if(E.k=='y'){if(E.yr){const s=E.yp.getPlayerState();if(s===-1||s===5)jbBloq()}}else if(E.a.paused)jbBloq()}catch(e){}}
 function jbAApply(){const A=JB.st.a,E=JB.eng.a;
  Object.keys(E).forEach(id=>{if(!A[id]){try{E[id].a.pause();E[id].a.removeAttribute('src');E[id].a.load()}catch(e){}delete E[id]}});
  Object.keys(A).forEach(id=>{const l=A[id];let e=E[id];
@@ -228,7 +260,7 @@ function jbAplicaTudo(){jbMApply();jbAApply();jbUiAll()}
 function jbEnvia(ev,pl){if(!JB.canal||!JB.gm&&ev!='ask'&&ev!='sug')return;try{JB.canal.send({type:'broadcast',event:ev,payload:Object.assign({f:jbMe()},pl||{})})}catch(e){}}
 function jbPush(){if(!JB.gm)return;JB.st.r=(JB.st.r||0)+1;jbAvisoLocal();jbAplicaTudo();if(JB.bc)jbEnvia('st',{s:JB.st})}
 function jbSnap(){jbTracks().forEach(m=>{if(m.on){m.p=jbTarget(m);m.t0=Date.now()}})}
-const jbFaixa=(it,li)=>({id:it.id,n:it.n,u:it.u,y:jbYtId(it.u)||null,on:true,p:0,t0:Date.now(),lp:false,li:li||null,tk:jbUid(),sr:0,v:100});
+const jbFaixa=(it,li)=>({id:it.id,n:it.n,u:it.u,y:jbYtId(it.u)||null,sp:jbSpId(it.u),on:true,p:0,t0:Date.now(),lp:false,li:li||null,tk:jbUid(),sr:0,v:100});
 function jbTocar(it,li){if(!it)return;JB.st.x=JB.st.x.filter(z=>z.id!=it.id);JB.st.m=jbFaixa(it,li);jbPush()}
 /* “tocar junto”: liga/desliga uma música extra que soa ao mesmo tempo que as outras */
 function jbJunto(it){if(!it)return;const S=JB.st,cur=jbTracks().find(x=>x.id==it.id);
@@ -254,7 +286,7 @@ function jbSfxGm(it,previa){if(!previa)jbAvisoLocal(it.u);const p={id:it.id,u:it
  if((JB.sfx[it.id]||[]).length&&it.lp){jbSfxStop(it.id);if(!previa&&JB.bc)jbEnvia('sfxstop',{id:it.id});return}
  if(!previa&&JB.bc)jbEnvia('sfx',{x:p});jbSfx(p)}
 function jbSaneM(m){if(!m||typeof m!='object'||!jbUrlOk(m.u))return null;const tk=String(m.tk||'').replace(/[^\w-]/g,'').slice(0,64);if(!tk)return null;
- return{id:String(m.id||''),n:String(m.n||'Faixa').slice(0,120),u:m.u,y:m.y&&/^[\w-]{11}$/.test(m.y)?m.y:null,on:!!m.on,p:+m.p||0,t0:Date.now(),lp:!!m.lp,li:m.li?String(m.li):null,tk,sr:+m.sr||0,v:jbCl(+m.v,100)}}
+ return{id:String(m.id||''),n:String(m.n||'Faixa').slice(0,120),u:m.u,y:m.y&&/^[\w-]{11}$/.test(m.y)?m.y:null,sp:typeof m.sp=='string'&&JB_SPRE.test(m.sp)?m.sp:null,on:!!m.on,p:+m.p||0,t0:Date.now(),lp:!!m.lp,li:m.li?String(m.li):null,tk,sr:+m.sr||0,v:jbCl(+m.v,100)}}
 function jbSane(s){const o=jbSt0();if(!s||typeof s!='object')return o;
  if(s.v){['m','a','s'].forEach(k=>{o.v[k]=jbCl(+s.v[k],o.v[k])})}
  o.m=jbSaneM(s.m);const seen=new Set(o.m?[o.m.tk]:[]);
@@ -291,9 +323,9 @@ function jbMontar(){if(jb$('jkmini'))return;
  const P=document.createElement('section');P.id='jkbx';P.hidden=true;P.setAttribute('aria-label','Jukebox da mesa');
  P.innerHTML=`<header><b>🎵 Jukebox</b><span id="jkmode"></span><span class="grow"></span><button data-jk="mtog" title="Mostrar ou esconder a janelinha do player" aria-label="Mostrar ou esconder a janelinha do player">🪟</button><button data-jk="fechar" aria-label="Fechar">✕</button></header><div class="jkmsel"><label>🎲 Mesa <select id="jkmsel" aria-label="Mesa da Jukebox"></select></label></div><div id="jknowbig"></div><div class="jkvolbar">${jbVolHTML()}</div><nav id="jktabs"></nav><div id="jkbody"></div><div id="jkmod" hidden></div><input type="file" id="jkfile" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">`;document.body.appendChild(P)}
 function jbTrkHTML(m){const gm=JB.gm,main=!!JB.st.m&&m.tk==JB.st.m.tk,li=m.li&&JB.lib.l.find(x=>x.id==m.li),tk=esc(m.tk);
- return`<div class="jkm" data-tk="${tk}"><div class="jkt"><b>${esc(m.n)}</b><small>${li?'📋 '+esc(li.n):main?'🎵 Música':'🎶 Tocando junto'}${m.y?' · YouTube':''}</small></div><div class="jkbar${gm?' gm':''}" data-jk="seek" data-tk="${tk}"><i></i></div><div class="jktm"><span class="jkcur">0:00</span><span class="jkdur">--:--</span></div>`+
+ return`<div class="jkm" data-tk="${tk}"><div class="jkt"><b>${esc(m.n)}</b><small>${li?'📋 '+esc(li.n):main?'🎵 Música':'🎶 Tocando junto'}${m.y?' · YouTube':''}${m.sp?' · Spotify':''}</small></div><div class="jkbar${gm?' gm':''}" data-jk="seek" data-tk="${tk}"><i></i></div><div class="jktm"><span class="jkcur">0:00</span><span class="jkdur">--:--</span></div>`+
   (gm?`<div class="jkct">${main?`<button data-jk="prev" title="Anterior / início">⏮</button>`:''}<button data-jk="pp" data-tk="${tk}" class="pri" title="Tocar/pausar">${m.on?'⏸':'▶'}</button>${main?`<button data-jk="next" title="Próxima">⏭</button>`:''}<button data-jk="lp" data-tk="${tk}" aria-pressed="${!!m.lp}" title="Repetir esta faixa">🔂</button><button data-jk="stop" data-tk="${tk}" title="Parar esta música">⏹</button></div>`:`<div class="jkct mut">${m.on?'▶ Tocando':'⏸ Pausado'}</div>`)+
-  `<div class="jkvt"><label title="Seu volume desta música (só neste aparelho)">🔉<input type="range" min="0" max="100" value="${Math.round(jbLI(m.id)*100)}" data-jkt="${esc(m.id)}" aria-label="Seu volume desta música"></label>${gm?`<label title="Volume desta música para toda a mesa">🎚️<input type="range" min="0" max="100" value="${m.v==null?100:m.v}" data-jktg="${tk}" aria-label="Volume desta música para a mesa"></label>`:''}</div></div>`}
+  (m.sp?`<div class="jkvt"><small class="mut jksvn">🟢 Spotify: o volume é o do seu aparelho/Spotify (o 🔇 daqui pausa).</small></div>`:`<div class="jkvt"><label title="Seu volume desta música (só neste aparelho)">🔉<input type="range" min="0" max="100" value="${Math.round(jbLI(m.id)*100)}" data-jkt="${esc(m.id)}" aria-label="Seu volume desta música"></label>${gm?`<label title="Volume desta música para toda a mesa">🎚️<input type="range" min="0" max="100" value="${m.v==null?100:m.v}" data-jktg="${tk}" aria-label="Volume desta música para a mesa"></label>`:''}</div>`)+`</div>`}
 function jbNowHTML(){const T=jbTracks(),L=Object.keys(JB.st.a),gm=JB.gm;let h='';
  if(JB.bloq)h+=`<button class="jkbloq pri" data-jk="unlock">🔊 Toque aqui para liberar o som da mesa</button>`;
  h+=T.map(m=>jbTrkHTML(m)).join('');
@@ -311,7 +343,7 @@ function jbMiniStyle(){const M=jb$('jkmini');if(!M)return;const vw=innerWidth,vh
  else{M.style.left='';M.style.bottom='';M.style.transform=''}}
 function jbUiMini(){const M=jb$('jkmini'),R=jb$('jkreo');if(!M)return;const T=jbTracks(),has=T.length>0||Object.keys(JB.st.a).length>0||JB.bloq,off=has&&JB.mOff;
  M.hidden=!has;M.classList.toggle('closed',off);M.inert=off;M.setAttribute('aria-hidden',off?'true':'false');
- M.classList.toggle('pan',JB.open);M.classList.toggle('hasyt',T.some(x=>x.y));
+ M.classList.toggle('pan',JB.open);M.classList.toggle('hasyt',T.some(x=>x.y||x.sp));
  jb$('jkyts').classList.toggle('min',JB.ytMin);
  if(R){R.hidden=!(off&&!JB.open);R.textContent=JB.bloq?'🔊 Toque para liberar o som':'🎵 Mostrar player';if(!R.hidden&&R._mvAplica)R._mvAplica()}
  jbMiniStyle()}
@@ -342,9 +374,9 @@ function jbListFill(){const L=jb$('jklist');if(!L||!JB.gm)return;const t=JB.tab;
 function jbFiltra(arr){const q=JB.q.trim().toLowerCase(),tg=JB.tag.toLowerCase();return arr.filter(x=>(!q||(x.n+' '+(x.t||[]).join(' ')).toLowerCase().includes(q))&&(!tg||(x.t||[]).some(t=>t.toLowerCase()==tg)))}
 function jbListMus(){const a=jbFiltra(JB.lib.m),T=jbTracks();
  const top=T.length?`<div class="jkbar2"><button data-jk="mclr">⏹ Parar todas as músicas (${T.length})</button><small class="mut">＋🎵 toca uma música junto com as outras</small></div>`:'';
- if(!a.length)return top+`<p class="mut jkvz">${JB.lib.m.length?'Nada encontrado.':'Biblioteca vazia. Use “＋ Música” (link do YouTube ou de um arquivo de áudio) ou “📥 Em massa”.'}</p>`;
+ if(!a.length)return top+`<p class="mut jkvz">${JB.lib.m.length?'Nada encontrado.':'Biblioteca vazia. Use “＋ Música” (link do YouTube, do Spotify ou de um arquivo de áudio) ou “📥 Em massa”.'}</p>`;
  return top+a.map(x=>{const y=jbYtId(x.u),pl=T.find(t=>t.id==x.id),on=!!pl;
-  return`<div class="jkr${on?' on':''}"><button class="pri" data-jk="play" data-id="${x.id}" title="Tocar agora (troca a música principal)">${pl&&pl.on?'⏸':'▶'}</button>${y?`<img src="https://i.ytimg.com/vi/${y}/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<div class="jkn"><b>${esc(x.n)}</b><small>${y?'YouTube':'áudio'}${(x.t||[]).length?' · '+x.t.map(esc).join(', '):''}</small></div><span class="jkrb"><button data-jk="junto" data-id="${x.id}" title="${on?'Parar esta música':'Tocar junto com as outras'}">${on?'⏹':'＋🎵'}</button><button data-jk="topl" data-id="${x.id}" title="Adicionar a uma playlist">＋📋</button><button data-jk="edit" data-id="${x.id}" data-t="m" title="Editar">✎</button><button data-jk="del" data-id="${x.id}" data-t="m" title="Remover">🗑</button></span></div>`}).join('')}
+  return`<div class="jkr${on?' on':''}"><button class="pri" data-jk="play" data-id="${x.id}" title="Tocar agora (troca a música principal)">${pl&&pl.on?'⏸':'▶'}</button>${y?`<img src="https://i.ytimg.com/vi/${y}/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<div class="jkn"><b>${esc(x.n)}</b><small>${y?'YouTube':jbSpId(x.u)?'Spotify':'áudio'}${(x.t||[]).length?' · '+x.t.map(esc).join(', '):''}</small></div><span class="jkrb"><button data-jk="junto" data-id="${x.id}" title="${on?'Parar esta música':'Tocar junto com as outras'}">${on?'⏹':'＋🎵'}</button><button data-jk="topl" data-id="${x.id}" title="Adicionar a uma playlist">＋📋</button><button data-jk="edit" data-id="${x.id}" data-t="m" title="Editar">✎</button><button data-jk="del" data-id="${x.id}" data-t="m" title="Remover">🗑</button></span></div>`}).join('')}
 function jbListAmb(){const a=jbFiltra(JB.lib.a);const ativas=Object.keys(JB.st.a).length;
  const top=ativas?`<div class="jkbar2"><button data-jk="ambclr">⏹ Parar todas as camadas (${ativas})</button></div>`:'';
  if(!a.length)return top+`<p class="mut jkvz">${JB.lib.a.length?'Nada encontrado.':'Nenhuma ambiência. Use “＋ Ambiência” com o link de um áudio (chuva, taverna, floresta…). Várias podem tocar juntas.'}</p>`;
@@ -365,8 +397,8 @@ function jbMesaHTML(){const V=JB.st.v;
  <label>🎵 Música <input type="range" min="0" max="100" value="${V.m}" data-jkg="m"></label><label>🌧️ Ambiência <input type="range" min="0" max="100" value="${V.a}" data-jkg="a"></label><label>💥 Efeitos <input type="range" min="0" max="100" value="${V.s}" data-jkg="s"></label>
  <h4>💡 Sugestões dos jogadores</h4>${JB.sug.length?JB.sug.map(s=>`<div class="jkr"><div class="jkn"><b>${esc(s.n||s.u)}</b><small>${esc(s.nm)} · ${esc(s.u.slice(0,60))}</small></div><span class="jkrb"><button data-jk="sugok" data-id="${s.id}" title="Adicionar à biblioteca">＋</button><button data-jk="sugno" data-id="${s.id}" title="Dispensar">✕</button></span></div>`).join(''):'<p class="mut jkvz">Nenhuma por enquanto.</p>'}
  <h4>💾 Biblioteca</h4><div class="jkbar2"><button data-jk="exp">⬇ Exportar</button><button data-jk="imp">⬆ Importar</button></div><small class="mut">Fica só neste navegador (arquivos do aparelho não entram na exportação). Exporte para guardar ou levar a outro aparelho.</small>
- <h4>ℹ️ Links que funcionam</h4><small class="mut"><b>Música:</b> link do YouTube (o vídeo aparece numa janelinha que cada jogador pode mover, aumentar, fechar e reabrir; com <b>＋🎵</b> várias músicas tocam juntas) ou link direto de um arquivo .mp3/.ogg/.wav. <b>Ambiência e efeitos:</b> só link direto de áudio (YouTube não vale). Serve hospedagem que permita ouvir de outro site (GitHub raw, Archive.org, Catbox, Dropbox com <code>?raw=1</code>…). Arquivos do seu computador não são compartilhados.</small></div>`}
-function jbSugForm(){return`<div class="jkmesa"><p>Quer ouvir algo na mesa? Mande para o mestre um link do YouTube ou de um áudio. Ele decide se coloca na biblioteca.</p><label>Nome (opcional)<input id="jksn" maxlength="100"></label><label>Link<input id="jksu" placeholder="https://…"></label><div class="jkbar2"><button class="pri" data-jk="sugsend" ${JB.canal?'':'disabled'}>Enviar ao mestre</button></div>${JB.canal?'':'<small class="mut">Entre numa campanha (aba 🏰 Campanhas) para enviar sugestões.</small>'}</div>`}
+ <h4>ℹ️ Links que funcionam</h4><small class="mut"><b>Música:</b> link do YouTube (o vídeo aparece numa janelinha que cada jogador pode mover, aumentar, fechar e reabrir; com <b>＋🎵</b> várias músicas tocam juntas), link do <b>Spotify</b> (faixa, álbum, playlist ou podcast — cada pessoa ouve pela própria conta: <b>logada no Spotify neste navegador</b> toca inteira, senão só a prévia de 30 s; o Spotify não deixa o site controlar o volume) ou link direto de um arquivo .mp3/.ogg/.wav. <b>Ambiência e efeitos:</b> só link direto de áudio (YouTube não vale). Serve hospedagem que permita ouvir de outro site (GitHub raw, Archive.org, Catbox, Dropbox com <code>?raw=1</code>…). Arquivos do seu computador não são compartilhados.</small></div>`}
+function jbSugForm(){return`<div class="jkmesa"><p>Quer ouvir algo na mesa? Mande para o mestre um link do YouTube, do Spotify ou de um áudio. Ele decide se coloca na biblioteca.</p><label>Nome (opcional)<input id="jksn" maxlength="100"></label><label>Link<input id="jksu" placeholder="https://…"></label><div class="jkbar2"><button class="pri" data-jk="sugsend" ${JB.canal?'':'disabled'}>Enviar ao mestre</button></div>${JB.canal?'':'<small class="mut">Entre numa campanha (aba 🏰 Campanhas) para enviar sugestões.</small>'}</div>`}
 
 /* ---- modais ---- */
 function jbModal(h,ctx){const m=jb$('jkmod');m.innerHTML=`<div class="jkmc">${h}</div>`;m.hidden=false;JB.ctx=ctx;const i=m.querySelector('input,textarea');if(i)setTimeout(()=>i.focus(),30)}
@@ -374,18 +406,20 @@ function jbFechaModal(){const m=jb$('jkmod');if(m){m.hidden=true;m.innerHTML=''}
 const jbNomeTp={m:'música',a:'ambiência',s:'efeito',l:'playlist'};
 function jbForm(tp,it){const novo=!it;it=it||{};const f=(l,n,v,ex='')=>`<label>${l}<input name="${n}" value="${esc(v==null?'':v)}" ${ex}></label>`;
  let h=`<h3>${novo?'Adicionar':'Editar'} ${jbNomeTp[tp]}</h3>`+f('Nome','n',it.n,'maxlength="80"');
- if(tp!='l')h+=f(tp=='m'?'Link (YouTube ou arquivo de áudio direto)':'Link do arquivo de áudio (mp3, ogg, wav…)','u',it.u,'placeholder="https://…"')+(jbIsLoc(it.u)?'<small class="mut">📁 Arquivo do seu aparelho — toca só aqui.</small><button type="button" data-jk="cloud" title="Envia o arquivo para a nuvem; os jogadores passam a ouvir">☁️ Enviar para a nuvem (jogadores ouvem)</button>':(jbIsNuvemUrl(it.u)?'<small class="mut">☁️ Arquivo na nuvem — todos na mesa ouvem.'+(jbR2()?'':' Apagado sozinho após '+JB_DIAS+' dias.')+'</small>':''));
+ if(tp!='l')h+=f(tp=='m'?'Link (YouTube, Spotify ou arquivo de áudio direto)':'Link do arquivo de áudio (mp3, ogg, wav…)','u',it.u,'placeholder="https://…"')+(jbIsLoc(it.u)?'<small class="mut">📁 Arquivo do seu aparelho — toca só aqui.</small><button type="button" data-jk="cloud" title="Envia o arquivo para a nuvem; os jogadores passam a ouvir">☁️ Enviar para a nuvem (jogadores ouvem)</button>':(jbIsNuvemUrl(it.u)?'<small class="mut">☁️ Arquivo na nuvem — todos na mesa ouvem.'+(jbR2()?'':' Apagado sozinho após '+JB_DIAS+' dias.')+'</small>':''));
  if(tp=='m'||tp=='a')h+=f('Tags (separe por vírgula)','t',(it.t||[]).join(', '),'placeholder="Combate, Taverna…"');
  if(tp=='a')h+=f('Volume padrão (0–100)','v',it.v==null?70:it.v,'type="number" min="0" max="100"');
  if(tp=='s')h+=`<div class="jkg"><label>Ícone<input name="i" value="${esc(it.i||'💥')}" maxlength="4" list="jkicons"></label><label>Cor<input name="c" type="color" value="${esc(it.c||'#3e8bff')}"></label><label>Volume<input name="v" type="number" min="0" max="100" value="${it.v==null?100:it.v}"></label></div><datalist id="jkicons">${JB_ICONES.map(i=>`<option value="${i}">`).join('')}</datalist><div class="jkg"><label>Início (s)<input name="a" type="number" min="0" step="0.1" value="${it.a||0}"></label><label>Fim (s) — 0 = até o fim<input name="b" type="number" min="0" step="0.1" value="${it.b||0}"></label><label class="chk"><input name="lp" type="checkbox" ${it.lp?'checked':''}> Repetir (loop)</label></div>`;
  h+=`<div class="jkbt"><button class="pri" data-jk="msave">Salvar</button><button data-jk="mclose">Cancelar</button></div>`;jbModal(h,{k:'form',tp,id:it.id})}
-async function jbTitulo(u){const y=jbYtId(u);
+async function jbTitulo(u){const y=jbYtId(u),sp=jbSpId(u);
+ if(sp){const [tp,id]=sp.split(':');try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const r=await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent('https://open.spotify.com/'+tp+'/'+id),{signal:c.signal});clearTimeout(t);const j=await r.json();if(j&&j.title)return String(j.title).slice(0,80)}catch(e){}
+  return({track:'Faixa do Spotify',album:'Álbum do Spotify',playlist:'Playlist do Spotify',episode:'Episódio do Spotify',show:'Podcast do Spotify',artist:'Artista do Spotify'})[tp]||'Spotify'}
  if(y){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const r=await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+y),{signal:c.signal});clearTimeout(t);const j=await r.json();if(j&&j.title)return String(j.title).slice(0,80)}catch(e){}return'Vídeo do YouTube'}
  try{const p=decodeURIComponent(new URL(u).pathname.split('/').pop()||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_-]+/g,' ').trim();if(p)return p.slice(0,80)}catch(e){}return'Faixa'}
 async function jbSalvaForm(){const c=JB.ctx,M=jb$('jkmod'),g=n=>{const e=M.querySelector(`[name="${n}"]`);return e?(e.type=='checkbox'?e.checked:e.value.trim()):''};const tp=c.tp;
  if(tp=='l'){const n=g('n');if(!n)return toast('Dê um nome à playlist.');if(c.id){const L=JB.lib.l.find(x=>x.id==c.id);if(L)L.n=n}else{const L={id:jbUid(),n,i:[],sh:false,lp:true};JB.lib.l.push(L);JB.pl=L.id}}
- else{const u=g('u');if(!jbUrlOk(u)&&!(jbIsLoc(u)&&c.id))return toast('Cole um link que comece com http:// ou https://');
-  if(tp!='m'&&jbYtId(u))return toast('YouTube só funciona em Música (o vídeo precisa aparecer). Aqui use um link direto de áudio.');
+ else{const u=jbNormU(g('u'));if(!jbUrlOk(u)&&!(jbIsLoc(u)&&c.id))return toast('Cole um link que comece com http:// ou https:// (ou um link/URI do Spotify)');
+  if(tp!='m'&&(jbYtId(u)||jbSpId(u)))return toast('YouTube e Spotify só funcionam em Música (o player precisa aparecer). Aqui use um link direto de áudio.');
   const n=g('n')||await jbTitulo(u),it={n,u};
   if(tp=='m'||tp=='a')it.t=String(g('t')).split(',').map(s=>s.trim()).filter(Boolean).slice(0,8);
   if(tp=='a')it.v=jbCl(+g('v'),70);
@@ -395,8 +429,8 @@ async function jbSalvaForm(){const c=JB.ctx,M=jb$('jkmod'),g=n=>{const e=M.query
 function jbBulk(tp){jbModal(`<h3>Adicionar vários — ${jbNomeTp[tp]}</h3><p class="mut">Um por linha. Formatos: <code>link</code> · <code>Nome | link</code> · <code>Nome | link | tag1, tag2</code></p><textarea rows="8" placeholder="https://…&#10;Taverna do Dragão | https://…/taverna.mp3 | Taverna"></textarea><div class="jkbt"><button class="pri" data-jk="bsave">Adicionar</button><button data-jk="mclose">Cancelar</button></div>`,{k:'bulk',tp})}
 async function jbBulkSalva(){const tp=JB.ctx.tp,t=jb$('jkmod').querySelector('textarea').value;let n=0;
  for(const ln of t.split(/\n/)){const p=ln.split('|').map(s=>s.trim());let nome='',u='',tg='';
-  if(jbUrlOk(p[0])){u=p[0];tg=p[1]||''}else{nome=p[0];u=p[1];tg=p[2]||''}
-  if(!jbUrlOk(u)||(tp!='m'&&jbYtId(u)))continue;if(!nome)nome=await jbTitulo(u);
+  if(jbUrlOk(jbNormU(p[0]))){u=jbNormU(p[0]);tg=p[1]||''}else{nome=p[0];u=jbNormU(p[1]);tg=p[2]||''}
+  if(!jbUrlOk(u)||(tp!='m'&&(jbYtId(u)||jbSpId(u))))continue;if(!nome)nome=await jbTitulo(u);
   const it={id:jbUid(),n:nome,u};if(tp=='m'||tp=='a')it.t=tg.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8);if(tp=='a')it.v=70;if(tp=='s')Object.assign(it,{i:'💥',c:'#3e8bff',v:100,a:0,b:0,lp:false});
   JB.lib[tp].push(it);n++}
  jbSave();jbFechaModal();jbRender();toast(n?n+' item(ns) adicionado(s).':'Nenhum link válido encontrado.')}
@@ -467,7 +501,7 @@ function jbAcao(b){const a=b.dataset.jk,id=b.dataset.id,lib=JB.lib;
  case'sugok':{const s=JB.sug.find(x=>x.id==id);if(!s)return;const it={id:jbUid(),n:s.n||'Faixa sugerida',u:s.u,t:[]};JB.sug=JB.sug.filter(x=>x.id!=id);
   (async()=>{if(!s.n)it.n=await jbTitulo(s.u);lib.m.push(it);jbSave();jbRender();toast('Adicionada à biblioteca de músicas.')})();return}
  case'sugno':JB.sug=JB.sug.filter(x=>x.id!=id);return jbRender();
- case'sugsend':{const u=jb$('jksu').value.trim(),n=jb$('jksn').value.trim();if(!jbUrlOk(u))return toast('Cole um link que comece com http:// ou https://');
+ case'sugsend':{let u=jb$('jksu').value.trim(),n=jb$('jksn').value.trim();if(!jbUrlOk(u=jbNormU(u)))return toast('Cole um link que comece com http:// ou https://');
   jbEnvia('sug',{n,u,nm:(typeof NV!='undefined'&&NV.nome)||'Jogador'});jb$('jksu').value='';jb$('jksn').value='';return toast('Sugestão enviada ao mestre.')}
  case'exp':return jbExporta();
  case'imp':return jb$('jkfile').click();

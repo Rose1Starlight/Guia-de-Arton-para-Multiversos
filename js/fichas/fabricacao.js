@@ -92,7 +92,8 @@ function fbSk(f,D,k){const s=skillList(f).find(x=>x.k==k);return s?{k,l:s.l,tr:!
 const fbModDois=p=>FB.dois&&p.cons&&!p.proj?-5:0;
 const fbOfi0=f=>{const o=fbOficios(f);return o[0]?o[0].k:'arte'};
 /* efeitos de ⚙️ Automação / aba Efeitos que já estão somados na perícia (só para mostrar de onde vem) */
-function fbAuto(f,k){let R={};try{R=autResumo(f)}catch(e){}return [...(R['sk:'+k]||[]),...(R.per||[])]}
+function fbAuto(f,k){let R={};try{R=autResumo(f)}catch(e){}const st=f.per[k]||{},p=PER.find(x=>x[0]==k),at=st.at||(p?p[2]:st.at0)||'int',ats=new Set([at,...(Array.isArray(st.ax)?st.ax:[])]);
+ return [...(R['sk:'+k]||[]),...(R.per||[]),...[...ats].flatMap(a=>R['satr:'+a]||[])]}
 
 /* tudo que entra no teste agora: modificador fixo, bônus (número/dado), custos, vários d20… */
 function fbMesa(f,D,k,extra){const T_=FB.t,s=fbSk(f,D,k),F=fbF(f);let mod=(s?s.tot:0)+(extra||0),parts=[],nomes=[],custos=[],err='';

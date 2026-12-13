@@ -124,10 +124,13 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
   g.save();g.strokeStyle='#000';g.lineWidth=1.5;g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='bottom';
   [['Curto',9],['Médio',30],['Longo',90]].forEach(([n,m])=>{const R=m/C.m*S;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
    if(cy-R>14&&cy-R<r.height&&cx>0&&cx<r.width){g.fillStyle='#000';g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=3;g.strokeText(`${n} ${m} m`,cx,cy-R-2);g.fillText(`${n} ${m} m`,cx,cy-R-2);g.strokeStyle='#000';g.lineWidth=1.5}});g.restore()}
- const NMS=[];
+ const NMS=[],FC=new Map();
+ /* token ligado a uma ficha usa AO VIVO a imagem da ficha (com o mesmo zoom e enquadramento); a miniatura guardada no token (t.img) é só reserva e é o que os outros jogadores recebem */
+ const vfi=t=>{if(!t.char||t.imgF===false)return null;if(!FC.has(t.char)){let f=null;try{f=vtFicha(t)}catch(e){}FC.set(t.char,f&&typeof f.img=='string'&&/^(https?:|data:image)/.test(f.img)?f:null)}return FC.get(t.char)};
  vtToks().forEach(t=>{if(t.oculto&&!VT.gm)return;const s=t.tam*S,x=X(t.x),y=Y(t.y);if(x>r.width||y>r.height||x+s<0||y+s<0)return;
   g.save();g.globalAlpha=t.oculto?.45:1;g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.fillStyle=t.cor||'#556';g.fill();
-  const im=vtImg(t.img);if(im&&im.complete&&im.naturalWidth){g.save();g.clip();if(t.fx){g.translate(2*x+s,0);g.scale(-1,1)}const k=Math.max(s/im.naturalWidth,s/im.naturalHeight);g.drawImage(im,x+s/2-im.naturalWidth*k/2,y+s/2-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k);g.restore()}
+  let ff=vfi(t),im=vtImg(ff?ff.img:t.img);if(ff&&!(im&&im.complete&&im.naturalWidth)&&t.img){im=vtImg(t.img);ff=null}
+  if(im&&im.complete&&im.naturalWidth){g.save();g.clip();g.imageSmoothingQuality='high';if(t.fx){g.translate(2*x+s,0);g.scale(-1,1)}const pp=ff?imgP(ff.imgPos):{x:50,y:50},k=Math.max(s/im.naturalWidth,s/im.naturalHeight)*(ff?imgZ(ff):1),dw=im.naturalWidth*k,dh=im.naturalHeight*k;g.drawImage(im,x+(s-dw)*pp.x/100,y+(s-dh)*pp.y/100,dw,dh);g.restore()}
   else{g.fillStyle='#fff';g.font=`700 ${s*.45}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText((vtNm(t)||'?').trim().charAt(0).toUpperCase(),x+s/2,y+s/2)}
   g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.lineWidth=t.id==VT.sel?4:2;g.strokeStyle=t.id==VT.sel?'#ffd24a':'rgba(0,0,0,.7)';g.stroke();
   if(C.ini&&C.ini.on&&C.ini.t==t.id){g.save();g.strokeStyle='#ffd24a';g.lineWidth=3;g.setLineDash([6,4]);g.beginPath();g.arc(x+s/2,y+s/2,s/2+4,0,7);g.stroke();g.setLineDash([]);g.fillStyle='#ffd24a';g.font='700 14px sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('▼',x+s/2,y-16);g.restore()}
@@ -395,11 +398,11 @@ function vtSrc(b){if(!b)return '';if(!/^local:/.test(b))return b;if(VT.loc[b])re
  if(!VT.locTent[b]){VT.locTent[b]=1;const f=()=>{VT.falta[b]=1;VT.askT=0;vtPainel(true);vtDraw()};
   vtDbGet('bg:'+b.slice(6)).then(v=>{if(v){VT.loc[b]=URL.createObjectURL(v);delete VT.falta[b];vtPainel(true);vtDraw()}else f()}).catch(f)}return ''}
 /* reduz para um quadradinho (128 px) — usado nas imagens de token, que são pequenas o bastante para sincronizar */
-function vtRedu(src,pos,n){n=n||128;pos=pos||{x:50,y:50};return new Promise(ok=>{const i=new Image();i.onload=()=>{const k=Math.max(n/i.naturalWidth,n/i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k,c=document.createElement('canvas');c.width=c.height=n;
- c.getContext('2d').drawImage(i,-(w-n)*pos.x/100,-(h-n)*pos.y/100,w,h);try{ok(c.toDataURL('image/jpeg',.82))}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
+function vtRedu(src,pos,n,z){n=n||256;pos=pos||{x:50,y:50};z=z||1;return new Promise(ok=>{const i=new Image();if(/^https?:/.test(src))i.crossOrigin='anonymous';i.onload=()=>{const k=Math.max(n/i.naturalWidth,n/i.naturalHeight)*z,w=i.naturalWidth*k,h=i.naturalHeight*k,c=document.createElement('canvas');c.width=c.height=n;
+ const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(i,(n-w)*pos.x/100,(n-h)*pos.y/100,w,h);try{let o=c.toDataURL('image/webp',.93);if(!o.startsWith('data:image/webp'))o=c.toDataURL('image/jpeg',.92);ok(o)}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
 async function vtArq(file){const a=VT.arq,K=VT.arqK;VT.arq='';if(!file)return;
  if(a=='tok'){const t=VT.tokens.find(x=>x.id==VT.sel);if(!t||!vtPode(t))return;const u=URL.createObjectURL(file),d=await vtRedu(u);URL.revokeObjectURL(u);
-  if(d){t.img=d;vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
+  if(d){t.img=d;t.imgF=false;vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
  let key,x=null;if(a=='bg'){const id=vtUid();key='local:'+id;const u=URL.createObjectURL(file);x=await vtPrepara(u);URL.revokeObjectURL(u);if(x.data)VT.bgXfer[id]=x.data}else{key=K;if(!/^local:/.test(key||''))return}
  try{await vtDbPut('bg:'+key.slice(6),file)}catch(e){toast('Não foi possível guardar a imagem neste aparelho.');return}
  VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(file);delete VT.falta[key];
@@ -423,7 +426,10 @@ function vtRecebeBg(m){const k=m&&'local:'+m.id;if(!m||VT.gm||!vtUsada(k)||VT.lo
  if(r.c<r.n){vtPainel(true);return}
  delete VT.rx[m.id];try{const s=r.p.join(''),bin=atob(s.slice(s.indexOf(',')+1)),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   const b=new Blob([u8],{type:'image/jpeg'});vtDbPut('bg:'+m.id,b).catch(()=>{});VT.locTent[k]=1;VT.loc[k]=URL.createObjectURL(b);delete VT.falta[k];VT.bgProg=0;vtPainel(true);vtDraw()}catch(e){VT.rx={}}}
-async function vtPuxaImg(f,t){if(!f||!f.img)return;let u=f.img;if(!/^https?:/.test(u))u=await vtRedu(u,f.imgPos);if(u){t.img=u;vtSalvaT(t,true);vtPainel(true);vtDraw()}}
+/* chave da imagem da ficha (imagem + enquadramento + zoom): muda quando qualquer um deles muda */
+const vtImgKey=f=>['q256',f.imgv||f.img.length,f.img.slice(-20),imgP(f.imgPos).x,imgP(f.imgPos).y,imgZ(f)].join('|');
+/* grava no token a miniatura da imagem da ficha já enquadrada/ampliada (os outros jogadores recebem esta) e liga o token à imagem da ficha */
+async function vtPuxaImg(f,t){if(!f||!f.img)return;const key=vtImgKey(f);let u=await vtRedu(f.img,imgP(f.imgPos),256,imgZ(f));if(!u&&/^https?:/.test(f.img))u=f.img;if(u){t.img=u;t.imgF=true;t.imgK=key;vtSalvaT(t,true);vtPainel(true);vtDraw()}}
 
 /* ---------- ficha ↔ token ---------- */
 const vtFicha=t=>t&&t.char?(vtFichas().find(f=>f.id==t.char)||null):null;
@@ -565,7 +571,7 @@ function vtRsz(k,e){const x0=e.clientX,y0=e.clientY,U=VT.ui,w=$('vtmf'),fs0=+U.m
  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);vtUiSalva()};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 function vtMFArrasta(e){const w=$('vtmf'),r=w.getBoundingClientRect(),pr=w.parentElement.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
- const mv=ev=>{w.style.left=Math.max(0,ev.clientX-dx-pr.left)+'px';w.style.top=Math.max(0,ev.clientY-dy-pr.top)+'px'},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
+ const mv=ev=>{const L=Math.min(Math.max(0,ev.clientX-dx-pr.left),Math.max(0,pr.width-80)),T=Math.min(Math.max(0,ev.clientY-dy-pr.top),Math.max(0,pr.height-40));w.style.left=L+'px';w.style.top=T+'px';w.style.maxHeight=Math.max(120,pr.height-T-8)+'px'},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
  addEventListener('pointermove',mv);addEventListener('pointerup',up)}
 
 /* ---------- painel lateral ---------- */
@@ -645,7 +651,7 @@ function vtGridEsc(k){const C=VT.cena,r=$('vtcv').getBoundingClientRect(),S=vtS(
  C.cam.forEach(L=>{const d=vtCamDim(L,C);const w=d?d.w:(L.w>0?L.w:0);if(!(w>0))return;L.w=Math.max(.5,+(w/k).toFixed(3));L.x=+(cx+(L.x-cx)/k).toFixed(3);L.y=+(cy+(L.y-cy)/k).toFixed(3)});
  vtSalvaC();vtDraw();toast(C.cam.length?'▣ Grade ajustada ao mapa':'Não há mapas nesta cena para ajustar à grade.')}
 /* token ligado a uma ficha que ainda não tem imagem: usa o retrato da ficha (tenta de novo se o retrato mudar) */
-function vtImgAuto(){VT.imgT=VT.imgT||{};for(const t of VT.tokens){if(!t.char||t.img||!vtPode(t))continue;const f=vtFicha(t);if(!f||!f.img||VT.imgT[t.id]===f.img)continue;VT.imgT[t.id]=f.img;vtPuxaImg(f,t)}}
+function vtImgAuto(){VT.imgT=VT.imgT||{};for(const t of VT.tokens){if(!t.char||t.imgF===false||!vtPode(t))continue;const f=vtFicha(t);if(!f||!f.img)continue;const k=vtImgKey(f);if(t.imgK===k||VT.imgT[t.id]===k)continue;VT.imgT[t.id]=k;vtPuxaImg(f,t)}}
 function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtBand();vtCenBand();const p=$('vtpan');if(!p)return;if(soft&&p.contains(document.activeElement)&&document.activeElement.matches('input,select'))return;
  const t=VT.tokens.find(x=>x.id==VT.sel),C=VT.cena,ed=VT.gm||!VT.cid,fs=vtFichas();let h='<div class="vtph"><b>🎭 Painel</b><button data-vtb="painel" title="Minimizar o painel (reabrir em ☰ Painel)">»</button></div>';
  const tt=$('vttit');if(tt)tt.textContent=(VT.tit||'Mesa tática')+' · '+(C.nome||'Cena');
@@ -681,7 +687,7 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
  const fsel=$('vtfic');if(fsel)fsel.innerHTML='<option value="">📜 Token da ficha…</option>'+vtOpts(fs,'')}
 function vtAplica(k,v,id){const t=VT.tokens.find(x=>x.id==(id||VT.sel));if(!t||!vtPode(t))return;
  if(['pv','pvm','pvt','pm','pmm','pmt','def','desl'].includes(k))v=vtN(v,0);if(k=='pvt'||k=='pmt')v=Math.max(0,v);else if(k=='ini')v=v===''||v==null?null:vtN(v,0);else if(k=='tam')v=Math.max(.5,Math.min(10,Math.round(vtN(v,1)*2)/2));else if(k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')v=!!v;else if(k=='owner')v=v||null;
- t[k]=v;
+ t[k]=v;if(k=='img')t.imgF=false;   // imagem própria: o token deixa de acompanhar a ficha (botão “Da ficha” volta a ligar)
  if(k=='char'){const f=vtFicha(t);delete VT.vis[t.id];if(f){vtDaFicha(f,t);vtPush(t);if(!t.img)vtPuxaImg(f,t)}}
  if(k=='pv'||k=='pm'||k=='pvt'||k=='pmt')vtPush(t);
  vtSalvaT(t);vtDraw();if(k=='ini'||k=='char'||k=='nome'||k=='tam'||k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')vtPainel(true);
@@ -729,7 +735,7 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
    if(a=='dano'){const ab=Math.min(vtN(t[tk],0),n);t[tk]=vtN(t[tk],0)-ab;t[al]-=n-ab}   // dano gasta os temporários primeiro
    else t[al]=mx>0?Math.min(mx,t[al]+n):t[al]+n}vtPush(t);vtSalvaT(t,true);vtPainel();vtDraw();return}
  if(a=='ficha'){const f=vtFicha(t);if(f){vtDaFicha(f,t);delete VT.vis[t.id];vtSalvaT(t,true);vtPainel();vtDraw();toast('Token atualizado pela ficha')}return}
- if(a=='img-ficha'){const f=vtFicha(t);if(f){if(f.img)vtPuxaImg(f,t);else toast('Esta ficha não tem imagem.')}return}
+ if(a=='img-ficha'){const f=vtFicha(t);if(f){if(f.img){t.imgK='';vtPuxaImg(f,t);toast('Token usando a imagem da ficha (acompanha zoom e posição)')}else toast('Esta ficha não tem imagem.')}return}
  if(a=='apagar'){if(!vtPode(t))return;if(!gm&&VT.cid&&!confirm('Remover o token "'+vtNm(t)+'" do mapa? A ficha não é apagada.'))return;
   VT.tokens=VT.tokens.filter(x=>x.id!=t.id);VT.sel=null;if(VT.mf==t.id)VT.mf=null;const I=vtIni();if(I.l.includes(t.id)&&gm){I.l=I.l.filter(x=>x!=t.id);if(I.t==t.id)I.t=I.l[0]||null;vtSalvaC()}
   if(VT.cid)NV.sb.from('vtt_tokens').delete().eq('id',t.id).then(r=>{if(r.error){vtErro(r.error);vtCarrega()}});else vtLocalSalva();vtPainel();vtDraw()}}

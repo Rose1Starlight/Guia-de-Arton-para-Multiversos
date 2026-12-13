@@ -146,12 +146,12 @@ function vctBusca(){
   w.addEventListener('dblclick',e=>{if(e.target.closest('.vxwh')&&!e.target.closest('button')){S.min=!S.min;aplica();salva()}})}
 
  function puxa(e,redim){const w=win(),x=e.clientX,y=e.clientY,X=S.x,Y=S.y,W=w.offsetWidth,H=w.offsetHeight;
-  const mv=ev=>{const dx=ev.clientX-x,dy=ev.clientY-y;if(redim){S.w=W+dx;S.h=H+dy;S.min=false}else{S.x=X+dx;S.y=Y+dy}aplica()},
+  const mv=ev=>{const dx=ev.clientX-x,dy=ev.clientY-y;if(redim){S.w=W+dx;S.h=H+dy;S.min=false}else{S.mv=1;S.x=X+dx;S.y=Y+dy}aplica()},
    up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);salva()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 
  const marca=on=>{const b=$('vtvecb');if(b)b.setAttribute('aria-pressed',on)};
- function abre(){monta();const w=win();if(!w)return;w.hidden=false;S.min=false;render();aplica();marca(true)}
+ function abre(){monta();const w=win();if(!w)return;w.hidden=false;S.min=false;render();if(!S.mv&&typeof vtSafe=='function'){const z=vtSafe();S.x=z.x;S.y=z.y}aplica();marca(true)}
  function fecha(){const w=win();if(w)w.hidden=true;marca(false)}
 
  const _lay=vtLayout;

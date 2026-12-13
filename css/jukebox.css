@@ -70,3 +70,12 @@
 .jkmsel{padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
 .jkmsel label{display:flex;gap:8px;align-items:center;font:700 12px var(--fm);color:var(--mut)}
 .jkmsel select{flex:1;min-width:0;padding:5px 8px;font-size:13px;border-radius:8px}
+
+/* 🟢 Spotify (embed oficial) — usa a mesma área dos vídeos do YouTube */
+.jksp{aspect-ratio:auto;height:152px;grid-column:1/-1;background:transparent;border-radius:12px}
+.jksp.col{height:352px}
+.jksp iframe{position:absolute;left:0;top:0;width:100%;height:152px;border:0;border-radius:12px}
+.jksp.col iframe{height:352px}
+.jksp>button{top:auto;bottom:4px;background:var(--bg)}
+#jkyts.min .jksp{height:64px}
+.jksvn{font-size:11px;line-height:1.3}

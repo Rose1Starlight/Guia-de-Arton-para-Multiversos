@@ -2,13 +2,19 @@
 .retrato .rt-box{position:relative;width:100%;max-width:340px;aspect-ratio:1/1;margin:2px auto 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg2);outline-offset:2px}
 .retrato .rt-box.over{border-color:var(--ac);box-shadow:0 0 22px color-mix(in srgb,var(--ac) 45%,transparent)}
 .rt-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.rt-box:not(.vazio) img{cursor:zoom-in}
+.rt-box:not(.vazio) img{cursor:grab;touch-action:none;user-select:none}
+.rt-box img.rt-ok{inset:auto;max-width:none;max-height:none;object-fit:fill}
+.rt-box img.arrasta{cursor:grabbing}
 .rt-ph{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:var(--mut);font-size:13px;border:2px dashed var(--line);border-radius:16px;margin:8px}
 .rt-ph b{font-size:44px;opacity:.6}.rt-ph:hover{color:var(--ac);border-color:var(--ac)}
 .rt-err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;font-size:13px;color:#ff9f43}
 .rt-pos{display:flex;gap:14px;max-width:340px;margin:8px auto 0;font:600 12px var(--fm);color:var(--mut)}.rt-pos label{display:flex;gap:6px;align-items:center;flex:1}.rt-pos input{flex:1;padding:0;accent-color:var(--ac)}
 .rt-link{display:flex;gap:6px;max-width:340px;margin:8px auto 0}.rt-link input{flex:1;padding:6px 10px}.rt-link[hidden]{display:none}
-.rt-big{display:block;width:min(78vh,100%);aspect-ratio:1/1;object-fit:cover;border-radius:14px;margin:auto}
+.rt-big{display:block;max-width:100%;max-height:78vh;width:auto;height:auto;object-fit:contain;border-radius:14px;margin:auto}
+.rt-zoom{display:flex;gap:8px;align-items:center;margin:8px auto 0;width:100%}.rt-zoom input{flex:1;padding:0;accent-color:var(--ac)}.rt-zv{font:600 12px var(--fm);color:var(--mut);min-width:42px;text-align:right}
+.rt-dica{margin:6px auto 0;font-size:12px}
+.rt-fmt{display:flex;gap:12px;margin:8px auto 0;width:100%}.rt-fmt label{flex:1;display:flex;flex-direction:column;gap:3px;font:600 12px var(--fm);color:var(--mut)}
+.rt-pos,.rt-link{width:100%}
 
 /* ===== Proficiência / penalidade de armadura ===== */
 .prof2{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font:500 11px var(--fm);color:var(--mut);align-items:center}

@@ -16,6 +16,9 @@
    — ex.: @nivel, @meio+1, @car*2, @nivel/2 (arredonda p/ baixo).
    efSoma() (base.js) soma os efeitos “gerais”; derive() (base.js) soma por arma os efeitos com escopo.
 
+   Alvo “Perícias de <atributo>” (satr:for … satr:car): bônus ou penalidade em TODAS as perícias baseadas naquele atributo
+   (o atributo escolhido na coluna “Atr” da perícia, mais os atributos extras “+” dela) — ex.: −2 em perícias de Carisma, +1 em perícias de Destreza.
+
    Alvos de arma:
      crit   margem de ameaça: +1 muda 19 para 18 (negativo piora; limite 2 a 20)
      critm  multiplicador de crítico: +1 muda x2 para x3
@@ -75,7 +78,7 @@ const AU_L=Object.fromEntries(EFALVO);
 const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['PV fixo','pv','5'],['PM fixo','pm','3'],['Defesa','def','2'],['Defesa = meio nível','def','@meio'],['RD','rd','2'],['Deslocamento (m)','desl','3'],['Testes de ataque','atk','1'],['Dano das armas','dano','2'],
  ['Margem de ameaça +1 (19 → 18)','crit','1'],['Multiplicador de crítico +1','critm','1'],['Passo de dano +1 (1d8 → 1d10)','passo','1'],
  ['CD de habilidades e magias','cd','1'],['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
- ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1']];
+ ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),...ATR.map(a=>['Perícias de '+a[1]+' +1','satr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1']];
 
 /* efeitos ligados agora, já calculados: [{alvo,v,esc,n,t,o,e}] — esc já resolvido ('self' vira 'i:<id>') */
 function efAtivos(f){const B0=efBase(f),B=efBase(f,efAtrBonus(f)),L=[];
@@ -125,7 +128,7 @@ function autArmasHTML(D){
  const L=D.atq.filter(w=>w.mods.length||w.passos||w.critA!=w.critA0||w.critM!=w.critM0);
  return `<div class="card"><h3>Armas com a automação aplicada</h3><table class="ct"><tbody>${D.atq.map(w=>`<tr><th>${esc(w.n)}<small>${w.mods.length?w.mods.map(esc).join(' · '):'sem alterações'}</small></th><td><b>${esc(w.danoF||'—')}</b> · crít. ${w.critA<20?w.critA+'/':''}x${w.critM}<br><small>ataque ${sgn(w.bAtq)}</small></td></tr>`).join('')}</tbody></table>
  <p class="dica">${L.length?'Só armas empunhadas aparecem aqui (mais o Desarmado). ':'Nenhuma arma alterada. '}Efeitos de margem de ameaça, multiplicador e passos de dano usam o escopo escolhido em cada efeito.</p></div>`}
-function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f),q=norm(UI.auq||''),todos=!!UI.auall||!!q;
+function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f).filter(x=>x.t!='pz'),q=norm(UI.auq||''),todos=!!UI.auall||!!q;
  const match=x=>!q||norm(fNome(x.o)).includes(q),com=F.filter(x=>(x.o.au||[]).length&&match(x)),sem=F.filter(x=>!(x.o.au||[]).length&&match(x)).sort((a,b)=>AZ(fNome(a.o),fNome(b.o)));
  const ord=k=>EFALVO.findIndex(x=>x[0]==k.split('|')[0]),ordem=Object.keys(R).sort((a,b)=>ord(a)-ord(b)||(a<b?-1:1));
  return `<div class="main2"><div class="col"><div class="card"><h3>Automação de poderes, magias, itens e parceiros</h3>

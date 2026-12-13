@@ -17,7 +17,7 @@ const DUR={inst:'Instantânea',scene:'Cena',turn:'Turno',round:'Rodada',sust:'Su
 const ESC={abj:'Abjuração',adv:'Adivinhação',con:'Convocação',enc:'Encantamento',evo:'Evocação',ilu:'Ilusão',nec:'Necromancia',tra:'Transmutação'};
 const MTIPO={arc:'Arcana',div:'Divina',uni:'Universal'};
 const PTIPO={ability:'Habilidades de classe',classe:'Poderes de classe',escolha:'Escolhas de classe e raça',racial:'Poderes raciais',origem:'Poderes de origem',geral:'Poderes gerais',concedido:'Poderes concedidos',grupo:'Poderes de grupo',distincao:'Poderes de distinção',custom:'Personalizados'};
-const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD)'],['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
+const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD)'],['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]+' (todas baseadas em '+a[2]+')']),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
 
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
 const CAT=()=>CATALOGO;
@@ -73,7 +73,7 @@ function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',
  classes:[{n:'',niv:1,pv:0,pm:0}],
  attr:Object.fromEntries(ATR.map(a=>[a[0],{b:0,r:0,t:0}])),
  pv:{v:0,t:0,max:0},pm:{v:0,t:0,max:0},def:{atr:'des',o:0},desl:9,
- img:'',imgPos:{x:50,y:50},calc:CALC0(),per:{},fav:{},inv:[],din:{tp:0,to:0,ts:0,tc:0},pod:[],mag:[],cont:[],parc:[],ef:[],hist:[],rx:RX0(),
+ img:'',imgPos:{x:50,y:50},imgZ:1,bioImg:{t:'g',r:'1/1'},calc:CALC0(),per:{},fav:{},inv:[],din:{tp:0,to:0,ts:0,tc:0},pod:[],mag:[],cont:[],parc:[],ef:[],hist:[],rx:RX0(),
  rd:{v:0,t:''},macros:[],bio:{apar:'',pers:'',hist:'',obj:'',notas:''},prof:{armas:[],arm:[]},idiomas:'',tracos:'',
  aj:{auto:true,showR:true,showT:false,platina:false,meioDef:false,manual:false,pvNivel:0,pmNivel:0,pvBonus:0,pmBonus:0,cargaBase:10,cdAtr:'int'}}}
 
@@ -171,7 +171,7 @@ function derive(f){
  if(esc&&!PR.includes('esc'))semProf.push({it:esc,tipo:'escudo',k:'esc'});
  const pdaAll=semProf.reduce((a,x)=>a+num(x.it.pen),0);
  const sk={};let trein=0;
- skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0);
+ skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['satr:'+at]||0)+ax.reduce((a,k)=>a+(E['satr:'+k]||0),0);
   if(s.fl.includes('a'))t+=pda;else t+=pdaAll;if(s.fl.includes('s'))t+=TAMMOD[typeof rxTam=='function'?rxTam(f):f.tam]||0;
   if(s.k=='luta'||s.k=='pont')t+=E.atk||0;if(s.k=='fort'||s.k=='refl'||s.k=='vont')t+=E.res||0;
   sk[s.k]={tot:t,at,ax,tr:!!st.tr};if(st.tr)trein++});

@@ -1,0 +1,83 @@
+/* 🧭 VTT — barras laterais expansíveis/compactas/minimizadas + área segura (js/vtt-barras.js)
+   Variáveis publicadas em #vtt pelo JS: --vt-l (borda direita da barra esquerda) · --vt-bl (idem, desviando do botão do chat)
+   --vt-r (largura da barra direita) · --vt-rp (barra direita + painel lateral) · --vt-t (base das faixas do topo) · --vt-b (topo da bandeja) */
+.vtflp [hidden],#vtrfly [hidden]{display:none!important}
+#vtt.vtfl #vtfl-br:has(#vtinfo:empty){display:none}
+
+/* ---- barras: coluna única, rolagem se faltar altura ---- */
+#vtt.vtfl #vtfl-left,#vtt.vtfl #vtfl-right{z-index:10;transform:none;flex-direction:column;flex-wrap:nowrap;align-content:normal;align-items:stretch;justify-content:flex-start;gap:3px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+#vtt.vtfl #vtfl-left::-webkit-scrollbar,#vtt.vtfl #vtfl-right::-webkit-scrollbar{display:none}
+#vtt #vtfl-right .vtferr,#vtt #vtfl-right .vtzoom{display:none}
+#vtt .vtr .vtrg{display:flex;flex-direction:column;align-items:stretch;gap:3px;flex:none}
+#vtt .vtr .vtrgb{display:flex;flex-direction:column;gap:3px}
+#vtt .vtr .vtrh{display:flex;gap:3px;flex:none}
+#vtt .vtr .vtrh button{flex:1;width:auto;height:22px;padding:0;font:700 14px/1 var(--fm);border-radius:9px;opacity:.75;display:grid;place-items:center}
+#vtt .vtr .vtrh button:hover{opacity:1}
+#vtt .vtr .vtrgt{position:relative}
+#vtt .vtr .vtrgt.on{background:color-mix(in srgb,var(--ac) 30%,transparent);color:#fff}
+#vtt .vtr .vtrcar{position:absolute;width:0;height:0;border:4px solid transparent;opacity:.6;pointer-events:none}
+#vtt .vtr-d .vtrcar{left:2px;bottom:2px;border-left-color:currentColor;border-bottom-color:currentColor}
+#vtt .vtr-e .vtrcar{right:2px;bottom:2px;border-right-color:currentColor;border-bottom-color:currentColor}
+
+/* ---- compacta (só ícones): cada grupo vira UM botão; o conteúdo abre no menuzinho ---- */
+#vtt .vtr-ico .vtrg:not(.solo) .vtrgb{display:none}
+#vtt .vtr-ico .vtrgt .vtl{display:none}
+#vtt .vtr-ico .vtrg.solo.fixo{margin-top:3px;padding-top:4px;border-top:1px solid #ffffff1f}
+
+/* ---- expandida: ícones + nomes, grupos que abrem/fecham ---- */
+#vtt .vtr-exp{width:176px}
+#vtt .vtr-exp .vtrg:not(.solo){border-top:1px solid #ffffff14;padding-top:3px}
+#vtt .vtr-exp .vtrgt{width:100%;height:auto;min-height:24px;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:3px 8px;font:700 11px var(--fm);text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+#vtt .vtr-exp .vtrgt.on{background:transparent;color:var(--ac)}
+#vtt .vtr-exp .vtrgt .vtl{display:inline;flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vtt .vtr-exp .vtrgt .vti{font-size:15px}
+#vtt .vtr-exp .vtrcar{position:static;border:0;width:auto;height:auto;opacity:.7;font-size:10px;font-style:normal}
+#vtt .vtr-exp .vtrcar::before{content:'▾'}
+#vtt .vtr-exp .vtrg.fech .vtrcar::before{content:'▸'}
+#vtt .vtr-exp .vtrg.fech .vtrgb{display:none}
+#vtt .vtr-exp .vtrgb>button,#vtt .vtr-exp .vtrg.solo>.vtrgb>button{width:100%;height:auto;min-height:28px;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:3px 10px;font-size:13px;line-height:1.2;text-align:left;border-radius:10px}
+#vtt .vtr-exp .vtrgb>button .vtl{display:inline;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vtt .vtr-exp .vtrgb>button .vti{width:1.5em;text-align:center;flex:none}
+#vtt .vtr-exp .vtrg.fixo{border-top:1px solid #ffffff1f;margin-top:3px;padding-top:4px}
+#vtt .vtr-exp .vtrg.fixo .vtrgb{flex-direction:row}
+#vtt .vtr-exp .vtrg.fixo .vtrgb>button{flex:1;width:auto;justify-content:center;padding:5px 0}
+
+/* ---- minimizada: só a alça ---- */
+#vtt .vtr-min{padding:4px;gap:0}
+#vtt .vtr-min>:not(.vtrh){display:none!important}
+#vtt .vtr-min .vtrh [data-vtrb="exp"]{display:none}
+#vtt .vtr-min .vtrh button{width:var(--vtb,36px);height:var(--vtb,36px);font-size:var(--vtbf,17px);opacity:1;border-radius:12px}
+
+/* ---- menuzinho do grupo (modo compacto) ---- */
+#vtt #vtrfly{position:absolute;z-index:11;display:flex;flex-direction:column;gap:3px;padding:6px;min-width:168px;max-width:min(260px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;border:1px solid #ffffff1f;border-radius:16px;background:var(--fb,rgba(30,33,54,.96));backdrop-filter:blur(10px);box-shadow:0 8px 28px #0009;pointer-events:auto}
+#vtt #vtrfly[hidden]{display:none}
+#vtt #vtrfly .vtrfh{padding:2px 8px 4px;font:700 10.5px var(--fm);text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+#vtt #vtrfly .vtrgb{display:flex;flex-direction:column;gap:2px}
+#vtt #vtrfly .vtrgb>button{width:100%;height:auto;min-height:34px;display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:6px 12px;font-size:13px;line-height:1.2;text-align:left;border:1px solid transparent;background:transparent;color:var(--ink);border-radius:12px;box-shadow:none}
+#vtt #vtrfly .vtrgb>button:hover{background:#ffffff14}
+#vtt #vtrfly .vtrgb>button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 30%,transparent);color:#fff}
+#vtt #vtrfly .vtrgb>button .vti{width:1.5em;text-align:center;flex:none;font-size:16px}
+#vtt #vtrfly .vtrgb>button .vtl{display:inline;flex:1;min-width:0}
+
+/* ===== área segura (desktop): nada cobre nada ===== */
+@media(min-width:761px){
+ #vtt.vtfl #vtfl-left,#vtt.vtfl #vtfl-right{top:72px;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+ #vtt.vtfl #vtfl-right{max-height:calc(100vh - 128px);max-height:calc(100dvh - 128px)}
+ #vtt.vtfl .vtr-exp{scrollbar-width:thin}
+ /* faixas do topo (iniciativa, cenas, mapas): ficam entre as barras e antes do painel lateral */
+ #vtt.vtfl #vtini,#vtt.vtfl #vtcen,#vtt.vtfl #vtmapb{margin:0 var(--vt-rp,78px) 8px var(--vt-l,78px);max-height:30vh}
+ /* painel lateral: ao lado da barra direita, altura toda */
+ #vtt.vtfl #vtpan{right:var(--vt-r,78px);top:70px;bottom:12px;margin:0;z-index:4}
+ /* janelas: acima das faixas, abrindo abaixo delas */
+ #vtt.vtfl #vtmf{left:var(--vt-l,76px);top:var(--vt-t,72px);z-index:7;max-height:calc(100% - var(--vt-t,72px) - var(--vt-b,12px) - 4px)}
+ /* bandeja e barra do token: centradas no espaço livre (entre as barras/painel), sem passar por cima do botão do chat */
+ #vtt.vtfl{--vt-bw:min(1100px,calc(100% - var(--vt-bl,150px) - var(--vt-rp,150px)))}
+ #vtt.vtfl #vtband{width:var(--vt-bw);transform:none;left:max(var(--vt-bl,150px),min(calc((100% - var(--vt-bw))/2),calc(100% - var(--vt-rp,150px) - var(--vt-bw))))}
+ #vtt.vtfl #vxtb{left:calc(max(var(--vt-bl,150px),min(calc((100% - var(--vt-bw))/2),calc(100% - var(--vt-rp,150px) - var(--vt-bw)))) + var(--vt-bw)/2);bottom:calc(var(--vt-b,12px) + 6px);max-width:calc(var(--vt-bw) - 8px)}
+ #vtt.vtfl #vxprev{top:calc(var(--vt-t,70px) - 2px)}
+}
+/* celular: barras sobrepostas, então a expandida fica mais estreita */
+@media(max-width:760px){
+ #vtt .vtr-exp{width:148px}
+ #vtt .vtr-exp .vtrgb>button{font-size:12.5px;padding:5px 7px}
+}

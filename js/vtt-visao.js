@@ -74,23 +74,24 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
  const segs=segsVis(),LZ=luzes();let Lm=null;
  if(N.esc){Lm=cvs('Lm',W,H);const lg=Lm.getContext('2d');lg.setTransform(d,0,0,d,0,0);lg.globalCompositeOperation='source-over';lg.clearRect(0,0,r.width,r.height);
   LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);lg.save();polyPath(lg,pts,X,Y);lg.clip();
-   const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,.25)');
+   lg.beginPath();lg.arc(X(l.x),Y(l.y),R*S,0,7);lg.clip();   /* a luz é um CÍRCULO: o polígono de visão é um quadrado de lado 2R e, sem este recorte, os cantos ficavam acesos */
+   const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');
    lg.fillStyle=gr;lg.fillRect(0,0,r.width,r.height);lg.restore()})}
  if(N.din){const fs=fontes();
   if(fs.length){const A=cvs('A',W,H),ag=A.getContext('2d');ag.setTransform(d,0,0,d,0,0);ag.globalCompositeOperation='source-over';ag.clearRect(0,0,r.width,r.height);
    fs.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,pts=visPoly(cx,cy,80,segs),T=cvs('T',W,H),tg=T.getContext('2d');tg.setTransform(d,0,0,d,0,0);tg.globalCompositeOperation='source-over';tg.clearRect(0,0,r.width,r.height);
     tg.fillStyle='#fff';polyPath(tg,pts,X,Y);tg.fill();
     if(N.esc){const T2=cvs('T2',W,H),t2=T2.getContext('2d');t2.setTransform(1,0,0,1,0,0);t2.globalCompositeOperation='source-over';t2.clearRect(0,0,W,H);t2.drawImage(Lm,0,0);
-     t2.setTransform(d,0,0,d,0,0);t2.fillStyle='#fff';const R=Math.max(1.1,(+t.vs||0)/C.m);t2.beginPath();t2.arc(X(cx),Y(cy),R*S,0,7);t2.fill();
+     t2.setTransform(d,0,0,d,0,0);const R=Math.max(1.1,(+t.vs||0)/C.m),vg=t2.createRadialGradient(X(cx),Y(cy),0,X(cx),Y(cy),R*S);vg.addColorStop(0,'rgba(255,255,255,1)');vg.addColorStop(.8,'rgba(255,255,255,1)');vg.addColorStop(1,'rgba(255,255,255,0)');t2.fillStyle=vg;t2.beginPath();t2.arc(X(cx),Y(cy),R*S,0,7);t2.fill();
      tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='destination-in';tg.drawImage(T2,0,0);tg.setTransform(d,0,0,d,0,0);tg.globalCompositeOperation='source-over'}
     ag.setTransform(1,0,0,1,0,0);ag.drawImage(T,0,0);ag.setTransform(d,0,0,d,0,0)});
    fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='destination-out';fg.drawImage(A,0,0);fg.globalCompositeOperation='source-over';fg.setTransform(d,0,0,d,0,0)}
   else if(!mestre){/* jogador sem token com visão: tudo escuro */}
   else{fg.globalCompositeOperation='destination-out';fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);fg.globalCompositeOperation='source-over'}}   // mestre sem tokens-fonte: sem névoa na visão dinâmica
  /* cena escura: escurece o que está visível mas sem luz */
- if(N.esc){g.save();g.fillStyle='rgba(4,6,30,.5)';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Lm,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
+ if(N.esc){g.save();const eo=N.eo==null||!isFinite(+N.eo)?50:Math.max(0,Math.min(100,+N.eo));g.fillStyle='rgba(4,6,30,'+(eo/100)+')';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Lm,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
  /* brilho colorido das luzes (por cima do mapa, só onde não há névoa depois) */
- if(N.esc){g.save();g.globalCompositeOperation='lighter';LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);g.save();polyPath(g,pts,X,Y);g.clip();
+ if(N.esc){g.save();g.globalCompositeOperation='lighter';LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);g.save();polyPath(g,pts,X,Y);g.clip();g.beginPath();g.arc(X(l.x),Y(l.y),R*S,0,7);g.clip();
    const gr=g.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+'55');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),l.cor+'22');gr.addColorStop(1,l.cor+'00');g.fillStyle=gr;g.fillRect(0,0,r.width,r.height);g.restore()});g.restore()}
  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(F,0,0);g.restore()}
 const d0=window.vtDraw;
@@ -236,7 +237,7 @@ document.addEventListener('keydown',e=>{if(!VT.open||e.target.matches('input,sel
    ===================================================================== */
 const opts=(L,v)=>L.map(([k,n])=>`<option value="${k}"${k==v?' selected':''}>${n}</option>`).join('');
 function paleta(f){const T={par:'🧱 Paredes e portas',luz:'💡 Luzes',nev:'🌫️ Névoa de guerra',des:'✏️ Desenhar',pin:'📌 Notas no mapa',til:'🪑 Objetos',reg:'🟫 Terreno difícil'}[f];
- const w=VX.janela('vxw-pal',T,'',300);w.style.left='auto';w.style.right='70px';w.style.top='64px';w._fecha=()=>{};return w}
+ const w=VX.janela('vxw-pal',T,'',300);w.style.left='auto';w.style.right='calc(var(--vt-rp,70px) + 6px)';w.style.top='calc(var(--vt-t,60px) + 4px)';w._fecha=()=>{};return w}
 function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');return}
  const C=mesh(),w=paleta(f),b=w.querySelector('.vxb'),I=(k,t,x)=>`<label>${t}${x||''}</label>`;
  if(f=='par'){b.innerHTML=`<div class="vxrow"><label>Tipo <select id="pt">${opts(Object.entries(TIPOS_PAR).map(([k,v])=>[k,v[0]]),ST.par.t)}</select></label></div>
@@ -257,10 +258,12 @@ function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');retur
   b.innerHTML=`<label class="vxck"><input type="checkbox" id="no"${N.on?' checked':''}> Névoa ligada (jogadores só veem o que for revelado)</label>
   <label class="vxck"><input type="checkbox" id="nd"${N.din?' checked':''}> 👁 Visão dinâmica (tokens de jogadores enxergam; paredes bloqueiam)</label>
   <label class="vxck"><input type="checkbox" id="ne"${N.esc?' checked':''}> 🌑 Cena escura (precisa de luz ou visão no escuro)</label>
+  <div class="vxrow"><label style="flex:1">🌑 Intensidade da escuridão: <b id="neov">${N.eo==null?50:N.eo}%</b> <input type="range" id="neo" min="0" max="100" step="5" value="${N.eo==null?50:N.eo}" style="width:100%"></label></div>
   <div class="vxrow"><label>Forma <select id="nf">${opts([['r','Retângulo'],['c','Círculo'],['p','Polígono (cliques; Enter fecha)']],ST.nev.forma)}</select></label><label>Ação <select id="na">${opts([['1','Revelar'],['0','Ocultar']],String(ST.nev.acao))}</select></label></div>
   <div class="vxrow"><button type="button" data-nv="rev">☀️ Revelar tudo</button><button type="button" data-nv="oc">🌑 Ocultar tudo</button><button type="button" data-nv="ud">↶ Última</button></div>
   <small class="mut">Mestre vê a névoa semitransparente. Em “Ver como jogador” ela fica opaca. Dica: com visão dinâmica, dê 👁 e 💡 aos tokens em 🎛️ Token+.</small>`;
-  b.onchange=e=>{N.on=b.querySelector('#no').checked;N.din=b.querySelector('#nd').checked;N.esc=b.querySelector('#ne').checked;ST.nev.forma=b.querySelector('#nf').value;ST.nev.acao=+b.querySelector('#na').value;pre.poly=null;salva()};
+  b.oninput=e=>{if(e.target.id=='neo'){N.eo=+e.target.value;b.querySelector('#neov').textContent=N.eo+'%';vtDraw()}};
+  b.onchange=e=>{if(e.target.id=='neo'){N.eo=+e.target.value;salva();return}N.on=b.querySelector('#no').checked;N.din=b.querySelector('#nd').checked;N.esc=b.querySelector('#ne').checked;ST.nev.forma=b.querySelector('#nf').value;ST.nev.acao=+b.querySelector('#na').value;pre.poly=null;salva()};
   b.onclick=e=>{const t=e.target.closest('[data-nv]');if(!t)return;const k=t.dataset.nv;
    if(k=='rev'){N.ops=[{op:1,t:'r',x:-500,y:-500,w:1000,h:1000}];N.on=true}else if(k=='oc'){N.ops=[];N.on=true}else if(k=='ud'){N.ops.pop()}
    salva();abrePaleta('nev')}}

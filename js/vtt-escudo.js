@@ -46,7 +46,7 @@
 
  const salva=()=>{if(typeof vtUiSalva=='function')vtUiSalva()};
  function arrasta(e){const w=win(),r=w.getBoundingClientRect(),pr=w.parentElement.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
-  const mv=ev=>{S.x=ev.clientX-dx-pr.left;S.y=ev.clientY-dy-pr.top;aplica()},
+  const mv=ev=>{S.mv=1;S.x=ev.clientX-dx-pr.left;S.y=ev.clientY-dy-pr.top;aplica()},
    up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);salva()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
  function redim(e){const w=win(),x0=e.clientX,y0=e.clientY,W0=w.offsetWidth,H0=w.offsetHeight;
@@ -56,7 +56,7 @@
 
  function abre(){if(typeof vtGmI=='function'&&!vtGmI())return typeof toast=='function'&&toast('Só o mestre abre o Escudo do Mestre.');
   monta();const w=win();if(!w)return;
-  dup(true);$('vtescc').innerHTML=msHTML();w.hidden=false;S.min=false;aplica();marca(true)}
+  dup(true);$('vtescc').innerHTML=msHTML();w.hidden=false;S.min=false;if(!S.mv&&typeof vtSafe=='function'){const z=vtSafe();S.x=z.x;S.y=z.y}aplica();marca(true)}
  function fecha(){const w=win();if(w){w.hidden=true;const c=$('vtescc');if(c)c.innerHTML=''}dup(false);marca(false)}
  function marca(on){const b=$('vtescb');if(b)b.setAttribute('aria-pressed',!!on)}
  function recarrega(){if(!aberta())return;const c=$('vtescc'),y=c?c.scrollTop:0;dup(true);c.innerHTML=msHTML();c.scrollTop=y}
