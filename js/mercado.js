@@ -143,8 +143,9 @@ document.addEventListener('keydown',e=>{if(e.key=='/'&&(view=='mercado'||view=='
  list()});
 
 /* ---------- navegação Mercado / Fichas ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir],[data-clica]');if(!b)return;if(b.dataset.ir)go(b.dataset.ir);else $(b.dataset.clica).click()});
 let view='mercado';
-function go(v){view=v;document.body.dataset.view=v;$('v-mercado').hidden=v!='mercado';$('v-compendio').hidden=v!='compendio';$('v-fichas').hidden=v!='fichas';$('v-regras').hidden=v!='regras';$('v-ameacas').hidden=v!='ameacas';$('v-campanhas').hidden=v!='campanhas';
+function go(v){view=v;document.body.dataset.view=v;$('v-inicio').hidden=v!='inicio';$('v-mercado').hidden=v!='mercado';$('v-compendio').hidden=v!='compendio';$('v-fichas').hidden=v!='fichas';$('v-regras').hidden=v!='regras';$('v-ameacas').hidden=v!='ameacas';$('v-campanhas').hidden=v!='campanhas';
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nav==v));
- if(v=='fichas'){renderFichas()}else if(v=='campanhas'){if(typeof nvRender=='function')nvRender()}else if(v=='compendio')renderCompendio();else if(v=='regras')rxRenderG();else if(v=='ameacas')amxRender();else draw();
+ if(v=='fichas'){renderFichas()}else if(v=='campanhas'){if(typeof nvRender=='function')nvRender()}else if(v=='compendio')renderCompendio();else if(v=='regras')rxRenderG();else if(v=='ameacas')amxRender();else if(v=='mercado')draw();else if(v=='inicio'&&typeof inRender=='function')inRender();
  try{history.replaceState(null,'','#'+v)}catch(e){}scrollTo(0,0)}
