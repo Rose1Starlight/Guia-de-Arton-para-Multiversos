@@ -17,13 +17,13 @@
 #vtvec .vxd>summary::before{content:"▸";color:var(--ac);width:12px}
 #vtvec .vxd[open]>summary::before{content:"▾"}
 #vtvec .vxd>summary:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
-#vtvec .vxdc{padding:0 10px 10px}
+#vtvec .vxcorpo{padding:0 10px 10px}
 #vtvec .vxg>summary{font-size:15px;background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:10px}
 #vtvec .vxg[open]>summary{margin-bottom:6px}
 #vtvec .vxd p{margin:8px 0;line-height:1.55}
 #vtvec .vxd h4{margin:14px 0 6px;color:var(--ac)}
 #vtvec .vxd.sel{border-color:var(--ac2);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac2) 45%,transparent)}
-#vtvec .vxh{margin:22px 0 4px;font:700 15px var(--fd)}
+#vtvec .vxtit{margin:22px 0 4px;font:700 15px var(--fd)}
 #vtvec .vxpg{font:600 11px var(--fm);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
 #vtvec .vxesp{font-size:13.5px;margin:8px 0 14px;padding:6px 12px;border-left:3px solid var(--ac2);background:color-mix(in srgb,var(--ac2) 7%,transparent);border-radius:0 8px 8px 0}
 #vtvec .vxset,#vtvec .vxnd,#vtvec .vxcat,#vtvec .vxsp{font:600 11px var(--fm);border-radius:6px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac)}
@@ -31,7 +31,7 @@
 #vtvec .vxcat{color:var(--mut);border-color:var(--line);margin-left:8px;font-weight:500}
 #vtvec .vxsp{margin-left:6px;color:var(--mut);border-color:var(--line);font-weight:500}
 #vtvec .vxdono{font-size:13px;color:var(--mut);margin:2px 0 6px}
-#vtvec .vxl p,#vtvec .vxn p{margin:6px 0;font-size:14px;line-height:1.6}
+#vtvec .vxloja p,#vtvec .vxnpc p{margin:6px 0;font-size:14px;line-height:1.6}
 #vtvec .vxof{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--gc,var(--ac));border-radius:10px;background:var(--card)}
 #vtvec .vxoft{flex:1 1 240px;min-width:0}
 #vtvec .vxoft p{margin:4px 0 0;font-size:13.5px;color:var(--mut);line-height:1.55}
@@ -46,10 +46,10 @@
 #vtvec .vxtb td,#vtvec .vxtb th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 #vtvec .vxtb td:last-child{white-space:nowrap}
 #vtvec .vxres td:last-child{white-space:normal}#vtvec .vxres td:first-child{white-space:nowrap;font-family:var(--fm);font-weight:700}
-#vtvec .vxrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-#vtvec .vxrow input,#vtvec .vxrow select{flex:1 1 180px}
+#vtvec .vxlin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#vtvec .vxlin input,#vtvec .vxlin select{flex:1 1 180px}
 #vtvec .vxcalc{margin-top:16px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--ac) 50%,var(--line));border-radius:12px}
-#vtvec .vxout{font-size:14px;margin-top:8px}#vtvec .vxrow .vxout{margin:0}
+#vtvec .vxout{font-size:14px;margin-top:8px}#vtvec .vxlin .vxout{margin:0}
 #vtvec .vxmil{padding-left:22px;line-height:1.7}#vtvec .vxbib{padding-left:20px;line-height:1.7}#vtvec .vxper{margin:6px 0 0;padding-left:22px}
 #vtvec .vxst{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--fm);margin:8px 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 #vtvec .vxst b{color:var(--mut);font-weight:600}

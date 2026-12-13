@@ -20,14 +20,14 @@ function vctOferta(nome){
 /* bloco que abre/fecha. Sem chave (resultado de busca) já vem aberto e não grava o estado. */
 function vctBloco(k,titulo,corpo,cls=''){
  const ab=!k||VCT.aberto[k];
- return `<details class="vxd ${cls}"${k?` data-vk="${esc(k)}"`:''}${ab?' open':''}><summary>${titulo}</summary><div class="vxdc">${corpo}</div></details>`}
+ return `<details class="vxd ${cls}"${k?` data-vk="${esc(k)}"`:''}${ab?' open':''}><summary>${titulo}</summary><div class="vxcorpo">${corpo}</div></details>`}
 
 function vctLoja(l,busca){
  return vctBloco(busca?'':'loja:'+l.n,`<b>${esc(l.n)}</b>${vctPg(l.pg)}`,
  `${l.dono&&l.dono!=='—'?`<div class="vxdono">👤 ${esc(l.dono)}</div>`:''}
  <p>${esc(l.desc)}</p>
  ${(l.of||[]).map(vctOferta).join('')}
- ${(l.ex||[]).map(([t,x])=>`<div class="vxex"><b>${esc(t)}.</b> ${esc(x)}</div>`).join('')}`,'vxl')}
+ ${(l.ex||[]).map(([t,x])=>`<div class="vxex"><b>${esc(t)}.</b> ${esc(x)}</div>`).join('')}`,'vxloja')}
 
 /* ---------------- grupos ---------------- */
 function vctGeral(){
@@ -39,7 +39,7 @@ function vctGeral(){
   <h4>Ações de exploração</h4>${E.acoes.map(([n,t])=>`<div class="vxex"><b>${esc(n)}.</b> ${esc(t)}</div>`).join('')}
   <h4>CD para procurar itens</h4><table class="vxtb"><tbody>${cds}</tbody></table>
   ${E.extra.map(x=>`<p>${esc(x)}</p>`).join('')}`;
- const calc=`<div class="vxrow"><select id="vc-cd" aria-label="Tipo de item">${E.cds.map(([d,cd])=>`<option value="${cd}"${p&&p.cd===cd?' selected':''}>CD ${cd} — ${esc(d.split('(')[0].trim())}</option>`).join('')}</select>
+ const calc=`<div class="vxlin"><select id="vc-cd" aria-label="Tipo de item">${E.cds.map(([d,cd])=>`<option value="${cd}"${p&&p.cd===cd?' selected':''}>CD ${cd} — ${esc(d.split('(')[0].trim())}</option>`).join('')}</select>
    <input id="vc-res" type="number" placeholder="Resultado do teste" aria-label="Resultado do teste de Investigação" value="${p?esc(p.res):''}">
    <button type="button" class="pri" data-vct="preco">Rolar modificador</button></div>
    <div class="vxout" id="vc-pout">${p?vctPrecoTxt(p):'Informe o resultado do teste de Investigação.'}</div>`;
@@ -79,7 +79,7 @@ function vctEncItem(i,busca){
 function vctEnc(){
  const V=VECTORA,d=VCT.dia,e=VCT.enc;
  return `<p>${esc(V.encInicio)} ${vctPg(37)}</p>
- <div class="vxrow"><button type="button" class="pri" data-vct="dia">🎲 Rolar o dia (1d6)</button><button type="button" data-vct="enc">🎲 Rolar encontro (1d20)</button></div>
+ <div class="vxlin"><button type="button" class="pri" data-vct="dia">🎲 Rolar o dia (1d6)</button><button type="button" data-vct="enc">🎲 Rolar encontro (1d20)</button></div>
  <div class="vxout">${d?`Dia: rolou ${d}${d===1?' — há encontro aleatório!':' — sem encontro.'}`:''}${e?` Encontro: ${e}`:''}</div>
  ${V.enc.map((x,i)=>vctEncItem(i+1)).join('')}`}
 
@@ -90,7 +90,7 @@ function vctNpc(n,busca){
  ${n.atq.map(a=>`<div class="vxatq">${esc(a)}</div>`).join('')}
  ${vctBloco(busca?'':'hab:'+n.n,`Habilidades (${n.hab.length})`,n.hab.map(([t,x])=>`<p><b>${esc(t)}.</b> ${esc(x)}</p>`).join(''))}
  <div class="vxmin"><b>${esc(n.atrib)}</b><br><b>Perícias</b> ${esc(n.per)}<br><b>Equipamento</b> ${esc(n.equip)} <b>Tesouro</b> ${esc(n.tes)}</div>
- <div class="vxbt"><button type="button" data-vct="copiar" data-v="${esc(n.n)}">📋 Copiar</button></div>`,'vxn')}
+ <div class="vxbt"><button type="button" data-vct="copiar" data-v="${esc(n.n)}">📋 Copiar</button></div>`,'vxnpc')}
 
 const VCTGRUPOS=[['geral','🌤️','Exploração e a cidade',vctGeral],['setores','🏙️','Setores e lojas',vctSetores],['poder','🏛️','Conselho e Milícia',vctPoder],['inc','⚔️','Incursões',vctInc],['encg','🎲','Encontros',vctEnc],['npc','🧑‍✈️','NPCs',()=>VECTORA.npcs.map(n=>vctNpc(n)).join('')]];
 
@@ -103,10 +103,10 @@ function vctBusca(){
  const enc=V.enc.map((x,i)=>[i+1,...x]).filter(x=>norm(x[1]+' '+x[3]).includes(q));
  const tot=lojas.length+itens.length+npcs.length+enc.length;
  return `<p class="mut">${tot} resultado(s) para “${esc(VCT.q)}”</p>`
-  +(lojas.length?`<h3 class="vxh">Lojas (${lojas.length})</h3>${lojas.map(l=>vctLoja(l,true)).join('')}`:'')
-  +(itens.length?`<h3 class="vxh">Itens e serviços (${itens.length})</h3>${itens.map(i=>vctOferta(i.n)).join('')}`:'')
-  +(npcs.length?`<h3 class="vxh">NPCs (${npcs.length})</h3>${npcs.map(n=>vctNpc(n,true)).join('')}`:'')
-  +(enc.length?`<h3 class="vxh">Encontros (${enc.length})</h3>${enc.map(x=>vctEncItem(x[0],true)).join('')}`:'')}
+  +(lojas.length?`<h3 class="vxtit">Lojas (${lojas.length})</h3>${lojas.map(l=>vctLoja(l,true)).join('')}`:'')
+  +(itens.length?`<h3 class="vxtit">Itens e serviços (${itens.length})</h3>${itens.map(i=>vctOferta(i.n)).join('')}`:'')
+  +(npcs.length?`<h3 class="vxtit">NPCs (${npcs.length})</h3>${npcs.map(n=>vctNpc(n,true)).join('')}`:'')
+  +(enc.length?`<h3 class="vxtit">Encontros (${enc.length})</h3>${enc.map(x=>vctEncItem(x[0],true)).join('')}`:'')}
 
 /* ---------------- janela no VTT ---------------- */
 (function(){
