@@ -1,0 +1,47 @@
+/* 🛠️ Criador de Ameaças (js/ameacas-criador.js) — todas as regras ficam sob #acrc / .acr-* */
+#acrc{position:fixed;inset:0;z-index:9500;background:#000b;display:grid;place-items:center;padding:8px}
+#acrc[hidden]{display:none!important}
+#acrc .acr-box{width:min(1320px,100%);height:min(95vh,100%);display:flex;flex-direction:column;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 20px 70px #000c}
+#acrc .acr-hd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+#acrc .acr-t0{font:700 17px var(--fd)}
+#acrc .acr-tabs{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+#acrc button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 16%,var(--card));color:var(--ac);border-color:var(--ac)}
+#acrc .acr-x{margin-left:auto}
+#acrc .acr-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+#acrc .acr-form{overflow:auto;padding:14px 18px 0}
+#acrc .acr-side{overflow:auto;padding:14px;border-left:1px solid var(--line);background:var(--bg2)}
+#acrc h3{margin:0 0 6px;font:700 19px var(--fd)}
+#acrc h4{margin:18px 0 6px;font:700 15px var(--fd);color:var(--ac)}
+#acrc .mut{color:var(--mut)}
+#acrc .acr-steps{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+#acrc .acr-steps button{font-size:12.5px;padding:6px 10px}
+#acrc .acr-f{display:flex;flex-direction:column;gap:3px;margin:8px 0;min-width:0}
+#acrc .acr-f>label{font-size:12.5px;font-weight:700;color:var(--mut)}
+#acrc .acr-f small{color:var(--mut);font-size:12px;line-height:1.45}
+#acrc .acr-f input,#acrc .acr-f select,#acrc .acr-f textarea{width:100%;box-sizing:border-box}
+#acrc textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+#acrc .acr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 12px;align-items:end}
+#acrc .acr-g6{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:2px 10px}
+#acrc .acr-ck{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;margin:6px 0}
+#acrc .acr-ck input{width:auto}
+#acrc .acr-t{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+#acrc .acr-t th,#acrc .acr-t td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+#acrc .acr-t th{color:var(--mut);font-size:12px}
+#acrc .acr-card{border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:12px;padding:8px 12px;margin:10px 0;background:linear-gradient(160deg,var(--card),var(--bg2))}
+#acrc .acr-line{margin:6px 0;padding:6px 10px;border-left:3px solid var(--ac2);background:color-mix(in srgb,var(--ac2) 7%,transparent);border-radius:0 8px 8px 0;font-size:13px}
+#acrc .acr-chips,#acrc .acr-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#acrc .acr-chips button{font-size:12.5px;padding:5px 10px}
+#acrc .acr-nav{display:flex;gap:8px;margin:22px -18px 0;padding:10px 18px;position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:2}
+#acrc .acr-nav .pri{margin-left:auto}
+#acrc .acr-ul{margin:6px 0;padding:0;list-style:none;font-size:13.5px;line-height:1.5}
+#acrc .acr-ul li{padding:4px 0;border-bottom:1px dashed var(--line)}
+#acrc .acr-warn{color:#e67e22}#acrc .acr-ok{color:#2ecc71}
+#acrc .acr-w{color:#e67e22;font-size:13px}
+#acrc .acr-lib{max-height:300px;overflow:auto;margin-top:8px}
+#acrc .acr-li{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+#acrc #acr-mb{width:100%;font-size:13.5px;margin-top:6px}
+#acrc .acr-prev{margin-bottom:10px}
+@media(max-width:860px){#acrc .acr-hd{padding:8px}#acrc .acr-t0{flex:1}#acrc .acr-tabs{order:3;flex:1 1 100%}#acrc .acr-tabs button{padding:6px 9px;font-size:12.5px}#acrc{padding:0}#acrc .acr-box{height:100%;border-radius:0}#acrc .acr-main{display:block;overflow:auto}#acrc .acr-form,#acrc .acr-side{overflow:visible}#acrc .acr-side{border-left:0;border-top:1px solid var(--line)}#acrc .acr-nav{position:static;margin:18px 0 0;padding:10px 0}}
+/* botões do cartão e selo "MEU" na aba Ameaças */
+.amlv-MEU{color:#16a085;border-color:color-mix(in srgb,#16a085 50%,transparent)}
+.acr-bar{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0}

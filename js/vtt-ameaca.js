@@ -83,7 +83,7 @@
 
  /* ---------- janela de escolha ---------- */
  const win=()=>$('vtam');
- const resumo=a=>`ND ${esc(a.nd)} · ${esc(a.t)} · PV ${esc(a.pv)} · Def ${esc(a.df)} · ${(typeof AMLV!='undefined'&&AMLV[a.lv||'Ameaças de Arton'])||'AA'} p. ${esc(a.p)}`;
+ const resumo=a=>`ND ${esc(a.nd)} · ${esc(a.t)} · PV ${esc(a.pv)} · Def ${esc(a.df)} · ${(typeof AMLV!='undefined'&&AMLV[a.lv||'Ameaças de Arton'])||'AA'}${a.cust?'':' p. '+esc(a.p)}`;
  function lista(){
   const q=typeof norm=='function'?norm(AM.q.trim()):AM.q.trim().toLowerCase();
   let r=AMF.filter(a=>(!AM.lv||(a.lv||'Ameaças de Arton')===AM.lv)&&(!AM.nd||a.nd===AM.nd)&&(!AM.tp||(typeof amxTipo=='function'?amxTipo(a.t):a.t)===AM.tp)&&(!q||q.split(' ').every(w=>(a._b||(a._b=(typeof norm=='function'?norm:s=>s.toLowerCase())([a.n,a.t,a.g,a.lv||'Ameaças de Arton'].join(' ')))).includes(w))));
@@ -185,7 +185,7 @@
    return `<div class="vtamhb">${h.nome?`<b>${esc(h.nome)}</b>${h.meta?` <small class="mut">(${esc(h.meta)})</small>`:''}${h.cd?` <span class="vtamcd">CD ${h.cd}</span>`:''}`:''}<div class="vtamhx">${esc(h.x)}</div>${dd||us?`<div class="vtamrow">${us}${dd}</div>`:''}</div>`}).join('');
   const mod=modTes(a);
   const ok=!!t.img&&fotoDe(a.id)===t.img,foto=`<div class="vtamfoto"><div class="vtamimg">${t.img?`<img src="${esc(t.img)}" alt="Foto de ${esc(a.n)}" referrerpolicy="no-referrer">`:'<span>🐉</span>'}</div><div class="vtamrow vtamfb">${bt('fotoarq','📁 Foto do aparelho')}${bt('fotolink','🔗 Link')}${t.img?bt('fotosave',ok?'✔ Salva p/ esta criatura':'💾 Usar nas próximas','','Guarda neste navegador e aplica aos tokens novos desta criatura'):''}${t.img?bt('fototira','🗑'):''}</div></div>`;
-  c.innerHTML=foto+`<div class="vtamfi"><small class="mut">ND ${esc(a.nd)} · ${esc(a.t)}${a.sn?' · '+esc(a.sn):''}${a.dx?' · '+esc(a.dx):''} · p. ${a.p}</small></div>
+  c.innerHTML=foto+`<div class="vtamfi"><small class="mut">ND ${esc(a.nd)} · ${esc(a.t)}${a.sn?' · '+esc(a.sn):''}${a.dx?' · '+esc(a.dx):''}${a.cust?'':' · p. '+a.p}</small></div>
   <div class="vtamfv">${num('pv','PV')}<label>PV máx.<input type="number" data-vtamfk="pvm" value="${esc(t.pvm)}"></label>${num('pvt','PV temp.','min="0"')}${t.pmm>0||t.pm>0?num('pm','PM')+`<label>PM máx.<input type="number" data-vtamfk="pmm" value="${esc(t.pmm)}"></label>`+num('pmt','PM temp.','min="0"'):''}${num('def','Defesa')}${num('desl','Desl. (m)','step="1.5"')}</div>
   <div class="vtamrow"><label class="vtamd">Valor <input id="vtamf-delta" type="number" min="0" value="1"></label>${bt('mdano','💥 Dano')}${bt('mcura','💚 Cura')}${bt('mcheio','PV máx.','','PV voltam ao máximo')}${bt('rini',`🎲 Iniciativa ${esc(a.ini||'')}`)}</div>
   <details open><summary>🎲 Testes</summary><div class="vtamrow">${a.pc?bt('rper',`Percepção ${esc(a.pc)}`):''}${sv.map(([k,v])=>bt('rsv',`${k} ${esc(v)}`,`data-k="${k}" data-v="${esc(v)}"`)).join('')}${P.map(p=>bt('rsv',`${esc(p.n)} ${sg(p.b)}`,`data-k="${esc(p.n)}" data-v="${p.b}"`)+(p.x&&/[+\-–−]\d+/.test(p.x)?bt('rsv',`${esc(p.n)} <small>${esc(p.x)}</small>`,`data-k="${esc(p.n)}" data-v="${nm((p.x.match(/[+\-–−]\d+/)||[0])[0])}"`):'')).join('')}</div></details>
