@@ -16,7 +16,7 @@
    PROJETOS: inicia (paga a matéria-prima), marca o tempo que passa e faz o teste final. RECEITAS: salva e recarrega configurações.
    Dados na ficha:  f.fab = {mods:[{id,n,v}], rec:[{id,n,c}], proj:[…]}
    ===================================================================== */
-const FB={modo:'item',q:'',base:'',mel:[],enc:[],mats:[],aj:0,sk:'',res:'',mag:'',tipo:'pocao',pmx:0,apc:{},dois:false,sem:false,
+const FB={modo:'item',q:'',base:'',mel:[],enc:[],mats:[],aj:0,sk:'',res:'',mag:'',tipo:'pocao',pmx:0,apc:{},dois:false,sem:false,dsc:1,
  rep:'',repRes:'',proj:'',regPM:true,od:{},
  t:{modo:'',pr:'',pn:2,b:'',obs:'',max:false,ins:false,mo:{},pod:{},pb:{},mac:{}}};
 const FB_MODOS=[['item','🔨 Item'],['mag','🧪 Poção / pergaminho'],['esp','🔮 Mágico específico'],['proj','⏳ Projetos'],['rep','🔧 Consertar'],['ide','🔍 Identificar'],['sus','🪙 Sustento']];
@@ -89,6 +89,8 @@ function fbAps(m){const L=[];let pm=0;(m.ap||[]).forEach((a,i)=>{const n=Math.ma
 /* ---------- ficha: Ofício, bônus, mesa de teste ---------- */
 const fbOficios=f=>skillList(f).filter(s=>/^Ofício/.test(s.l));
 function fbSk(f,D,k){const s=skillList(f).find(x=>x.k==k);return s?{k,l:s.l,tr:!!(f.per[k]&&f.per[k].tr),tot:D.sk[k]?D.sk[k].tot:0}:null}
+/* divisor do desconto na matéria-prima (1 = sem desconto) */
+const fbDsc=()=>Math.max(1,num(FB.dsc)||1);
 const fbModDois=p=>FB.dois&&p.cons&&!p.proj?-5:0;
 const fbOfi0=f=>{const o=fbOficios(f);return o[0]?o[0].k:'arte'};
 /* efeitos de ⚙️ Automação / aba Efeitos que já estão somados na perícia (só para mostrar de onde vem) */
@@ -174,13 +176,13 @@ function fbTesteHTML(f,D,c){const s=fbSk(f,D,c.k),M=fbMesa(f,D,c.k,c.extra),res=
   ${s&&!s.tr?`<p class="dica fb-warn">⚠️ ${esc(s.l)} é “somente treinada” e esta ficha não é treinada nela — confirme com o mestre.</p>`:''}`}
 
 function fbResumo(f,D,p){
- const proj=!!p.proj,sk=FB.sk||p.sk,dois=fbModDois(p),cdF=proj?p.cd:p.cd+num(FB.aj),mult=proj?p.mult:(FB.dois&&p.cons?2:1),mat=proj?0:p.preco/3*mult,n=p.itens.length*mult,
+ const proj=!!p.proj,sk=FB.sk||p.sk,dois=fbModDois(p),cdF=proj?p.cd:p.cd+num(FB.aj),mult=proj?p.mult:(FB.dois&&p.cons?2:1),mat=proj?0:p.preco/3*mult/fbDsc(),n=p.itens.length*mult,
   saldo=walletC(f.din)/10,pmAt=num(f.pm&&f.pm.v);
  const ok=FB.res!==''&&num(FB.res)>=cdF,temPo=proj?p.feitos>=p.dias:true,pode=ok&&temPo;
  const head=`<div class="card fb-res-card"><h3>${proj?'⏳':'📋'} ${esc(p.nome)}${p.resumo?` <span class="acc mut2">${esc(p.resumo)}</span>`:''}</h3>
   <div class="fb-grid">
    <div><small>Preço de venda</small><b>${fbT(p.preco)}</b></div>
-   <div class="${!proj&&!FB.sem&&mat>saldo?'bad':''}"><small>Matéria-prima (⅓)</small><b>${proj?'paga':fbT(mat)}</b>${!proj?`<em>bolsa: ${fbT(saldo)}</em>`:''}</div>
+   <div class="${!proj&&!FB.sem&&mat>saldo?'bad':''}"><small>Matéria-prima (⅓${!proj&&fbDsc()>1?' ÷ '+fbDsc():''})</small><b>${proj?'paga':fbT(mat)}</b>${!proj?`<em>bolsa: ${fbT(saldo)}</em>`:''}</div>
    <div><small>CD do teste</small><b>${cdF}</b></div>
    <div><small>Tempo</small><b>${p.tempo}${n>1?' · '+n+' un.':''}</b></div>
    ${p.pm?`<div class="${pmAt<p.pm?'bad':''}"><small>PM sacrificados</small><b>${p.pm} PM</b><em>PM atuais: ${pmAt}</em></div>`:''}
@@ -190,6 +192,8 @@ function fbResumo(f,D,p){
   <div class="fgrid fb-g"><label class="fld">Perícia (Ofício)${fbSelOfi(f,'sk',sk)}</label>
    ${proj?'':`<label class="fld">Ajuste da CD (mestre)<input type="number" step="1" data-fb="aj" value="${FB.aj||0}"></label>`}</div>
   ${!proj&&p.cons?`<label class="chk"><input type="checkbox" data-fb="dois" ${FB.dois?'checked':''}> Fabricar <b>2 unidades</b> ao mesmo tempo (−5 no teste, paga as duas)</label>`:''}
+  ${proj?'':`<details class="fb-sub" ${fbD('dsc',fbDsc()>1)}><summary>🏷️ Desconto na matéria-prima <span class="mut2">(Tinta do Mago e afins)</span></summary><div class="fgrid fb-g"><label class="fld">Pagar<select data-fb="dsc">${[[1,'Custo normal'],[2,'Metade (1/2)'],[3,'Um terço (1/3)'],[4,'Um quarto (1/4)'],[5,'Um quinto (1/5)'],[10,'Um décimo (1/10)']].map(([v,t])=>`<option value="${v}"${fbDsc()==v?' selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="fld">Ou divida por<input type="number" min="1" step="any" data-fb="dsc" value="${fbDsc()}"></label></div></details>`}
   ${proj?'':`<label class="chk"><input type="checkbox" data-fb="sem" ${FB.sem?'checked':''}> 🆓 Fabricar de graça (já tenho a matéria-prima — não descontar da bolsa)</label>`}
   ${p.pm?`<label class="chk"><input type="checkbox" data-fb="regpm" ${FB.regPM?'checked':''}> Registrar os ${p.pm} PM sacrificados na aba Efeitos (reduz o PM máximo até você desligar o efeito)</label>`:''}
   ${(p.obs||[]).map(o=>`<p class="dica">${esc(o)}</p>`).join('')}`;
@@ -256,7 +260,7 @@ function fbFichaEv(el){const mini=!!(el.closest&&el.closest('#vtmf'));FBX.mini=m
  const f=fbMiniF();if(f&&typeof vtFichaEd=='function'&&!vtFichaEd(f)){toast('Somente leitura: você não pode editar esta ficha.');return null}return f}
 function fbRender(){if(FBX.mini){try{save();vtSync()}catch(e){}VT.mfH='';vtMF();return}mantemScroll(()=>renderFichas())}
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||el.dataset.fb!='q')return;FB.q=el.value;const r=fbQ(el,'fb-res');if(r)r.innerHTML=fbResultados()});
-const FB_CHANGE=['mel','mat','enc','sk','aj','res','tipo','pmx','dois','sem','repit','regpm','tpr','tpn','tb','tobs','tmax','tins','tmod','tpod','tpodb','tmac'];
+const FB_CHANGE=['mel','mat','enc','sk','aj','res','tipo','pmx','dois','sem','dsc','repit','regpm','tpr','tpn','tb','tobs','tmax','tins','tmod','tpod','tpodb','tmac'];
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.fb||!fbRaiz(el))return;const f=fbFichaEv(el);if(!f)return;const a=d.fb,T_=FB.t;
  if(!FB_CHANGE.includes(a))return;
  if(a=='mel'){const l=new Set(FB.mel);el.checked?l.add(d.n):l.delete(d.n);FB.mel=[...l];if(!l.has('Material Especial'))FB.mats=[]}
@@ -269,6 +273,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.
  else if(a=='pmx'){FB.pmx=Math.round(num(String(el.value).replace(/[−–]/g,'-')));FB.res=''}
  else if(a=='dois'){FB.dois=el.checked;FB.res=''}
  else if(a=='sem')FB.sem=el.checked;
+ else if(a=='dsc')FB.dsc=Math.max(1,num(el.value)||1);
  else if(a=='regpm')FB.regPM=el.checked;
  else if(a=='repit'){FB.rep=el.value;FB.repRes='';FB.sk=''}
  else if(a=='tpr'){T_.pr=el.value}
@@ -297,7 +302,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(
  if(a=='modo'){FB.modo=d.id;FB.q='';FB.res='';FB.sk='';FB.aj=0;FB.repRes='';FB.proj='';FB.base='';FB.mel=[];FB.enc=[];FB.mats=[];FB.mag='';FB.apc={};FB.pmx=0;FB.dois=false;return fbRender()}
  if(a=='pick'){if(FB.modo=='mag'){FB.mag=d.id;FB.apc={};FB.pmx=0}else FB.base=d.id;FB.mel=[];FB.enc=[];FB.mats=[];FB.res='';FB.sk='';FB.aj=0;FB.dois=false;FB.q='';return fbRender()}
  if(a=='apup'||a=='apdn'){const i=+d.i;FB.apc[i]=Math.max(0,Math.round(num(FB.apc[i]))+(a=='apup'?1:-1));FB.res='';return fbRender()}
- if(a=='limpar'){FB.apc={};FB.pmx=0;FB.res='';FB.mel=[];FB.enc=[];FB.mats=[];FB.aj=0;FB.dois=false;return fbRender()}
+ if(a=='limpar'){FB.apc={};FB.pmx=0;FB.res='';FB.mel=[];FB.enc=[];FB.mats=[];FB.aj=0;FB.dois=false;FB.dsc=1;return fbRender()}
  /* mesa de teste */
  if(a=='tmodo'){T_.modo=d.id;return fbRender()}
  if(a=='tchip'){T_.b=d.id=='x'?'':(T_.b||'')+d.id;return fbRender()}
@@ -312,7 +317,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(
   const mult=FB.dois&&p.cons?2:1;fbEntrega(f,p,mult);
   FB.res='';save();fbRender();toast(`${mult>1?mult+'× ':''}${p.nome} fabricad${mult>1?'os':'o'}${FB.sem?'':' · − '+fbT(r.mat)}${p.pm?' · '+p.pm+' PM sacrificados':''}`);return}
  /* projetos */
- if(a=='iniciar'){const p=fbPlano(f);if(!p)return;const mult=FB.dois&&p.cons?2:1,mat=p.preco/3*mult;
+ if(a=='iniciar'){const p=fbPlano(f);if(!p)return;const mult=FB.dois&&p.cons?2:1,mat=p.preco/3*mult/fbDsc();
   if(!FB.sem){const nd=spendC(f.din,Math.round(mat*10));if(!nd)return toast('Saldo insuficiente para a matéria-prima ('+fbT(mat)+')');f.din=nd}
   F.proj.push({id:uid(),nome:p.nome,resumo:p.resumo,itens:JSON.parse(JSON.stringify(p.itens)),cons:p.cons,cd:p.cd+num(FB.aj),sk:FB.sk||p.sk,pm:p.pm,tempo:p.tempo,dias:fbDias(p.tempo),feitos:0,mult,preco:p.preco,pago:FB.sem?0:mat});
   FB.res='';save();toast('Projeto iniciado: '+p.nome);FB.modo='proj';FB.proj='';return fbRender()}
