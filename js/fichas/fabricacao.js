@@ -16,7 +16,7 @@
    PROJETOS: inicia (paga a matéria-prima), marca o tempo que passa e faz o teste final. RECEITAS: salva e recarrega configurações.
    Dados na ficha:  f.fab = {mods:[{id,n,v}], rec:[{id,n,c}], proj:[…]}
    ===================================================================== */
-const FB={modo:'item',q:'',base:'',mel:[],enc:[],mats:[],aj:0,sk:'',res:'',mag:'',tipo:'pocao',pmx:0,apc:{},dois:false,sem:false,dsc:1,
+const FB={modo:'item',q:'',base:'',mel:[],enc:[],mats:[],aj:0,sk:'',res:'',mag:'',tipo:'pocao',pmx:0,apc:{},qtd:1,sem:false,dsc:1,
  rep:'',repRes:'',proj:'',regPM:true,od:{},
  t:{modo:'',pr:'',pn:2,b:'',obs:'',max:false,ins:false,mo:{},pod:{},pb:{},mac:{}}};
 const FB_MODOS=[['item','🔨 Item'],['mag','🧪 Poção / pergaminho'],['esp','🔮 Mágico específico'],['proj','⏳ Projetos'],['rep','🔧 Consertar'],['ide','🔍 Identificar'],['sus','🪙 Sustento']];
@@ -91,7 +91,8 @@ const fbOficios=f=>skillList(f).filter(s=>/^Ofício/.test(s.l));
 function fbSk(f,D,k){const s=skillList(f).find(x=>x.k==k);return s?{k,l:s.l,tr:!!(f.per[k]&&f.per[k].tr),tot:D.sk[k]?D.sk[k].tot:0}:null}
 /* divisor do desconto na matéria-prima (1 = sem desconto) */
 const fbDsc=()=>Math.max(1,num(FB.dsc)||1);
-const fbModDois=p=>FB.dois&&p.cons&&!p.proj?-5:0;
+const fbQtd=()=>clamp(Math.round(num(FB.qtd))||1,1,999);
+const fbModDois=p=>fbQtd()>1&&p.cons&&!p.proj?-5:0;
 const fbOfi0=f=>{const o=fbOficios(f);return o[0]?o[0].k:'arte'};
 /* efeitos de ⚙️ Automação / aba Efeitos que já estão somados na perícia (só para mostrar de onde vem) */
 function fbAuto(f,k){let R={};try{R=autResumo(f)}catch(e){}const st=f.per[k]||{},p=PER.find(x=>x[0]==k),at=st.at||(p?p[2]:st.at0)||'int',ats=new Set([at,...(Array.isArray(st.ax)?st.ax:[])]);
@@ -176,7 +177,7 @@ function fbTesteHTML(f,D,c){const s=fbSk(f,D,c.k),M=fbMesa(f,D,c.k,c.extra),res=
   ${s&&!s.tr?`<p class="dica fb-warn">⚠️ ${esc(s.l)} é “somente treinada” e esta ficha não é treinada nela — confirme com o mestre.</p>`:''}`}
 
 function fbResumo(f,D,p){
- const proj=!!p.proj,sk=FB.sk||p.sk,dois=fbModDois(p),cdF=proj?p.cd:p.cd+num(FB.aj),mult=proj?p.mult:(FB.dois&&p.cons?2:1),mat=proj?0:p.preco/3*mult/fbDsc(),n=p.itens.length*mult,
+ const proj=!!p.proj,sk=FB.sk||p.sk,dois=fbModDois(p),cdF=proj?p.cd:p.cd+num(FB.aj),mult=proj?p.mult:fbQtd(),mat=proj?0:p.preco/3*mult/fbDsc(),n=p.itens.length*mult,
   saldo=walletC(f.din)/10,pmAt=num(f.pm&&f.pm.v);
  const ok=FB.res!==''&&num(FB.res)>=cdF,temPo=proj?p.feitos>=p.dias:true,pode=ok&&temPo;
  const head=`<div class="card fb-res-card"><h3>${proj?'⏳':'📋'} ${esc(p.nome)}${p.resumo?` <span class="acc mut2">${esc(p.resumo)}</span>`:''}</h3>
@@ -185,17 +186,17 @@ function fbResumo(f,D,p){
    <div class="${!proj&&!FB.sem&&mat>saldo?'bad':''}"><small>Matéria-prima (⅓${!proj&&fbDsc()>1?' ÷ '+fbDsc():''})</small><b>${proj?'paga':fbT(mat)}</b>${!proj?`<em>bolsa: ${fbT(saldo)}</em>`:''}</div>
    <div><small>CD do teste</small><b>${cdF}</b></div>
    <div><small>Tempo</small><b>${p.tempo}${n>1?' · '+n+' un.':''}</b></div>
-   ${p.pm?`<div class="${pmAt<p.pm?'bad':''}"><small>PM sacrificados</small><b>${p.pm} PM</b><em>PM atuais: ${pmAt}</em></div>`:''}
+   ${p.pm?`<div class="${pmAt<p.pm*mult?'bad':''}"><small>PM sacrificados</small><b>${p.pm*mult} PM</b><em>PM atuais: ${pmAt}</em></div>`:''}
   </div>
   ${proj?`<div class="fb-prog"><i style="width:${Math.min(100,Math.round(p.feitos/p.dias*100))}%"></i><span>${p.feitos}/${p.dias} dia${p.dias>1?'s':''} de trabalho</span></div>
    <div class="fb-row"><button class="mini" data-fb="ptempo" data-id="${p.proj}" data-v="1">+1 dia</button><button class="mini" data-fb="ptempo" data-id="${p.proj}" data-v="7">+1 semana</button><button class="mini" data-fb="ptempo" data-id="${p.proj}" data-v="all">⏩ concluir o tempo</button></div>`:''}
   <div class="fgrid fb-g"><label class="fld">Perícia (Ofício)${fbSelOfi(f,'sk',sk)}</label>
    ${proj?'':`<label class="fld">Ajuste da CD (mestre)<input type="number" step="1" data-fb="aj" value="${FB.aj||0}"></label>`}</div>
-  ${!proj&&p.cons?`<label class="chk"><input type="checkbox" data-fb="dois" ${FB.dois?'checked':''}> Fabricar <b>2 unidades</b> ao mesmo tempo (−5 no teste, paga as duas)</label>`:''}
+  ${proj?'':`<label class="fld">Quantidade<input type="number" min="1" max="999" step="1" data-fb="qtd" value="${fbQtd()}"></label>${p.cons&&fbQtd()>1?'<p class="dica">Mais de uma unidade de uma vez: −5 no teste. Acima de 2 é regra da mesa.</p>':''}`}
   ${proj?'':`<details class="fb-sub" ${fbD('dsc',fbDsc()>1)}><summary>🏷️ Desconto na matéria-prima <span class="mut2">(Tinta do Mago e afins)</span></summary><div class="fgrid fb-g"><label class="fld">Pagar<select data-fb="dsc">${[[1,'Custo normal'],[2,'Metade (1/2)'],[3,'Um terço (1/3)'],[4,'Um quarto (1/4)'],[5,'Um quinto (1/5)'],[10,'Um décimo (1/10)']].map(([v,t])=>`<option value="${v}"${fbDsc()==v?' selected':''}>${t}</option>`).join('')}</select></label>
    <label class="fld">Ou divida por<input type="number" min="1" step="any" data-fb="dsc" value="${fbDsc()}"></label></div></details>`}
   ${proj?'':`<label class="chk"><input type="checkbox" data-fb="sem" ${FB.sem?'checked':''}> 🆓 Fabricar de graça (já tenho a matéria-prima — não descontar da bolsa)</label>`}
-  ${p.pm?`<label class="chk"><input type="checkbox" data-fb="regpm" ${FB.regPM?'checked':''}> Registrar os ${p.pm} PM sacrificados na aba Efeitos (reduz o PM máximo até você desligar o efeito)</label>`:''}
+  ${p.pm?`<label class="chk"><input type="checkbox" data-fb="regpm" ${FB.regPM?'checked':''}> Registrar os ${p.pm*mult} PM sacrificados na aba Efeitos (reduz o PM máximo até você desligar o efeito)</label>`:''}
   ${(p.obs||[]).map(o=>`<p class="dica">${esc(o)}</p>`).join('')}`;
  const teste=fbTesteHTML(f,D,{k:sk,cd:cdF,extra:dois,res:FB.res});
  const acoes=proj?`<div class="acoes"><button class="pri" data-fb="pfim" ${pode?'':'disabled'} title="${!temPo?'Falta cumprir o tempo de trabalho':!ok?'Role ou digite um resultado igual ou maior que a CD':''}">✅ Concluir projeto</button><button data-fb="pdesc" data-id="${p.proj}">🗑 Cancelar projeto</button><button data-fb="pvolta">← Voltar</button></div>${!temPo?`<p class="dica">Faltam ${p.dias-p.feitos} dia(s) de trabalho antes do teste final.</p>`:''}`
@@ -260,7 +261,7 @@ function fbFichaEv(el){const mini=!!(el.closest&&el.closest('#vtmf'));FBX.mini=m
  const f=fbMiniF();if(f&&typeof vtFichaEd=='function'&&!vtFichaEd(f)){toast('Somente leitura: você não pode editar esta ficha.');return null}return f}
 function fbRender(){if(FBX.mini){try{save();vtSync()}catch(e){}VT.mfH='';vtMF();return}mantemScroll(()=>renderFichas())}
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||el.dataset.fb!='q')return;FB.q=el.value;const r=fbQ(el,'fb-res');if(r)r.innerHTML=fbResultados()});
-const FB_CHANGE=['mel','mat','enc','sk','aj','res','tipo','pmx','dois','sem','dsc','repit','regpm','tpr','tpn','tb','tobs','tmax','tins','tmod','tpod','tpodb','tmac'];
+const FB_CHANGE=['mel','mat','enc','sk','aj','res','tipo','pmx','qtd','sem','dsc','repit','regpm','tpr','tpn','tb','tobs','tmax','tins','tmod','tpod','tpodb','tmac'];
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.fb||!fbRaiz(el))return;const f=fbFichaEv(el);if(!f)return;const a=d.fb,T_=FB.t;
  if(!FB_CHANGE.includes(a))return;
  if(a=='mel'){const l=new Set(FB.mel);el.checked?l.add(d.n):l.delete(d.n);FB.mel=[...l];if(!l.has('Material Especial'))FB.mats=[]}
@@ -271,7 +272,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.
  else if(a=='res')FB.res=el.value===''?'':Math.round(num(el.value));
  else if(a=='tipo'){FB.tipo=el.value;FB.sk='';FB.res=''}
  else if(a=='pmx'){FB.pmx=Math.round(num(String(el.value).replace(/[−–]/g,'-')));FB.res=''}
- else if(a=='dois'){FB.dois=el.checked;FB.res=''}
+ else if(a=='qtd'){FB.qtd=num(el.value);FB.res=''}
  else if(a=='sem')FB.sem=el.checked;
  else if(a=='dsc')FB.dsc=Math.max(1,num(el.value)||1);
  else if(a=='regpm')FB.regPM=el.checked;
@@ -290,19 +291,19 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d||!d.
  fbRender()});
 
 /* guarda/recarrega a configuração atual como receita */
-const fbCfg=()=>JSON.parse(JSON.stringify({modo:FB.modo,base:FB.base,mag:FB.mag,tipo:FB.tipo,pmx:FB.pmx,apc:FB.apc,mel:FB.mel,enc:FB.enc,mats:FB.mats,sk:FB.sk,aj:FB.aj,dois:FB.dois}));
+const fbCfg=()=>JSON.parse(JSON.stringify({modo:FB.modo,base:FB.base,mag:FB.mag,tipo:FB.tipo,pmx:FB.pmx,apc:FB.apc,mel:FB.mel,enc:FB.enc,mats:FB.mats,sk:FB.sk,aj:FB.aj,qtd:FB.qtd}));
 const FB_ACOES_CHANGE=new Set(FB_CHANGE.concat(['q']));
 /* concluir: itens no inventário, PM sacrificados */
 function fbEntrega(f,p,mult){
  for(let x=0;x<mult;x++)p.itens.forEach(src=>{const it=JSON.parse(JSON.stringify(src));it.id=uid();it.q=1;it.eq=false;guardarItem(f,it)});
- if(p.pm&&FB.regPM)f.ef.push({n:'PM sacrificados — '+p.nome,alvo:'pm',v:-p.pm,on:true,fab:1})}
+ if(p.pm&&FB.regPM)f.ef.push({n:'PM sacrificados — '+p.nome,alvo:'pm',v:-p.pm*mult,on:true,fab:1})}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(!el||!fbRaiz(el))return;const d=el.dataset,a=d.fb;if(FB_ACOES_CHANGE.has(a))return;
  const f=fbFichaEv(el);if(!f)return;const D=derive(f),F=fbF(f),T_=FB.t;
- if(a=='modo'){FB.modo=d.id;FB.q='';FB.res='';FB.sk='';FB.aj=0;FB.repRes='';FB.proj='';FB.base='';FB.mel=[];FB.enc=[];FB.mats=[];FB.mag='';FB.apc={};FB.pmx=0;FB.dois=false;return fbRender()}
- if(a=='pick'){if(FB.modo=='mag'){FB.mag=d.id;FB.apc={};FB.pmx=0}else FB.base=d.id;FB.mel=[];FB.enc=[];FB.mats=[];FB.res='';FB.sk='';FB.aj=0;FB.dois=false;FB.q='';return fbRender()}
+ if(a=='modo'){FB.modo=d.id;FB.q='';FB.res='';FB.sk='';FB.aj=0;FB.repRes='';FB.proj='';FB.base='';FB.mel=[];FB.enc=[];FB.mats=[];FB.mag='';FB.apc={};FB.pmx=0;FB.qtd=1;return fbRender()}
+ if(a=='pick'){if(FB.modo=='mag'){FB.mag=d.id;FB.apc={};FB.pmx=0}else FB.base=d.id;FB.mel=[];FB.enc=[];FB.mats=[];FB.res='';FB.sk='';FB.aj=0;FB.qtd=1;FB.q='';return fbRender()}
  if(a=='apup'||a=='apdn'){const i=+d.i;FB.apc[i]=Math.max(0,Math.round(num(FB.apc[i]))+(a=='apup'?1:-1));FB.res='';return fbRender()}
- if(a=='limpar'){FB.apc={};FB.pmx=0;FB.res='';FB.mel=[];FB.enc=[];FB.mats=[];FB.aj=0;FB.dois=false;FB.dsc=1;return fbRender()}
+ if(a=='limpar'){FB.apc={};FB.pmx=0;FB.res='';FB.mel=[];FB.enc=[];FB.mats=[];FB.aj=0;FB.qtd=1;FB.dsc=1;return fbRender()}
  /* mesa de teste */
  if(a=='tmodo'){T_.modo=d.id;return fbRender()}
  if(a=='tchip'){T_.b=d.id=='x'?'':(T_.b||'')+d.id;return fbRender()}
@@ -314,10 +315,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(
  /* fabricar agora */
  if(a=='fazer'){const p=fbPlano(f);if(!p)return;const r=fbResumo(f,D,p);if(!r.ok)return toast('O resultado precisa igualar ou superar a CD');
   if(!FB.sem){const nd=spendC(f.din,Math.round(r.mat*10));if(!nd)return toast('Saldo insuficiente para a matéria-prima ('+fbT(r.mat)+')');f.din=nd}
-  const mult=FB.dois&&p.cons?2:1;fbEntrega(f,p,mult);
-  FB.res='';save();fbRender();toast(`${mult>1?mult+'× ':''}${p.nome} fabricad${mult>1?'os':'o'}${FB.sem?'':' · − '+fbT(r.mat)}${p.pm?' · '+p.pm+' PM sacrificados':''}`);return}
+  const mult=fbQtd();fbEntrega(f,p,mult);
+  FB.res='';save();fbRender();toast(`${mult>1?mult+'× ':''}${p.nome} fabricad${mult>1?'os':'o'}${FB.sem?'':' · − '+fbT(r.mat)}${p.pm?' · '+p.pm*mult+' PM sacrificados':''}`);return}
  /* projetos */
- if(a=='iniciar'){const p=fbPlano(f);if(!p)return;const mult=FB.dois&&p.cons?2:1,mat=p.preco/3*mult/fbDsc();
+ if(a=='iniciar'){const p=fbPlano(f);if(!p)return;const mult=fbQtd(),mat=p.preco/3*mult/fbDsc();
   if(!FB.sem){const nd=spendC(f.din,Math.round(mat*10));if(!nd)return toast('Saldo insuficiente para a matéria-prima ('+fbT(mat)+')');f.din=nd}
   F.proj.push({id:uid(),nome:p.nome,resumo:p.resumo,itens:JSON.parse(JSON.stringify(p.itens)),cons:p.cons,cd:p.cd+num(FB.aj),sk:FB.sk||p.sk,pm:p.pm,tempo:p.tempo,dias:fbDias(p.tempo),feitos:0,mult,preco:p.preco,pago:FB.sem?0:mat});
   FB.res='';save();toast('Projeto iniciado: '+p.nome);FB.modo='proj';FB.proj='';return fbRender()}
@@ -326,7 +327,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(
  if(a=='pvolta'){FB.proj='';FB.res='';return fbRender()}
  if(a=='pdesc'){const P=F.proj.find(x=>x.id==d.id);if(P&&confirm('Cancelar o projeto “'+P.nome+'”? A matéria-prima já paga não volta.')){F.proj=F.proj.filter(x=>x!=P);FB.proj='';save();fbRender()}return}
  if(a=='pfim'){const p=fbPlano(f);if(!p)return;const P=F.proj.find(x=>x.id==FB.proj);if(!P)return;if(P.feitos<P.dias)return toast('Falta cumprir o tempo de trabalho');if(FB.res===''||num(FB.res)<P.cd)return toast('O resultado precisa igualar ou superar a CD');
-  fbEntrega(f,{...P},P.mult);F.proj=F.proj.filter(x=>x!=P);FB.proj='';FB.res='';save();fbRender();toast(`${P.mult>1?P.mult+'× ':''}${P.nome} concluíd${P.mult>1?'os':'o'}${P.pm?' · '+P.pm+' PM sacrificados':''}`);return}
+  fbEntrega(f,{...P},P.mult);F.proj=F.proj.filter(x=>x!=P);FB.proj='';FB.res='';save();fbRender();toast(`${P.mult>1?P.mult+'× ':''}${P.nome} concluíd${P.mult>1?'os':'o'}${P.pm?' · '+P.pm*P.mult+' PM sacrificados':''}`);return}
  /* receitas */
  if(a=='receita'){const p=fbPlano(f);if(!p)return;const n=prompt('Nome da receita:',p.nome);if(!n||!n.trim())return;F.rec.push({id:uid(),n:n.trim(),c:fbCfg()});save();toast('Receita salva');return fbRender()}
  if(a=='rload'){const r=F.rec.find(x=>x.id==d.id);if(!r)return;Object.assign(FB,JSON.parse(JSON.stringify(r.c)),{res:'',q:''});return fbRender()}
