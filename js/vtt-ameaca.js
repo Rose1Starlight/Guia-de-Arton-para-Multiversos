@@ -77,7 +77,7 @@
     oculto:!!AM.opt.oculto,hN:!!AM.opt.hN,hNome:!!AM.opt.hNome,owner:null});
    ids.push(t.id)}
   if(AM.opt.ini){
-   ids.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(t){t.ini=1+Math.floor(Math.random()*20)+nm(a.ini);vtSalvaT(t,true)}});
+   const rs=[];ids.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(t){const d=1+Math.floor(Math.random()*20),m=nm(a.ini);t.ini=d+m;rs.push({t,d,m});vtSalvaT(t,true)}});if(typeof vtIniPub=='function')vtIniPub(rs);
    vtIniAdd(ids);vtIniOrdena()}
   vtPainel();vtDraw()}
 
@@ -231,7 +231,7 @@
    rola(t,w.n,`1d20${sg(w.bAtq)} ca${w.critA} x${w.critM}`+(w.danoF?` ; dano: ${w.danoF}`:''))}
   else if(k=='rsv')rola(t,el.dataset.k,'1d20'+sg(nm(el.dataset.v)));
   else if(k=='rper')rola(t,'Percepção','1d20'+sg(nm(a.pc)));
-  else if(k=='rini'){const v=1+Math.floor(Math.random()*20),m=nm(a.ini);t.ini=v+m;vtSalvaT(t,true);vtPainel()}
+  else if(k=='rini'){const v=1+Math.floor(Math.random()*20),m=nm(a.ini);t.ini=v+m;vtSalvaT(t,true);if(typeof vtIniPub=='function')vtIniPub([{t,d:v,m}]);vtPainel()}
   else if(k=='copiar'&&typeof amxTexto=='function'){const x=amxTexto(a);navigator.clipboard.writeText(x).then(()=>toast(a.n+' copiado'),()=>prompt('Copie:',x))}
   else if(k=='cura'&&vtPode(t)){t.pv=t.pvm;vtSalvaT(t,true);vtDraw();vtPainel()}});
  document.addEventListener('input',e=>{if(e.target.id=='vtam-q'){AM.q=e.target.value;AM.lim=40;desenha(true)}});

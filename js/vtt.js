@@ -455,8 +455,17 @@ function vtIniTurno(d){const I=vtIni();if(!I.l.length)return;let i=I.l.indexOf(I
  if(i>=I.l.length){i=0;I.r++}else if(i<0){if(I.r>1){I.r--;i=I.l.length-1}else i=0}I.t=I.l[i];vtIniSalva()}
 function vtIniRodada(d){const I=vtIni();I.r=Math.max(1,I.r+d);I.t=I.l[0]||null;vtIniSalva()}
 function vtIniOrdena(){const I=vtIni(),v=id=>{const t=VT.tokens.find(x=>x.id==id);return t&&t.ini!=null?+t.ini:-999};I.l.sort((a,b)=>v(b)-v(a));vtIniSalva()}
-function vtIniRola(){const I=vtIni();I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(!t)return;const f=vtFicha(t);let m=0;try{if(f)m=derive(f).sk.inic.tot;else if(t.imod!=null)m=+t.imod||0}catch(e){}   // token-ameaça: usa a Iniciativa da ficha do livro
- t.ini=1+Math.floor(Math.random()*20)+m;vtSalvaT(t,true)});vtIniOrdena();I.t=I.l[0]||null;I.r=1;vtIniSalva();toast('Iniciativas roladas (d20 + Iniciativa da ficha) e ordenadas')}
+/* iniciativa no chat da mesa: tokens ocultos dos jogadores (ou com nome oculto) vão SEMPRE só para o mestre;
+   os demais seguem o seletor do chat (👥 Todos · 🔒 Só o mestre · 🙈 Só eu). res = [{t,d,m}] (d = d20, m = modificador) */
+function vtIniPub(res){try{
+ if(!res||!res.length||typeof chEnvia!='function'||!vtGmI())return;
+ const nm=t=>(typeof vtNm=='function'?vtNm(t):t.nome)||'Token',sg=m=>m?(m>0?'+':'−')+Math.abs(m):'';
+ const mk=r=>({titulo:'⚔️ Iniciativa — '+nm(r.t),formula:'d20'+sg(r.m),detalhe:'d20 = '+r.d,total:String(r.d+r.m),cls:r.d==20?'crit':r.d==1?'fail':''});
+ const oc=res.filter(r=>r.t.oculto),vis=res.filter(r=>!r.t.oculto);
+ if(vis.length)chEnvia('roll',vis.map(mk),'',CH.vis=='gm','Iniciativa');
+ if(oc.length)chEnvia('roll',oc.map(mk),'',true,'Iniciativa (oculta)')}catch(e){}}
+function vtIniRola(){const I=vtIni(),res=[];I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(!t)return;const f=vtFicha(t);let m=0;try{if(f)m=derive(f).sk.inic.tot;else if(t.imod!=null)m=+t.imod||0}catch(e){}   // token-ameaça: usa a Iniciativa da ficha do livro
+ const d=1+Math.floor(Math.random()*20);t.ini=d+m;res.push({t,d,m});vtSalvaT(t,true)});vtIniOrdena();I.t=I.l[0]||null;I.r=1;vtIniSalva();vtIniPub(res);toast('Iniciativas roladas (d20 + Iniciativa da ficha), ordenadas e enviadas ao chat')}
 function vtIniMove(id,d){const I=vtIni(),i=I.l.indexOf(id),j=i+d;if(i<0||j<0||j>=I.l.length)return;[I.l[i],I.l[j]]=[I.l[j],I.l[i]];vtIniSalva()}
 function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGmI(),ib=$('vtinib');
  if(ib){ib.hidden=!gm;ib.setAttribute('aria-pressed',!!I.on)}

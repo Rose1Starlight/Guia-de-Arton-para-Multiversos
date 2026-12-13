@@ -109,7 +109,7 @@ const CH_AJUDA=`<b>Como rolar</b> (digite e Enter)<br>
 <b>Crítico automático:</b> <code>ca19</code> margem de ameaça · <code>x3</code> multiplicador. Se o d20 ≥ margem, o dano seguinte (sem d20, rótulo vazio ou “dano”) multiplica os <i>dados</i>. <b>Por rolagem:</b> <code>d20+11 ; 3d6 x3 ; 1d6</code> — o <code>x3</code> no fim de uma rolagem (sem d20) vale só para ela; as outras não multiplicam.<br>
 <code>@for</code> <code>@luta</code> <code>@nivel</code>… usam a ficha aberta.<br>
 <b>Comandos</b><br>
-<code>/gm 1d20</code> só o mestre vê · <code>/eu 1d20</code> só você · <code>/pub 1d20</code> todos<br>
+<code>/gm 1d20</code> só o mestre vê · <code>/eu 1d20</code> só você · <code>/pub 1d20</code> todos (também valem para mensagens: <code>/gm texto</code>)<br>
 <code>/m Nome</code> roda uma macro da ficha aberta · <code>/gastar 2pm 1pv 1chi</code> ou, direto, <code>-1 chi</code> · <code>3d6 ; -1 pv</code> gasta PM, PV e contadores (temporários primeiro) · <code>/def atq = 1d20+@luta ca19 ; dano: 1d8+@for</code> cria atalho (depois: <code>/atq</code>)<br>
 <code>/atalhos</code> lista · <code>/undef nome</code> apaga · <code>/limpar</code> limpa a tela · <code>/limparmesa</code> (mestre) apaga o histórico da mesa<br>
 Qualquer outro texto vai como mensagem de conversa.`;
@@ -166,9 +166,11 @@ function chComando(raw){const t=raw.trim();if(!t)return;
   if(c=='limpar'){CH.msgs=[];CH.ids=new Set();chRender();return}
   if(c=='limparmesa'){if(!CH.cid)return chLocal([],'Não há mesa aberta.');if(!confirm('Apagar TODO o histórico de rolagens desta mesa? (só o mestre consegue)'))return;
    NV.sb.from('rolagens').delete().eq('campaign_id',CH.cid).then(({error})=>{if(error)toast(typeof nvMsg=='function'?nvMsg(error):error.message);else{toast('Histórico da mesa apagado');chCarrega(CH.cid)}});return}
-  if(c=='gm'||c=='s'||c=='sussurro')return arg?chRodar(arg,true,'gm'):chLocal([],'Use: /gm 1d20+5');
-  if(c=='eu'||c=='me')return arg?chRodar(arg,false,'eu'):chLocal([],'Use: /eu 1d20+5');
-  if(c=='pub'||c=='todos')return arg?chRodar(arg,false,'todos'):chLocal([],'Use: /pub 1d20+5');
+  /* /gm, /eu e /pub servem para rolagens E para mensagens de conversa (sem dados no texto) */
+  const msgVis=(txt,v)=>{const cid=chMesaCid();if(!cid||v=='eu')return chLocal([],txt);chEnvia('msg',[],txt.slice(0,1000),v=='gm',chPersonagem())};
+  if(c=='gm'||c=='s'||c=='sussurro')return !arg?chLocal([],'Use: /gm 1d20+5  ou  /gm texto'):DX_TEM_DADO.test(arg)?chRodar(arg,true,'gm'):msgVis(arg,'gm');
+  if(c=='eu'||c=='me')return !arg?chLocal([],'Use: /eu 1d20+5  ou  /eu texto'):DX_TEM_DADO.test(arg)?chRodar(arg,false,'eu'):msgVis(arg,'eu');
+  if(c=='pub'||c=='todos')return !arg?chLocal([],'Use: /pub 1d20+5  ou  /pub texto'):DX_TEM_DADO.test(arg)?chRodar(arg,false,'todos'):msgVis(arg,'todos');
   if(c=='r'||c=='roll'||c=='rolar')return arg?chRodar(arg):chLocal([],'Use: /r 2d6+3');
   if(c=='def'){const d=arg.match(/^([^\s=]+)\s*=\s*(.+)$/);if(!d)return chLocal([],'Use: /def nome = expressão   (ex.: /def atq = 1d20+@luta ca19 ; dano: 1d8+@for)');
    const k=chSlug(d[1]);if(!k)return chLocal([],'Nome inválido.');CH.alias[k]=d[2].trim();chSalvaAlias();return chLocal([],`Atalho /${k} salvo.`)}
@@ -189,14 +191,14 @@ function chComando(raw){const t=raw.trim();if(!t)return;
  /* conversa */
  const cid=chMesaCid();
  if(!cid||CH.vis=='eu')return chLocal([],t);
- chEnvia('msg',[],t.slice(0,1000),false,chPersonagem())}
+ chEnvia('msg',[],t.slice(0,1000),CH.vis=='gm',chPersonagem())}   /* 🔒 Só o mestre: a mensagem também fica oculta dos jogadores */
 
 /* ---------- tela ---------- */
 function chMontar(){
  if($('chatbtn'))return;
  const b=document.createElement('button');b.id='chatbtn';b.type='button';b.setAttribute('aria-label','Abrir o chat da mesa');b.innerHTML='💬 Mesa <span id="chbadge" hidden>0</span>';document.body.appendChild(b);
  const p=document.createElement('section');p.id='chat';p.hidden=true;p.setAttribute('aria-label','Chat da mesa');
- p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Só o mestre</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
+ p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Oculto (só o mestre)</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
  <div id="chmesa"><label>🎲 Mesa <select id="chsel" aria-label="Mesa das rolagens"></select></label></div>
  <div id="chlista" role="log" aria-live="polite"></div>
  <form id="chform" autocomplete="off"><input id="chin" type="text" placeholder="2d6+3 · d20 vant · 1d20+@luta ca19 ; dano: 1d8+@for · /ajuda" aria-label="Rolagem ou mensagem" enterkeyhint="send"><button class="pri" type="submit">🎲</button></form>
