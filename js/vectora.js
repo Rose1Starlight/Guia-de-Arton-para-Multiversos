@@ -74,7 +74,7 @@ function vctInc(){
 
 function vctEncItem(i,busca){
  const [n,nd,t]=VECTORA.enc[i-1];
- return vctBloco(busca?'':'enc:'+i,`<span class="vxnum">${i}</span><b>${esc(n)}</b><span class="vxnd">${nd==='—'?'sem ND':'ND '+nd}</span>`,`<p>${esc(t)}</p>`,!busca&&VCT.enc===i?'sel':'')}
+ return vctBloco(busca?'':'enc:'+i,`<span class="vxnum">${i}</span><b>${esc(n)}</b><span class="vxnd">${nd==='—'?'sem ND':'ND '+nd}</span>`,`<p>${esc(t)}</p>`,'vxeh'+(!busca&&VCT.enc===i?' sel':''))}
 
 function vctEnc(){
  const V=VECTORA,d=VCT.dia,e=VCT.enc;
@@ -125,6 +125,7 @@ function vctBusca(){
   S.x=Math.min(Math.max(0,+S.x||0),Math.max(0,pr.width-Math.min(S.w,pr.width)));
   S.y=Math.min(Math.max(0,+S.y||0),Math.max(0,pr.height-48));
   w.style.left=S.x+'px';w.style.top=S.y+'px';w.style.width=S.w+'px';
+  w.style.maxHeight=Math.max(180,pr.height-S.y-8)+'px';
   w.style.height=S.min||!S.h?'':Math.min(Math.max(180,S.h),Math.max(180,pr.height-S.y-8))+'px';
   w.classList.toggle('min',!!S.min);
   const m=w.querySelector('[data-vtvec="min"]');m.textContent=S.min?'▢':'▁';m.title=S.min?'Restaurar':'Minimizar'}

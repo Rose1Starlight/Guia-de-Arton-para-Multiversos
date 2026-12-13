@@ -61,6 +61,10 @@
 
 /* ===== área segura (desktop): nada cobre nada ===== */
 @media(min-width:761px){
+ /* barra de ferramentas do topo: centrada no espaço livre à direita do título/cena (--vt-tlr), nunca por cima dele; se faltar espaço, rola */
+ #vtt.vtfl #vtfl-top{left:var(--vt-tlr,12px);right:12px;transform:none;width:fit-content;max-width:calc(100% - var(--vt-tlr,12px) - 12px);margin:0 auto}
+ #vtt.vtfl #vtfl-tl .vtlogo{max-width:clamp(110px,16vw,230px)}
+ #vtt.vtfl #vtfl-tl select{max-width:clamp(100px,12vw,170px)}
  #vtt.vtfl #vtfl-left,#vtt.vtfl #vtfl-right{top:72px;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
  #vtt.vtfl #vtfl-right{max-height:calc(100vh - 128px);max-height:calc(100dvh - 128px)}
  #vtt.vtfl .vtr-exp{scrollbar-width:thin}

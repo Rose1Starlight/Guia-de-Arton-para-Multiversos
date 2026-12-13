@@ -123,11 +123,12 @@
   let t=0;['vtfl-tl','vtfl-top','vtini','vtcen','vtmapb'].forEach(i=>{const q=vis($(i));if(q)t=Math.max(t,q.bottom)});t=Math.round(Math.max(70,t)+8);
   const pn=$('vtpan'),pq=vis(pn),p=W>760&&pq?Math.round(pq.width+10):0;
   const bq=vis($('vtband')),b=Math.round(bq?H-bq.top+8:12);
+  const tq=vis($('vtfl-tl')),tlr=Math.round(tq?tq.right+10:12);
   const cq=vis($('chatbtn')),bl=cq&&cq.top>H*.5?Math.max(l,Math.round(cq.right+10)):l;
-  return{l,bl,r,rp:r+p,t,b}}
+  return{l,bl,r,rp:r+p,t,b,tlr}}
  function fit(){const d=$('vtt'),m=medidas();if(!d||!m)return;const s=JSON.stringify(m);if(s==cache)return;cache=s;
   d.style.setProperty('--vt-l',m.l+'px');d.style.setProperty('--vt-bl',m.bl+'px');d.style.setProperty('--vt-r',m.r+'px');
-  d.style.setProperty('--vt-rp',m.rp+'px');d.style.setProperty('--vt-t',m.t+'px');d.style.setProperty('--vt-b',m.b+'px')}
+  d.style.setProperty('--vt-rp',m.rp+'px');d.style.setProperty('--vt-t',m.t+'px');d.style.setProperty('--vt-b',m.b+'px');d.style.setProperty('--vt-tlr',m.tlr+'px')}
  window.vtSafe=()=>{const m=medidas()||{l:90,t:72};return{x:m.l,y:m.t}};
 
  /* ---------- ligações ---------- */
