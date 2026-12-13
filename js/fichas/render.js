@@ -6,7 +6,7 @@ const ip=(p,v,o='')=>`<input data-p="${p}" value="${esc(v)}" ${o}>`;
 const nn=(p,v,o='')=>`<input type="number" data-p="${p}" value="${v}" ${o}>`;
 
 /* abas da ficha: a ordem pode ser mudada arrastando (js/fichas/abas.js) */
-const ABAS=[['main','⚔️ Principal'],['inv','🎒 Inventário'],['pod','💠 Poderes'],['dst','🎖️ Distinção'],['mag','✨ Magias'],['parc','🐾 Parceiros'],['calc','🧮 Calculadoras'],['fab','🔨 Fabricação'],['mac','🎲 Macros'],['bio','📖 Biografia'],['rx','⚖️ Regras'],['aut','⚙️ Automação'],['ef','🧪 Efeitos'],['cfg','⚙️ Ajustes']];
+const ABAS=[['main','⚔️ Principal'],['inv','🎒 Inventário'],['pod','💠 Poderes'],['dst','🎖️ Distinção'],['mag','✨ Magias'],['plano','🗺️ Plano'],['parc','🐾 Parceiros'],['calc','🧮 Calculadoras'],['fab','🔨 Fabricação'],['mac','🎲 Macros'],['bio','📖 Biografia'],['rx','⚖️ Regras'],['aut','⚙️ Automação'],['ef','🧪 Efeitos'],['cfg','⚙️ Ajustes']];
 
 function renderFichas(){
  const f=cur(),root=$('fx'),sy=scrollY;{const n=FX.fichas.filter(x=>!ehNuvem(x)).length;$('cont').textContent=n+' ficha'+(n==1?'':'s')}
@@ -15,7 +15,7 @@ function renderFichas(){
  if(!f){root.innerHTML=moldura(`<div class="card vazio"><h2>📜 Nenhuma ficha ainda</h2><p class="mut">Crie um personagem para guardar atributos, perícias, inventário e tudo o que comprar no mercado.</p><button class="pri" data-a="nova">＋ Criar primeira ficha</button> <button data-a="imp">⇪ Importar ficha</button></div>`);return}
  const D=derive(f);
  root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+chBanner(f)+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
-  ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,mag:magHTML,parc:parcHTML,calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
+  ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,mag:magHTML,plano:planoHTML,parc:parcHTML,calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
  refresh();divFit();if(UI.tab=='main')skFilter();if(UI.tab=='mac')mcFilter();scrollTo(0,sy);tabAtivaVisivel();if(typeof nvPosRender=='function')nvPosRender();if(typeof vcPosRender=='function')vcPosRender()}
 /* no celular as abas rolam na horizontal: mantém a aba ativa centralizada */
 function tabAtivaVisivel(){const t=document.querySelector('.ftabs'),b=t&&t.querySelector('[aria-pressed=true]');if(t&&b&&t.scrollWidth>t.clientWidth)t.scrollLeft=b.offsetLeft-(t.clientWidth-b.offsetWidth)/2}

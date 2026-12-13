@@ -1,0 +1,22 @@
+/* Plano de evolução — js/fichas/plano.js */
+.plano .plopt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:10px 0 4px;font-size:13px}
+.plano .plopt label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.plg .gh{display:flex;justify-content:space-between;align-items:baseline}
+.plgs{font:600 11px var(--fm);letter-spacing:.06em;color:var(--mut);text-transform:none}
+.plr{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--bg2)}
+.plr.ok{border-color:color-mix(in srgb,#2bff95 45%,var(--line));opacity:.85}
+.plic{font-size:20px;flex:none;width:28px;text-align:center}
+.plx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.plx small{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.plx .plcl{color:var(--ac)}
+.pla{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.plst{font:600 11px var(--fm);color:var(--mut);white-space:nowrap}
+.plst.ok{color:#2bff95}.plst.pend{color:#ffb020}
+.plnv{display:inline-flex;gap:4px;align-items:center;font:600 11px var(--fm);color:var(--mut)}
+.plnv input{width:52px;padding:3px 5px;text-align:center}
+.plform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
+#modal .plcat{max-height:42vh;overflow:auto;margin-top:8px}
+#modal .plcat summary .pri{margin-left:auto}
+.pldet{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg2)}
+.pldet>summary{cursor:pointer}
+@media (max-width:600px){.plr{flex-wrap:wrap}.pla{width:100%;justify-content:flex-start}}

@@ -77,7 +77,7 @@ function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',
  classes:[{n:'',niv:1,pv:0,pm:0}],
  attr:Object.fromEntries(ATR.map(a=>[a[0],{b:0,r:0,t:0}])),
  pv:{v:0,t:0,max:0},pm:{v:0,t:0,max:0},def:{atr:'des',o:0},desl:9,
- img:'',imgPos:{x:50,y:50},imgZ:1,bioImg:{t:'g',r:'1/1'},calc:CALC0(),per:{},fav:{},inv:[],din:{tp:0,to:0,ts:0,tc:0},pod:[],mag:[],cont:[],parc:[],ef:[],hist:[],rx:RX0(),
+ img:'',imgPos:{x:50,y:50},imgZ:1,bioImg:{t:'g',r:'1/1'},calc:CALC0(),per:{},fav:{},inv:[],din:{tp:0,to:0,ts:0,tc:0},pod:[],mag:[],plano:[],plRev:true,cont:[],parc:[],ef:[],hist:[],rx:RX0(),
  rd:{v:0,t:''},macros:[],bio:{apar:'',pers:'',hist:'',obj:'',notas:''},prof:{armas:[],arm:[]},idiomas:'',tracos:'',
  aj:{auto:true,showR:true,showT:false,platina:false,meioDef:false,manual:false,pvNivel:0,pmNivel:0,pvBonus:0,pmBonus:0,cargaBase:10,cdAtr:'int'}}}
 
