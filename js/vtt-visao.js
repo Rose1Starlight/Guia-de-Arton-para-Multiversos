@@ -66,7 +66,7 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,W=Math.round(r.width*d),H=Math.round(r.height*d);
  o.style.display='';o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';
  if(o.width!=W||o.height!=H){o.width=W;o.height=H}
- const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita();o.style.opacity=mestre?.5:1;
+ const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita();o.style.opacity=1;   /* a escuridão vale por inteiro também para o mestre; só a névoa (F) é semitransparente para ele */
  const g=o.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
  const F=cvs('F',W,H),fg=F.getContext('2d');fg.setTransform(d,0,0,d,0,0);fg.globalCompositeOperation='source-over';fg.clearRect(0,0,r.width,r.height);fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);
  (N.ops||[]).forEach(op=>{fg.globalCompositeOperation=op.op?'destination-out':'source-over';fg.fillStyle='#000';formaPath(fg,op,X,Y,S);fg.fill()});
@@ -77,6 +77,12 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
    lg.beginPath();lg.arc(X(l.x),Y(l.y),R*S,0,7);lg.clip();   /* a luz é um CÍRCULO: o polígono de visão é um quadrado de lado 2R e, sem este recorte, os cantos ficavam acesos */
    const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');
    lg.fillStyle=gr;lg.fillRect(0,0,r.width,r.height);lg.restore()})}
+ /* máscara do que NÃO escurece: luzes + a visão (visão no escuro; mín. 1,1 casa) de cada token-fonte, com paredes bloqueando — igual ao que a névoa dinâmica já enxerga */
+ let Ld=Lm;
+ if(N.esc&&N.din){const f0=fontes();if(f0.length){Ld=cvs('Ld',W,H);const dg=Ld.getContext('2d');dg.setTransform(1,0,0,1,0,0);dg.globalCompositeOperation='source-over';dg.clearRect(0,0,W,H);dg.drawImage(Lm,0,0);dg.setTransform(d,0,0,d,0,0);
+  f0.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,R=Math.max(1.1,(+t.vs||0)/C.m);dg.save();polyPath(dg,visPoly(cx,cy,R,segs),X,Y);dg.clip();
+   const vg=dg.createRadialGradient(X(cx),Y(cy),0,X(cx),Y(cy),R*S);vg.addColorStop(0,'rgba(255,255,255,1)');vg.addColorStop(.8,'rgba(255,255,255,1)');vg.addColorStop(1,'rgba(255,255,255,0)');
+   dg.fillStyle=vg;dg.beginPath();dg.arc(X(cx),Y(cy),R*S,0,7);dg.fill();dg.restore()})}}
  if(N.din){const fs=fontes();
   if(fs.length){const A=cvs('A',W,H),ag=A.getContext('2d');ag.setTransform(d,0,0,d,0,0);ag.globalCompositeOperation='source-over';ag.clearRect(0,0,r.width,r.height);
    fs.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,pts=visPoly(cx,cy,80,segs),T=cvs('T',W,H),tg=T.getContext('2d');tg.setTransform(d,0,0,d,0,0);tg.globalCompositeOperation='source-over';tg.clearRect(0,0,r.width,r.height);
@@ -89,11 +95,11 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
   else if(!mestre){/* jogador sem token com visão: tudo escuro */}
   else{fg.globalCompositeOperation='destination-out';fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);fg.globalCompositeOperation='source-over'}}   // mestre sem tokens-fonte: sem névoa na visão dinâmica
  /* cena escura: escurece o que está visível mas sem luz */
- if(N.esc){g.save();const eo=N.eo==null||!isFinite(+N.eo)?50:Math.max(0,Math.min(100,+N.eo));g.fillStyle='rgba(4,6,30,'+(eo/100)+')';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Lm,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
+ if(N.esc){g.save();const eo=N.eo==null||!isFinite(+N.eo)?50:Math.max(0,Math.min(100,+N.eo));g.fillStyle='rgba(4,6,30,'+(eo/100)+')';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Ld,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
  /* brilho colorido das luzes (por cima do mapa, só onde não há névoa depois) */
  if(N.esc){g.save();g.globalCompositeOperation='lighter';LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);g.save();polyPath(g,pts,X,Y);g.clip();g.beginPath();g.arc(X(l.x),Y(l.y),R*S,0,7);g.clip();
    const gr=g.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+'55');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),l.cor+'22');gr.addColorStop(1,l.cor+'00');g.fillStyle=gr;g.fillRect(0,0,r.width,r.height);g.restore()});g.restore()}
- g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(F,0,0);g.restore()}
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=mestre?.5:1;g.drawImage(F,0,0);g.restore()}
 const d0=window.vtDraw;
 let lastEd=null;
 window.vtDraw=function(){const x=d0.apply(this,arguments);try{const e=edita();if(e!==lastEd){lastEd=e;if(window.VX&&VX.atualizaBotoes)VX.atualizaBotoes()}pintaFog()}catch(er){}return x};
@@ -258,7 +264,8 @@ function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');retur
   b.innerHTML=`<label class="vxck"><input type="checkbox" id="no"${N.on?' checked':''}> Névoa ligada (jogadores só veem o que for revelado)</label>
   <label class="vxck"><input type="checkbox" id="nd"${N.din?' checked':''}> 👁 Visão dinâmica (tokens de jogadores enxergam; paredes bloqueiam)</label>
   <label class="vxck"><input type="checkbox" id="ne"${N.esc?' checked':''}> 🌑 Cena escura (precisa de luz ou visão no escuro)</label>
-  <div class="vxrow"><label style="flex:1">🌑 Intensidade da escuridão: <b id="neov">${N.eo==null?50:N.eo}%</b> <input type="range" id="neo" min="0" max="100" step="5" value="${N.eo==null?50:N.eo}" style="width:100%"></label></div>
+  <div class="vxrow"><label style="flex:1">🌑 Intensidade da escuridão: <b id="neov">${N.eo==null?50:N.eo}%</b> <input type="range" id="neo" min="0" max="100" step="1" value="${N.eo==null?50:N.eo}" style="width:100%"></label></div>
+  <small class="mut">Escurece todo o mapa (menos o que estiver iluminado por luz ou visão no escuro). 0% = claro · 100% = breu. Vale para o mestre também; para ver o mapa, use 💡 nos tokens.</small>
   <div class="vxrow"><label>Forma <select id="nf">${opts([['r','Retângulo'],['c','Círculo'],['p','Polígono (cliques; Enter fecha)']],ST.nev.forma)}</select></label><label>Ação <select id="na">${opts([['1','Revelar'],['0','Ocultar']],String(ST.nev.acao))}</select></label></div>
   <div class="vxrow"><button type="button" data-nv="rev">☀️ Revelar tudo</button><button type="button" data-nv="oc">🌑 Ocultar tudo</button><button type="button" data-nv="ud">↶ Última</button></div>
   <small class="mut">Mestre vê a névoa semitransparente. Em “Ver como jogador” ela fica opaca. Dica: com visão dinâmica, dê 👁 e 💡 aos tokens em 🎛️ Token+.</small>`;
