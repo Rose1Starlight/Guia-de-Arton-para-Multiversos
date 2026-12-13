@@ -151,7 +151,7 @@ function autRender(mini){if(mini){try{save();vtSync()}catch(e){}VT.mfH='';vtMF()
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!el.closest('#v-fichas,#vtmf'))return;const a=el.dataset.a;if(a!='audel'&&a!='auir'&&!(a=='ieq'&&el.closest('#vtmf')))return;const {mini,f}=autCtx(el);if(!f)return;
  if(a=='audel'){const o=autFonte(f,el.dataset.t,el.dataset.id);if(o&&o.au){o.au.splice(+el.dataset.i,1);save();autRender(mini)}}
  if(a=='auir'){const o=autFonte(f,el.dataset.id,el.dataset.pid);if(o){UI.tab='aut';UI.auq=fNome(o);UI.auall=true;renderFichas()}}
- if(a=='ieq'){const it=f.inv.find(i=>i.id==el.dataset.id);if(it){it.eq=!it.eq;if(it.eq&&(it.tipo=='armadura'||it.tipo=='escudo'))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});save();autRender(true)}}});
+ if(a=='ieq'){const it=f.inv.find(i=>i.id==el.dataset.id);if(it){it.eq=!it.eq;if(it.eq&&eqUnico(f,it))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});save();autRender(true)}}});
 /* minimizar / expandir: muda só a tela (sem redesenhar a ficha) e guarda em UI.aucol, para sobreviver aos redesenhos */
 document.addEventListener('click',e=>{const bt=e.target.closest&&e.target.closest('[data-autg]');if(!bt)return;
  const raiz=bt.closest('#v-fichas,#vtmf');if(!raiz)return;UI.aucol=UI.aucol||{};

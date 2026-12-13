@@ -17,7 +17,11 @@ const DUR={inst:'Instantânea',scene:'Cena',turn:'Turno',round:'Rodada',sust:'Su
 const ESC={abj:'Abjuração',adv:'Adivinhação',con:'Convocação',enc:'Encantamento',evo:'Evocação',ilu:'Ilusão',nec:'Necromancia',tra:'Transmutação'};
 const MTIPO={arc:'Arcana',div:'Divina',uni:'Universal'};
 const PTIPO={ability:'Habilidades de classe',classe:'Poderes de classe',escolha:'Escolhas de classe e raça',racial:'Poderes raciais',origem:'Poderes de origem',geral:'Poderes gerais',concedido:'Poderes concedidos',grupo:'Poderes de grupo',distincao:'Poderes de distinção',custom:'Personalizados'};
-const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD)'],['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]+' (todas baseadas em '+a[2]+')']),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
+/* tipos de RD: ficha (f.rdt) + efeitos com alvo "rd:<tipo>" (Automação/Efeitos/temporários). Geral vale contra tudo; o tipo vale só contra aquele dano */
+const RDT=[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido'],['luz','Luz'],['trevas','Trevas'],['essencia','Essência'],['psiq','Psíquico'],['magico','Mágico']];
+const rdTipoDe=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),m=[['cort','corte'],['perfur','perf'],['impact','impacto'],['fogo','fogo'],['igne','fogo'],['frio','frio'],['eletric','eletr'],['acid','acido'],['luz','luz'],['trevas','trevas'],['essenc','essencia'],['psiq','psiq'],['magic','magico']].find(a=>n.includes(a[0]));return m?m[1]:''};
+const rdtTxt=d=>RDT.filter(([k])=>d&&d.rdt&&d.rdt[k]).map(([k,n])=>n+' '+d.rdt[k]).join(' · ');
+const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD geral)'],...RDT.map(r=>['rd:'+r[0],'RD contra '+r[1].toLowerCase()]),['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]+' (todas baseadas em '+a[2]+')']),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
 
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
 const CAT=()=>CATALOGO;
@@ -135,6 +139,8 @@ const edOk=f=>edNiv(f)>=15;
 /* Itens NÃO se empilham: cada unidade comprada vira um item separado na ficha
    (dá para ter melhorias/encantos/estado diferentes em cada um). Use o botão ⑂ para separar montes antigos. */
 function addInv(f,i,q){const n=Math.max(1,Math.round(q)||1),L=[];for(let x=0;x<n;x++){const it=novoItem(i);it.q=1;f.inv.push(it);L.push(it)}return L}
+/* armadura: só uma equipada; escudo: só um, a menos que a opção “vários escudos” (aj.multEsc) esteja ligada */
+const eqUnico=(f,it)=>it.tipo=='armadura'||(it.tipo=='escudo'&&!(f.aj&&f.aj.multEsc));
 function autoEquipar(f,items){const vistos=new Set();for(const it of items){
  if(it.tipo=='armadura'&&!f.inv.some(x=>x.eq&&x.tipo=='armadura'))it.eq=true;
  if(it.tipo=='escudo'&&!f.inv.some(x=>x.eq&&x.tipo=='escudo'))it.eq=true;
@@ -161,14 +167,14 @@ function derive(f){
  let pv=0,pm=0;
  f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr.con,1);pm+=num(c.pm)+num(A.pmNivel)}});
  const pvMax=A.manual?num(f.pv.max):Math.floor(pv+num(A.pvBonus)+(E.pv||0)),pmMax=A.manual?num(f.pm.max):Math.floor(pm+num(A.pmBonus)+(E.pm||0));
- const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),esc=f.inv.find(i=>i.eq&&i.tipo=='escudo');
+ const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),escAll=f.inv.filter(i=>i.eq&&i.tipo=='escudo'),esc=escAll[0],escs=A.multEsc?escAll:(esc?[esc]:[]);   // aj.multEsc: vários escudos equipados somam Defesa e penalidade
  const defAtr=f.def.atr?(arm&&arm.pesada?0:atr[f.def.atr]):0;
- const def=10+(A.meioDef?meio:0)+defAtr+(arm?num(arm.def):0)+(esc?num(esc.def):0)+num(f.def.o)+(E.def||0);
- const pda=(arm?num(arm.pen):0)+(esc?num(esc.pen):0);
+ const def=10+(A.meioDef?meio:0)+defAtr+(arm?num(arm.def):0)+escs.reduce((a,x)=>a+num(x.def),0)+num(f.def.o)+(E.def||0);
+ const pda=(arm?num(arm.pen):0)+escs.reduce((a,x)=>a+num(x.pen),0);
  // Sem proficiência com a armadura/escudo equipado, a penalidade vale para TODAS as perícias (e ataques); com proficiência, só para as perícias marcadas com “pda”.
  const PR=(f.prof&&f.prof.arm)||[],semProf=[];
  if(arm&&!PR.includes(arm.pesada?'pes':'lev'))semProf.push({it:arm,tipo:arm.pesada?'armadura pesada':'armadura leve',k:arm.pesada?'pes':'lev'});
- if(esc&&!PR.includes('esc'))semProf.push({it:esc,tipo:'escudo',k:'esc'});
+ if(!PR.includes('esc'))escs.forEach(x=>semProf.push({it:x,tipo:'escudo',k:'esc'}));
  const pdaAll=semProf.reduce((a,x)=>a+num(x.it.pen),0);
  const sk={};let trein=0;
  skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['satr:'+at]||0)+ax.reduce((a,k)=>a+(E['satr:'+k]||0),0);
@@ -182,6 +188,7 @@ function derive(f){
  const peso=Math.round(f.inv.reduce((a,i)=>a+(i.car?num(i.q)*espIt(i):0),0)*100)/100;
  const carga={v:peso,limit:limite,max,pct:clamp(peso*100/(max||1),0,100),sob:peso>limite,acima:peso>max,io:invOrg,ioBonus:bIO};
  const cd=10+meio+atr[A.cdAtr||'int']+(E.cd||0),rd=Math.max(0,num(f.rd&&f.rd.v)+(E.rd||0));
+ const rdt={};RDT.forEach(([k])=>{const v=Math.max(0,num(f.rdt&&f.rdt[k])+(E['rd:'+k]||0));if(v)rdt[k]=v});
  const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
  const atq=[{id:'des',n:'Desarmado',sk:'luta',dano:'1d3',critA:20,critM:2,tdano:'Impacto',datr:'for',ba:0,bd:0,des:true},...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
   const sk0=w.sk||w.atq||'luta';const lv=typeof rxLeve=='function'?rxLeve(w,sk0,atr):0,datr=lv&&rxOn('leves')?'des':w.datr;
@@ -195,7 +202,7 @@ function derive(f){
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
   return {bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
- return {E,nivel,meio,treino,atr,rd,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
+ return {E,nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];

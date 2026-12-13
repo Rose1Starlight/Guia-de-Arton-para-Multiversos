@@ -437,11 +437,13 @@ const vtFichaEd=f=>!!f&&(!ehNuvem(f)||!!NVMETA[f.id].edit);
 const vtSg=n=>(n>=0?'+':'')+n;
 /* deslocamento total = base da ficha + efeitos de Automação/Efeitos (alvo “desl”) */
 const vtDesl=(f,d)=>vtN(f.desl,9)+(d&&d.E?num(d.E.desl):0);
-function vtLe(f){let d=null;try{d=derive(f)}catch(e){}return{pv:vtN(f.pv&&f.pv.v,0),pvt:vtN(f.pv&&f.pv.t,0),pvm:d?d.pvMax:vtN(f.pv&&f.pv.max,0),pm:vtN(f.pm&&f.pm.v,0),pmt:vtN(f.pm&&f.pm.t,0),pmm:d?d.pmMax:vtN(f.pm&&f.pm.max,0),def:d?d.def:10,desl:vtDesl(f,d)}}
-function vtPush(t){const f=vtFicha(t);if(!f||!vtFichaEd(f))return;f.pv.v=t.pv;f.pm.v=t.pm;f.pv.t=vtN(t.pvt,0);f.pm.t=vtN(t.pmt,0);save();VT.vis[t.id]=JSON.stringify(vtLe(f))}   // token → ficha (PV e PM atuais)
+function vtLe(f,t){let d=null;try{d=derive(f)}catch(e){}const r={pv:vtN(f.pv&&f.pv.v,0),pvt:vtN(f.pv&&f.pv.t,0),pvm:d?d.pvMax:vtN(f.pv&&f.pv.max,0),pm:vtN(f.pm&&f.pm.v,0),pmt:vtN(f.pm&&f.pm.t,0),pmm:d?d.pmMax:vtN(f.pm&&f.pm.max,0),def:d?d.def:10,desl:vtDesl(f,d)};
+ if(t&&window.VX&&VX.condDef){try{r.def+=VX.condDef(t).v+(VX.efxSoma?VX.efxSoma(t,f,'def'):0);r.desl=VX.condDesl(t,r.desl+(VX.efxSoma?VX.efxSoma(t,f,'desl'):0));if(VX.efxSoma){r.pvm+=VX.efxSoma(t,f,'pv');r.pmm+=VX.efxSoma(t,f,'pm')}}catch(e){}}   // condições do token mexem na Defesa e no deslocamento
+ return r}
+function vtPush(t){const f=vtFicha(t);if(!f||!vtFichaEd(f))return;f.pv.v=t.pv;f.pm.v=t.pm;f.pv.t=vtN(t.pvt,0);f.pm.t=vtN(t.pmt,0);save();VT.vis[t.id]=JSON.stringify(vtLe(f,t))}   // token → ficha (PV e PM atuais)
 function vtSync(){let mud=false;
  if(VT.cid&&!VT.gm&&Date.now()-VT.askT>8000){const k=vtFaltam()[0];if(k)vtPedeBg(k)}   // ficha → token (PV, PM, máximos, Defesa, deslocamento)
- VT.tokens.forEach(t=>{const f=vtFicha(t);if(!f)return;const v=vtLe(f),k=JSON.stringify(v),prim=VT.vis[t.id]===undefined;if(VT.vis[t.id]===k)return;VT.vis[t.id]=k;
+ VT.tokens.forEach(t=>{const f=vtFicha(t);if(!f)return;const v=vtLe(f,t),k=JSON.stringify(v),prim=VT.vis[t.id]===undefined;if(VT.vis[t.id]===k)return;VT.vis[t.id]=k;
   if(prim&&VT.cid){v.pv=t.pv;v.pm=t.pm;v.pvt=vtN(t.pvt,0);v.pmt=vtN(t.pmt,0);if(vtFichaEd(f)&&(t.pv!=vtN(f.pv.v,0)||t.pm!=vtN(f.pm.v,0)||vtN(t.pvt,0)!=vtN(f.pv.t,0)||vtN(t.pmt,0)!=vtN(f.pm.t,0)))vtPush(t)}   // online: o token compartilhado vale na 1ª leitura
   if(Object.keys(v).every(x=>t[x]===v[x]))return;Object.assign(t,v);mud=true;if(vtPode(t))vtSalvaT(t)});
  if(mud){vtPainel(true);vtDraw()}}
@@ -464,7 +466,7 @@ function vtIniPub(res){try{
  const oc=res.filter(r=>r.t.oculto),vis=res.filter(r=>!r.t.oculto);
  if(vis.length)chEnvia('roll',vis.map(mk),'',CH.vis=='gm','Iniciativa');
  if(oc.length)chEnvia('roll',oc.map(mk),'',true,'Iniciativa (oculta)')}catch(e){}}
-function vtIniRola(){const I=vtIni(),res=[];I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(!t)return;const f=vtFicha(t);let m=0;try{if(f)m=derive(f).sk.inic.tot;else if(t.imod!=null)m=+t.imod||0}catch(e){}   // token-ameaça: usa a Iniciativa da ficha do livro
+function vtIniRola(){const I=vtIni(),res=[];I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id);if(!t)return;const f=vtFicha(t);let m=0;try{if(f){const dd=derive(f);m=dd.sk.inic.tot+(window.VX&&VX.condMod?VX.condMod(t,'per','inic',dd).v:0)+(window.VX&&VX.efxMod?VX.efxMod(t,f,'per','inic',dd).v:0)}else if(t.imod!=null)m=+t.imod||0}catch(e){}   // token-ameaça: usa a Iniciativa da ficha do livro
  const d=1+Math.floor(Math.random()*20);t.ini=d+m;res.push({t,d,m});vtSalvaT(t,true)});vtIniOrdena();I.t=I.l[0]||null;I.r=1;vtIniSalva();vtIniPub(res);toast('Iniciativas roladas (d20 + Iniciativa da ficha), ordenadas e enviadas ao chat')}
 function vtIniMove(id,d){const I=vtIni(),i=I.l.indexOf(id),j=i+d;if(i<0||j<0||j>=I.l.length)return;[I.l[i],I.l[j]]=[I.l[j],I.l[i]];vtIniSalva()}
 function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGmI(),ib=$('vtinib');
@@ -492,9 +494,10 @@ const vtOb=s=>String(s||'').replace(/[:;#]/g,'').trim().slice(0,80);
 function vtRola(t,f,tipo,k){let d;try{d=derive(f)}catch(e){return}const n=vtLb(t.hNome?'???':(t.nome||f.nome));let lab,mod,w=null;
  if(tipo=='atr'){lab=ATRN[k][1];mod=d.atr[k]}
  else if(tipo=='per'){if(!d.sk[k])return;const p=PER.find(x=>x[0]==k);lab=vtLb(p?p[1]:k);mod=d.sk[k].tot}
- else{w=d.atq[k];if(!w)return;if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}lab=vtLb(w.n);mod=w.bAtq}
- const go=o=>{o=o||{};const ob=[vtOb(o.obs),o.max?'valor máximo':''].filter(Boolean).join(', '),md=o.modo||rmodo();
-  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF?` ; dano: ${w.danoF}${o.dbonus||''}`:'');
+ else{w=d.atq[k];if(!w)return;if(window.VX&&VX.efxArma)w=VX.efxArma(t,f,w);if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}lab=vtLb(w.n);mod=w.bAtq}
+ const cm=window.VX&&VX.condMod?VX.condMod(t,tipo,k,d,w):{v:0,n:[]},em=window.VX&&VX.efxMod?VX.efxMod(t,f,tipo,k,d,w):{v:0,dano:0,n:[]};mod+=cm.v+em.v;   // penalidades das condições do token
+ const go=o=>{o=o||{};const ob=[vtOb(o.obs),o.max?'valor máximo':'',cm.n.length?vtOb('condições: '+cm.n.join(', ')):'',em.n.length?vtOb('efeitos: '+em.n.join(', ')):''].filter(Boolean).join(', '),md=o.modo||rmodo();
+  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF?` ; dano: ${w.danoF}${o.dbonus||''}${em.dano?(em.dano>0?'+':'')+em.dano:''}`:'');
   if(o.max)tx=rmMaxTxt(tx);   /* 🎯 valor máximo: cada dado vira seu maior resultado */
   if(typeof chRodar=='function'){chRodar(tx,undefined,undefined,{modo:md=='v'||md=='d'?md:'n'});toast('🎲 Rolagem enviada ao chat (botão “Mesa”)')}};
  rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),depois:()=>{vtSync();VT.mfH='';vtMF()}})}
@@ -537,14 +540,14 @@ function vtTokCampos(t){const pd=vtPode(t),dis=pd?'':' disabled',ed=VT.gm||!VT.c
  ${vtNomeUI(t,pd)}${ed?`<label class="chk" title="Tecla H com o token selecionado"><input type="checkbox" data-vt="oculto"${t.oculto?' checked':''}> 🙈 Ocultar o token dos jogadores (H)</label>${vtOcultaUI(t)}`:''}${donos}`}
 function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(t);if(!f||(t.oculto&&!VT.gm&&VT.cid)){w.hidden=true;return}
  if(soft&&w.contains(document.activeElement)&&document.activeElement.matches('input'))return;
- let d;try{d=derive(f)}catch(e){w.hidden=true;return}const ed=vtFichaEd(f),dis=ed?'':' disabled',tdis=vtPode(t)?'':' disabled',U=VT.ui,cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
+ let d;try{d=derive(f)}catch(e){w.hidden=true;return}const ex=a=>window.VX&&VX.efxSoma?VX.efxSoma(t,f,a):0,ed=vtFichaEd(f),dis=ed?'':' disabled',tdis=vtPode(t)?'':' disabled',U=VT.ui,cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
  const tab=VT_TABS.some(x=>x[0]==U.mfTab)?U.mfTab:'res',cnt={pod:(f.pod||[]).length,mag:(f.mag||[]).length,mac:(f.macros||[]).length,inv:(f.inv||[]).length};
  let corpo;
- if(tab=='res')corpo=`<div class="vtg"><label>PV <small>/ ${d.pvMax}</small><input data-vtmf="pv" type="number" value="${vtN(f.pv.v,0)}"${dis}></label><label>PM <small>/ ${d.pmMax}</small><input data-vtmf="pm" type="number" value="${vtN(f.pm.v,0)}"${dis}></label>
+ if(tab=='res')corpo=`<div class="vtg"><label>PV <small>/ ${d.pvMax+ex('pv')}</small><input data-vtmf="pv" type="number" value="${vtN(f.pv.v,0)}"${dis}></label><label>PM <small>/ ${d.pmMax+ex('pm')}</small><input data-vtmf="pm" type="number" value="${vtN(f.pm.v,0)}"${dis}></label>
  <label class="vttl">PV temp.<input data-vtmf="pvt" type="number" min="0" value="${vtN(f.pv.t,0)}"${dis}></label><label class="vttl">PM temp.<input data-vtmf="pmt" type="number" min="0" value="${vtN(f.pm.t,0)}"${dis}></label></div>${vtCtHTML(f,ed)}
  <div class="vtg"><label>Valor<input id="vtdelta" type="number" min="0" value="1"${tdis}></label><label>Em<select id="vtalvo"${tdis}><option value="pv">PV</option><option value="pm">PM</option><option value="pvt">PV temp.</option><option value="pmt">PM temp.</option></select></label></div>
  <div class="vtbt"><button data-vtb="dano"${tdis}>💥 Dano</button><button data-vtb="cura"${tdis}>💚 Cura</button></div>
- <div class="vtstat"><span>🛡 Defesa <b>${d.def}</b></span><span>👟 Desl. <b>${vtDesl(f,d)} m</b></span><span>✨ CD <b>${d.cd}</b></span><span>RD <b>${d.rd}</b></span></div>
+ <div class="vtstat"><span>🛡 Defesa <b>${d.def}</b></span><span>👟 Desl. <b>${vtDesl(f,d)} m</b></span><span>✨ CD <b>${d.cd+ex('cd')}</b></span><span>RD <b>${d.rd}</b>${rdtTxt(d)?` <small>+ ${esc(rdtTxt(d))}</small>`:''}</span></div>
  <div class="vtatr">${ATR.map(([k,n,s])=>`<button data-vtb="mf-atr" data-k="${k}" title="Rolar ${n}">${s}<b>${vtSg(d.atr[k])}</b></button>`).join('')}</div>
  ${(d.atq||[]).length?`<div class="vtat">${d.atq.map((a,i)=>`<div><span><b>${esc(a.n||'Ataque')}</b><small>${vtSg(a.bAtq)} · ${esc(a.danoF||'—')} · ${a.critA}${a.critA<20?'-20':''}/x${a.critM}</small></span><button data-vtb="mf-atq" data-k="${i}" title="Rolar ataque e dano">🎲</button></div>`).join('')}</div>`:''}
  <details class="vtpst" data-vtpk="res:per"${U.ab['res:per']===false?'':' open'}><summary>📁 Perícias</summary><div class="vtper">${PER.filter(p=>d.sk[p[0]]).map(p=>`<button data-vtb="mf-per" data-k="${p[0]}" class="${d.sk[p[0]].tr?'tr':''}">${esc(p[1])}<b>${vtSg(d.sk[p[0]].tot)}</b></button>`).join('')}</div></details>`;

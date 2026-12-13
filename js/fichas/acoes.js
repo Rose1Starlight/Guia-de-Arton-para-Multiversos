@@ -85,7 +85,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'iabretudo':{UI.iopen=UI.iopen||{};f.inv.forEach(i=>UI.iopen[i.id]=1);mantemScroll(()=>renderFichas());break}
  case 'ifechatudo':{UI.iopen={};mantemScroll(()=>renderFichas());break}
  case 'iq':{const it=f.inv.find(i=>i.id==id);if(it.q+ +v<1)return removerItem(f,it);it.q+=+v;save();renderFichas();break}
- case 'ieq':{const it=f.inv.find(i=>i.id==id);it.eq=!it.eq;if(it.eq&&(it.tipo=='armadura'||it.tipo=='escudo'))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});
+ case 'ieq':{const it=f.inv.find(i=>i.id==id);it.eq=!it.eq;if(it.eq&&eqUnico(f,it))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});
   if(it.eq&&it.tipo=='arma'&&f.inv.filter(x=>x.eq&&x.tipo=='arma').length>2)toast('Atenção: mais de 2 armas empunhadas');save();renderFichas();break}
  case 'icar':{const it=f.inv.find(i=>i.id==id);it.car=!it.car;save();renderFichas();break}
  case 'iedit':itemModal(f,f.inv.find(i=>i.id==id),false);break;

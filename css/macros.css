@@ -65,3 +65,8 @@ html[data-theme=light] .mch .cost{color:#1a5fc4;border-color:#1a5fc466}
 html[data-theme=light] .mch .cost.pvc{color:#c2410c;border-color:#c2410c66}
 .mccusto{margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 .mccusto .gh{margin-bottom:4px}
+
+/* RD por tipo */
+.rdt{margin-top:8px}.rdt summary{cursor:pointer;font:600 12px var(--fm);color:var(--mut)}
+.rdtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:6px}
+.rdtg label{display:flex;flex-direction:column;gap:2px;font:600 10.5px var(--fm);color:var(--mut)}.rdtg input{width:100%;padding:4px 6px}

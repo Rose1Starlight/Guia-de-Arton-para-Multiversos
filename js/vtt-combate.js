@@ -97,9 +97,41 @@ VX.COND=COND;
 const temC=(t,id)=>(t.cond||[]).find(c=>c.id==id);
 function poeC(t,id,r,extra){if(!t.cond)t.cond=[];const c=temC(t,id);if(c){c.r=r;return}t.cond.push(Object.assign({id,r},extra||{}))}
 function tiraC(t,id){t.cond=(t.cond||[]).filter(c=>c.id!=id);if(!t.cond.length)delete t.cond}
-VX.poeCond=(t,id,r)=>{poeC(t,id,r);salvaT(t)};
+const sinc=()=>{try{vtSync()}catch(e){}};   // recalcula Defesa/deslocamento do token quando as condições mudam
+VX.poeCond=(t,id,r)=>{poeC(t,id,r);salvaT(t);sinc()};
 
-function abreCond(){const T=VX.selecionados();if(!T.length){toast('Selecione um token primeiro.');return}
+/* ---------- efeitos numéricos das condições (automáticos: mini-ficha, iniciativa, Defesa e deslocamento do token) ----------
+   Resumo das regras de Tormenta20 — confira detalhes no livro. Condições “compostas” (Exausto, Fatigado, Paralisado…) já valem pelas que contêm. */
+const FIS=['for','des','con'],MEN=['int','sab','car'];
+function efCond(t){const s=new Set((t.cond||[]).map(c=>c.id)),tem=(...a)=>a.some(x=>s.has(x));
+ if(tem('exausto'))['debilitado','lento','vulneravel'].forEach(x=>s.add(x));
+ if(tem('fatigado'))['fraco','vulneravel'].forEach(x=>s.add(x));
+ if(tem('enredado'))['lento','vulneravel'].forEach(x=>s.add(x));
+ if(tem('paralisado'))['imovel','indefeso'].forEach(x=>s.add(x));
+ if(tem('inconsciente','petrificado'))s.add('indefeso');
+ if(tem('agarrado'))s.add('imovel');
+ if(tem('cego'))s.add('lento');
+ if(tem('indefeso','agarrado','atordoado','cego','surpreendido'))s.add('desprevenido');
+ return s}
+/* penalidade em testes: tipo 'atr' (k = atributo), 'per' (k = perícia) ou 'atq' (w = arma de derive().atq). Devolve {v:total (≤0), n:[“Abalado −2”, …]} */
+VX.condMod=(t,tipo,k,d,w)=>{const R={v:0,n:[]};if(!t||!t.cond||!t.cond.length)return R;const s=efCond(t);
+ const sk=tipo=='per'?k:(tipo=='atq'&&w?(w.sk||'luta'):null),at=tipo=='atr'?k:(sk&&d&&d.sk&&d.sk[sk]?d.sk[sk].at:null);
+ const pen=(x,n)=>{if(x){R.v-=x;R.n.push(n+' −'+x)}};
+ if(at&&FIS.includes(at)){const a=s.has('debilitado')?['Debilitado',5]:s.has('fraco')?['Fraco',2]:null,b=s.has('cego')&&(at=='for'||at=='des')?['Cego',5]:null,m=[a,b].filter(Boolean).sort((x,y)=>y[1]-x[1])[0];if(m)pen(m[1],m[0])}
+ else if(at&&MEN.includes(at)){const m=s.has('esmorecido')?['Esmorecido',5]:s.has('frustrado')?['Frustrado',2]:null;if(m)pen(m[1],m[0])}
+ if(sk){const m=s.has('apavorado')?['Apavorado',5]:s.has('abalado')?['Abalado',2]:null;if(m)pen(m[1],m[0]);
+  if(sk=='perc'){if(s.has('fascinado'))pen(5,'Fascinado');if(s.has('ofuscado'))pen(2,'Ofuscado');if(s.has('surdo'))pen(5,'Surdo')}
+  if(sk=='inic'&&s.has('surdo'))pen(5,'Surdo');
+  if(sk=='refl'){if(s.has('desprevenido'))pen(5,'Desprevenido');if(s.has('indefeso'))R.n.push('Indefeso: falha automática em Reflexos')}}
+ if(tipo=='atq'){if(s.has('agarrado'))pen(2,'Agarrado');if(s.has('enredado'))pen(2,'Enredado');if(s.has('ofuscado'))pen(2,'Ofuscado');if(s.has('caido')&&sk=='luta')pen(5,'Caído')}
+ return R};
+VX.condDef=t=>{const R={v:0,n:[]};if(!t||!t.cond||!t.cond.length)return R;const s=efCond(t);
+ if(s.has('indefeso')){R.v-=10;R.n.push('Indefeso −10')}else if(s.has('desprevenido')){R.v-=5;R.n.push('Desprevenido −5')}
+ if(s.has('vulneravel')){R.v-=2;R.n.push('Vulnerável −2')}return R};
+VX.condDesl=(t,b)=>{if(!t||!t.cond||!t.cond.length)return b;const s=efCond(t);let d=+b||0;
+ if(s.has('imovel'))return 0;if(s.has('lento'))d/=2;if(s.has('caido'))d=Math.min(d,1.5);if(s.has('sobrecarregado'))d=Math.max(0,d-3);return Math.round(d*100)/100};
+
+function abreCond(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!T.length){toast('Selecione um token primeiro.');return}
  const w=VX.janela('vxw-cond',`🩹 Condições — ${T.length>1?T.length+' tokens':esc2(nomeT(T[0]))}`,'',360);
  const corpo=()=>{const dur=w.querySelector('#vxdur')?w.querySelector('#vxdur').value:'';
   const chip=c=>{const n=T.filter(t=>temC(t,c.id)).length,on=n==T.length,par=n>0&&!on,x=T.length==1&&temC(T[0],c.id),rr=x&&x.r!=null?` <small>${x.r}r</small>`:'';
@@ -111,28 +143,110 @@ function abreCond(){const T=VX.selecionados();if(!T.length){toast('Selecione um 
    <div class="vxrow"><input id="vxcn" placeholder="Condição própria…" maxlength="24" style="flex:1"><input id="vxce" placeholder="😀" maxlength="4" style="width:46px"><button type="button" data-vxcc="1">＋</button></div>
    <details class="vxdet"><summary>✨ Magia sustentada (gasta PM no início do turno)</summary>${sus}
     <div class="vxrow"><input id="vxsn" placeholder="Nome da magia" maxlength="30" style="flex:1"><input id="vxsp" type="number" min="1" value="1" style="width:56px" title="PM por rodada"><button type="button" data-vxsa="1">＋</button></div></details>
-   <div class="vxrow"><button type="button" data-vxlc="1">🧹 Limpar condições</button></div><small class="mut">Resumos das regras — confira o livro. Passe o mouse para ver a descrição.</small>`};
+   <div class="vxrow"><button type="button" data-vxlc="1">🧹 Limpar condições</button></div><small class="mut">Resumos das regras — confira o livro. Passe o mouse para ver a descrição.<br>⚙️ Automático: penalidades em testes e ataques (mini-ficha e iniciativa), Defesa e deslocamento do token, e dano de Em chamas/Sangrando no início do turno.</small>`};
  corpo();
  w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.vxcd){const id=d.vxcd,dr=parseInt(w.querySelector('#vxdur').value,10),r=dr>0?dr:null,todos=T.every(t=>temC(t,id));
    T.forEach(t=>{if(!vtPode(t))return;if(todos)tiraC(t,id);else poeC(t,id,r);salvaT(t)});
-   const c=defC({id});VX.chat(`${c.ic} ${T.length>1?T.length+' tokens':nomeT(T[0])} ${todos?'deixou de estar':'ficou'} ${c.n.toLowerCase()}${!todos&&r?' ('+r+' rodada'+(r>1?'s':'')+')':''}`);corpo();redesenha();return}
+   sinc();const c=defC({id});VX.chat(`${c.ic} ${T.length>1?T.length+' tokens':nomeT(T[0])} ${todos?'deixou de estar':'ficou'} ${c.n.toLowerCase()}${!todos&&r?' ('+r+' rodada'+(r>1?'s':'')+')':''}`);corpo();redesenha();return}
   if(d.vxcc){const n=w.querySelector('#vxcn').value.trim(),ic=w.querySelector('#vxce').value.trim()||'🏷️';if(!n)return;const id='x:'+n.slice(0,24),dr=parseInt(w.querySelector('#vxdur').value,10);
-   T.forEach(t=>{if(!vtPode(t))return;poeC(t,id,dr>0?dr:null,{n,ic});salvaT(t)});corpo();redesenha();return}
-  if(d.vxlc){T.forEach(t=>{if(!vtPode(t))return;delete t.cond;salvaT(t)});corpo();redesenha();return}
+   T.forEach(t=>{if(!vtPode(t))return;poeC(t,id,dr>0?dr:null,{n,ic});salvaT(t)});sinc();corpo();redesenha();return}
+  if(d.vxlc){T.forEach(t=>{if(!vtPode(t))return;delete t.cond;salvaT(t)});sinc();corpo();redesenha();return}
   if(d.vxsa){const n=w.querySelector('#vxsn').value.trim()||'Magia',pm=Math.max(1,parseInt(w.querySelector('#vxsp').value,10)||1);if(vtPode(T[0])){(T[0].sus=T[0].sus||[]).push({n,pm});salvaT(T[0])}corpo();return}
   if(d.vxsx!==undefined){const t=T[0];if(vtPode(t)){t.sus.splice(+d.vxsx,1);if(!t.sus.length)delete t.sus;salvaT(t)}corpo();return}}}
+
+VX.abreCond=abreCond;   // usado pelo menu de botão direito do token (mestre e dono do token)
+/* =====================================================================
+   EFEITOS TEMPORÁRIOS — duram N rodadas e/ou até o fim da cena. Ficam no token (t.efx), então o mestre e o dono do token
+   podem adicionar. Entram sozinhos em Defesa, deslocamento, testes/ataques/dano das rolagens da mini-ficha, iniciativa e RD.
+   Cada efeito: {id, n:nome, alvo, v:número ou fórmula (@nivel…), r:rodadas restantes|null, c:1 = até o fim da cena, src:origem}
+   ===================================================================== */
+const efxAlvos=()=>[['def','🛡 Defesa'],['atk','⚔️ Testes de ataque'],['dano','💥 Dano das armas'],['crit','🎯 Margem de ameaça (+1: 19→18)'],['critm','✖️ Multiplicador de crítico'],['passo','🎲 Passos de dano (+1: 1d8→1d10)'],['pv','❤️ PV máximo'],['pm','🔷 PM máximo'],['cd','✨ CD de habilidades e magias'],['per','🎯 Todas as perícias (e ataques)'],['res','🧿 Resistências (Fort/Refl/Vont)'],['desl','👟 Deslocamento (m)'],['rd','🧱 RD (geral)'],
+ ...(typeof RDT!='undefined'?RDT.map(r=>['rd:'+r[0],'🧱 RD contra '+r[1].toLowerCase()]):[]),
+ ...(typeof ATR!='undefined'?ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]+' (testes)']):[]),
+ ...(typeof ATR!='undefined'?ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]]):[]),
+ ...(typeof PER!='undefined'?PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]]):[])];
+const efxOk=a=>efxAlvos().some(x=>x[0]==a);
+const sgn=n=>(n>=0?'+':'−')+Math.abs(n);
+const efxRot=e=>{const a=efxAlvos().find(x=>x[0]==e.alvo),nome=a?a[1].replace(/^[^\p{L}\d]+/u,''):e.alvo;return nome+' '+(typeof e.v=='number'?sgn(e.v):String(e.v))};
+const efxDurTxt=e=>[e.r!=null?e.r+' rodada'+(e.r>1?'s':''):'',e.c?'até o fim da cena':''].filter(Boolean).join(' / ')||'até remover';
+const efxV=(f,e)=>{try{if(f&&typeof efVal=='function')return efVal(f,e.v)}catch(err){}return parseFloat(String(e.v).replace(',','.'))||0};
+/* arma com os efeitos temporários do token (margem de ameaça, multiplicador e passos de dano); sem efeitos devolve a própria arma */
+VX.efxArma=(t,f,w)=>{if(!t||!t.efx||!t.efx.length||!w)return w;const m=VX.efxMod(t,f,'atq',null,null,w);if(!m.crit&&!m.critm&&!m.passo)return w;
+ const w2=Object.assign({},w);w2.critA=Math.max(2,Math.min(20,(w.critA||20)-m.crit));w2.critM=Math.max(2,(w.critM||2)+m.critm);
+ if(m.passo&&w.danoF&&typeof passoDano=='function')w2.danoF=passoDano(w.danoF,m.passo);return w2};
+/* PV/PM máximos temporários que acabaram: o valor atual não pode passar do novo máximo */
+const clampMx=t=>{['pv','pm'].forEach(k=>{const mx=num(t[k+'m'],0);if(mx>0&&num(t[k],0)>mx)vtAplica(k,mx,t.id)})};
+VX.efxSoma=(t,f,alvo)=>!t||!t.efx||!t.efx.length?0:t.efx.reduce((s,e)=>e.alvo==alvo?s+efxV(f,e):s,0);
+/* bônus em um teste: tipo 'atr' (k = atributo), 'per' (k = perícia) ou 'atq' (w = arma). Devolve {v, dano, n:[“Bênção +2”,…]} */
+VX.efxMod=(t,f,tipo,k,d,w)=>{const R={v:0,dano:0,crit:0,critm:0,passo:0,n:[]};if(!t||!t.efx||!t.efx.length)return R;
+ const sk=tipo=='per'?k:(tipo=='atq'&&w?(w.sk||'luta'):null),at=tipo=='atr'?k:(sk&&d&&d.sk&&d.sk[sk]?d.sk[sk].at:null);
+ t.efx.forEach(e=>{const v=efxV(f,e);if(!v)return;const a=String(e.alvo);
+  if(a=='dano'){if(tipo=='atq'){R.dano+=v;R.n.push(e.n+' dano '+sgn(v))}return}
+  if(a=='crit'||a=='critm'||a=='passo'){if(tipo=='atq'){R[a]+=v;R.n.push(e.n+' '+({crit:'ameaça',critm:'mult. crítico',passo:'passos de dano'})[a]+' '+sgn(v))}return}
+  if(a=='pv'||a=='pm'||a=='cd')return;
+  const ok=a=='per'?tipo!='atr':a=='atk'?tipo=='atq':a=='res'?tipo=='per'&&['fort','refl','vont'].includes(k):a.startsWith('sk:')?!!sk&&a.slice(3)==sk:a.startsWith('atr:')?at==a.slice(4):a.startsWith('satr:')?!!sk&&at==a.slice(5):false;
+  if(ok){R.v+=v;R.n.push(e.n+' '+sgn(v))}});return R};
+
+function abreEfx(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!T.length){toast('Selecione um token primeiro.');return}
+ const w=VX.janela('vxw-efx',`⏳ Efeitos temporários — ${T.length>1?T.length+' tokens':esc2(nomeT(T[0]))}`,'',390),nomeAlvo=T.length>1?T.length+' tokens':nomeT(T[0]);
+ const PRE=[['🛡 +2 Defesa','def','2'],['⚔️ +2 ataque','atk','2'],['💥 +2 dano','dano','2'],['🎯 +2 perícias','per','2'],['🧱 RD 5','rd','5'],['👟 +3 m','desl','3']];
+ const fnt=()=>{const f=T.length==1?vtFicha(T[0]):null;if(!f||typeof fontes!='function')return[];try{return fontes(f).filter(x=>x.t!='pz'&&(x.o.au||[]).some(e=>efxOk(e.alvo)))}catch(err){return[]}};
+ const corpo=()=>{const el=id=>w.querySelector('#'+id),val=id=>el(id)?el(id).value:'',ck=id=>!!(el(id)&&el(id).checked);
+  const K={n:val('efn'),a:val('efa')||'def',v:val('efv'),r:val('efr'),c:ck('efc')},t0=T[0],fs=fnt();
+  const lista=T.length==1?(t0.efx||[]).map((e,i)=>`<div class="vxrow"><span>⏳ <b>${esc2(e.n)}</b> — ${esc2(efxRot(e))} <small>(${esc2(efxDurTxt(e))})</small></span><button type="button" data-vxex="${i}" aria-label="Remover">✕</button></div>`).join(''):'';
+  w.querySelector('.vxb').innerHTML=`${T.length==1?(lista||'<p class="mut" style="margin:0 0 6px">Nenhum efeito temporário ativo.</p>'):`<p class="mut" style="margin:0 0 6px">Os efeitos novos valem para os ${T.length} tokens selecionados.</p>`}
+   <div class="vxchips">${PRE.map((p,i)=>`<button type="button" class="vxchip" data-vxep="${i}">${p[0]}</button>`).join('')}</div>
+   <div class="vxrow"><input id="efn" placeholder="Nome (ex.: Bênção)" maxlength="30" style="flex:1" value="${esc2(K.n)}"></div>
+   <div class="vxrow"><select id="efa" style="flex:1">${efxAlvos().map(a=>`<option value="${esc2(a[0])}"${a[0]==K.a?' selected':''}>${esc2(a[1])}</option>`).join('')}</select><input id="efv" placeholder="2 ou @nivel" style="width:96px" value="${esc2(K.v)}"></div>
+   <div class="vxrow"><label>Rodadas <input id="efr" type="number" min="1" max="99" placeholder="—" style="width:64px" value="${esc2(K.r)}"></label><label class="vxck"><input type="checkbox" id="efc"${K.c?' checked':''}> até o fim da cena</label><button type="button" data-vxea="1">＋ Adicionar</button></div>
+   ${fs.length?`<details class="vxdet"><summary>⚙️ Ativar uma automação da ficha por rodadas/cena</summary><div class="vxrow"><select id="eff" style="flex:1">${fs.map(x=>`<option value="${esc2(x.t+':'+x.o.id)}">${esc2((typeof AU_TIPO!='undefined'&&AU_TIPO[x.t])||x.t)} · ${esc2(fNome(x.o))}</option>`).join('')}</select><button type="button" data-vxef="1">Ativar</button></div><small class="mut">Usa a duração acima (rodadas e/ou fim da cena). Se a automação já estiver ligada na ficha, o bônus conta em dobro: desligue-a lá.</small></details>`:''}
+   <small class="mut">Sem rodadas e sem “fim da cena”, o efeito dura até você remover. Expira ao passar a rodada na iniciativa, ou ao encerrar a cena (🏁 no menu ⚔️ ou ao desligar a iniciativa).</small>`};
+ corpo();
+ w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,q=id=>w.querySelector('#'+id);
+  const dur=()=>{const r=parseInt(q('efr').value,10);return{r:r>0?r:null,c:q('efc').checked?1:0}};
+  const anuncia=e0=>VX.chat(`⏳ ${nomeAlvo} recebe ${e0.n}: ${efxRot(e0)} (${efxDurTxt(e0)})`);
+  if(d.vxep!==undefined){const p=PRE[+d.vxep];q('efa').value=p[1];q('efv').value=p[2];if(!q('efn').value)q('efn').value=p[0].replace(/^[^\p{L}\d]+/u,'').replace(/^\+\d+\s*/,'');return}
+  if(d.vxea){const n=q('efn').value.trim()||'Efeito',a=q('efa').value,v=q('efv').value.trim().replace(',','.');
+   if(v===''){toast('Informe o valor do efeito (ex.: 2 ou @nivel).');return}
+   const {r,c}=dur();let ok=0,ult=null;T.forEach(t=>{if(!vtPode(t))return;const e0={id:VX.uid(),n,alvo:a,v:isFinite(+v)?+v:v,r,c};(t.efx=t.efx||[]).push(e0);salvaT(t);ok++;ult=e0});
+   if(!ok){toast('Só o mestre ou o dono do token adiciona efeitos nele.');return}
+   sinc();anuncia(ult);q('efn').value='';corpo();redesenha();return}
+  if(d.vxex!==undefined){const t=T[0];if(vtPode(t)&&t.efx){const e0=t.efx.splice(+d.vxex,1)[0];if(!t.efx.length)delete t.efx;salvaT(t);if(e0)VX.chat(`⏳ ${e0.n} (${efxRot(e0)}) removido de ${nomeT(t)}`)}sinc();clampMx(T[0]);corpo();redesenha();return}
+  if(d.vxef){const t=T[0],f=vtFicha(t),[tp,id]=String(q('eff').value).split(':'),x=f&&fontes(f).find(y=>y.t==tp&&String(y.o.id)==id);if(!x||!vtPode(t))return;
+   const es=(x.o.au||[]).filter(y=>efxOk(y.alvo)),fora=(x.o.au||[]).length-es.length,{r,c}=dur(),src=tp+':'+id,nome=fNome(x.o);
+   t.efx=(t.efx||[]).filter(y=>y.src!=src);es.forEach(y=>t.efx.push({id:VX.uid(),n:nome,alvo:y.alvo,v:y.v,r,c,src}));if(!t.efx.length)delete t.efx;salvaT(t);sinc();
+   VX.chat(`⏳ ${nomeT(t)} ativa ${nome}: ${es.map(efxRot).join(', ')} (${efxDurTxt({r,c})})`);
+   if(fora)toast(`${fora} efeito${fora>1?'s':''} dessa automação (limite de carga) não vale${fora>1?'m':''} como temporário.`);
+   corpo();redesenha();return}};
+ w._fecha=()=>{w.onclick=null}}
+VX.abreEfx=abreEfx;
+/* fim da cena: encerra os efeitos “até o fim da cena” (auto = ao desligar a iniciativa) */
+function fimCena(auto){if(!gmI())return;let n=0;
+ vtToks().forEach(t=>{if(!(t.efx&&t.efx.length))return;const k=t.efx.filter(e=>!e.c),x=t.efx.length-k.length;if(!x)return;n+=x;if(k.length)t.efx=k;else delete t.efx;salvaT(t)});
+ if(n){VX.chat(`🏁 Fim da cena: ${n} efeito${n>1?'s':''} temporário${n>1?'s':''} encerrado${n>1?'s':''}`);sinc();vtToks().forEach(clampMx);redesenha()}else if(!auto)toast('Nenhum efeito “até o fim da cena” ativo.')}
+VX.fimCena=fimCena;
 
 /* ---------- tick de rodada e início de turno ---------- */
 function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
  vtToks().forEach(t=>{if(!(t.cond&&t.cond.length))return;let mud=false;t.cond.forEach(c=>{if(c.r!=null){c.r-=n;mud=true;if(c.r<=0)exp.push([t,c])}});
   if(mud){t.cond=t.cond.filter(c=>c.r==null||c.r>0);if(!t.cond.length)delete t.cond;salvaT(t)}});
- exp.forEach(([t,c])=>{const d=defC(c);VX.chat(`⌛ ${d.ic} ${nomeT(t)} não está mais ${d.n.toLowerCase()}`)});
+ const expE=[];vtToks().forEach(t=>{if(!(t.efx&&t.efx.length))return;let mud=false;t.efx.forEach(e=>{if(e.r!=null){e.r-=n;mud=true;if(e.r<=0)expE.push([t,e])}});
+  if(mud){t.efx=t.efx.filter(e=>e.r==null||e.r>0);if(!t.efx.length)delete t.efx;salvaT(t)}});
+ expE.forEach(([t,e])=>VX.chat(`⌛ ⏳ ${e.n} (${efxRot(e)}) acabou em ${nomeT(t)}`));if(expE.length){sinc();expE.forEach(([t])=>clampMx(t))}
+ exp.forEach(([t,c])=>{const d=defC(c);VX.chat(`⌛ ${d.ic} ${nomeT(t)} não está mais ${d.n.toLowerCase()}`)});if(exp.length)sinc();
  const I=vtIni(),T=VX.lista(C,'tpl'),n0=T.length;C.tpl=T.filter(a=>!(a.dur>0&&(I.r-(a.r0||1))>=a.dur));
  if(C.tpl.length!=n0){toast('⌛ Uma área expirou.');VX.salvaC()}else if(exp.length)vtSalvaC()}
 function inicioTurno(t){if(!t||!gmI())return;
- (t.cond||[]).forEach(c=>{const d=defC(c);if(d.dot)VX.chat(`${d.ic} ${nomeT(t)} está ${d.n.toLowerCase()}: sofre 1d6 de dano agora`,'role 1d6 (ou use 💥 no token)','',  'fail')});
+ const ids=new Set((t.cond||[]).map(c=>c.id)),nm=nomeT(t);
+ (t.cond||[]).forEach(c=>{const d=defC(c);if(!d.dot)return;const r=1+Math.floor(Math.random()*6);
+  /* dano automático (PV temporário primeiro); sem PV controlado no token, só avisa o resultado */
+  if(!(+t.pvm>0&&typeof window.vtmPvMuda=='function'&&window.vtmPvMuda(t.id,r,'dano',d.n+' · 1d6 = '+r)))VX.chat(`${d.ic} ${nm} está ${d.n.toLowerCase()}: sofre 1d6 de dano agora`,'1d6 = '+r,'−'+r,'fail')});
+ if(ids.has('confuso')){const r=1+Math.floor(Math.random()*6),tx=r==1?'move-se em direção aleatória':r<=3?'não pode fazer ações':r<=5?'ataca o ser mais próximo':'age normalmente';VX.chat(`🌀 ${nm} está confuso: ${tx}`,'1d6 = '+r+' (confira a tabela no livro)',String(r))}
+ const SEM=['atordoado','inconsciente','pasmo','paralisado','petrificado','surpreendido','fascinado'].filter(x=>ids.has(x));
+ if(SEM.length)VX.chat(`⛔ ${nm} não pode fazer ações (${SEM.map(x=>CPOR[x].n.toLowerCase()).join(', ')})`,'','','fail');
  (t.sus||[]).forEach(s=>{const pm=num(t.pm,0);if(t.pmm>0||pm>0){const n=Math.max(0,pm-s.pm);vtAplica('pm',n,t.id);VX.chat(`✨ ${nomeT(t)} sustenta ${s.n}: −${s.pm} PM`,`PM ${pm} → ${n}`,'−'+s.pm)}else VX.chat(`✨ ${nomeT(t)} deve gastar ${s.pm} PM para sustentar ${s.n}`)})}
+{const o=window.vtAcao;if(typeof o=='function')window.vtAcao=function(a){const I=a=='ini-abrir'?vtIni():null,on0=!!(I&&I.on),r=o.apply(this,arguments);try{if(I&&on0&&!I.on)fimCena(true)}catch(err){}return r}}
 ['vtIniTurno','vtIniRodada'].forEach(nm=>{const o=window[nm];if(typeof o!='function')return;
  window[nm]=function(){const I=vtIni(),r0=I.r,x=o.apply(this,arguments);try{if(I.r>r0)tickRodada(I.r-r0);if(arguments[0]>0)inicioTurno(tokPor(I.t))}catch(e){}return x}});
 
@@ -315,13 +429,13 @@ function barra(){const T=VX.selecionados(),A=[...ALV].length,n=T.length;
  const gm=gmI(),pode=T.some(vtPode),alvo=VX.alvoLista();
  if(n>1||A){b.innerHTML=`<span class="vxn">${A?'🎯 '+A+' alvo(s)':'👥 '+n+' tokens'}</span>
   ${gm?'<button data-vxb="dano" title="Aplicar dano em todos">💥 Dano</button><button data-vxb="cura" title="Curar todos">✚ Cura</button>':''}
-  ${pode?'<button data-vxb="cond" title="Condições em todos">🩹 Condição</button>':''}
+  ${pode?'<button data-vxb="cond" title="Condições em todos">🩹 Condição</button><button data-vxb="efx" title="Efeitos temporários em todos">⏳ Efeitos</button>':''}
   ${gm?'<button data-vxb="ini" title="Adicionar à iniciativa">⚔️</button><button data-vxb="oc" title="Ocultar/mostrar">🙈</button>':''}
   <button data-vxb="limpa" title="Limpar seleção e alvos">✕</button>`}
- else b.innerHTML=`<span class="vxn">${esc2(nomeT(t))}</span><button data-vxb="cond" title="Condições (com duração em rodadas)">🩹 Condições</button><button data-vxb="tok" title="Aura, luz, visão, elevação, direção, travar">🎛️ Token+</button><button data-vxb="alvo" title="Marcar como alvo (T)">🎯</button>`;
+ else b.innerHTML=`<span class="vxn">${esc2(nomeT(t))}</span><button data-vxb="cond" title="Condições (com duração em rodadas)">🩹 Condições</button><button data-vxb="efx" title="Efeitos temporários (por rodada ou até o fim da cena)">⏳ Efeitos</button><button data-vxb="tok" title="Aura, luz, visão, elevação, direção, travar">🎛️ Token+</button><button data-vxb="alvo" title="Marcar como alvo (T)">🎯</button>`;
  b.hidden=false}
 function barraClick(e){const b=e.target.closest('[data-vxb]');if(!b)return;const a=b.dataset.vxb,T=VX.alvoLista();
- if(a=='cond')abreCond();else if(a=='tok')abreTok();
+ if(a=='cond')abreCond();else if(a=='efx')abreEfx();else if(a=='tok')abreTok();
  else if(a=='alvo'){const t=sel1();if(t){ALV.has(t.id)?ALV.delete(t.id):ALV.add(t.id);redesenha();barra()}}
  else if(a=='limpa'){MS.clear();ALV.clear();redesenha();barra()}
  else if(a=='dano'||a=='cura'){const v=prompt((a=='dano'?'Dano':'Cura')+' em '+T.length+' token(s):','');const n=parseInt(v,10);if(!(n>0))return;T.forEach(t=>typeof vtmPvMuda=='function'&&vtmPvMuda(t.id,n,a))}
@@ -359,7 +473,7 @@ window.vtLigaCanvas=function(cv){liga(cv);lig0(cv);
  const z=document.querySelector('#vtt .vtzoom');
  if(z&&!$('vxmb')){const b=document.createElement('button');b.id='vxmb';b.type='button';b.title='Combate e mesa: áreas, dano em área, condições, desfazer';b.innerHTML='<span class="vti">⚔️</span><span class="vtl"> Combate</span>';b.addEventListener('click',()=>abreMenuCombate(b));z.appendChild(b)}};
 function abreMenuCombate(btn){const gm=gmI();VX.menu(btn,[
- ['🩹 Condições do token…',abreCond],['🎛️ Token+ (aura, elevação, direção, luz, visão)…',abreTok],
+ ['🩹 Condições do token…',abreCond],['⏳ Efeitos temporários (rodada ou cena)…',abreEfx],gmI()?['🏁 Fim da cena (encerra efeitos de cena)',()=>fimCena(false)]:null,['🎛️ Token+ (aura, elevação, direção, luz, visão)…',abreTok],
  gm?['📌 Fixar medida atual no mapa (Enter)',fixaMedida]:null,
  gm?['🌀 Dano em área…',()=>abreArea()]:null,
  gm?['🧹 Apagar todas as áreas fixas',()=>{if(!(VT.cena.tpl||[]).length)return;if(confirm('Apagar as áreas fixas desta cena?')){VT.cena.tpl=[];VX.salvaC()}}]:null,
@@ -376,5 +490,5 @@ VX.menu=(ancora,itens)=>{let m=$('vxmenu');if(m)m.remove();m=document.createElem
 const pn0=window.vtPainel;
 window.vtPainel=function(){const r=pn0.apply(this,arguments);try{if(!VT.sel)delete VX.hover;[...MS].forEach(id=>{if(!tokPor(id))MS.delete(id)});[...ALV].forEach(id=>{if(!tokPor(id))ALV.delete(id)});barra()}catch(e){}return r};
 const fecha0=window.vtFechar;
-window.vtFechar=function(){MS.clear();ALV.clear();EF.length=0;laco=null;grp=null;VX.undo.length=0;ultMed=null;['vxw-cond','vxw-tok','vxw-area'].forEach(VX.fecha);const b=$('vxtb');if(b)b.hidden=true;const m=$('vxmenu');if(m)m.remove();return fecha0.apply(this,arguments)};
+window.vtFechar=function(){MS.clear();ALV.clear();EF.length=0;laco=null;grp=null;VX.undo.length=0;ultMed=null;['vxw-cond','vxw-efx','vxw-tok','vxw-area'].forEach(VX.fecha);const b=$('vxtb');if(b)b.hidden=true;const m=$('vxmenu');if(m)m.remove();return fecha0.apply(this,arguments)};
 })();
