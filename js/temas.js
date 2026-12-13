@@ -44,7 +44,34 @@ const SKINS=[
  ['retro70','Retrô 70','Laranja, mostarda e marrom de cozinha dos anos 70.'],
  ['vaporwave','Vaporwave','Pastéis de neon, aqua e rosa-chiclete sobre roxo-noite.'],
  ['cosmos','Cosmos','Espaço profundo, nebulosa alaranjada e poeira de estrelas.'],
- ['olimpo','Olimpo','Mármore branco, azul do Egeu e louro de oliveira.']
+ ['olimpo','Olimpo','Mármore branco, azul do Egeu e louro de oliveira.'],
+// --- 15 temas das eras ---
+ ['caverna','Caverna Primordial','Pinturas na rocha, fogueira tremulando e cartões de pedra irregular.'],
+ ['sumeria','Suméria','Lápis-lazúli, escrita em cunha e cartões em degraus de zigurate.'],
+ ['atlantida','Atlântida Submersa','Cidade no fundo do mar: bolhas subindo, luz na água e cartões em arco.'],
+ ['maia','Calendário Maia','Jade e terracota com a roda do sol girando e cantos escalonados.'],
+ ['vitral','Vitral Gótico','Vidros coloridos mudando de luz e cartões em arco ogival.'],
+ ['alquimia','Alquimia','Círculos de transmutação girando e bordas traçadas a compasso.'],
+ ['corsario','Mar dos Corsários','Ondas em movimento, mapa do tesouro e cartões como velas.'],
+ ['circo','Circo das Maravilhas','Lona listrada, lâmpadas piscando e cartões como bilhetes.'],
+ ['deco','Art Déco','Leque dourado, holofotes varrendo a noite e molduras duplas.'],
+ ['bauhaus','Bauhaus','Formas geométricas primárias flutuando e blocos assimétricos.'],
+ ['hq','Gibi','Retícula, linhas de ação e cartões de quadrinho com sombra dura.'],
+ ['atomico','Era Atômica','Futuro dos anos 50: órbitas, estrelas e cartões em formato de cápsula.'],
+ ['aero','Aero 2000','Céu brilhante, bolhas de vidro e cartões translúcidos como gel.'],
+ ['holo','Holograma','Grade em perspectiva, feixe de varredura e cartões com cantos de mira.'],
+ ['solarpunk','Solarpunk','Futuro verde: sol nascente, pólen no ar e cartões em forma de folha.'],
+// --- mais 10 temas ---
+ ['jurassico','Era Jurássica','Samambaias, vagalumes e cartões de placa fóssil.'],
+ ['jade','Dinastia de Jade','Lanternas balançando, nuvens douradas e cartões octogonais.'],
+ ['persia','Mil e Uma Noites','Mosaico persa, lua e estrelas, cartões com cúpula.'],
+ ['faroeste','Velho Oeste','Pôr do sol, poeira ao vento e cartazes de procurado.'],
+ ['projeto','Prancheta do Inventor','Papel de projeto, engrenagens em traço e cartões cotados.'],
+ ['disco','Discoteca','Globo espelhado, pista de luz e cartões em pílula inclinada.'],
+ ['portatil','Portátil 8-bit','Tela esverdeada de videogame de bolso e cartões em forma de console.'],
+ ['grafite','Grafite Urbano','Muro de tijolos, manchas de spray e cartões colados com fita.'],
+ ['marte','Colônia Marte','Planeta vermelho, tempestade de poeira e cartões como escotilhas.'],
+ ['singularidade','Singularidade','O fim dos tempos: buraco negro girando e cartões em horizonte de eventos.']
 ];
 const lerLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const gravaLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};

@@ -3,6 +3,8 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **🎨 Mais 10 temas (`css/temas-epocas-2.css`):** Era Jurássica, Dinastia de Jade, Mil e Uma Noites, Velho Oeste, Prancheta do Inventor, Discoteca, Portátil 8-bit, Grafite Urbano, Colônia Marte, Singularidade.
+- **🎨 15 temas novos, das cavernas ao futuro (`css/temas-epocas.css`, lista em `js/temas.js`):** Caverna Primordial, Suméria, Atlântida Submersa, Calendário Maia, Vitral Gótico, Alquimia, Mar dos Corsários, Circo das Maravilhas, Art Déco, Bauhaus, Gibi, Era Atômica, Aero 2000, Holograma, Solarpunk. Cada um tem modo claro e escuro, formato de cartão e animação próprios.
 - **🗺️ Plano de evolução (`js/fichas/plano.js`, `css/plano.css`; ganchos em `base.js`, `render.js` e `index.html`):** nova aba **🗺️ Plano** na ficha. Em **＋ Planejar** escolha o nível e o que entra nele: **💠 poder** e **✨ magia** (do catálogo ou personalizados), **📈 atributo** (+N no valor base), **🎓 perícia treinada**, **🧪 efeito permanente** (vai para a aba Efeitos) ou **📝 lembrete**. Ao subir de nível (botão **+** da classe, troca de classe), tudo o que ficou ao alcance é **adicionado sozinho** e marcado ✅.
   - **Nível do personagem ou de uma classe** (multiclasse): campo “Contado em”. Dá para trocar o nível de cada entrada na própria lista, **▶ aplicar agora**, **↩ desfazer** e ✕ apagar do plano.
   - **Diminuir o nível desfaz** o que o plano colocou (opção ligada por padrão, desligável na aba). Poder/magia que já estava na ficha só é marcado e nunca é removido. Planejar para um nível já alcançado aplica na hora.
