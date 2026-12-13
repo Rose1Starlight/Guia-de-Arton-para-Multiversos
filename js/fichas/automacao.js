@@ -11,6 +11,9 @@
                  'p' passivo (sempre, mesmo na mochila) · 'e' só empunhado/vestido/em uso
                  Padrão: armas, armaduras e escudos → 'e'; demais itens → 'p'.
      o.on = false         desliga a fonte inteira (padrão: ligada)
+   Efeito “Concede um poder”: {alvo:'grant', gn:'Nome do poder'}. Enquanto o efeito estiver ativo, auGrantSync() mantém esse poder
+   na aba Poderes (cópia do catálogo, ou um poder em branco se o nome não existir lá), com  gr:'<fonte>:<nome>'  e a origem
+   or:'via <fonte>'. Se o efeito é removido ou a fonte desligada/apagada, o poder concedido some junto.
    O valor aceita número ou fórmula com @nivel @meio @treino @for @des @con @int @sab @car
    (atributos já com base + racial + temp + bônus de efeitos de atributo), @pn (nível do parceiro: 1 a 3) e + − * / ( )
    — ex.: @nivel, @meio+1, @car*2, @nivel/2 (arredonda p/ baixo).
@@ -58,6 +61,25 @@ const autAtivo=(t,o)=>o.on!==false&&(t!='inv'||!AU_EQ.includes(o.tipo)||!!o.eq);
 const autAtivoEf=(t,o,e)=>o.on!==false&&(efModo(t,o,e)!='e'||!!o.eq);
 const efModoRot=o=>o.tipo=='arma'?'empunhada':AU_EQ.includes(o.tipo)?'vestida':'equipado (em uso)';
 
+/* ---------- efeito “Concede um poder” ---------- */
+const AU_GR='grant';
+/* mantém em f.pod os poderes concedidos pelos efeitos ativos; devolve true se algo mudou (quem chama salva) */
+function auGrantSync(f){
+ if(!f||!Array.isArray(f.pod))return false;
+ const want=new Map();
+ fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
+  o.au.forEach(e=>{const nm=String(e.gn||'').trim();if(e.alvo!=AU_GR||!nm||!autAtivoEf(t,o,e))return;
+   const k=t+':'+o.id+':'+norm(nm);if(!want.has(k))want.set(k,{nm,org:'via '+fNome(o)+(e.org?' ('+e.org+')':'')})})});
+ let mud=false;const n0=f.pod.length;
+ f.pod=f.pod.filter(p=>!p.gr||want.has(p.gr));if(f.pod.length!=n0)mud=true;
+ want.forEach((w,k)=>{
+  const ex=f.pod.find(p=>p.gr==k);
+  if(ex){if((!ex.or||/^via /.test(ex.or))&&ex.or!=w.org){ex.or=w.org;mud=true}return}
+  if(f.pod.some(p=>norm(p.n)==norm(w.nm)))return;   /* a ficha já tem esse poder: não duplica */
+  const src=((typeof CAT=='function'&&CAT().pod)||[]).find(p=>norm(p.n)==norm(w.nm));
+  const np=src?{...JSON.parse(JSON.stringify(src)),id:uid()}:{id:uid(),n:w.nm,c:0,e:'passive',d:'',f:'Concedido por automação',t:'custom',s:''};
+  delete np.auto;delete np.cx;np.gr=k;np.or=w.org;f.pod.push(np);mud=true});
+ return mud}
 function efBase(f,at){const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),B={nivel,meio:Math.floor(nivel/2),treino:nivel>14?6:nivel>6?4:2};
  ATR.forEach(([k])=>{const a=f.attr[k];B[k]=num(a.b)+num(a.r)+num(a.t)+(at?num(at[k]):0)});return B}
 /* bônus de atributo vindos de efeitos (aba Efeitos, regras da raça/mesa e automação de poderes/itens…): {for:+2, con:+1…}.
@@ -78,12 +100,12 @@ const AU_L=Object.fromEntries(EFALVO);
 const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['PV fixo','pv','5'],['PM fixo','pm','3'],['Defesa','def','2'],['Defesa = meio nível','def','@meio'],['RD','rd','2'],['Deslocamento (m)','desl','3'],['Testes de ataque','atk','1'],['Dano das armas','dano','2'],
  ['Margem de ameaça +1 (19 → 18)','crit','1'],['Multiplicador de crítico +1','critm','1'],['Passo de dano +1 (1d8 → 1d10)','passo','1'],
  ['CD de habilidades e magias','cd','1'],['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
- ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),...ATR.map(a=>['Perícias de '+a[1]+' +1','satr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1']];
+ ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),...ATR.map(a=>['Perícias de '+a[1]+' +1','satr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1'],['Concede um poder','grant','']];
 
 /* efeitos ligados agora, já calculados: [{alvo,v,esc,n,t,o,e}] — esc já resolvido ('self' vira 'i:<id>') */
 function efAtivos(f){const B0=efBase(f),B=efBase(f,efAtrBonus(f)),L=[];
  fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
-  o.au.forEach(e=>{if(!autAtivoEf(t,o,e))return;
+  o.au.forEach(e=>{if(e.alvo==AU_GR||!autAtivoEf(t,o,e))return;
    const Bx=efAtrDe(e.alvo)?B0:B,B2=t=='parc'?{...Bx,pn:clamp(+o.niv||1,1,3)}:Bx;
    let esc=e.esc||'all';if(esc=='self')esc=t=='inv'?'i:'+o.id:'all';
    if(!AU_ARMA.has(e.alvo))esc='all';
@@ -113,6 +135,12 @@ function autEfHTML(t,o,e,i,B,f){
   escL=`<label class="aef2">Aplica-se a<select data-au="esc" ${dat} aria-label="Aplica-se a">${optsOf(L,cur_)}</select></label>`}
  let modoL='';
  if(t=='inv'){modoL=`<label class="aef2">Ativo quando<select data-au="q" ${dat} aria-label="Ativo quando">${optsOf([['p','Passivo (sempre, até na mochila)'],['e','Só '+efModoRot(o)]],efModo(t,o,e))}</select></label>`}
+ if(e.alvo==AU_GR){const nm=String(e.gn||'').trim(),jaTem=nm&&!f.pod.some(p=>p.gr&&p.gr.startsWith(t+':'+o.id+':')&&norm(p.n)==norm(nm))&&f.pod.some(p=>norm(p.n)==norm(nm));
+  return `<div class="aef${at?'':' off'}"><div class="aue"><b class="aegr" title="Este efeito coloca um poder na aba Poderes">🎁 Concede o poder</b>
+  <input type="text" data-au="gn" ${dat} value="${esc(e.gn||'')}" list="dl-grant" placeholder="Nome do poder (catálogo ou livre)" aria-label="Poder concedido" maxlength="80">
+  <span class="auv" title="${nm?(jaTem?'A ficha já tinha este poder; nada foi duplicado':'O poder aparece na aba Poderes'):'Informe o nome do poder'}">${!nm?'':jaTem?'já tem':'✓'}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
+  <div class="aue2"><label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="opcional: aparece junto de “via ${esc(fNome(o))}”" aria-label="Origem do efeito" maxlength="80"></label></div>
+  ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
  return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(EFALVO,e.alvo)}</select>
  <input type="text" data-au="v" ${dat} value="${esc(e.v)}" placeholder="1 ou @nivel" aria-label="Valor ou fórmula" title="Número ou fórmula: @nivel, @meio, @treino, @for…@car${t=='parc'?', @pn (nível do parceiro)':''}">
  <span class="auv" title="Valor calculado agora">= ${sgn(efVal(f,e.v,B2))}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
@@ -133,6 +161,7 @@ function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f)
  const ord=k=>EFALVO.findIndex(x=>x[0]==k.split('|')[0]),ordem=Object.keys(R).sort((a,b)=>ord(a)-ord(b)||(a<b?-1:1));
  return `<div class="main2"><div class="col"><div class="card"><h3>Automação de poderes, magias, itens e parceiros</h3>
   <p class="dica">Dê efeitos a qualquer poder, magia, item ou parceiro da ficha: eles somam sozinhos em PV, PM, atributos, Defesa, RD, perícias, ataque, dano etc. Os alvos <b>Margem de ameaça</b>, <b>Multiplicador de crítico</b> e <b>Passo de dano</b> alteram as armas — escolha em <i>Aplica-se a</i> se vale para <b>todas</b> as armas ou só para <b>uma</b>. Em itens, <i>Ativo quando</i> define se o efeito vale <b>sempre</b> (passivo) ou só com o item <b>empunhado/vestido</b>. Fórmulas: <code>@nivel</code>, <code>@meio</code>, <code>@car</code>, <code>@nivel/2</code>${F.some(x=>x.t=='parc')?', <code>@pn</code> (nível do parceiro)':''}.</p>
+  <datalist id="dl-grant">${[...new Set((CAT().pod||[]).map(p=>p.n))].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="row aubar"><input type="search" id="auq" placeholder="Buscar poder, magia, item ou parceiro…" value="${esc(UI.auq||'')}" aria-label="Buscar fonte"><label class="chk"><input type="checkbox" id="auall" ${UI.auall?'checked':''}>mostrar também os sem automação</label><span class="grow"></span><button type="button" class="mini" data-autg="all" title="Abrir todas as automações da lista">▾ Expandir tudo</button><button type="button" class="mini" data-autg="none" title="Recolher todas as automações da lista">▸ Minimizar tudo</button></div>
   ${com.map(x=>autFonteHTML(x.t,x.o,B,f)).join('')||`<p class="dica">${F.length?'Nenhuma fonte com automação'+(q?' para essa busca':' ainda')+'. Marque “mostrar também os sem automação” ou busque pelo nome.':'Adicione poderes, magias, itens ou parceiros à ficha primeiro.'}</p>`}
   ${todos&&sem.length?`<div class="gh">Sem automação${sem.length>40?' (40 primeiros)':''}</div>${sem.slice(0,40).map(x=>autFonteHTML(x.t,x.o,B,f)).join('')}`:''}</div></div>
@@ -149,7 +178,7 @@ function autCtx(el){const mini=!!(el.closest&&el.closest('#vtmf'));
  return {mini,f}}
 function autRender(mini){if(mini){try{save();vtSync()}catch(e){}VT.mfH='';vtMF()}else renderFichas()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!el.closest('#v-fichas,#vtmf'))return;const a=el.dataset.a;if(a!='audel'&&a!='auir'&&!(a=='ieq'&&el.closest('#vtmf')))return;const {mini,f}=autCtx(el);if(!f)return;
- if(a=='audel'){const o=autFonte(f,el.dataset.t,el.dataset.id);if(o&&o.au){o.au.splice(+el.dataset.i,1);save();autRender(mini)}}
+ if(a=='audel'){const o=autFonte(f,el.dataset.t,el.dataset.id);if(o&&o.au){o.au.splice(+el.dataset.i,1);auGrantSync(f);save();autRender(mini)}}
  if(a=='auir'){const o=autFonte(f,el.dataset.id,el.dataset.pid);if(o){UI.tab='aut';UI.auq=fNome(o);UI.auall=true;renderFichas()}}
  if(a=='ieq'){const it=f.inv.find(i=>i.id==el.dataset.id);if(it){it.eq=!it.eq;if(it.eq&&eqUnico(f,it))f.inv.forEach(x=>{if(x!=it&&x.tipo==it.tipo)x.eq=false});save();autRender(true)}}});
 /* minimizar / expandir: muda só a tela (sem redesenhar a ficha) e guarda em UI.aucol, para sobreviver aos redesenhos */
@@ -172,6 +201,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d)retu
  else if(d.au=='alvo'){const ef=o.au[+d.i];ef.alvo=el.value;if(!AU_ARMA.has(el.value))delete ef.esc}
  else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
+ else if(d.au=='gn'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.gn=t;else delete ef.gn}
  else if(d.au=='org'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.org=t;else delete ef.org}
  else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}
- save();autRender(mini)});
+ auGrantSync(f);save();autRender(mini)});

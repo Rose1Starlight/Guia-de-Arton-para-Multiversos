@@ -183,7 +183,7 @@ function cwMelHTML(f,M){const W=f.calc.w,it=M.it;
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-cw="melchk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n)}</b>${au?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label>${ex}<small class="dica">${esc(melResumo(m.txt)).slice(0,200)}</small></div>`}).join('');
  const eRows=encLista(it).map(m=>{const on=hasE(m.n),bl=bE(m);
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-cw="encchk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n.replace(/\s*\(encanto opcional\)/,' (opcional)'))}</b>${encSlots(m)>1?' <small>(conta como 2)</small>':''}${ENC_REGRAS[m.n]?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label><small class="dica">${esc(melResumo(m.txt)).replace(/\s*Pré-requisito:.*$/,'').slice(0,200)}</small></div>`}).join('');
- const efs=(it.au||[]).map(e=>`${esc(AU_L[e.alvo]||e.alvo)} ${sgn(efVal(f,e.v))}`);
+ const efs=(it.au||[]).filter(e=>e.alvo!='grant').map(e=>`${esc(AU_L[e.alvo]||e.alvo)} ${sgn(efVal(f,e.v))}`);
  const dono=!String(W.src).startsWith('cat:');
  return `<div class="card"><h3>✨ Melhorias · 🔮 Encantos · material <span class="acc mut2">${esc(it.n)}</span></h3>
  <p class="dica">Testa na arma escolhida (cópia). Efeitos marcados com ⚙️ entram no cálculo sozinhos${efs.length?': <b>'+efs.join(' · ')+'</b>':''}. ${it.p!=null?'Preço do item: <b>'+T(it.p)+'</b>.':''}</p>
