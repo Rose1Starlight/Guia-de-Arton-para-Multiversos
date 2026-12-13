@@ -17,8 +17,8 @@
 [data-skin=mare][data-theme=light]{color-scheme:light;--bg:#e7f2f6;--bg2:#d8e8ef;--card:#f9fdfe;--ink:#0d2431;--mut:#527183;--line:#c2dbe5;--ac:#08698a;--ac2:#b84a22;--on:#ffffff;--sh:0 0 0 1px #08698a44,0 18px 40px #08698a18;}
 [data-skin=brasa][data-theme=dark]{color-scheme:dark;--bg:#150c0a;--bg2:#1d1210;--card:#251613;--ink:#f8e9e0;--mut:#b89a8e;--line:#42251c;--ac:#ff8650;--ac2:#ffc84a;--on:#1a0b06;--sh:0 0 0 1px #ff865044,0 18px 40px #ff865018;}
 [data-skin=brasa][data-theme=light]{color-scheme:light;--bg:#f8ece4;--bg2:#efdbcd;--card:#fff9f5;--ink:#2d160e;--mut:#7a584a;--line:#e3c9ba;--ac:#b03a0a;--ac2:#85540a;--on:#ffffff;--sh:0 0 0 1px #b03a0a44,0 18px 40px #b03a0a18;}
-[data-skin=tenebra][data-theme=dark]{color-scheme:dark;--bg:#0b0b0d;--bg2:#121215;--card:#17171b;--ink:#e9e9ee;--mut:#93939f;--line:#2a2a32;--ac:#ee5459;--ac2:#a1a1ae;--on:#0b0b0d;--sh:0 0 0 1px #ee545944,0 18px 40px #ee545918;}
-[data-skin=tenebra][data-theme=light]{color-scheme:light;--bg:#ececee;--bg2:#dfdfe3;--card:#fafafb;--ink:#17171b;--mut:#5f5f6b;--line:#cfcfd6;--ac:#b01f26;--ac2:#4f4f5b;--on:#ffffff;--sh:0 0 0 1px #b01f2644,0 18px 40px #b01f2618;}
+[data-skin=carmesim][data-theme=dark]{color-scheme:dark;--bg:#0b0b0d;--bg2:#121215;--card:#17171b;--ink:#e9e9ee;--mut:#93939f;--line:#2a2a32;--ac:#ee5459;--ac2:#a1a1ae;--on:#0b0b0d;--sh:0 0 0 1px #ee545944,0 18px 40px #ee545918;}
+[data-skin=carmesim][data-theme=light]{color-scheme:light;--bg:#ececee;--bg2:#dfdfe3;--card:#fafafb;--ink:#17171b;--mut:#5f5f6b;--line:#cfcfd6;--ac:#b01f26;--ac2:#4f4f5b;--on:#ffffff;--sh:0 0 0 1px #b01f2644,0 18px 40px #b01f2618;}
 [data-skin=leitura][data-theme=dark]{color-scheme:dark;--bg:#1a1815;--bg2:#211e1a;--card:#292520;--ink:#e8e1d5;--mut:#a39a8b;--line:#3a352d;--ac:#d99a68;--ac2:#9fb88a;--on:#1a1209;--sh:0 0 0 1px #d99a6844,0 18px 40px #d99a6818;}
 [data-skin=leitura][data-theme=light]{color-scheme:light;--bg:#f5f0e6;--bg2:#ebe4d4;--card:#fffdf8;--ink:#28241f;--mut:#6a6355;--line:#ddd3bd;--ac:#9c4d17;--ac2:#4f6f3a;--on:#ffffff;--sh:0 0 0 1px #9c4d1744,0 18px 40px #9c4d1718;}
 
@@ -28,7 +28,7 @@ html[data-skin=floresta]{--fd:'Alegreya','Georgia',serif;--fm:'JetBrains Mono',u
 html[data-skin=arcano]{--fd:'Space Grotesk',system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;--fh:'Cinzel',Georgia,serif;--fs:15px;--pattern:radial-gradient(color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.5px) 0 0/44px 44px,radial-gradient(color-mix(in srgb,var(--ac) 14%,transparent) 1px,transparent 1.5px) 22px 22px/44px 44px}
 html[data-skin=mare]{--fd:'Nunito',system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;--fh:'Nunito',system-ui,sans-serif;--fs:15.5px;--pattern:repeating-linear-gradient(180deg,color-mix(in srgb,var(--ac) 5%,transparent) 0 1px,transparent 1px 38px)}
 html[data-skin=brasa]{--fd:'Space Grotesk',system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;--fh:'Cinzel',Georgia,serif;--fs:15px;--pattern:radial-gradient(900px 380px at 50% 112%,color-mix(in srgb,var(--ac) 16%,transparent),transparent)}
-html[data-skin=tenebra]{--fd:'Space Grotesk',system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;--fh:'Cinzel',Georgia,serif;--fs:15px;--pattern:linear-gradient(color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/56px 56px}
+html[data-skin=carmesim]{--fd:'Space Grotesk',system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;--fh:'Cinzel',Georgia,serif;--fs:15px;--pattern:linear-gradient(color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/56px 56px}
 html[data-skin=leitura]{--fd:'Nunito',system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;--fh:'Nunito',system-ui,sans-serif;--fs:16px;--pattern:none}
 
 html{--fh:var(--fd)}
@@ -38,9 +38,9 @@ h1,h2,.card h3,.gh{font-family:var(--fh)}
 html[data-skin=cyberpunk] h1{letter-spacing:.01em;font-weight:800}
 html[data-skin=medieval] h1,html[data-skin=floresta] h1{letter-spacing:.02em}
 /* temas mais "calmos": sem brilho neon nos títulos e números */
-html:is([data-skin=medieval],[data-skin=floresta],[data-skin=mare],[data-skin=tenebra],[data-skin=leitura]) :is(.lvl b,.totc,.final,#ficha .preco,.item .preco,.rl.crit .r){text-shadow:none}
-html:is([data-skin=medieval],[data-skin=floresta],[data-skin=mare],[data-skin=tenebra],[data-skin=leitura]) h1{filter:none}
-html:is([data-skin=medieval],[data-skin=floresta],[data-skin=mare],[data-skin=tenebra],[data-skin=leitura]) :is(button:hover,.pri,.nav button[aria-pressed=true],.chips button[aria-pressed=true],.ftabs button[aria-pressed=true]){box-shadow:0 2px 10px color-mix(in srgb,var(--ac) 22%,transparent)}
+html:is([data-skin=medieval],[data-skin=floresta],[data-skin=mare],[data-skin=carmesim],[data-skin=leitura]) :is(.lvl b,.totc,.final,#ficha .preco,.item .preco,.rl.crit .r){text-shadow:none}
+html:is([data-skin=medieval],[data-skin=floresta],[data-skin=mare],[data-skin=carmesim],[data-skin=leitura]) h1{filter:none}
+html:is([data-skin=medieval],[data-skin=floresta],[data-skin=mare],[data-skin=carmesim],[data-skin=leitura]) :is(button:hover,.pri,.nav button[aria-pressed=true],.chips button[aria-pressed=true],.ftabs button[aria-pressed=true]){box-shadow:0 2px 10px color-mix(in srgb,var(--ac) 22%,transparent)}
 html[data-theme=light] :is(.lvl b,.totc,.final){text-shadow:none}
 html[data-theme=light] h1{filter:none}
 /* fantasia: cantos mais sóbrios nos cartões e botões */
@@ -49,7 +49,7 @@ html:is([data-skin=medieval],[data-skin=floresta]) :is(button,input,select,texta
 html[data-skin=medieval] .card{border-top:2px solid color-mix(in srgb,var(--ac) 55%,var(--line))}
 html[data-skin=cyberpunk] :is(.card,.item,.rs,.it,.pw,.atr,button,input,select,textarea,dialog){border-radius:4px}
 html[data-skin=cyberpunk] .card{border-left:3px solid var(--ac)}
-html[data-skin=tenebra] :is(.card,.item,.rs,.it,.pw,.atr){border-radius:8px}
+html[data-skin=carmesim] :is(.card,.item,.rs,.it,.pw,.atr){border-radius:8px}
 
 
 /* ===== Mais 11 temas ===== */

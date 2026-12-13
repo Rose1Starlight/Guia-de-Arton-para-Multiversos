@@ -21,7 +21,7 @@ const SKINS=[
  ['pantano','Pântano','Verde-musgo e âmbar, úmido e orgânico.'],
  ['brasa','Brasa','Laranja de forja e brasas, de dragão e vulcão.'],
  ['ferro','Ferro','Aço azulado e laranja de bigorna, industrial e anão.'],
- ['tenebra','Tenebra','Grafite e vermelho-sangue, sóbrio e sombrio.'],
+ ['carmesim','Carmesim','Grafite e vermelho-sangue, sóbrio e sombrio.'],
  ['leitura','Leitura','Tons de papel, baixo brilho: o mais confortável para textos longos.'],
  ['contraste','Alto contraste','Preto/branco com amarelo ou azul, bordas firmes. Máxima legibilidade.'],
 // --- 20 temas adicionais ---
@@ -71,28 +71,56 @@ const SKINS=[
  ['portatil','Portátil 8-bit','Tela esverdeada de videogame de bolso e cartões em forma de console.'],
  ['grafite','Grafite Urbano','Muro de tijolos, manchas de spray e cartões colados com fita.'],
  ['marte','Colônia Marte','Planeta vermelho, tempestade de poeira e cartões como escotilhas.'],
- ['singularidade','Singularidade','O fim dos tempos: buraco negro girando e cartões em horizonte de eventos.']
+ ['singularidade','Singularidade','O fim dos tempos: buraco negro girando e cartões em horizonte de eventos.'],
+// --- 20 temas dos Deuses de Arton (css/temas-deuses.css) ---
+ ['deus-aharadak','Aharadak','Senhor da Tormenta: vermelho-carne, olho de pupila vertical e espinhos girando.'],
+ ['deus-allihanna','Allihanna','Natureza: verde-folha, verde-musgo e marrom; capim ao vento e folhas à deriva.'],
+ ['deus-arsenal','Arsenal','Guerra e estratégia: púrpura e verde-escuro, placas cruzadas e varredura de HUD.'],
+ ['deus-azgher','Azgher','Deus do Sol: branco e dourado, disco solar, raios girando e poeira de ouro.'],
+ ['deus-hyninn','Hyninn','Deus da Trapaça: vermelho, cinza e preto; arlequim e olhos que piscam no escuro.'],
+ ['deus-kallyadranoch','Kallyadranoch','Deus dos Dragões: as cinco cores, escamas descendo e brasas coloridas.'],
+ ['deus-khalmyr','Khalmyr','Deus da Justiça: azul, branco e cinza; colunas simétricas e uma balança oscilando.'],
+ ['deus-lena','Lena','Deusa da Vida: verde, amarelo e branco; lua crescente prateada e vagalumes.'],
+ ['deus-linwu','Lin-Wu','Deus da Honra: vermelho, verde e dourado; sol nascente, nuvens e pétalas.'],
+ ['deus-marah','Marah','Deusa da Paz: branco e tons pastel; bolhas suaves, corações subindo e borda de festa.'],
+ ['deus-megalokk','Megalokk','Deus dos Monstros: ocre, osso e laranja-fúria; garras no canto e presas no chão.'],
+ ['deus-nimb','Nimb','Deus do Caos: preto, branco, vermelho e púrpura; dados, giros e cartões todos diferentes.'],
+ ['deus-oceano','Oceano','Deus dos Mares: azul-marinho e verde-água; ondas em movimento e bolhas subindo.'],
+ ['deus-sszzaas','Sszzaas','Deus da Traição: verde-veneno e vermelho; malha de escamas e uma serpente deslizando.'],
+ ['deus-tannatoh','Tanna-Toh','Deusa do Conhecimento: papel, amarelo e cinza; pauta de caderno, margem e páginas empilhadas.'],
+ ['deus-tenebra','Tenebra','Deusa das Trevas: preto, roxo e azul-escuro; estrelas cintilando e pentagramas à deriva.'],
+ ['deus-thwor','Thwor','Punho de Ferro: verde, vermelho e marrom; pintura de guerra, faíscas e placas rebitadas.'],
+ ['deus-thyatis','Thyatis','Deus da Ressurreição: laranja, ouro e amarelo; chamas de fênix e brasas subindo.'],
+ ['deus-valkaria','Valkaria','Deusa da Ambição: vermelho e púrpura; seis faixas entrelaçadas e um halo que nasce no horizonte.'],
+ ['deus-wynna','Wynna','Deusa da Magia: cinza e as seis cores da magia; anel girando, faíscas e borda arco-íris.']
 ];
 const lerLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const gravaLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const modoPref=()=>lerLS('arton_mode','dark');
 const modoEfetivo=()=>{const m=modoPref();return m=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m};
 const animLigada=()=>lerLS('arton_anim','on')!='off';
-const skinAtual=()=>SKINS.some(s=>s[0]==lerLS('arton_skin','neon'))?lerLS('arton_skin','neon'):'neon';
+/* nomes antigos de temas que foram renomeados (o valor salvo no navegador é migrado sozinho) */
+const SKIN_ANTIGO={tenebra:'carmesim'};
+const skinAtual=()=>{let k=lerLS('arton_skin','neon');if(SKIN_ANTIGO[k]){k=SKIN_ANTIGO[k];gravaLS('arton_skin',k)}return SKINS.some(s=>s[0]==k)?k:'neon'};
 
 function aplicaTema(){
  const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';
  const mt=document.querySelector('meta[name=theme-color]');
  if(mt)mt.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07070f'}
 
+const ehDeus=k=>k.startsWith('deus-');
 function temasModal(){
  const ef=modoEfetivo(),pref=modoPref(),sk=skinAtual();
+ const btnSkin=([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}" title="${d}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`;
  modal(`<div class="topo"><h2>🎨 Temas</h2><button data-fechar>✕</button></div>
  <div class="mut2">Modo</div>
  <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
  <div class="mut2" style="margin-top:12px">Animações do fundo</div>
  <div class="modos" role="group" aria-label="Animações">${[['on','✨ Ligadas'],['off','⏸️ Desligadas']].map(([v,l])=>`<button data-tm="anim" data-v="${v}" aria-pressed="${(animLigada()?'on':'off')==v}">${l}</button>`).join('')}</div>
- <div class="skins" role="group" aria-label="Paleta">${SKINS.map(([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`).join('')}</div>
+ <div class="mut2" style="margin-top:14px">🕯️ Deuses de Arton</div>
+ <div class="skins" role="group" aria-label="Temas dos deuses">${SKINS.filter(x=>ehDeus(x[0])).map(btnSkin).join('')}</div>
+ <div class="mut2" style="margin-top:14px">Outros temas</div>
+ <div class="skins" role="group" aria-label="Paleta">${SKINS.filter(x=>!ehDeus(x[0])).map(btnSkin).join('')}</div>
  <p class="dica">Todos os temas têm versão escura e clara. O botão ◐ Modo do topo alterna rapidamente entre elas.</p>`)}
 
 document.addEventListener('click',e=>{
