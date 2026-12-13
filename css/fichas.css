@@ -201,3 +201,8 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .aef .aorg{flex:1 1 100%}.aef .aorg input{width:100%}.aef .aorgt{display:block;color:var(--mut)}
 
 .aue .aegr{font-size:12.5px;white-space:nowrap}.aue input[data-au=gn]{flex:1;min-width:0}
+
+.it .arr{cursor:grab;touch-action:none;user-select:none;padding:4px 8px 4px 0;opacity:.6}
+.it.arrastando{opacity:.5}
+.it.alvo{outline:2px dashed currentColor;outline-offset:2px}
+.it.sobre{outline-style:solid;filter:brightness(1.35)}

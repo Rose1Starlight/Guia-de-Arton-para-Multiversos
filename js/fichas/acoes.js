@@ -163,3 +163,20 @@ $('impf').onchange=ev=>{const file=ev.target.files[0];if(!file)return;const r=ne
  Object.values(mapa).forEach(p=>{p.p=mapa[p.p]?mapa[p.p].id:''});FX.pastas.push(...Object.values(mapa));
  arr.forEach(x=>{if(!x||typeof x!='object'||!x.attr)return;x.pasta=mapa[x.pasta]?mapa[x.pasta].id:'';delete x.vinc;x.id=uid();fill(x,blank());FX.fichas.push(x);FX.ativa=x.id;n++});
  if(!n)throw 0;save();renderFichas();toast(n+' ficha'+(n>1?'s':'')+' importada'+(n>1?'s':''))}catch(e){toast('Arquivo inválido')}};r.readAsText(file);ev.target.value=''};
+
+/* arrastar pela alça ⠿ até um item igual para empilhar (mouse e toque) */
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-arr]');if(!h||e.button>0)return;
+ const f=cur(),it=f&&f.inv.find(i=>i.id==h.dataset.arr);if(!it||it.eq)return;e.preventDefault();
+ const card=h.closest('.it'),ids=new Set(pilhaIguais(f,it).map(x=>String(x.id)));
+ const alvos=[...document.querySelectorAll('.it')].filter(c=>{const b=c.querySelector('[data-a="iabre"]');return b&&ids.has(b.dataset.id)});
+ alvos.forEach(c=>c.classList.add('alvo'));card.classList.add('arrastando');let sobre=null;
+ const achar=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY),c=el&&el.closest('.it');return alvos.includes(c)?c:null};
+ const mover=ev=>{if(ev.pointerId!=e.pointerId)return;const c=achar(ev);if(sobre&&sobre!=c)sobre.classList.remove('sobre');sobre=c;if(c)c.classList.add('sobre');
+  if(ev.clientY<60)scrollBy(0,-12);else if(ev.clientY>innerHeight-60)scrollBy(0,12)};
+ const fim=ev=>{if(ev.pointerId!=e.pointerId)return;removeEventListener('pointermove',mover);removeEventListener('pointerup',fim);removeEventListener('pointercancel',fim);
+  alvos.forEach(c=>c.classList.remove('alvo','sobre'));card.classList.remove('arrastando');
+  const c=ev.type=='pointerup'&&achar(ev);if(!c)return;
+  const d=f.inv.find(i=>String(i.id)==c.querySelector('[data-a="iabre"]').dataset.id),idx=f.inv.indexOf(it);if(!d||idx<0)return;
+  const q=it.q;d.q+=q;f.inv.splice(idx,1);save();renderFichas();
+  toast('Empilhado: '+d.q+'× '+d.n,()=>{d.q-=q;f.inv.splice(idx,0,it);save();renderFichas()})};
+ addEventListener('pointermove',mover);addEventListener('pointerup',fim);addEventListener('pointercancel',fim)});
