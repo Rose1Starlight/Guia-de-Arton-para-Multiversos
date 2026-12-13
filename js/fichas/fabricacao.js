@@ -294,7 +294,7 @@ const fbCfg=()=>JSON.parse(JSON.stringify({modo:FB.modo,base:FB.base,mag:FB.mag,
 const FB_ACOES_CHANGE=new Set(FB_CHANGE.concat(['q']));
 /* concluir: itens no inventário, PM sacrificados */
 function fbEntrega(f,p,mult){
- for(let x=0;x<mult;x++)p.itens.forEach(src=>{const it=JSON.parse(JSON.stringify(src));it.id=uid();it.q=1;it.eq=false;f.inv.push(it)});
+ for(let x=0;x<mult;x++)p.itens.forEach(src=>{const it=JSON.parse(JSON.stringify(src));it.id=uid();it.q=1;it.eq=false;guardarItem(f,it)});
  if(p.pm&&FB.regPM)f.ef.push({n:'PM sacrificados — '+p.nome,alvo:'pm',v:-p.pm,on:true,fab:1})}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-fb]');if(!el||!fbRaiz(el))return;const d=el.dataset,a=d.fb;if(FB_ACOES_CHANGE.has(a))return;

@@ -93,7 +93,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'inew':{const it={id:uid(),k:'manual|'+uid(),n:'Novo item',c:'Manual',tipo:'item',q:1,esp:1,p:null,eq:false,car:true,d:''};f.inv.push(it);save();renderFichas();itemModal(f,it,true);break}
  case 'isave':{const it=f.inv.find(i=>i.id==id);lerItemModal(it);closeModal();save();renderFichas();break}
  case 'ientregar':if(typeof entEnviarModal=='function')entEnviarModal(f,f.inv.find(i=>i.id==id));break;
- case 'isep':{const it=f.inv.find(i=>i.id==id);if(it&&it.q>1)sepModal(it);break}
+ case 'iemp':{const it=f.inv.find(i=>i.id==id);if(!it)break;if(empilhar(f,it)){save();renderFichas();toast('Empilhado: '+it.q+'× '+it.n)}break}
+  case 'isep':{const it=f.inv.find(i=>i.id==id);if(it&&it.q>1)sepModal(it);break}
  case 'isepok':{const it=f.inv.find(i=>i.id==id);if(!it)break;const r=separarItem(f,it,num($v('sp-q')),v);if(r===false){toast('Sobraria nada no item original — use “individuais” ou separe menos unidades');break}closeModal();save();renderFichas();toast('Separado: '+it.n);break}
  case 'isell':sellModal(f,f.inv.find(i=>i.id==id));break;
  case 'isellok':{const it=f.inv.find(i=>i.id==id),q=clamp(Math.round(num($v('s-q'))),1,it.q),val=sellVal(it);f.din=addC(f.din,val);it.q-=q;if(it.q<=0)f.inv.splice(f.inv.indexOf(it),1);closeModal();save();renderFichas();toast(`Vendido: + ${T(val/10)}`);break}

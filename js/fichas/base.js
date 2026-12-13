@@ -136,9 +136,13 @@ const ED_ITEM={tipo:'arma',art:'espada-deus',esp:1,dano:'2d12',critA:16,critM:2,
  d:'Artefato: espada longa atroz, precisa, pungente, ameaçadora, magnífica e veloz (dano 2d12; +6 em ataque e dano; ameaça 16). Ignora redução de dano, seus críticos afetam até criaturas imunes a crítico e ela é indestrutível. Veloz: Ataque Extra do guerreiro, só com esta arma. Só quem tem 15 níveis em classes com Luta como perícia inicial consegue usá-la; os demais erram todos os ataques.'};
 const edNiv=f=>(f.classes||[]).reduce((a,c)=>ED_CLASSES.some(k=>norm(c.n||'').includes(k))?a+(+c.niv||0):a,0);
 const edOk=f=>edNiv(f)>=15;
-/* Itens NÃO se empilham: cada unidade comprada vira um item separado na ficha
-   (dá para ter melhorias/encantos/estado diferentes em cada um). Use o botão ⑂ para separar montes antigos. */
-function addInv(f,i,q){const n=Math.max(1,Math.round(q)||1),L=[];for(let x=0;x<n;x++){const it=novoItem(i);it.q=1;f.inv.push(it);L.push(it)}return L}
+/* Empilhamento: unidades idênticas (mesmas melhorias, encantos, descrição etc.) viram um só item com quantidade.
+   Itens equipados nunca são juntados. Armas, armaduras e escudos entram separados (dá para empilhar à mão com ⧉). */
+const pilhaChave=it=>JSON.stringify(Object.keys(it).filter(k=>!['id','q','eq'].includes(k)&&it[k]!=null&&!(Array.isArray(it[k])&&!it[k].length)).sort().map(k=>[k,it[k]]));
+const pilhaIguais=(f,it)=>{const c=pilhaChave(it);return f.inv.filter(x=>x!==it&&!x.eq&&pilhaChave(x)===c)};
+function guardarItem(f,it){const alvo=it.tipo=='item'&&!it.eq?pilhaIguais(f,it)[0]:null;if(alvo){alvo.q+=it.q;return alvo}f.inv.push(it);return it}
+function empilhar(f,it){const L=pilhaIguais(f,it);for(const x of L){it.q+=x.q;f.inv.splice(f.inv.indexOf(x),1)}return L.length}
+function addInv(f,i,q){const n=Math.max(1,Math.round(q)||1),L=[];for(let x=0;x<n;x++){const it=guardarItem(f,novoItem(i));if(!L.includes(it))L.push(it)}return L}
 /* armadura: só uma equipada; escudo: só um, a menos que a opção “vários escudos” (aj.multEsc) esteja ligada */
 const eqUnico=(f,it)=>it.tipo=='armadura'||(it.tipo=='escudo'&&!(f.aj&&f.aj.multEsc));
 function autoEquipar(f,items){const vistos=new Set();for(const it of items){
