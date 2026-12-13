@@ -184,7 +184,7 @@
    const us=h.pm>0?bt('husar',`🔷 Usar −${h.pm} PM`,`data-i="${h.i}"`,'Gasta o PM do token e avisa no chat'):'';
    return `<div class="vtamhb">${h.nome?`<b>${esc(h.nome)}</b>${h.meta?` <small class="mut">(${esc(h.meta)})</small>`:''}${h.cd?` <span class="vtamcd">CD ${h.cd}</span>`:''}`:''}<div class="vtamhx">${esc(h.x)}</div>${dd||us?`<div class="vtamrow">${us}${dd}</div>`:''}</div>`}).join('');
   const mod=modTes(a);
-  const ok=!!t.img&&fotoDe(a.id)===t.img,foto=`<div class="vtamfoto"><div class="vtamimg">${t.img?`<img src="${esc(t.img)}" alt="Foto de ${esc(a.n)}" referrerpolicy="no-referrer">`:'<span>🐉</span>'}</div><div class="vtamrow vtamfb">${bt('fotoarq','📁 Foto do aparelho')}${bt('fotolink','🔗 Link')}${t.img?bt('fotosave',ok?'✔ Salva p/ esta criatura':'💾 Usar nas próximas','','Guarda neste navegador e aplica aos tokens novos desta criatura'):''}${t.img?bt('fototira','🗑'):''}</div></div>`;
+  const ok=!!t.img&&fotoDe(a.id)===t.img,foto=`<div class="vtamfoto"><div class="vtamimg">${(vtTArt(t)||t.img)?`<img src="${esc(vtTArt(t)||t.img)}" alt="Foto de ${esc(a.n)}" referrerpolicy="no-referrer">`:'<span>🐉</span>'}</div><div class="vtamrow vtamfb">${typeof tkBib=='function'?bt('tkbib','📚 Token','','Biblioteca de tokens do pacote T20 (arte completa)'):''}${bt('fotoarq','📁 Foto do aparelho')}${bt('fotolink','🔗 Link')}${t.img?bt('fotosave',ok?'✔ Salva p/ esta criatura':'💾 Usar nas próximas','','Guarda neste navegador e aplica aos tokens novos desta criatura'):''}${t.img||vtTArt(t)?bt('fototira','🗑'):''}</div></div>`;
   c.innerHTML=foto+`<div class="vtamfi"><small class="mut">ND ${esc(a.nd)} · ${esc(a.t)}${a.sn?' · '+esc(a.sn):''}${a.dx?' · '+esc(a.dx):''}${a.cust?'':' · p. '+a.p}</small></div>
   <div class="vtamfv">${num('pv','PV')}<label>PV máx.<input type="number" data-vtamfk="pvm" value="${esc(t.pvm)}"></label>${num('pvt','PV temp.','min="0"')}${t.pmm>0||t.pm>0?num('pm','PM')+`<label>PM máx.<input type="number" data-vtamfk="pmm" value="${esc(t.pmm)}"></label>`+num('pmt','PM temp.','min="0"'):''}${num('def','Defesa')}${num('desl','Desl. (m)','step="1.5"')}</div>
   <div class="vtamrow"><label class="vtamd">Valor <input id="vtamf-delta" type="number" min="0" value="1"></label>${bt('mdano','💥 Dano')}${bt('mcura','💚 Cura')}${bt('mcheio','PV máx.','','PV voltam ao máximo')}${bt('rini',`🎲 Iniciativa ${esc(a.ini||'')}`)}</div>
@@ -217,7 +217,8 @@
    if(v&&!/^https?:\/\//i.test(v)){toast('Use um link que comece com http:// ou https://');return}
    t.img=v;vtSalvaT(t,true);vtDraw();vtPainel();return}
   if(k=='fotosave'){if(!t.img)return;fotoSalva(a.id,t.img);VT.tokens.forEach(x=>{if(x.am==a.id&&!x.img&&vtPode(x)){x.img=t.img;vtSalvaT(x,true)}});vtDraw();vtPainel();return}
-  if(k=='fototira'){t.img='';if(fotoDe(a.id))fotoSalva(a.id,'');vtSalvaT(t,true);vtDraw();vtPainel();return}
+  if(k=='tkbib'){tkBib(t.id);return}
+  if(k=='fototira'){t.img='';t.imgT='';delete t.imgTc;delete t.tpg;if(fotoDe(a.id))fotoSalva(a.id,'');vtSalvaT(t,true);vtDraw();vtPainel();return}
   if(k=='hdado'){rola(t,el.dataset.n,el.dataset.d);return}
   if(k=='husar'){const h=habs(a)[+el.dataset.i];if(!h)return;
    if(!vtPode(t))return;if(h.pm>(+t.pm||0)){toast(`PM insuficiente (${t.pm||0}/${h.pm}).`);return}

@@ -62,6 +62,15 @@ function vtDist(a,b,rule){const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),mx=Mat
 /* custo de MOVER um token: com a regra opcional do mestre, cada quadrado na diagonal custa 2 (reto custa 1) → max + min; sem ela, vale a regra de diagonal da cena */
 const vtDistMov=(a,b)=>VT.cena.diag2?vtDist(a,b,'1')+Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y)):vtDist(a,b,VT.cena.diag);
 const vtFmt=n=>`${+n.toFixed(1)} q = ${+(n*VT.cena.m).toFixed(1)} m`;
+/* ---------- token com ARTE COMPLETA (pacote T20 – Tokens ou imagem própria): é desenhado inteiro, sem o fundo, o recorte e a borda do círculo padrão.
+   t.imgT = imagem da arte · t.imgTc = recortar em círculo (imagem sem transparência) · t.tpg = colocada pelo mestre.
+   Token de jogador só mostra a arte própria se o mestre liberar (mesa.tokPers); se não liberou, vale só a imagem do personagem.
+   Token de ameaça (t.am) usa sozinho a arte do pacote (js/data/tokens-ameacas.js), a não ser que tenha foto própria ou imgT:'' (tirada de propósito). ---------- */
+const vtTPers=()=>!VT.cid||!!(VT.mesa&&VT.mesa.tokPers);
+function vtTArt(t){if(!t)return '';
+ if(t.imgT)return(!VT.cid||t.tpg||!t.owner||vtTPers())?t.imgT:'';
+ if(t.imgT==null&&t.am&&!t.img&&typeof tkPack=='function')return tkPack(t)||'';
+ return ''}
 function vtImg(u){if(!u)return null;let i=VT.img[u];if(!i){i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>vtDraw();i.src=u;VT.img[u]=i}return i}
 
 /* ---------- persistência ---------- */
@@ -128,11 +137,15 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
  /* token ligado a uma ficha usa AO VIVO a imagem da ficha (com o mesmo zoom e enquadramento); a miniatura guardada no token (t.img) é só reserva e é o que os outros jogadores recebem */
  const vfi=t=>{if(!t.char||t.imgF===false)return null;if(!FC.has(t.char)){let f=null;try{f=vtFicha(t)}catch(e){}FC.set(t.char,f&&typeof f.img=='string'&&/^(https?:|data:image)/.test(f.img)?f:null)}return FC.get(t.char)};
  vtToks().forEach(t=>{if(t.oculto&&!VT.gm)return;const s=t.tam*S,x=X(t.x),y=Y(t.y);if(x>r.width||y>r.height||x+s<0||y+s<0)return;
-  g.save();g.globalAlpha=t.oculto?.45:1;g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.fillStyle=t.cor||'#556';g.fill();
+  g.save();g.globalAlpha=t.oculto?.45:1;const tu=vtTArt(t),ti=tu?vtImg(tu):null,TA=ti&&ti.complete&&ti.naturalWidth?ti:null;
+  if(TA){g.save();if(t.imgTc){g.beginPath();g.arc(x+s/2,y+s/2,s/2-1,0,7);g.clip()}if(t.fx){g.translate(2*x+s,0);g.scale(-1,1)}g.imageSmoothingQuality='high';
+   const k=Math.min(s/TA.naturalWidth,s/TA.naturalHeight),dw=TA.naturalWidth*k,dh=TA.naturalHeight*k;g.drawImage(TA,x+(s-dw)/2,y+(s-dh)/2,dw,dh);g.restore();
+   if(t.imgTc||t.id==VT.sel){g.beginPath();g.arc(x+s/2,y+s/2,t.imgTc?s/2-1:s/2,0,7);g.lineWidth=t.id==VT.sel?4:2;g.strokeStyle=t.id==VT.sel?'#ffd24a':'rgba(0,0,0,.7)';g.stroke()}}   // arte completa: só o anel de seleção (e um fio escuro quando a imagem foi recortada em círculo)
+  else{g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.fillStyle=t.cor||'#556';g.fill();
   let ff=vfi(t),im=vtImg(ff?ff.img:t.img);if(ff&&!(im&&im.complete&&im.naturalWidth)&&t.img){im=vtImg(t.img);ff=null}
   if(im&&im.complete&&im.naturalWidth){g.save();g.clip();g.imageSmoothingQuality='high';if(t.fx){g.translate(2*x+s,0);g.scale(-1,1)}const pp=ff?imgP(ff.imgPos):{x:50,y:50},k=Math.max(s/im.naturalWidth,s/im.naturalHeight)*(ff?imgZ(ff):1),dw=im.naturalWidth*k,dh=im.naturalHeight*k;g.drawImage(im,x+(s-dw)*pp.x/100,y+(s-dh)*pp.y/100,dw,dh);g.restore()}
   else{g.fillStyle='#fff';g.font=`700 ${s*.45}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText((vtNm(t)||'?').trim().charAt(0).toUpperCase(),x+s/2,y+s/2)}
-  g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.lineWidth=t.id==VT.sel?4:2;g.strokeStyle=t.id==VT.sel?'#ffd24a':'rgba(0,0,0,.7)';g.stroke();
+  g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.lineWidth=t.id==VT.sel?4:2;g.strokeStyle=t.id==VT.sel?'#ffd24a':'rgba(0,0,0,.7)';g.stroke()}
   if(C.ini&&C.ini.on&&C.ini.t==t.id){g.save();g.strokeStyle='#ffd24a';g.lineWidth=3;g.setLineDash([6,4]);g.beginPath();g.arc(x+s/2,y+s/2,s/2+4,0,7);g.stroke();g.setLineDash([]);g.fillStyle='#ffd24a';g.font='700 14px sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('▼',x+s/2,y-16);g.restore()}
   if(t.pvm>0&&t.pv<=0){g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.arc(x+s/2,y+s/2,s/2-2,0,7);g.fill();g.fillStyle='#fff';g.font=`700 ${s*.5}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('✕',x+s/2,y+s/2)}
   const ve=vtVe(t),nums=ve||!t.hN;const bar=(yy,h,v,m,cor,tv,tcor)=>{if(!(m>0))return;tv=Math.max(0,tv||0);const tot=Math.max(m,v+tv),w=s-4;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+2,yy,w,h);const tw=tv>0?w*tv/tot:0;if(tv>0){g.fillStyle=tcor;g.fillRect(x+2,yy,tw,h)}   // camada temporária na mesma barra, à esquerda
@@ -404,7 +417,7 @@ function vtRedu(src,pos,n,z){n=n||256;pos=pos||{x:50,y:50};z=z||1;return new Pro
  const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(i,(n-w)*pos.x/100,(n-h)*pos.y/100,w,h);try{let o=c.toDataURL('image/webp',.93);if(!o.startsWith('data:image/webp'))o=c.toDataURL('image/jpeg',.92);ok(o)}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
 async function vtArq(file){const a=VT.arq,K=VT.arqK;VT.arq='';if(!file)return;
  if(a=='tok'){const t=VT.tokens.find(x=>x.id==VT.sel);if(!t||!vtPode(t))return;const u=URL.createObjectURL(file),d=await vtRedu(u);URL.revokeObjectURL(u);
-  if(d){t.img=d;t.imgF=false;vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
+  if(d){t.img=d;t.imgF=false;if(t.imgT){t.imgT='';delete t.imgTc;delete t.tpg}vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
  let key,x=null;if(a=='bg'){const id=vtUid();key='local:'+id;const u=URL.createObjectURL(file);x=await vtPrepara(u);URL.revokeObjectURL(u);if(x.data)VT.bgXfer[id]=x.data}else{key=K;if(!/^local:/.test(key||''))return}
  try{await vtDbPut('bg:'+key.slice(6),file)}catch(e){toast('Não foi possível guardar a imagem neste aparelho.');return}
  VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(file);delete VT.falta[key];
@@ -481,7 +494,7 @@ function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGm
  ${gm?`<div class="vtfer2"><span class="vtgrp">${bt('ini-ant','Turno anterior','◀')}${bt('ini-prox','Próximo turno','Próximo ▶','pri')}</span><span class="vtgrp">${bt('ini-rm','Voltar rodada','⏮')}${bt('ini-rp','Passar rodada','⏭')}</span><span class="vtgrp">${bt('ini-add1','Adicionar o token selecionado','＋ Sel.')}${bt('ini-todos','Adicionar todos os tokens','＋ Todos')}</span><span class="vtgrp">${bt('ini-rolar','Rolar iniciativa de todos (d20 + Iniciativa da ficha)','🎲')}${bt('ini-ord','Ordenar pela iniciativa','↕')}${bt('ini-fim','Encerrar combate','⏹')}</span></div>`:''}</div>
  <div class="vtic-lista">${cards.map(t=>{const vp=vtVe(t)||!(t.hPV||t.hN),vn=vtVe(t)||!t.hN,pc=t.pvm>0?Math.max(0,Math.min(100,t.pv*100/t.pvm)):0,cor=pc>50?'#30a46c':pc>25?'#f5a524':'#e5484d',morto=t.pvm>0&&t.pv<=0;
   return `<div class="vtic${I.t==t.id?' atual':''}${morto?' morto':''}"><input class="vtini" type="number" data-vtini="${t.id}" value="${t.ini==null?'':t.ini}" placeholder="–" title="Iniciativa"${vtPode(t)?'':' disabled'}>
-  <button class="vtav" data-vtb="ini-turno" data-id="${t.id}" title="${gm?'Dar o turno a este personagem':esc(vtNm(t))}" style="background:${esc(t.cor||'#556')}${t.img?` url('${esc(t.img)}') center/cover`:''}">${t.img?'':esc((vtNm(t)||'?').trim().charAt(0).toUpperCase())}</button>
+  <button class="vtav" data-vtb="ini-turno" data-id="${t.id}" title="${gm?'Dar o turno a este personagem':esc(vtNm(t))}" style="${vtTArt(t)?`background:url('${esc(vtTArt(t))}') center/contain no-repeat`:`background:${esc(t.cor||'#556')}${t.img?` url('${esc(t.img)}') center/cover`:''}`}">${t.img||vtTArt(t)?'':esc((vtNm(t)||'?').trim().charAt(0).toUpperCase())}</button>
   <div class="vtin"><b>${esc(vtNm(t))}</b>${t.pvm>0&&vp?`<span class="vtpvb"${vn?` title="PV ${t.pv}/${t.pvm}"`:''}><i style="width:${pc}%;background:${cor}"></i></span><small>${vn?`PV ${t.pv}/${t.pvm}${t.pvt>0?` <em class="vttmp">+${t.pvt}</em>`:''}`:'&nbsp;'}</small>`:'<small>&nbsp;</small>'}</div>
   ${gm?`<span class="vtmv"><button data-vtb="ini-esq" data-id="${t.id}" title="Mover para antes">‹</button><button data-vtb="ini-dir" data-id="${t.id}" title="Mover para depois">›</button><button data-vtb="ini-rem" data-id="${t.id}" title="Tirar da iniciativa">✕</button></span>`:''}</div>`}).join('')||'<span class="mut vtvz0">Nenhum token na iniciativa. Selecione um token e use “＋ Sel.” ou “＋ Todos”.</span>'}</div>`;
  const a=b.querySelector('.atual');if(a&&VT.ultT!=I.t){VT.ultT=I.t;try{a.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
@@ -537,7 +550,7 @@ function vtTokCampos(t){const pd=vtPode(t),dis=pd?'':' disabled',ed=VT.gm||!VT.c
  <div class="vtg">${f('ini','Iniciativa')}<label>Tamanho (q)<input data-vt="tam" type="number" step="0.5" min="0.5" max="10" value="${t.tam}"${dis}></label></div>
  <div class="vtg">${f('cor','Cor','color')}<label>Ficha vinculada<select data-vt="char"${dis}><option value="">— nenhuma —</option>${vtOpts(fs,t.char)}</select></label></div>
  ${f('img','Imagem (link)','text','placeholder="https://… ou use os botões"')}
- <div class="vtbt"><button data-vtb="flip"${dis} title="Espelhar a imagem (F)">⇋ Virar</button><button data-vtb="arq-tok"${dis}>📁 Do aparelho</button><button data-vtb="img-ficha"${dis}>🖼 Da ficha</button><button data-vtb="ficha"${dis}>↻ Da ficha (dados)</button></div>
+ <div class="vtbt"><button data-vtb="flip"${dis} title="Espelhar a imagem (F)">⇋ Virar</button><button data-vtb="arq-tok"${dis}>📁 Do aparelho</button><button data-vtb="img-ficha"${dis}>🖼 Da ficha</button><button data-vtb="ficha"${dis}>↻ Da ficha (dados)</button></div>${typeof tkUI=='function'?tkUI(t):''}
  <div class="vtbt">${ed?'<button data-vtb="ini-add1">⚔️ À iniciativa</button>':''}${pd?'<button data-vtb="dup" title="Cria uma cópia sem ficha vinculada (Ctrl+D)">⧉ Duplicar</button>':''}${ed||pd?'<button data-vtb="apagar">🗑 Remover token</button>':''}</div>
  ${vtNomeUI(t,pd)}${ed?`<label class="chk" title="Tecla H com o token selecionado"><input type="checkbox" data-vt="oculto"${t.oculto?' checked':''}> 🙈 Ocultar o token dos jogadores (H)</label>${vtOcultaUI(t)}`:''}${donos}`}
 function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(t);if(!f||(t.oculto&&!VT.gm&&VT.cid)){w.hidden=true;return}
@@ -678,7 +691,7 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
   <div class="vtg"><label>Tamanho (q)<input data-vt="tam" type="number" step="0.5" min="0.5" max="10" value="${t.tam}"${dis}></label>${f('cor','Cor','color')}</div>
   <label>Ficha vinculada<select data-vt="char"${dis}><option value="">— nenhuma —</option>${vtOpts(fs,t.char)}</select></label>
   ${am?'':`${f('img','Imagem (link)','text','placeholder="https://… ou use os botões"')}`}
-  <div class="vtbt"><button data-vtb="flip"${dis} title="Espelhar a imagem (F)">⇋ Virar</button>${am?'':`<button data-vtb="arq-tok"${dis}>📁 Do aparelho</button>`}${lig?`<button data-vtb="img-ficha"${dis}>🖼 Da ficha</button>`:''}</div>
+  <div class="vtbt"><button data-vtb="flip"${dis} title="Espelhar a imagem (F)">⇋ Virar</button>${am?'':`<button data-vtb="arq-tok"${dis}>📁 Do aparelho</button>`}${lig?`<button data-vtb="img-ficha"${dis}>🖼 Da ficha</button>`:''}</div>${typeof tkUI=='function'?tkUI(t):''}
   ${am?'':`<div class="vtg"><label>Valor<input id="vtdelta" type="number" min="0" value="1"${dis}></label><label>Em<select id="vtalvo"><option value="pv">PV</option><option value="pm">PM</option><option value="pvt">PV temp.</option><option value="pmt">PM temp.</option></select></label></div>
   <div class="vtbt"><button data-vtb="dano"${dis}>💥 Dano</button><button data-vtb="cura"${dis}>💚 Cura</button></div>`}
   <div class="vtbt">${lig?'<button data-vtb="mf">📜 Mini-ficha</button><button data-vtb="ficha">↻ Da ficha</button>':''}${ed?'<button data-vtb="ini-add1">⚔️ À iniciativa</button>':''}</div>

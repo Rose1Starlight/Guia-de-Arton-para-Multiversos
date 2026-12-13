@@ -150,6 +150,8 @@ function liga(cv){
  cv.addEventListener('dragover',e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('text/plain')){e.preventDefault()}},true)}
 function menu(btn){const gm=edita();VX.menu(btn,[
  gm?['📢 Mostrar imagem/texto aos jogadores…',abreHandout]:null,
+ [VT.cid&&VT.gm?(VT.mesa&&VT.mesa.tokPers?'🛡️ Token personalizado dos jogadores: LIBERADO (clique para bloquear)':'🛡️ Token personalizado dos jogadores: bloqueado (clique para liberar)'):'📚 Biblioteca de tokens (T20)…',()=>{if(VT.cid&&VT.gm)window.tkPerm&&window.tkPerm();else window.tkBib&&window.tkBib()}],
+ VT.cid&&VT.gm?['📚 Biblioteca de tokens (T20)…',()=>window.tkBib&&window.tkBib()]:null,
  gm?['🎵 Música desta cena…',abreSom]:null,
  ['📦 Dar item ao token selecionado…',abreItem],
  gm?'-':null,

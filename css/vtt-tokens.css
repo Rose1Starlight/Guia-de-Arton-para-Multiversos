@@ -1,0 +1,23 @@
+/* 🛡️ Tokens de arte completa e biblioteca — js/vtt-tokens.js */
+#vtt .tkui{margin:6px 0;padding:6px 8px;border:1px dashed color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--ac) 6%,transparent)}
+#vtt .tkui .tkh{display:block;margin-bottom:4px;font-weight:700}
+#vtt .tkui .vtbt{margin:4px 0}
+#vtt .tkui .chk{display:flex;gap:6px;align-items:center;margin-top:6px}
+#vtt .tkui .mut{display:block;margin-top:2px}
+#tkbib{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#0009;padding:8px}
+#tkbib[hidden]{display:none}
+#tkbib .tkbc{width:min(820px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a;font-size:13px}
+#tkbib .tkbh{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;background:color-mix(in srgb,var(--ac) 16%,var(--card));border-bottom:1px solid var(--line);flex:none}
+#tkbib .tkbh .grow{flex:1}
+#tkbib .tkbh button{width:30px;height:30px;padding:0;border-radius:8px}
+#tkbb{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 12px;scrollbar-width:thin}
+#tkbib .tkbf{display:flex;flex-wrap:wrap;gap:6px}
+#tkbib .tkbf input{flex:1 1 200px;min-width:0}
+#tkbib .tkbn{margin:6px 0}
+#tkbib .tkbs{margin:4px 0 10px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#tkbib .tkbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:6px}
+#tkbib .tkbi{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;min-width:0}
+#tkbib .tkbi:hover,#tkbib .tkbi:focus-visible{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--card))}
+#tkbib .tkbi.on{border-color:#ffd24a;box-shadow:0 0 0 2px #ffd24a66}
+#tkbib .tkbi img{width:64px;height:64px;object-fit:contain}
+#tkbib .tkbi span{font-size:11px;line-height:1.15;text-align:center;overflow-wrap:anywhere;max-width:100%}
