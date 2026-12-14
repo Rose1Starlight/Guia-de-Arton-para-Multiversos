@@ -98,13 +98,14 @@ const lerLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const gravaLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const modoPref=()=>lerLS('arton_mode','dark');
 const modoEfetivo=()=>{const m=modoPref();return m=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m};
+const fxcLigado=()=>lerLS('arton_fxc','on')!='off';
 const animLigada=()=>lerLS('arton_anim','on')!='off';
 /* nomes antigos de temas que foram renomeados (o valor salvo no navegador é migrado sozinho) */
 const SKIN_ANTIGO={tenebra:'carmesim'};
 const skinAtual=()=>{let k=lerLS('arton_skin','neon');if(SKIN_ANTIGO[k]){k=SKIN_ANTIGO[k];gravaLS('arton_skin',k)}return SKINS.some(s=>s[0]==k)?k:'neon'};
 
 function aplicaTema(){
- const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';
+ const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';r.dataset.fxc=lerLS('arton_fxc','on')=='off'?'off':'on';
  const mt=document.querySelector('meta[name=theme-color]');
  if(mt)mt.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07070f'}
 
@@ -117,6 +118,8 @@ function temasModal(){
  <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
  <div class="mut2" style="margin-top:12px">Animações do fundo</div>
  <div class="modos" role="group" aria-label="Animações">${[['on','✨ Ligadas'],['off','⏸️ Desligadas']].map(([v,l])=>`<button data-tm="anim" data-v="${v}" aria-pressed="${(animLigada()?'on':'off')==v}">${l}</button>`).join('')}</div>
+ ${ehDeus(sk)?`<div class="mut2" style="margin-top:12px">Efeitos do cursor e do clique (temas dos deuses)</div>
+ <div class="modos" role="group" aria-label="Efeitos do cursor">${[['on','🪄 Ligados'],['off','🚫 Desligados']].map(([v,l])=>`<button data-tm="fxc" data-v="${v}" aria-pressed="${(fxcLigado()?'on':'off')==v}">${l}</button>`).join('')}</div>`:''}
  <div class="mut2" style="margin-top:14px">🕯️ Deuses de Arton</div>
  <div class="skins" role="group" aria-label="Temas dos deuses">${SKINS.filter(x=>ehDeus(x[0])).map(btnSkin).join('')}</div>
  <div class="mut2" style="margin-top:14px">Outros temas</div>
@@ -128,6 +131,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.tm=='skin')gravaLS('arton_skin',b.dataset.v);
  if(b.dataset.tm=='modo')gravaLS('arton_mode',b.dataset.v);
  if(b.dataset.tm=='anim')gravaLS('arton_anim',b.dataset.v);
+ if(b.dataset.tm=='fxc')gravaLS('arton_fxc',b.dataset.v);
  aplicaTema();temasModal()});
 $('temas').onclick=temasModal;
 $('tema').onclick=()=>{gravaLS('arton_mode',modoEfetivo()=='dark'?'light':'dark');aplicaTema()};
