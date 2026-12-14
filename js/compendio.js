@@ -9,7 +9,7 @@ const LIVROS=[['jda','Jogo do Ano'],['her','Heróis de Arton'],['ame','Ameaças 
 const racLivro=o=>o.f?livroDe(o.f):'jda';
 /* classes base são do Jogo do Ano; variantes sem fonte vêm de Heróis de Arton */
 const clsLivro=o=>o.f?livroDe(o.f):o.v?'her':'jda';
-const livroDe=f=>{f=norm(f||'');return f.startsWith('dragao brasil')?'db':f.startsWith('uma visita a vectora')?'vec':f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
+const livroDe=f=>{f=norm(f||'');return f.startsWith('dragao brasil')?'db':f.startsWith('uma visita a vectora')?'vec':f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith(window.__LVP||'\0')?'sec':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const EXEC_FILTRO=['passive','action','move','full','reaction','free','special'];
 
