@@ -135,6 +135,7 @@ function frame(ts){
  raf=0;if(!S.on||document.hidden)return;
  const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
  const v=document.getElementById('vtt');if(v&&!v.hidden){cx.clearRect(0,0,S.W,S.H);fx.clearRect(0,0,S.W,S.H);raf=requestAnimationFrame(frame);return}
+ try{
  S.t+=dt;S.dt=dt;
  const k=1-Math.exp(-dt*12);S.x+=(S.rx-S.x)*k;S.y+=(S.ry-S.y)*k;S.spd=S.mv/dt;
  S.wind=Math.sin(S.t*.23)*26+Math.sin(S.t*.071+1)*40;
@@ -149,6 +150,7 @@ function frame(ts){
  for(const p of PA)step(p,dt);PA=PA.filter(p=>!p.dead);
  if(PA.length>700)PA.splice(0,PA.length-700);
  render(dt);
+ }catch(e){if(!frame.err){frame.err=1;console.error('[deuses-fx]',e)}}
  /* qualidade adaptativa */
  ft+=((dt*1000)-ft)*.05;if(++ftN>90){ftN=0;if(ft>27&&S.q>.35)S.q=Math.max(.35,S.q-.2);else if(ft<18.5&&S.q<1)S.q=Math.min(1,S.q+.1)}
  raf=requestAnimationFrame(frame)}
@@ -161,7 +163,7 @@ function sync(){
  if(!cv){cv=mk('dz-bg',-1);fv=mk('dz-fg',4);cx=cv.getContext('2d');fx=fv.getContext('2d');size()}
  const novo=id!=S.id;S.id=id;G=g;S.on=1;
  S.fxc=root.dataset.fxc!='off';
- S.frozen=root.dataset.anim=='off'||matchMedia('(prefers-reduced-motion: reduce)').matches?1:0;
+ S.frozen=root.dataset.anim=='off'?1:0; /* data-anim já considera o "reduzir movimento" do sistema (js/temas.js): só o botão Animações manda */
  theme();cv.style.display='block';fv.style.display=S.fxc?'block':'none';root.dataset.fx='on';
  if(novo){PA=[];S.pulse=S.shake=0;S.q=1;if(G.init)G.init(S)}
  if(novo||S.frozen||!PA.length)fill();

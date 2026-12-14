@@ -99,13 +99,16 @@ const gravaLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const modoPref=()=>lerLS('arton_mode','dark');
 const modoEfetivo=()=>{const m=modoPref();return m=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m};
 const fxcLigado=()=>lerLS('arton_fxc','on')!='off';
-const animLigada=()=>lerLS('arton_anim','on')!='off';
+/* "Animações": o que você escolhe em 🎨 Temas manda. Sem escolha salva, segue o "reduzir movimento" do sistema. */
+const reduzMov=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const animEscolha=()=>lerLS('arton_anim','');
+const animLigada=()=>{const a=animEscolha();return a=='on'||(a!='off'&&!reduzMov())};
 /* nomes antigos de temas que foram renomeados (o valor salvo no navegador é migrado sozinho) */
 const SKIN_ANTIGO={tenebra:'carmesim'};
 const skinAtual=()=>{let k=lerLS('arton_skin','neon');if(SKIN_ANTIGO[k]){k=SKIN_ANTIGO[k];gravaLS('arton_skin',k)}return SKINS.some(s=>s[0]==k)?k:'neon'};
 
 function aplicaTema(){
- const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';r.dataset.fxc=lerLS('arton_fxc','on')=='off'?'off':'on';
+ const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';if(animEscolha()=='on')r.dataset.animx='1';else r.removeAttribute('data-animx');r.dataset.fxc=lerLS('arton_fxc','on')=='off'?'off':'on';
  const mt=document.querySelector('meta[name=theme-color]');
  if(mt)mt.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07070f'}
 
@@ -118,6 +121,7 @@ function temasModal(){
  <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
  <div class="mut2" style="margin-top:12px">Animações do fundo</div>
  <div class="modos" role="group" aria-label="Animações">${[['on','✨ Ligadas'],['off','⏸️ Desligadas']].map(([v,l])=>`<button data-tm="anim" data-v="${v}" aria-pressed="${(animLigada()?'on':'off')==v}">${l}</button>`).join('')}</div>
+ ${reduzMov()&&animEscolha()!='on'?`<p class="dica">⚠️ Seu aparelho está com “reduzir movimento” (ou “remover animações”) ligado, por isso as animações começam desligadas. Toque em ✨ Ligadas para ativá-las só aqui.</p>`:''}
  ${ehDeus(sk)?`<div class="mut2" style="margin-top:12px">Efeitos do cursor e do clique (temas dos deuses)</div>
  <div class="modos" role="group" aria-label="Efeitos do cursor">${[['on','🪄 Ligados'],['off','🚫 Desligados']].map(([v,l])=>`<button data-tm="fxc" data-v="${v}" aria-pressed="${(fxcLigado()?'on':'off')==v}">${l}</button>`).join('')}</div>`:''}
  <div class="mut2" style="margin-top:14px">🕯️ Deuses de Arton</div>
@@ -136,4 +140,5 @@ document.addEventListener('click',e=>{
 $('temas').onclick=temasModal;
 $('tema').onclick=()=>{gravaLS('arton_mode',modoEfetivo()=='dark'?'light':'dark');aplicaTema()};
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(modoPref()=='auto')aplicaTema()});
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',aplicaTema);
 aplicaTema();

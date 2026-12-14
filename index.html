@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8"><meta name="theme-color" content="#07070f">
-<script>/* aplica o tema salvo antes de pintar (evita piscar) */(function(){try{var r=document.documentElement,k=localStorage.getItem("arton_skin")||"neon",m=localStorage.getItem("arton_mode")||"dark";if(k=="tenebra"){k="carmesim";localStorage.setItem("arton_skin",k)}r.dataset.skin=k;r.dataset.anim=localStorage.getItem("arton_anim")=="off"?"off":"on";r.dataset.theme=m=="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):m}catch(e){}})()</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guia de Arton para Multiversos</title>
+<script>/* aplica o tema salvo antes de pintar (evita piscar) */(function(){try{var r=document.documentElement,k=localStorage.getItem("arton_skin")||"neon",m=localStorage.getItem("arton_mode")||"dark";if(k=="tenebra"){k="carmesim";localStorage.setItem("arton_skin",k)}r.dataset.skin=k;var an=localStorage.getItem("arton_anim")||"";r.dataset.anim=an=="on"||(an!="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)?"on":"off";if(an=="on")r.dataset.animx="1";r.dataset.theme=m=="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):m}catch(e){}})()</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guia de Arton para Multiversos</title>
 <link rel="icon" type="image/png" sizes="32x32" href="img/icone-32.png"><link rel="icon" type="image/png" sizes="512x512" href="img/icone-512.png"><link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Cinzel:wght@500;700;800&family=Crimson+Pro:wght@400;500;600;700&family=Alegreya:wght@400;500;700&family=Nunito:wght@400;600;700;800&family=Orbitron:wght@700;800&family=Playfair+Display:wght@600;700;800&family=IM+Fell+English&family=Uncial+Antiqua&family=Old+Standard+TT:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/base.css?v=2">
 <link rel="stylesheet" href="css/navegacao-carrinho.css">
 <link rel="stylesheet" href="css/fichas.css?v=arr1">
 <link rel="stylesheet" href="css/modal.css">
@@ -125,8 +125,8 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <script src="js/prazeres-tabelas.js?v=3"></script>
 <script src="js/prazeres.js?v=1.1.0"></script>
 <script src="js/cofre.js?v=2"></script>
-<script src="js/temas.js"></script>
-<script src="js/deuses-fx.js?v=1"></script><script src="js/deuses-simbolos.js?v=1"></script><script src="js/deuses-efeitos-a.js?v=1"></script><script src="js/deuses-efeitos-b.js?v=1"></script>
+<script src="js/temas.js?v=2"></script>
+<script src="js/deuses-fx.js?v=2"></script><script src="js/deuses-simbolos.js?v=1"></script><script src="js/deuses-efeitos-a.js?v=1"></script><script src="js/deuses-efeitos-b.js?v=1"></script>
 <!-- campanhas online (opcional): configure js/config-nuvem.js -->
 <script src="js/config-nuvem.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
