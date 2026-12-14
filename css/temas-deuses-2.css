@@ -96,3 +96,9 @@ html[data-skin=deus-wynna] :is(.card,.item):hover{transform:translateY(-4px) rot
 @keyframes dz2-bob-c{50%{translate:0 -5px}}
 html[data-anim=off][data-skin^=deus-] :is(.card,.item):hover{animation:none}
 @media(hover:none){html[data-skin^=deus-] :is(.card,.item):hover{transform:none}}
+
+/* --- blocos (.card/.item) ficam parados ao passar o mouse, em todos os temas ---
+   Sem subir, girar, inclinar, tremer nem flutuar: isso também evita o texto desfocar
+   (transform sobre backdrop-filter deixava o cartão borrado). Fica só o destaque de cor/brilho, sem transição. */
+html :is(.card,.item):hover{transform:none!important;translate:none!important;rotate:none!important;scale:none!important;animation:none!important}
+html :is(.card,.item),html :is(.card,.item):hover{transition:none!important}
