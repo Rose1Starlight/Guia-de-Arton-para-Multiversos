@@ -4,7 +4,7 @@
  const CATS=[['','Tudo'],['item','Itens'],['pod','Poderes'],['mag','Magias'],['rac','Raças'],['cls','Classes'],['ori','Origens'],['par','Parceiros']];
  const ATRN={for:'For',des:'Des',con:'Con',int:'Int',sab:'Sab',car:'Car'};
  let idx=null,achados=[];
- const poderesDe=n=>(CAT().pod||[]).filter(p=>norm(p.s||'')==norm(n)&&(p.t=='racial'||p.t=='ability'));
+ const poderesDe=n=>(CAT().pod||[]).filter(p=>norm(p.s||'')==norm(n)&&(p.t=='racial'||p.t=='ability'||p.t=='escolha'));
  function texto(c,o){
   const L=[];
   if(c=='item'){const s=Object.entries(o.s||{}).map(([k,v])=>k+': '+v);if(o.p!=null)s.unshift('Preço: T$ '+o.p);L.push(s.join(' · '),o.txt)}

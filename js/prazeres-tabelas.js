@@ -13,7 +13,8 @@ function pzSortear(m,raca){
  const t=pzT(),min=m.porte=='min',gra=['gra','eno','col'].includes(m.porte),mod=m.mod===''?0:t.racas[+m.mod][2];
  const bonus=mod=='m'?d_(3)+3:mod=='t'?-d_(4):mod;
  const genital=f=>{let v=min?d_(4)+2:d_(f)+(m.porte=='gra'?12:8);if(m.porte=='eno')v+=pzDado(2,f)+6;if(m.porte=='col')v+=pzDado(5,f)+12;return Math.max(1,v+bonus)};
- m.gen=genital(m.sexo=='m'?12:8);
+ /* sexo: f (vagina), m (pênis) ou i (intersexo: os dois — gen = pênis, gen2 = vagina) */
+ if(m.sexo=='i'){m.gen=genital(12);m.gen2=genital(8)}else{m.gen=genital(m.sexo=='m'?12:8);delete m.gen2}
  m.anus=(min?d_(6):gra?d_(10):d_(8))+10;
  let lo=m.dens=='alta'?3:1,hi=m.dens=='baixa'?4:6;
  if(/hedonita|ainera/.test(norm(raca||'')))lo=4;
@@ -50,14 +51,16 @@ function pzEfeitosHTML(m,onde){
  ${onde=='ficha'?`<label class="rxr"><input type="checkbox" data-pze="som" data-onde="${onde}" ${m.som?'checked':''}> Somar os efeitos na ficha (atributos, perícias, deslocamento, RD, dano — aparecem em Automação → Total automático)</label>`:''}</div>`}
 function pzResultado(m,onde){
  if(!m.corpo)return '';const t=pzT(),q=v=>(v).toFixed(1).replace('.',',');
- const num=(k,v)=>`<input type="number" min="1" value="${v}" data-pze="${k}" data-onde="${onde}" style="width:72px" aria-label="${k=='gen'?'Medida genital':'Ânus'} em cm">`;
- const gen=m.sexo=='m'?`Pênis: ${num('gen',m.gen)} cm (circunferência ${q(m.gen/4)} cm)`:`Vagina: ${num('gen',m.gen)} cm de profundidade`;
+ const ROT={gen:m.sexo=='f'?'Profundidade da vagina':'Comprimento do pênis',gen2:'Profundidade da vagina',anus:'Ânus'};
+ const num=(k,v)=>`<input type="number" min="1" value="${v}" data-pze="${k}" data-onde="${onde}" style="width:72px" aria-label="${ROT[k]} em cm">`;
+ const pen=`Pênis: ${num('gen',m.gen)} cm (circunferência ${q(m.gen/4)} cm)`,vag=k=>`Vagina: ${num(k,k=='gen2'?(m.gen2||m.gen):m.gen)} cm de profundidade`;
+ const gen=m.sexo=='m'?pen:m.sexo=='i'?pen+'<br>'+vag('gen2'):vag('gen');
  const sel=i=>`<select data-pze="c${i}" data-onde="${onde}" aria-label="Medida de ${PZ_AREAS[i]}">${t.medidas.map((x,j)=>`<option value="${j+1}"${m.corpo[i]==j+1?' selected':''}>${j+1}) ${x[0]}</option>`).join('')}</select>`;
  return `<div class="rxo">${gen}<br>Ânus: ${num('anus',m.anus)} cm (circunferência ${q(m.anus/3)} cm)<div class="rxt"><table><tr><th>Área</th><th>Medida</th><th>Efeito</th></tr>${PZ_AREAS.map((a,i)=>`<tr><td>${a}</td><td>${sel(i)}</td><td>${esc(t.medidas[m.corpo[i]-1][1][i])}</td></tr>`).join('')}</table></div>
  <p class="dica">Cada medida pode ser trocada à mão; sortear de novo refaz todas.</p>${pzEfeitosHTML(m,onde)}</div>`}
 function pzSorteioHTML(m,onde){
  const s=(k,l,o)=>fld(l,`<select data-pzm="${k}" data-onde="${onde}">${optsOf(o,m[k])}</select>`);
- return `<div class="pz-calc">${s('sexo','Sexo',[['f','Feminino'],['m','Masculino']])}${s('porte','Tamanho',Object.entries(PZ_PORTE))}${s('mod','Modificador de raça',[['','Nenhum'],...pzT().racas.map((r,i)=>[String(i),r[0]+' ('+r[1]+')'])])}${s('dens','Densidade corporal',[['baixa','Baixa'],['media','Média'],['alta','Alta']])}<button class="pri" data-pzr="${onde}">🎲 Sortear medidas</button>${m.corpo?'':`<button data-pzman="${onde}" title="Escolher cada medida sem sortear">✍️ Definir à mão</button>`}</div>${pzResultado(m,onde)}`}
+ return `<div class="pz-calc">${s('sexo','Sexo',[['f','Feminino'],['m','Masculino'],['i','Intersexo (ambos os sexos)']])}${s('porte','Tamanho',Object.entries(PZ_PORTE))}${s('mod','Modificador de raça',[['','Nenhum'],...pzT().racas.map((r,i)=>[String(i),r[0]+' ('+r[1]+')'])])}${s('dens','Densidade corporal',[['baixa','Baixa'],['media','Média'],['alta','Alta']])}<button class="pri" data-pzr="${onde}">🎲 Sortear medidas</button>${m.corpo?'':`<button data-pzman="${onde}" title="Escolher cada medida sem sortear">✍️ Definir à mão</button>`}</div>${pzResultado(m,onde)}`}
 
 function pzTabelasHTML(){
  const t=pzT();if(!t)return '';
@@ -103,9 +106,9 @@ function pzEdita(d,el){const m=pzAlvo(d.onde);if(!m||!m.corpo)return;const k=d.p
  else if(k=='ign'){m.ign=el.checked;if(!m.ign)delete m.ign}
  else if(k=='som'){m.som=el.checked;if(!m.som)delete m.som}
  else if(/^c[012]$/.test(k)){m.corpo[+k[1]]=Math.min(6,Math.max(1,+el.value||1))}
- else if(k=='gen'||k=='anus'){m[k]=Math.max(1,Math.round(+el.value)||1)}
+ else if(k=='gen'||k=='gen2'||k=='anus'){m[k]=Math.max(1,Math.round(+el.value)||1)}
  pzAtualiza(d.onde)}
 document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.pze&&d.pze!='aba')pzEdita(d,e.target)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-pze=aba]');if(b)pzEdita(b.dataset,b);
  const r=e.target.closest&&e.target.closest('[data-pzman]');if(!r)return;const o=r.dataset.pzman,m=pzAlvo(o);if(!m||(o=='ficha'&&!m.adulto))return;
- m.corpo=[3,3,3];m.gen=m.sexo=='m'?14:12;m.anus=14;pzAtualiza(o)});
+ m.corpo=[3,3,3];m.gen=m.sexo=='f'?12:14;if(m.sexo=='i')m.gen2=12;else delete m.gen2;m.anus=14;pzAtualiza(o)});

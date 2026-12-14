@@ -66,7 +66,9 @@ Object.entries(T1).forEach(([raca,ps])=>ps.forEach(pn=>{
 const GOL=[
 ['Chassi de Palha','Força +1 e Destreza +1. Você recebe redução de dano 5/corte e fogo e +2 em Furtividade em florestas, e pode lançar Controlar Plantas (CD For); caso aprenda novamente essa magia, seu custo diminui em –1 PM. Entretanto, você não pode escolher um tamanho maior que Médio.','passive'],
 ['Chassi de Topiaria','Destreza +2, Sabedoria +1 e Inteligência –1. Você recebe Natureza Vegetal e +2 em testes para agarrar e desarmar. Além disso, pode gastar uma ação de movimento para se posicionar como uma planta. Enquanto você permanecer nessa posição e completamente imóvel, outras criaturas precisam passar em um teste de Percepção (oposto ao seu de Enganação ou Furtividade com um bônus de +10) para perceber que você é uma criatura. Por fim, você não pode escolher elemental (fogo) ou vapor como sua fonte de energia.','passive']];
-GOL.forEach(([n,d,e])=>{if(!C.pod.some(x=>x.t==='racial'&&x.s==='Golem'&&x.n===n))C.pod.push({n,t:'racial',s:'Golem',e,c:0,d,f:pg(4)})});
+/* chassis são escolha (um só por golem): entram no grupo “Chassi” do Golem, não como poder racial automático */
+GOL.forEach(([n,d,e])=>{if(!C.pod.some(x=>x.s==='Golem'&&x.n===n))C.pod.push({n,t:'escolha',s:'Golem',g:'golem-chassi',e,c:0,d,f:pg(4),o:1})});
+{const gc=((C.rac.find(r=>r.n==='Golem')||{}).ch||[]).find(x=>x.g==='golem-chassi');if(gc)GOL.forEach(([n])=>{if(!gc.op.includes(n))gc.op.push(n)})}
 {const g=C.rac.find(r=>r.n==='Golem');if(g&&!/Palha/.test(g.d||''))g.d=(g.d?g.d+' ':'')+'Novos chassis (Baú Secreto dos Monstros p. 4): Palha e Topiaria.'}
 
 /* ---------------- ITENS: Artesanato de Ossos Drigg ---------------- */
