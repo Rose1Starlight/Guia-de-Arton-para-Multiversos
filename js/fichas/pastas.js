@@ -38,7 +38,7 @@ function treeHTML(){
 function fbarHTML(){
  const f=cur();
  return `<div class="shead"><b>📜 Fichas</b><small>${locais().length}</small><span class="grow"></span><button class="mini" data-pa="side" title="Recolher a lista" aria-label="Recolher a lista">«</button></div>
- <div class="stool"><button class="pri" data-a="nova">＋ Ficha</button><button data-pa="pnova" data-id="">📁 Pasta</button><button data-a="imp">⇪ Importar</button></div>
+ ${typeof scBarHTML=='function'?scBarHTML():''}<div class="stool"><button class="pri" data-a="nova">＋ Ficha</button><button data-pa="pnova" data-id="">📁 Pasta</button><button data-a="imp">⇪ Importar</button></div>
  <input type="search" id="fq" placeholder="Filtrar fichas…" value="${esc(UI.fq||'')}" aria-label="Filtrar fichas">
  <div class="ftree" id="ftree" data-droproot="1">${treeHTML()}</div>
  <div class="rootdrop" data-droproot="1">⤓ Solte aqui para tirar da pasta</div>

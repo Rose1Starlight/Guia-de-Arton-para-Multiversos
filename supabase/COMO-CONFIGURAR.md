@@ -125,3 +125,7 @@ select id, status_code, content from net._http_response order by id desc limit 1
 - **Arquivo que já estava só no aparelho:** edite a faixa (✏️) e use **☁️ Enviar para a nuvem**.
 - **Sem login ou sem rodar o SQL:** o arquivo fica só no navegador do mestre e toca apenas para ele (o site avisa o motivo).
 - Apagar a faixa da biblioteca também apaga o arquivo da nuvem. O plano grátis tem 1 GB no total.
+
+
+## ☁️ (Opcional) Fichas sincronizadas entre aparelhos
+Para ter as fichas da aba **Fichas** iguais no celular e no computador (mesma conta): no **SQL Editor** rode `supabase/fichas-conta.sql` (uma vez; pode repetir sem problema). Pronto — nada mais a configurar. Detalhes e o que acontece em conflito: veja o `LEIAME.md`.

@@ -94,7 +94,8 @@ const NVMETA={},ehNuvem=f=>!!(f&&NVMETA[f.id]);
 let _st;function save(){clearTimeout(_st);_st=setTimeout(saveNow,200)}
 function saveNow(){try{localStorage.setItem('arton_fichas_v1',JSON.stringify(Object.assign({},FX,{fichas:FX.fichas.filter(f=>!ehNuvem(f))})));FXERR=false}catch(e){FXERR=true}
  if(typeof nvAposSalvar=='function')nvAposSalvar();
- if(typeof vcAposSalvar=='function')vcAposSalvar()}
+ if(typeof vcAposSalvar=='function')vcAposSalvar();
+ if(typeof scAposSalvar=='function')scAposSalvar()}
 addEventListener('pagehide',saveNow);
 const cur=()=>FX.fichas.find(f=>f.id==FX.ativa)||null;
 function novaFicha(f0,pasta){const f=f0||blank();if(pasta!==undefined)f.pasta=pasta;FX.fichas.push(f);FX.ativa=f.id;save();if(view=='fichas')renderFichas();return f}
