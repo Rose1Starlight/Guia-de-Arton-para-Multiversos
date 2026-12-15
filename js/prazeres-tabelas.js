@@ -34,7 +34,7 @@ function pzParte(a,p){const q=p.replace(/[–−]/g,'-'),o={a,txt:p,pos:!/-\s*\d
  r.split(/\s+e\s+/).forEach(n=>{if(PZ_MAPA[n])o.map.push({alvo:PZ_MAPA[n],v})});
  return o}
 function pzEfeitos(m){const t=pzT(),L=[];if(!t||!m.corpo)return L;
- PZ_AREAS.forEach((a,i)=>{String(t.medidas[m.corpo[i]-1][1][i]).split(/,\s*/).forEach(p=>{p=p.trim();if(p&&!/^nenhum/i.test(p))L.push(pzParte(a,p))})});
+ PZ_AREAS.forEach((a,i)=>{String(t.medidas[Math.min(m.corpo[i],t.medidas.length)-1][1][i]).split(/,\s*/).forEach(p=>{p=p.trim();if(p&&!/^nenhum/i.test(p))L.push(pzParte(a,p))})});
  if(new Set(m.corpo).size==1)L.push({a:'Corpo uniforme',txt:'+1 em testes sociais e de estímulo',pos:true,map:[]});
  return L}
 /* o que entra na ficha: positivos sempre; negativos só se não estiverem sendo ignorados */
@@ -55,8 +55,8 @@ function pzResultado(m,onde){
  const num=(k,v)=>`<input type="number" min="1" value="${v}" data-pze="${k}" data-onde="${onde}" style="width:72px" aria-label="${ROT[k]} em cm">`;
  const pen=`Pênis: ${num('gen',m.gen)} cm (circunferência ${q(m.gen/4)} cm)`,vag=k=>`Vagina: ${num(k,k=='gen2'?(m.gen2||m.gen):m.gen)} cm de profundidade`;
  const gen=m.sexo=='m'?pen:m.sexo=='i'?pen+'<br>'+vag('gen2'):vag('gen');
- const sel=i=>`<select data-pze="c${i}" data-onde="${onde}" aria-label="Medida de ${PZ_AREAS[i]}">${t.medidas.map((x,j)=>`<option value="${j+1}"${m.corpo[i]==j+1?' selected':''}>${j+1}) ${x[0]}</option>`).join('')}</select>`;
- return `<div class="rxo">${gen}<br>Ânus: ${num('anus',m.anus)} cm (circunferência ${q(m.anus/3)} cm)<div class="rxt"><table><tr><th>Área</th><th>Medida</th><th>Efeito</th></tr>${PZ_AREAS.map((a,i)=>`<tr><td>${a}</td><td>${sel(i)}</td><td>${esc(t.medidas[m.corpo[i]-1][1][i])}</td></tr>`).join('')}</table></div>
+ const sel=i=>`<select data-pze="c${i}" data-onde="${onde}" aria-label="Medida de ${PZ_AREAS[i]}">${t.medidas.map((x,j)=>`<option value="${j+1}"${Math.min(m.corpo[i],t.medidas.length)==j+1?' selected':''}>${j+1}) ${x[0]}</option>`).join('')}</select>`;
+ return `<div class="rxo">${gen}<br>Ânus: ${num('anus',m.anus)} cm (circunferência ${q(m.anus/3)} cm)<div class="rxt"><table><tr><th>Área</th><th>Medida</th><th>Efeito</th></tr>${PZ_AREAS.map((a,i)=>`<tr><td>${a}</td><td>${sel(i)}</td><td>${esc(t.medidas[Math.min(m.corpo[i],t.medidas.length)-1][1][i])}</td></tr>`).join('')}</table></div>
  <p class="dica">Cada medida pode ser trocada à mão; sortear de novo refaz todas.</p>${pzEfeitosHTML(m,onde)}</div>`}
 function pzSorteioHTML(m,onde){
  const s=(k,l,o)=>fld(l,`<select data-pzm="${k}" data-onde="${onde}">${optsOf(o,m[k])}</select>`);

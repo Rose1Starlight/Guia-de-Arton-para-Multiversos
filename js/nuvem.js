@@ -310,6 +310,11 @@ async function nvEntrarCamp(){
  const c=(($('nv-codigo')||{}).value||'').trim();if(!c)return toast('Digite o código de convite.');
  await nvAcao(async()=>{const {data,error}=await NV.sb.rpc('join_campaign',{p_code:c});if(error)throw error;
   await nvCarregarCamps();await nvAbrirCamp(data)},'Você entrou na campanha!')}
+async function nvRenomearCamp(){
+ const c=NV.camp;if(!c||!nvEhMestre())return;
+ const n=(prompt('Novo nome da campanha:',c.name)||'').trim().slice(0,80);if(!n||n==c.name)return;
+ await nvAcao(async()=>{const {error}=await NV.sb.from('campaigns').update({name:n}).eq('id',c.id);if(error)throw error;
+  c.name=n;const k=NV.camps.find(x=>x.id==c.id);if(k)k.name=n;await nvRecarga();nvRender()},'Campanha renomeada.')}
 async function nvPermGeral(chave,valor){
  const c=NV.camp,p={};p[chave]=valor;
  if(chave=='geral_editar_pcs'&&valor)p.geral_ver_pcs=true;
@@ -402,7 +407,7 @@ function nvLinha(r,caminho){
 function nvHCamp(){
  const c=NV.camp,gm=nvEhMestre(),L=NV.lista;
  const chk=(k,l)=>`<input type="checkbox" data-nvg="${k}" ${c[k]?'checked':''} aria-label="${l}">`;
- return `<div class="nvtop"><button data-nv="voltar-lista">← Campanhas</button><h2>${esc(c.name)}</h2><span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span><span class="grow"></span><button class="pri" data-nv="vtt">🗺️ Mesa tática</button>
+ return `<div class="nvtop"><button data-nv="voltar-lista">← Campanhas</button><h2>${esc(c.name)}</h2>${gm?`<button class="mini" data-nv="camp-ren" title="Renomear a campanha" aria-label="Renomear a campanha">✎</button>`:''}<span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span><span class="grow"></span><button class="pri" data-nv="vtt">🗺️ Mesa tática</button>
   <span class="mut nvstat">${nvStatTxt()}</span></div>
  ${NV.ocupado?'<p class="mut">Carregando…</p>':''}
  ${gm?`<div class="card"><h3>Convite</h3><div class="nvinline"><span class="nvcode">${esc(c.invite_code)}</span><button data-nv="copiar-codigo">Copiar</button><button data-nv="novo-codigo">Gerar outro</button>
@@ -504,6 +509,7 @@ document.addEventListener('click',e=>{
   case 'camp-entrar':nvEntrarCamp();break;
   case 'voltar-lista':nvFecharCamp();break;
   case 'vtt':vtAbrir();break;
+  case 'camp-ren':nvRenomearCamp();break;
   case 'camp-del':nvExcluirCamp();break;
   case 'camp-sair':nvSairCamp();break;
   case 'copiar-codigo':{const c=NV.camp.invite_code;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Código copiado: '+c),()=>toast('Código: '+c));break}
