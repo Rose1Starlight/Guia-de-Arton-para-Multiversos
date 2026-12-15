@@ -199,7 +199,7 @@ function cfgHTML(f){const A=f.aj,ck=(p,l,r)=>`<label><input type="checkbox" data
  <div class="gh">PV / PM automáticos</div><div class="cfg">${fld('PV extra por nível',nn('aj.pvNivel',A.pvNivel))}${fld('PM extra por nível',nn('aj.pmNivel',A.pmNivel))}${fld('PV extra total',nn('aj.pvBonus',A.pvBonus))}${fld('PM extra total',nn('aj.pmBonus',A.pmBonus))}${fld('Carga base',nn('aj.cargaBase',A.cargaBase))}</div>
  <p class="dica">PV: 4× o valor da 1ª classe no nível 1 e o valor por nível depois, somando Constituição a cada nível. PM: valor por nível de cada classe.</p>
  <div class="gh">Abas</div><p class="dica" style="margin-top:0">Arraste as abas para deixá-las na ordem que preferir (no celular, segure a aba e arraste; no teclado, Alt + ← / →). A ordem vale para todas as suas fichas.</p><div class="row"><button data-abas="reset">↺ Voltar à ordem padrão</button></div>
- <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp">⇪ Importar</button></div></div>`}
+ <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp">⇪ Importar</button></div><div class="row"><button data-fc="gerar" title="Gera um código de 6 caracteres (vale 15 min) para outra pessoa importar uma cópia">🔢 Gerar código</button><button data-fc="importar">🔢 Importar por código</button></div></div>`}
 
 /* ---------- atualização leve (sem recriar inputs → foco e Tab preservados) ---------- */
 function refresh(){const f=cur();if(!f)return;const D=derive(f),O={nivel:D.nivel,meio:D.meio,treino:'+'+D.treino,pvMax:D.pvMax,pmMax:D.pmMax,def:D.def,pda:D.pda,cd:D.cd,desl:(num(f.desl)+num(D.E&&D.E.desl))+' m',wallet:T(D.wallet/10),xpN:D.nivel>=20?'máx.':D.xpN,

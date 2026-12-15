@@ -136,46 +136,56 @@
   const mod=modTes(a),h=msTesouro(a.nd,mod);if(!h){toast('Sem tabela de tesouro para ND '+a.nd);return}
   const extra=String(a.ts||'').replace(/^\s*(Nenhum|Padrão|Metade|Dobro)\.?\s*/i,'').replace(/^(mais|e)\s+/i,'').trim();
   const html=`🐉 <b>${esc(vtNm(t))}</b> — ${h}`+(extra?`<p>➕ <b>Também no livro:</b> ${esc(extra)}</p>`:'');
-  AF.tes=html;msLog(html);
-  if(aberta())desenhaMF()}
+  msLog(html);
+  wins().filter(w=>w._tid==t.id).forEach(w=>{w._tes=html;desenhaMF(w)})}
  window.vtAmTesouro=sorteia;
 
  /* ---------- mini ficha (janela) ---------- */
- const AF=Object.assign({id:null,tes:''},{});
+ /* várias mini-fichas de ameaça ao mesmo tempo: cada janela (.vtamfw) guarda o seu token (_tid), o tesouro sorteado (_tes) e a sua posição/tamanho (_sf).
+    A 1ª janela usa VT.ui.amf (lembrada entre sessões); as outras começam em cascata. */
  const SF=VT.ui.amf=Object.assign({x:130,y:80,w:430,h:0,min:false},VT.ui.amf&&typeof VT.ui.amf=='object'?VT.ui.amf:{});
- const wmf=()=>$('vtamf'),aberta=()=>{const w=wmf();return !!w&&!w.hidden};
- const tokMF=()=>VT.tokens.find(x=>x.id==AF.id)||null;
- function aplicaMF(){const w=wmf();if(!w)return;const pr=w.parentElement.getBoundingClientRect();if(!pr.width||!pr.height)return;
-  SF.w=Math.min(Math.max(300,+SF.w||430),Math.max(300,pr.width-12));
-  SF.x=Math.min(Math.max(0,+SF.x||0),Math.max(0,pr.width-Math.min(SF.w,pr.width)));SF.y=Math.min(Math.max(0,+SF.y||0),Math.max(0,pr.height-48));
-  w.style.left=SF.x+'px';w.style.top=SF.y+'px';w.style.width=SF.w+'px';
-  w.style.height=SF.min||!SF.h?'':Math.min(Math.max(200,SF.h),Math.max(200,pr.height-SF.y-8))+'px';w.classList.toggle('min',!!SF.min);
-  const m=w.querySelector('[data-vtam="mfmin"]');if(m){m.textContent=SF.min?'▢':'▁';m.title=SF.min?'Restaurar':'Minimizar'}}
+ const MAXMF=6;let zMF=9;
+ const wins=()=>[...document.querySelectorAll('.vtamfw')];
+ const tokMF=w=>VT.tokens.find(x=>x.id==(w&&w._tid))||null;
+ function aplicaMF(w){if(!w||!w.parentElement)return;const S=w._sf,pr=w.parentElement.getBoundingClientRect();if(!pr.width||!pr.height)return;
+  S.w=Math.min(Math.max(300,+S.w||430),Math.max(300,pr.width-12));
+  S.x=Math.min(Math.max(0,+S.x||0),Math.max(0,pr.width-Math.min(S.w,pr.width)));S.y=Math.min(Math.max(0,+S.y||0),Math.max(0,pr.height-48));
+  w.style.left=S.x+'px';w.style.top=S.y+'px';w.style.width=S.w+'px';
+  w.style.height=S.min||!S.h?'':Math.min(Math.max(200,S.h),Math.max(200,pr.height-S.y-8))+'px';w.classList.toggle('min',!!S.min);
+  const m=w.querySelector('[data-vtam="mfmin"]');if(m){m.textContent=S.min?'▢':'▁';m.title=S.min?'Restaurar':'Minimizar'}}
  const salvaUI=()=>{if(typeof vtUiSalva=='function')vtUiSalva()};
- function montaMF(){
-  if(wmf())return;const t=$('vtt');if(!t)return;const w=document.createElement('div');w.id='vtamf';w.hidden=true;
-  w.innerHTML=`<div class="vtamfh" title="Arraste para mover · duplo clique minimiza"><b id="vtamft">🐉 Ameaça</b><span class="grow"></span><button type="button" data-vtam="mfmin" title="Minimizar">▁</button><button type="button" data-vtam="mfx" title="Fechar">✕</button></div><div id="vtamfc"></div><span class="vtamfz" title="Arraste para redimensionar"></span>`;
+ function criaMF(){
+  const t=$('vtt');if(!t)return null;const w=document.createElement('div');w.className='vtamfw';
+  const ex=wins();w._sf=ex.length?{x:SF.x+28*ex.length,y:SF.y+28*ex.length,w:SF.w,h:SF.h,min:false}:SF;
+  w.innerHTML=`<div class="vtamfh" title="Arraste para mover · duplo clique minimiza"><b class="vtamwt">🐉 Ameaça</b><span class="grow"></span><button type="button" data-vtam="mfmin" title="Minimizar">▁</button><button type="button" data-vtam="mfx" title="Fechar">✕</button></div><div class="vtamwc"></div><span class="vtamfz" title="Arraste para redimensionar"></span>`;
   t.appendChild(w);
   ['keydown','keyup'].forEach(k=>w.addEventListener(k,e=>e.stopPropagation()));
+  const salva=()=>{if(w._sf===SF)salvaUI()};
   w.addEventListener('pointerdown',e=>{
+   w.style.zIndex=++zMF;
    if(e.target.closest('.vtamfz')){e.preventDefault();const x0=e.clientX,y0=e.clientY,W0=w.offsetWidth,H0=w.offsetHeight;
-    const mv=ev=>{SF.w=W0+ev.clientX-x0;SF.h=H0+ev.clientY-y0;SF.min=false;aplicaMF()},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);salvaUI()};
+    const mv=ev=>{w._sf.w=W0+ev.clientX-x0;w._sf.h=H0+ev.clientY-y0;w._sf.min=false;aplicaMF(w)},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);salva()};
     addEventListener('pointermove',mv);addEventListener('pointerup',up);return}
    if(e.target.closest('.vtamfh')&&!e.target.closest('button')){const r=w.getBoundingClientRect(),pr=w.parentElement.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
-    const mv=ev=>{SF.x=ev.clientX-dx-pr.left;SF.y=ev.clientY-dy-pr.top;aplicaMF()},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);salvaUI()};
+    const mv=ev=>{w._sf.x=ev.clientX-dx-pr.left;w._sf.y=ev.clientY-dy-pr.top;aplicaMF(w)},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);salva()};
     addEventListener('pointermove',mv);addEventListener('pointerup',up)}});
-  w.addEventListener('dblclick',e=>{if(e.target.closest('.vtamfh')&&!e.target.closest('button')){SF.min=!SF.min;aplicaMF();salvaUI()}});
-  w.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.dataset.vtamfk;if(!k)return;const t=tokMF();if(!t||!vtPode(t))return;
-   let v=nm(el.value);if(k=='pvt'||k=='pmt')v=Math.max(0,v);t[k]=v;vtSalvaT(t);vtDraw();vtPainel(true)})}
+  w.addEventListener('dblclick',e=>{if(e.target.closest('.vtamfh')&&!e.target.closest('button')){w._sf.min=!w._sf.min;aplicaMF(w);salva()}});
+  w.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.dataset.vtamfk;if(!k)return;const t=tokMF(w);if(!t||!vtPode(t))return;
+   let v=nm(el.value);if(k=='pvt'||k=='pmt')v=Math.max(0,v);t[k]=v;vtSalvaT(t);vtDraw();vtPainel(true)});
+  return w}
  function abreMF(t){
-  if(!gm()||!t||!t.am)return;montaMF();AF.id=t.id;AF.tes='';const w=wmf();if(!w)return;w.hidden=false;SF.min=false;aplicaMF();desenhaMF()}
+  if(!gm()||!t||!t.am)return;
+  let w=wins().find(x=>x._tid==t.id);
+  if(!w){const ex=wins();if(ex.length>=MAXMF)fechaMF(ex[0]);w=criaMF();if(!w)return;w._tid=t.id;w._tes=''}
+  w.hidden=false;w._sf.min=false;w.style.zIndex=++zMF;aplicaMF(w);desenhaMF(w)}
  window.vtAmMini=abreMF;
- function fechaMF(){const w=wmf();if(w)w.hidden=true;AF.id=null}
- function desenhaMF(){
-  const w=wmf(),c=$('vtamfc');if(!w||!c||w.hidden)return;const t=tokMF(),a=t&&t.am?por(t.am):null;
-  if(!t||!a){fechaMF();return}
+ function fechaMF(w){if(w)w.remove()}
+ function desenhaMF(w){
+  if(!w){wins().forEach(desenhaMF);return}
+  const c=w.querySelector('.vtamwc');if(!c||w.hidden)return;const t=tokMF(w),a=t&&t.am?por(t.am):null;
+  if(!t||!a){fechaMF(w);return}
   if(c.contains(document.activeElement)&&document.activeElement.matches('input'))return;
-  const y=c.scrollTop,ft=$('vtamft');if(ft)ft.textContent='🐉 '+(t.nome||a.n);
+  const y=c.scrollTop,ft=w.querySelector('.vtamwt');if(ft)ft.textContent='🐉 '+(t.nome||a.n);
   const num=(k,l,ex)=>`<label>${l}<input type="number" data-vtamfk="${k}" value="${esc(t[k]==null?0:t[k])}" ${ex||''}></label>`;
   const bt=(k,tx,at,tt)=>`<button type="button" data-vtam="${k}" ${at||''}${tt?` title="${esc(tt)}"`:''}>${tx}</button>`;
   const A=atqs(a),P=pericias(a),H=habs(a),sv=[['Fort',a.fo],['Ref',a.re],['Von',a.vo]].filter(x=>x[1]);
@@ -187,12 +197,12 @@
   const ok=!!t.img&&fotoDe(a.id)===t.img,foto=`<div class="vtamfoto"><div class="vtamimg">${(vtTArt(t)||t.img)?`<img src="${esc(vtTArt(t)||t.img)}" alt="Foto de ${esc(a.n)}" referrerpolicy="no-referrer">`:'<span>🐉</span>'}</div><div class="vtamrow vtamfb">${typeof tkBib=='function'?bt('tkbib','📚 Token','','Biblioteca de tokens do pacote T20 (arte completa)'):''}${bt('fotoarq','📁 Foto do aparelho')}${bt('fotolink','🔗 Link')}${t.img?bt('fotosave',ok?'✔ Salva p/ esta criatura':'💾 Usar nas próximas','','Guarda neste navegador e aplica aos tokens novos desta criatura'):''}${t.img||vtTArt(t)?bt('fototira','🗑'):''}</div></div>`;
   c.innerHTML=foto+`<div class="vtamfi"><small class="mut">ND ${esc(a.nd)} · ${esc(a.t)}${a.sn?' · '+esc(a.sn):''}${a.dx?' · '+esc(a.dx):''}${a.cust?'':' · p. '+a.p}</small></div>
   <div class="vtamfv">${num('pv','PV')}<label>PV máx.<input type="number" data-vtamfk="pvm" value="${esc(t.pvm)}"></label>${num('pvt','PV temp.','min="0"')}${t.pmm>0||t.pm>0?num('pm','PM')+`<label>PM máx.<input type="number" data-vtamfk="pmm" value="${esc(t.pmm)}"></label>`+num('pmt','PM temp.','min="0"'):''}${num('def','Defesa')}${num('desl','Desl. (m)','step="1.5"')}</div>
-  <div class="vtamrow"><label class="vtamd">Valor <input id="vtamf-delta" type="number" min="0" value="1"></label>${bt('mdano','💥 Dano')}${bt('mcura','💚 Cura')}${bt('mcheio','PV máx.','','PV voltam ao máximo')}${bt('rini',`🎲 Iniciativa ${esc(a.ini||'')}`)}</div>
+  <div class="vtamrow"><label class="vtamd">Valor <input class="vtamdelta" type="number" min="0" value="1"></label>${bt('mdano','💥 Dano')}${bt('mcura','💚 Cura')}${bt('mcheio','PV máx.','','PV voltam ao máximo')}${bt('rini',`🎲 Iniciativa ${esc(a.ini||'')}`)}</div>
   <details open><summary>🎲 Testes</summary><div class="vtamrow">${a.pc?bt('rper',`Percepção ${esc(a.pc)}`):''}${sv.map(([k,v])=>bt('rsv',`${k} ${esc(v)}`,`data-k="${k}" data-v="${esc(v)}"`)).join('')}${P.map(p=>bt('rsv',`${esc(p.n)} ${sg(p.b)}`,`data-k="${esc(p.n)}" data-v="${p.b}"`)+(p.x&&/[+\-–−]\d+/.test(p.x)?bt('rsv',`${esc(p.n)} <small>${esc(p.x)}</small>`,`data-k="${esc(p.n)}" data-v="${nm((p.x.match(/[+\-–−]\d+/)||[0])[0])}"`):'')).join('')}</div></details>
   ${A.length?`<details open><summary>⚔️ Ataques</summary><div class="vtamrow vtamcol">${A.map((w,i)=>bt('atq',`⚔️ ${esc(w.n)} <small>${sg(w.bAtq)}${w.danoF?' · '+esc(w.danoF):''} · ${w.critA<20?w.critA+'/':''}x${w.critM}</small>`,`data-i="${i}"`)).join('')}</div><small class="mut">Com alvo e Defesa: selecione este token e use o botão direito no alvo → ⚔️ Atacar.</small></details>`:''}
   <details open><summary>✨ Habilidades</summary>${hb||'<p class="mut">Sem habilidades.</p>'}</details>
   <details open><summary>💎 Tesouro</summary><p class="vtamts"><b>No livro:</b> ${esc(a.ts||'—')}</p>
-   <div class="vtamrow">${bt('tes',`💎 Sortear tesouro <small>(ND ${esc(a.nd)} · ${LMOD[mod]})</small>`,'','Tabelas 8-1/8-2 do Escudo do Mestre; vai para o chat da mesa')}</div>${AF.tes?`<div class="vtamres">${AF.tes}</div>`:''}</details>
+   <div class="vtamrow">${bt('tes',`💎 Sortear tesouro <small>(ND ${esc(a.nd)} · ${LMOD[mod]})</small>`,'','Tabelas 8-1/8-2 do Escudo do Mestre; vai para o chat da mesa')}</div>${w._tes?`<div class="vtamres">${w._tes}</div>`:''}</details>
   <div class="vtamrow">${bt('copiar','📋 Copiar ficha')}</div>
   <details data-vtam-d${VT.ui.amAb?' open':''}><summary>📖 Ficha do livro</summary>${typeof amxFicha=='function'?amxFicha(a):''}</details>`;
   const d=c.querySelector('[data-vtam-d]');if(d)d.addEventListener('toggle',()=>{VT.ui.amAb=d.open;salvaUI()});
@@ -203,14 +213,15 @@
   const el=e.target.closest&&e.target.closest('[data-vtam]');if(!el)return;
   const k=el.dataset.vtam,id=el.dataset.id;
   if(k=='abrir'){e.preventDefault();abre();return}
-  if(k=='mfx'){fechaMF();return}
-  if(k=='mfmin'){SF.min=!SF.min;aplicaMF();salvaUI();return}
+  const win=el.closest('.vtamfw');
+  if(k=='mfx'){fechaMF(win);return}
+  if(k=='mfmin'){if(!win)return;win._sf.min=!win._sf.min;aplicaMF(win);if(win._sf===SF)salvaUI();return}
   if(k=='mini'){const tk=VT.tokens.find(x=>x.id==VT.sel);if(tk)abreMF(tk);return}
   if(k=='fechar'){fecha();return}
   if(k=='ver'){AM.aberta[id]=!AM.aberta[id];desenha();return}
   if(k=='mais'){AM.lim+=40;desenha();return}
   if(k=='add'){const a=por(id);if(!a||!gm())return;const n=Math.max(1,Math.min(20,Math.floor(+$('vtam-qtd').value)||1));AM.qtd=n;cria(a,n);return}
-  const t=VT.tokens.find(x=>x.id==(el.closest('#vtamf')?AF.id:VT.sel)),a=t&&t.am?por(t.am):null;if(!a)return;
+  const t=VT.tokens.find(x=>x.id==(win?win._tid:VT.sel)),a=t&&t.am?por(t.am):null;if(!a)return;
   if(k=='tes'){sorteia(t);return}
   if(k=='fotoarq'){if(!vtPode(t))return;VT.sel=t.id;VT.arq='tok';const f=$('vtfile');if(f)f.click();return}
   if(k=='fotolink'){const u=prompt('Link (https://…) da imagem:',/^https?:/.test(t.img||'')?t.img:'');if(u==null)return;const v=u.trim();
@@ -224,7 +235,7 @@
    if(!vtPode(t))return;if(h.pm>(+t.pm||0)){toast(`PM insuficiente (${t.pm||0}/${h.pm}).`);return}
    t.pm=Math.max(0,(+t.pm||0)-h.pm);vtSalvaT(t,true);vtDraw();vtPainel();
    pub([{titulo:`${lb(vtNm(t))} usa ${lb(h.nome||'habilidade')}`,formula:`−${h.pm} PM`,detalhe:`PM ${t.pm+h.pm} → ${t.pm}`,total:'−'+h.pm,cls:''}],t.nome||'Ameaça');return}
-  if(k=='mdano'||k=='mcura'){const v=Math.max(0,Math.floor(+($('vtamf-delta')||{}).value)||0);if(!v||!vtPode(t))return;
+  if(k=='mdano'||k=='mcura'){const v=Math.max(0,Math.floor(+((win&&win.querySelector('.vtamdelta'))||{}).value)||0);if(!v||!vtPode(t))return;
    if(k=='mdano'){let r=v;const tmp=Math.min(+t.pvt||0,r);t.pvt=(+t.pvt||0)-tmp;r-=tmp;t.pv=(+t.pv||0)-r}else t.pv=Math.min(+t.pvm||1e9,(+t.pv||0)+v);
    vtSalvaT(t,true);vtDraw();vtPainel();return}
   if(k=='mcheio'){if(vtPode(t)){t.pv=t.pvm;vtSalvaT(t,true);vtDraw();vtPainel()}return}

@@ -129,3 +129,6 @@ select id, status_code, content from net._http_response order by id desc limit 1
 
 ## ☁️ (Opcional) Fichas sincronizadas entre aparelhos
 Para ter as fichas da aba **Fichas** iguais no celular e no computador (mesma conta): no **SQL Editor** rode `supabase/fichas-conta.sql` (uma vez; pode repetir sem problema). Pronto — nada mais a configurar. Detalhes e o que acontece em conflito: veja o `LEIAME.md`.
+
+## Importar ficha por código (opcional)
+Rode `supabase/ficha-codigo.sql` no SQL Editor (uma vez; é idempotente). Depois, na aba **Fichas**: **🔢 Gerar código** (precisa estar logado) mostra um código de 6 letras/números válido por 15 min — passou o tempo, é gerado outro automaticamente. Quem recebe usa **🔢 Importar por código** (não precisa de conta) e ganha uma cópia da ficha.

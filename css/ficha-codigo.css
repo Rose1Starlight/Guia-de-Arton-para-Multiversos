@@ -1,0 +1,10 @@
+/* 🔢 importar/exportar ficha por código (js/ficha-codigo.js) */
+.fcov{position:fixed;inset:0;z-index:9999;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.fcbox{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px;text-align:center}
+.fcbox h3{margin:0;font:700 18px var(--fd)}
+.fccod{font:800 40px/1.1 var(--fm);letter-spacing:.18em;padding:12px 8px 12px 20px;border:1px dashed var(--ac);border-radius:12px;color:var(--ac);user-select:all}
+.fccod.x{opacity:.35}
+.fctm{font:600 14px var(--fm);color:var(--mut)}
+.fcin{font:800 30px var(--fm);letter-spacing:.25em;text-align:center;text-transform:uppercase;padding:10px}
+.fcerr{color:#ff8a8f;font-size:13px;min-height:1.2em}
+.fcrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
