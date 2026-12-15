@@ -57,14 +57,16 @@
  function cursor(on){const cv=document.getElementById('vtcv');if(cv)cv.classList.toggle('vtm-mira',!!on)}
  function liga(cv){
   const pai=cv.parentElement;if(!pai||pai._vtm)return;pai._vtm=1;
-  let st=null,tm=0;const para=()=>{clearTimeout(tm);tm=0};
+  let st=null,tm=0;const para=()=>{clearTimeout(tm);tm=0};const tqs=new Set();   /* dedos tocando o mapa */
+  const tqOn=e=>{if(e.pointerType=='touch'&&e.target===cv){tqs.add(e.pointerId);if(tqs.size>1){para();st=null}}},tqOff=e=>{tqs.delete(e.pointerId)};
+  document.addEventListener('pointerdown',tqOn,true);document.addEventListener('pointerup',tqOff,true);document.addEventListener('pointercancel',tqOff,true);
   pai.addEventListener('contextmenu',e=>{if(e.target===cv)e.preventDefault()},true);
   pai.addEventListener('pointerdown',e=>{
    if(e.target!==cv)return;
    if(VM.alvo&&e.button==0){e.preventDefault();e.stopPropagation();escolheAlvo(e);return}
    if(e.button==2){st={x:e.clientX,y:e.clientY,mv:false};return}
    if(e.button==0){fecha();
-    if(e.pointerType=='touch'){const x=e.clientX,y=e.clientY;st={x,y,mv:false,tq:1};tm=setTimeout(()=>{if(st&&!st.mv){const a=st;st=null;abre({clientX:x,clientY:y})}},520)}}},true);
+    if(e.pointerType=='touch'){const x=e.clientX,y=e.clientY;st={x,y,mv:false,tq:1};if(tqs.size==1)tm=setTimeout(()=>{if(st&&!st.mv&&tqs.size==1){const a=st;st=null;abre({clientX:x,clientY:y})}},2000)}}},true);   /* celular: só abre segurando 1 dedo parado por 2 s */
   pai.addEventListener('pointermove',e=>{if(st&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>(st.tq?9:5)){st.mv=true;para()}},true);
   const fimP=e=>{para();if(st&&!st.tq&&e.button==2&&!st.mv)abre(e);st=null};
   pai.addEventListener('pointerup',fimP,true);pai.addEventListener('pointercancel',()=>{para();st=null},true)}

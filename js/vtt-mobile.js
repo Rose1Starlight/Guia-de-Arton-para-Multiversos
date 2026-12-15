@@ -48,3 +48,4 @@
  document.addEventListener('pointerup',solta,true);
  document.addEventListener('pointercancel',solta,true);
 })();
+
