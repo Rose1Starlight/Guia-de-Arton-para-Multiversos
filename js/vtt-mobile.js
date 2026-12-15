@@ -1,0 +1,50 @@
+/* 📱 VTT no celular — zoom e arraste do mapa com DOIS DEDOS (pinça).
+   Antes só dava para dar zoom com os botões − ⌖ ＋ (o mouse usa a rodinha). Aqui, ao encostar o segundo dedo no mapa:
+   · qualquer arraste em andamento (token, vista, régua, alça) é cancelado — o token volta para onde estava;
+   · a distância entre os dedos muda o zoom e o ponto médio move a vista (o ponto sob os dedos fica sob os dedos);
+   · enquanto houver um dedo restante depois da pinça, nada é arrastado por engano.
+   Nada é enviado ao Supabase: zoom/vista são só locais. Mouse e caneta não são afetados. */
+(function(){
+ const pts=new Map();let pz=null,mudo=false;
+ const cvEl=()=>document.getElementById('vtcv');
+ const dst=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ function cancela(){
+  try{
+   if(VT.drag){const d=VT.drag;if(d.t&&d.o){d.t.x=d.o.x;d.t.y=d.o.y}VT.drag=null}
+   VT.pan=null;VT.rsz=null;VT.cdrag=null;
+   if(VT.med){VT.med=null;if(typeof vtEnvia=='function')vtEnvia(true)}
+  }catch(e){}
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(e.pointerType=='mouse'||e.target!==cvEl())return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size>=2){
+   e.stopImmediatePropagation();e.preventDefault();mudo=true;
+   cancela();
+   const v=[...pts.values()],a=v[0],b=v[1],r=cvEl().getBoundingClientRect(),S=vtS();
+   const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+   pz={d0:Math.max(10,dst(a,b)),z0:VT.zoom,wx:(mx-VT.px)/S,wy:(my-VT.py)/S};
+   if(typeof vtDraw=='function')vtDraw();
+  }
+ },true);
+ document.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;
+  p.x=e.clientX;p.y=e.clientY;
+  if(!pz||pts.size<2){if(mudo){e.stopImmediatePropagation()}return}
+  e.stopImmediatePropagation();
+  const v=[...pts.values()],a=v[0],b=v[1],r=cvEl().getBoundingClientRect();
+  const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+  VT.zoom=Math.min(4,Math.max(.2,pz.z0*dst(a,b)/pz.d0));
+  const S=vtS();VT.px=mx-pz.wx*S;VT.py=my-pz.wy*S;
+  vtDraw();
+ },true);
+ const solta=e=>{
+  if(!pts.has(e.pointerId))return;
+  pts.delete(e.pointerId);
+  if(mudo&&e.target===cvEl())e.stopImmediatePropagation();
+  if(pts.size<2)pz=null;
+  if(pts.size==0)mudo=false;
+ };
+ document.addEventListener('pointerup',solta,true);
+ document.addEventListener('pointercancel',solta,true);
+})();

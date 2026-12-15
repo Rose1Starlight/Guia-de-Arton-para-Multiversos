@@ -1,0 +1,74 @@
+/* 📱 VTT no celular — correções de sobreposição, toque e paisagem (carregado por último; js/vtt-mobile.js faz o zoom com dois dedos)
+   Problemas que resolve:
+   · painel lateral ficava por baixo da barra do topo e da barra direita (campos cortados);
+   · barra do token (Dano/Cura/Condições…) cobria a bandeja de fichas;
+   · mini-ficha e Escudo do Mestre ficavam atrás das barras flutuantes;
+   · em paisagem (celular deitado) a bandeja ocupava quase metade do mapa;
+   · iOS/Android davam zoom na página ao tocar num campo (letra < 16 px) e a página "puxava" ao arrastar o mapa. */
+
+/* ---- toque em geral ---- */
+#vtt{touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#vtt .vtflp,#vtt #vxtb,#vtt .vtbc,#vtt .vtic,#vtt .vtmc,#vtt .vtsc{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* a página de trás não rola nem "puxa" (recarregar ao arrastar) enquanto a mesa está aberta */
+html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;overscroll-behavior:none}
+
+/* campos com 16 px: sem o zoom automático do iOS/Android ao focar */
+@media(pointer:coarse){
+ #vtt input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),#vtt select,#vtt textarea,
+ #vtesc input:not([type=checkbox]):not([type=radio]),#vtesc select,#vtesc textarea{font-size:max(16px,1em)}
+ #vtt .vtflp select{font-size:max(16px,12.5px)}
+}
+
+/* ---- celular em pé (e qualquer tela estreita) ---- */
+@media(max-width:760px){
+ /* painel lateral: ao lado da barra direita, abaixo das barras do topo, sem cobrir nada */
+ #vtt.vtfl #vtpan{
+  right:var(--vt-r,70px);top:116px;bottom:70px;margin:0;z-index:12;
+  width:min(250px,max(200px,calc(100% - var(--vt-l,70px) - var(--vt-r,70px))));
+  border-radius:16px}
+ #vtpan{box-shadow:0 8px 28px #0008}
+ #vtpanc{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ /* barra do token: acima da bandeja (se aberta) e nunca em cima do botão do chat */
+ #vtt #vxtb{bottom:max(60px,calc(var(--vt-b,12px) + 6px));z-index:13}
+ /* janelas flutuantes: acima das barras (cada uma tem o seu próprio ✕ / minimizar) */
+ #vtt.vtfl #vtmf{left:8px;right:8px;width:auto;top:116px;z-index:14;
+  max-width:none;max-height:calc(100% - 116px - 70px)}
+ #vtesc{top:116px!important;z-index:14;height:min(72vh,calc(100dvh - 200px))}
+ #vtt .vxw{z-index:31}
+ /* faixas do topo (iniciativa / cenas / mapas): rolam em vez de estourar a tela */
+ #vtt.vtfl #vtini,#vtt.vtfl #vtcen,#vtt.vtfl #vtmapb{max-height:34vh;margin:0 62px 8px 62px}
+ #vtt .vtic-lista,#vtt .vtbl{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ /* bandeja de fichas: compacta e rolando de lado */
+ #vtt.vtfl #vtband{padding:6px 10px}
+ #vtt.vtfl #vtband .vtbh{flex-wrap:wrap}
+ /* menuzinho dos grupos (modo compacto): cabe na tela */
+ #vtt #vtrfly{max-width:min(240px,calc(100vw - 24px));z-index:15}
+}
+
+/* ---- celular deitado (paisagem) ou janela baixa: pouca altura, bandeja e barras mais enxutas ---- */
+@media(max-height:520px){
+ #vtt.vtfl{padding-top:0}
+ /* bandeja de fichas: uma linha de cabeçalho + uma linha de fichas, bem baixa */
+ #vtt.vtfl #vtband{padding:4px 10px;bottom:8px;gap:0;border-radius:16px}
+ #vtt.vtfl #vtband .vtbh{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap;gap:6px;justify-content:flex-start}
+ #vtt.vtfl #vtband .vtbh::-webkit-scrollbar{display:none}
+ #vtt.vtfl #vtband .vtbh>*{flex:none}
+ #vtt.vtfl #vtband .vtbc .vtbav{width:38px;height:38px;border-width:2px;font-size:15px}
+ #vtt.vtfl #vtband .vtbc{width:52px}
+ #vtt.vtfl #vtband .vtbc .vtbn{max-width:52px}
+ #vtt.vtfl #vtband .vtbl{padding:2px}
+ /* faixas do topo e painel respeitam a altura */
+ #vtt.vtfl #vtini,#vtt.vtfl #vtcen,#vtt.vtfl #vtmapb{max-height:42vh}
+ #vtt.vtfl #vtpan{top:72px;bottom:74px}
+ #vtt.vtfl #vtmf{top:72px;max-height:calc(100% - 80px)}
+ #vtesc{top:72px!important;height:calc(100dvh - 84px)}
+ /* barra do token fica logo acima da bandeja */
+ #vtt #vxtb{max-width:calc(100% - 200px)}
+}
+/* deitado e estreito (≤760 de largura mas baixo, ou celular pequeno): usa o espaço do topo */
+@media(max-width:760px) and (max-height:520px){
+ #vtt.vtfl{padding-top:0}
+ #vtt.vtfl #vtpan{top:72px;bottom:74px}
+ #vtt.vtfl #vtmf{top:72px}
+ #vtesc{top:72px!important}
+}
