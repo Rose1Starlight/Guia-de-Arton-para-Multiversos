@@ -249,7 +249,7 @@
   if(!VT.tokens||!VT.tokens.length||!VT.mesa){toast('Abra o VTT na mesa deste token para aplicar dano.');return false}
   const t=VT.tokens.find(x=>x.id==id);
   if(!t){toast('Esse token não está na mesa aberta agora (ou foi removido).');return false}
-  if(!vtPode(t)){toast('Só o mestre ou o dono do token aplica dano/cura nele.');return false}
+  if(!vtPodePV(t)){toast(t.owner?'Você não pode aplicar dano/cura neste token.':'Este token é do mestre: ele precisa liberar “Jogadores podem aplicar dano/cura” na ficha do token.');return false}
   const pv0=vtN(t.pv,0),pvt0=vtN(t.pvt,0),max=vtN(t.pvm,0);let pv=pv0,pvt=pvt0,tx;
   if(modo=='cura'){pv=max>0?Math.max(pv0,Math.min(max,pv0+qtd)):pv0+qtd;tx='foi curado'}
   else{let r=qtd;const a=Math.min(pvt,r);pvt-=a;r-=a;pv-=r;tx='sofreu dano'}
@@ -333,9 +333,9 @@ function rdDe(id,ac){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha
   let T=window.VX&&VX.selecionados?VX.selecionados():[];
   if(!T.length){const u=VT.sel?VT.tokens.find(x=>x.id==VT.sel):null;if(u)T=[u]}
   if(!T.length){toast('Selecione um token no mapa (clique nele; Shift + clique para vários) para aplicar dano ou cura.');return}
-  const P=T.filter(x=>vtPode(x));
-  if(!P.length){toast('Só o mestre ou o dono do token aplica dano/cura nele.');return}
-  if(P.length<T.length)toast('Alguns tokens marcados não são seus: aplicando só nos '+P.length+' permitidos.');
+  const P=T.filter(x=>vtPodePV(x));
+  if(!P.length){toast('Este token é do mestre: ele precisa liberar “Jogadores podem aplicar dano/cura” na ficha do token.');return}
+  if(P.length<T.length)toast('Alguns tokens marcados são do mestre e não foram liberados: aplicando só nos '+P.length+' permitidos.');
   if(b.dataset.vtrb=='c'){
    const col=[];let ok=0;P.forEach(x=>{if(pvMuda(x.id,v,'cura',undefined,col))ok++});
    if(ok){if(typeof chPublicaGrupo=='function')chPublicaGrupo(col);toast(ok>1?`✚ Cura aplicada em ${ok} token(s)`:`✚ ${nomeT(P[0])}: ${v} de cura`)}}

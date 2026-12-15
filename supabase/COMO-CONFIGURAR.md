@@ -88,6 +88,7 @@ No **SQL Editor**, rode `supabase/entregas.sql` (ou o `schema.sql` inteiro de no
 
 ## VTT (mesa tática)
 Rode também `supabase/vtt.sql` no SQL Editor (pode repetir sem problema). Ele cria `vtt_cenas` e `vtt_tokens` com as permissões e liga o tempo real. Sem esse passo o mapa só funciona local.
+Depois rode `supabase/vtt-aliados.sql` (uma vez): permite que jogadores apliquem dano/cura nos tokens de aliados (e nos tokens do mestre que ele liberar).
 
 ## Jukebox (música do PC para os jogadores ouvirem)
 **Mais espaço: Backblaze B2 (sem cartão) ou Cloudflare R2** (10 GB grátis cada) — siga `cloudflare/LEIAME.md` e preencha `r2Url` em `js/config-nuvem.js`. Com `r2Url` preenchido, o Supabase Storage **não** é usado e o passo abaixo é desnecessário.
