@@ -74,14 +74,21 @@
  #vtt.vtfl #vtpan{right:var(--vt-r,78px);top:70px;bottom:12px;margin:0;z-index:4}
  /* janelas: acima das faixas, abrindo abaixo delas */
  #vtt.vtfl #vtmf{left:var(--vt-l,76px);top:var(--vt-t,72px);z-index:7;max-height:calc(100% - var(--vt-t,72px) - var(--vt-b,12px) - 4px)}
- /* bandeja e barra do token: centradas no espaço livre (entre as barras/painel), sem passar por cima do botão do chat */
- #vtt.vtfl{--vt-bw:min(1100px,calc(100% - var(--vt-bl,150px) - var(--vt-rp,150px)))}
- #vtt.vtfl #vtband{width:var(--vt-bw);transform:none;left:max(var(--vt-bl,150px),min(calc((100% - var(--vt-bw))/2),calc(100% - var(--vt-rp,150px) - var(--vt-bw))))}
- #vtt.vtfl #vxtb{left:calc(max(var(--vt-bl,150px),min(calc((100% - var(--vt-bw))/2),calc(100% - var(--vt-rp,150px) - var(--vt-bw)))) + var(--vt-bw)/2);bottom:calc(var(--vt-b,12px) + 6px);max-width:calc(var(--vt-bw) - 8px)}
+ /* bandeja e barra do token: centradas no espaço livre (entre as barras/painel), sem passar por cima do botão do chat.
+    --vt-xl/--vt-xr nunca deixam o espaço livre ficar menor que ~300px (em janelas estreitas as barras laterais podem
+    ser sobrepostas), senão a barra do token murchava numa coluna fina com os textos cortados. */
+ #vtt.vtfl{--vt-xl:min(var(--vt-bl,150px),max(12px,calc((100% - 300px)/2)));--vt-xr:min(var(--vt-rp,150px),max(12px,calc((100% - 300px)/2)))}
+ #vtt.vtfl #vtband{left:var(--vt-xl);right:var(--vt-xr);width:auto;max-width:1100px;margin:0 auto;transform:none}
+ #vtt.vtfl #vxtb{left:var(--vt-xl);right:var(--vt-xr);width:fit-content;max-width:none;margin:0 auto;transform:none;bottom:calc(var(--vt-b,12px) + 6px)}
  #vtt.vtfl #vxprev{top:calc(var(--vt-t,70px) - 2px)}
 }
 /* celular: barras sobrepostas, então a expandida fica mais estreita */
 @media(max-width:760px){
+ /* barra do token/seleção: ocupa a largura toda (com folga) e quebra em linhas, nunca em coluna fina */
+ #vtt #vxtb{left:8px;right:8px;transform:none;width:fit-content;max-width:calc(100% - 16px);margin:0 auto}
+ #vtt #vxtb .vxn{flex:1 0 100%;max-width:none;text-align:center}
  #vtt .vtr-exp{width:148px}
  #vtt .vtr-exp .vtrgb>button{font-size:12.5px;padding:5px 7px}
 }
+/* botões da barra do token: o texto nunca quebra nem é cortado */
+#vtt #vxtb button{white-space:nowrap;flex:none}

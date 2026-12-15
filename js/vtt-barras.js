@@ -99,7 +99,7 @@
  /* ---------- ações ---------- */
  document.addEventListener('click',e=>{
   const eb=e.target.closest&&e.target.closest('[data-vtrb]');
-  if(eb){const el=eb.closest('.vtr'),R=Object.values(RAIL).find(x=>x.id==el.id),m=modo(R);fechaFly();
+  if(eb){const el=eb.closest('.vtr');if(!el)return;const R=Object.values(RAIL).find(x=>x.id==el.id),m=modo(R);fechaFly();
    if(eb.dataset.vtrb=='exp')U()[R.chave]=m=='exp'?'ico':'exp';
    else{if(m=='min')U()[R.chave]=R.volta||'ico';else{R.volta=m;U()[R.chave]='min'}}
    aplica(R);salva();agenda();return}
