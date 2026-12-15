@@ -1,0 +1,50 @@
+name: Extrair zip do guia
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.zip']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: extrair-zip
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "Nenhum zip na raiz."; exit 0; fi
+
+          printf '%s\n' "${zips[@]}" | sort -V | while read -r z; do
+            tmp=$(mktemp -d)
+            unzip -q -o "./$z" -d "$tmp"
+            src="$tmp"
+            [ -d "$tmp/guia-de-arton-multiversos" ] && src="$tmp/guia-de-arton-multiversos"
+            if [ ! -e "$src/index.html" ] && [ ! -d "$src/js" ] && [ ! -d "$src/css" ]; then
+              echo "::error::$z nao parece ser o guia (sem index.html, js ou css)."
+              exit 1
+            fi
+            rm -rf "$src/.git" "$src/.github" "$src/__MACOSX"
+            cp -a "$src/." .
+            rm -f "./$z"
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Atualiza o guia a partir do zip"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "GitHub Pages nao esta ativo; nada a atualizar."
