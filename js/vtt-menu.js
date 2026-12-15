@@ -97,6 +97,7 @@
    its.push({ic:'⚔️',tx:'Atacar…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuArmas(a,b,x,y,null))});
    if(vtFicha(Q))its.push({ic:'🥋',tx:'Manobra…',sub:'escolher alvo',fn:()=>pedeAlvo(Q,(a,b,x,y)=>menuManobras(a,b,x,y,null))})}
   its.push({ic:'🔍',tx:'Analisar',fn:()=>analisa(T,e.clientX,e.clientY)});
+  its.push({ic:'🖼️',tx:'Imagem da ficha',sub:vtGmI()?'ver / mostrar a todos':'ver',fn:()=>{if(window.VX&&VX.imgToken)VX.imgToken(T);else toast('Indisponível.')}});
   its.push({sep:1});
   if(vtPode(T)){
    its.push({ic:'💥',tx:'Aplicar dano…',nav:1,fn:(x,y)=>formNum(`💥 Dano em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'dano'),x,y,raiz)});
@@ -284,4 +285,42 @@ function rdDe(id,ac){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha
   else if(a=='rd'){const R=rdDe(id,{tp:b.dataset.tp,mg:b.dataset.mg=='1'});ok=pvMuda(id,Math.max(0,v-R.tot),'dano','RD '+R.tot+(R.tip?' = geral '+R.ger+' + tipo '+R.tip:''))}
   else if(a=='cura')ok=pvMuda(id,v,'cura');
   if(ok){VM.aplicados.add(k);if(typeof chRender=='function')chRender()}});
+ /* ---------- 💀 / 💚 em CADA resultado de rolagem do chat: aplica o valor no token SELECIONADO ----------
+    💚 cura na hora. 💀 abre um quadro: valor (editável), TIPO DE DANO, “descontar RD do alvo” e ½ (metade).
+    O resultado vai para o chat (“💥 X sofreu dano (fogo, RD 2)”). Só o mestre ou o dono do token aplica. */
+ const RB_K='arton_rb_v1',rbLer=()=>{try{return Object.assign({tp:'',rd:false},JSON.parse(localStorage.getItem(RB_K)||'null')||{})}catch(e){return {tp:'',rd:false}}};
+ const rbGrava=o=>{try{localStorage.setItem(RB_K,JSON.stringify(o))}catch(e){}};
+ window.vtmRollBtns=function(p,m,i){
+  if(!p||/^(💥|✚)/.test(p.titulo||''))return '';
+  const s=String(p.total==null?'':p.total).replace(/[−–]/g,'-').trim();if(!/^-?\d+$/.test(s))return '';
+  const v=parseInt(s,10);if(!(v>0))return '';
+  return `<span class="vtm-rb"><button type="button" data-vtrb="d" data-v="${v}" title="Aplicar ${v} como DANO no token selecionado (escolhe o tipo de dano)" aria-label="Aplicar como dano">💀</button><button type="button" data-vtrb="c" data-v="${v}" title="Curar ${v} PV no token selecionado" aria-label="Aplicar como cura">💚</button></span>`};
+ function rbFecha(){const e=document.getElementById('vtrbp');if(e)e.remove()}
+ function rbQuadro(t,v,bt){
+  rbFecha();const S=rbLer(),tipos=(typeof RDT!='undefined'?RDT:[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido'],['luz','Luz'],['trevas','Trevas'],['essencia','Essência'],['psiq','Psíquico'],['magico','Mágico']]);
+  const d=document.createElement('div');d.id='vtrbp';d.className='vtm-rbp';d.setAttribute('role','dialog');
+  d.innerHTML=`<div class="vtm-tit">💀 Dano em <b>${esc(nomeT(t))}</b></div>
+   <label>Valor <input type="number" min="0" id="rbv" value="${v}" inputmode="numeric"></label>
+   <label>Tipo de dano <select id="rbt"><option value="">— sem tipo —</option>${tipos.map(([k,n])=>`<option value="${esc(n)}"${S.tp==n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+   <label class="chk"><input type="checkbox" id="rbr"${S.rd?' checked':''}> Descontar RD do alvo <small id="rbrv"></small></label>
+   <div class="vtm-rbb"><button type="button" class="pri" data-rb="ap">💥 Aplicar</button><button type="button" data-rb="meio" title="Metade do valor (ex.: teste de resistência), depois a RD">½ Metade</button><button type="button" data-rb="x">Cancelar</button></div>`;
+  document.body.appendChild(d);
+  const q=k=>d.querySelector(k),rdTx=()=>{const n=q('#rbt').value,R=rdDe(t.id,{tp:n,mg:n=='Mágico'});q('#rbrv').textContent=R.tot?`(RD ${R.tot}${R.tip?` = geral ${R.ger} + tipo ${R.tip}`:''})`:'(sem RD)';return R};
+  rdTx();q('#rbt').onchange=rdTx;
+  const r=bt.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
+  d.style.left=Math.max(6,Math.min(r.left-w+r.width,innerWidth-w-6))+'px';d.style.top=Math.max(6,Math.min(r.bottom+6,innerHeight-h-6))+'px';
+  const aplica=meio=>{let n=Math.max(0,Math.floor(+q('#rbv').value||0));const tp=q('#rbt').value,usaRd=q('#rbr').checked,R=rdDe(t.id,{tp,mg:tp=='Mágico'}),ex=[];
+   if(tp)ex.push(tp.toLowerCase());if(meio){n=Math.floor(n/2);ex.push('metade')}
+   if(usaRd&&R.tot){n=Math.max(0,n-R.tot);ex.push('RD '+R.tot)}
+   rbGrava({tp,rd:usaRd});if(pvMuda(t.id,n,'dano',ex.join(', ')))rbFecha()};
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-rb]');if(!b)return;const a=b.dataset.rb;if(a=='x')rbFecha();else aplica(a=='meio')});
+  d.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();aplica(false)}if(e.key=='Escape')rbFecha();e.stopPropagation()});
+  setTimeout(()=>{const x=q('#rbv');if(x){x.focus();x.select()}},30)}
+ document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-vtrb]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const v=+b.dataset.v||0,t=VT.tokens&&VT.sel?VT.tokens.find(x=>x.id==VT.sel):null;
+  if(!VT.tokens||!VT.tokens.length){toast('Abra o VTT da mesa e selecione um token para aplicar.');return}
+  if(!t){toast('Selecione um token no mapa (clique nele) para aplicar dano ou cura.');return}
+  if(b.dataset.vtrb=='c')pvMuda(t.id,v,'cura');else rbQuadro(t,v,b)});
+ document.addEventListener('pointerdown',e=>{const p=document.getElementById('vtrbp');if(p&&!p.contains(e.target)&&!(e.target.closest&&e.target.closest('[data-vtrb]')))rbFecha()},true);
 })();

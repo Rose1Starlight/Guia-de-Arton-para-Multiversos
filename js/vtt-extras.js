@@ -21,21 +21,75 @@ const LSs=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* =====================================================================
    📢 HANDOUT
    ===================================================================== */
+const dataOk=u=>typeof u=='string'&&u.length<1500000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+const imgOk=u=>url(u)||dataOk(u);
+const imgCut=u=>url(u)?String(u).slice(0,600):dataOk(u)?u:'';
 function mostraHandout(m){let o=$('vxhnd');if(o)o.remove();o=document.createElement('div');o.id='vxhnd';
- o.innerHTML=`<div class="vxhc"><button type="button" class="vxhx" aria-label="Fechar">✕</button>${m.t?`<h3>${esc2(m.t)}</h3>`:''}${url(m.i)?`<img src="${esc2(m.i)}" alt="" referrerpolicy="no-referrer">`:''}${m.x?`<div class="vxht">${esc2(m.x)}</div>`:''}</div>`;
- o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.vxhx'))o.remove()});($('vtt')||document.body).appendChild(o)}
-VX.handout=(t,x,i)=>{const m={t:String(t||'').slice(0,80),x:String(x||'').slice(0,2000),i:url(i)?String(i).slice(0,600):''};
+ o.innerHTML=`<div class="vxhc"><button type="button" class="vxhx" aria-label="Fechar">✕</button>${m.t?`<h3>${esc2(m.t)}</h3>`:''}${imgOk(m.i)?`<img src="${esc2(m.i)}" alt="" referrerpolicy="no-referrer">`:''}${m.x?`<div class="vxht">${esc2(m.x)}</div>`:''}${m.bt?`<div class="vxhb">${m.bt}</div>`:''}</div>`;
+ o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.vxhx'))o.remove()});($('vtt')||document.body).appendChild(o);return o}
+/* imagem do aparelho (ou blob/arquivo): reduz para JPEG e devolve data URL pequeno o bastante para o broadcast */
+async function preparaImg(src){for(const n of [1280,1024,800,640]){const r=typeof vtReduG=='function'?await vtReduG(src,n):null;if(!r)return '';if(r.d.length<900000)return r.d}return ''}
+async function enviaChunks(m){const id=uid(),T=40000,d=m.i,n=Math.ceil(d.length/T);
+ toast('📢 Enviando imagem aos jogadores…');
+ for(let i=0;i<n;i++){if(!VT.canal)return;const p={id,i,n,d:d.slice(i*T,(i+1)*T)};if(i==0){p.t=m.t;p.x=m.x}
+  try{await VT.canal.send({type:'broadcast',event:'hndc',payload:p})}catch(e){}await new Promise(r=>setTimeout(r,130))}
+ toast('📢 Imagem enviada aos jogadores.')}
+VX.handout=(t,x,i)=>{const m={t:String(t||'').slice(0,80),x:String(x||'').slice(0,2000),i:imgCut(i)};
  if(!m.t&&!m.x&&!m.i){toast('Nada para mostrar.');return}
- mostraHandout(m);if(VT.canal){try{VT.canal.send({type:'broadcast',event:'hnd',payload:m})}catch(e){}toast('📢 Enviado aos jogadores.')}else toast('📢 Mostrado (sem campanha ativa, só você vê).')};
+ mostraHandout(m);
+ if(!VT.canal){toast('📢 Mostrado (sem campanha ativa, só você vê).');return}
+ if(dataOk(m.i)){enviaChunks(m);return}
+ try{VT.canal.send({type:'broadcast',event:'hnd',payload:m})}catch(e){}toast('📢 Enviado aos jogadores.')};
+/* qualquer fonte de imagem (link, data URL, blob, arquivo já na ficha) → handout para todos */
+VX.handoutImg=async(titulo,src)=>{if(!src){toast('Sem imagem.');return}
+ if(url(src)||dataOk(src)&&src.length<900000)return VX.handout(titulo,'',src);
+ const d=await preparaImg(src);if(!d){toast('Não consegui preparar essa imagem para os jogadores.');return}VX.handout(titulo,'',d)};
+const HX={};
+function recebeChunk(m){if(!m||typeof m!='object'||typeof m.id!='string'||!(m.n>0&&m.n<=60)||!(m.i>=0&&m.i<m.n)||typeof m.d!='string'||m.d.length>40000)return;
+ const r=HX[m.id]||(HX[m.id]={n:m.n,p:[],c:0,t:'',x:''});if(!r.p[m.i]){r.p[m.i]=m.d;r.c++}
+ if(m.i==0){r.t=String(m.t||'').slice(0,80);r.x=String(m.x||'').slice(0,2000)}
+ if(r.c<r.n)return;delete HX[m.id];const d=r.p.join('');if(dataOk(d))mostraHandout({t:r.t,x:r.x,i:d})}
 function abreHandout(){if(!edita()){toast('Só o mestre mostra algo aos jogadores.');return}
  const bib=(VT.mesa.bib||[]).filter(b=>url(b.src)),w=VX.janela('vxw-hnd','📢 Mostrar aos jogadores','',360);
  w.querySelector('.vxb').innerHTML=`<div class="vxrow"><input id="ht" placeholder="Título (opcional)" maxlength="80" style="flex:1"></div>
   <textarea id="hx" rows="5" maxlength="2000" placeholder="Texto (opcional)" style="width:100%"></textarea>
-  <div class="vxrow"><input id="hi" placeholder="Link de imagem (https://…)" style="flex:1"></div>
+  <div class="vxrow"><label class="mini pri" style="cursor:pointer">📁 Imagem do aparelho<input id="hf" type="file" accept="image/*" hidden></label><small class="mut" id="hfn"></small></div>
+  <div class="vxrow"><input id="hi" placeholder="ou link de imagem (https://…)" style="flex:1"></div>
   ${bib.length?`<div class="vxrow"><label>ou da biblioteca <select id="hb"><option value="">—</option>${bib.map(b=>`<option value="${esc2(b.src)}">${esc2(b.nome||'Imagem')}</option>`).join('')}</select></label></div>`:''}
-  <small class="mut">Imagens enviadas do seu aparelho não chegam aos jogadores: use um link.</small>
+  <img id="hp" alt="" style="display:none;max-width:100%;max-height:140px;border-radius:8px;margin:4px 0">
+  <small class="mut">Imagem do celular ou do PC é reduzida e enviada na hora aos jogadores (não fica gravada).</small>
   <div class="vxrow"><button type="button" id="hs" class="pri">📢 Mostrar a todos</button></div>`;
- w.onclick=e=>{if(e.target.id=='hs'){const g=k=>w.querySelector(k);VX.handout(g('#ht').value,g('#hx').value,g('#hi').value.trim()||(g('#hb')?g('#hb').value:''))}}}
+ let dados='';
+ w.onchange=async e=>{if(e.target.id!='hf')return;const fl=e.target.files[0];e.target.value='';if(!fl)return;
+  if(!/^image\//.test(fl.type)){toast('Escolha um arquivo de imagem.');return}
+  const u=URL.createObjectURL(fl);dados=await preparaImg(u);URL.revokeObjectURL(u);
+  const p=w.querySelector('#hp'),n=w.querySelector('#hfn');
+  if(!dados){n.textContent='';p.style.display='none';toast('Não consegui ler essa imagem.');return}
+  p.src=dados;p.style.display='block';n.textContent=fl.name.slice(0,40)};
+ w.onclick=e=>{if(e.target.id=='hs'){const g=k=>w.querySelector(k);VX.handout(g('#ht').value,g('#hx').value,dados||g('#hi').value.trim()||(g('#hb')?g('#hb').value:''))}}}
+
+/* =====================================================================
+   🖼️ IMAGEM DA FICHA NO TOKEN — segurar o botão do mouse (~0,6 s) num token, ou menu do token (toque longo / botão direito)
+   Mostra a imagem da ficha (inteira); o mestre tem o botão “Mostrar a todos”.
+   ===================================================================== */
+function imgToken(t){if(!t)return;const gm=edita();
+ if(t.hNome&&typeof vtVe=='function'&&!vtVe(t)&&!gm)return;
+ let f=null;try{f=typeof vtFicha=='function'?vtFicha(t):null}catch(e){}
+ let art='';try{art=typeof vtTArt=='function'?vtTArt(t):''}catch(e){}
+ const src=(f&&f.img)||art||t.img||'';if(!src){toast('Este token não tem imagem.');return}
+ const nome=(t.hNome&&!gm?'':t.nome)||'';
+ const o=mostraHandout({t:nome,x:'',i:src.startsWith('data:image/svg')?'':src,bt:gm?'<button type="button" class="pri" data-vxfi="all">📢 Mostrar a todos</button>':''});
+ if(!o.querySelector('img')){const im=document.createElement('img');im.alt='';im.src=src;o.querySelector('.vxhc').insertBefore(im,o.querySelector('.vxhb')||null)}
+ o.addEventListener('click',e=>{if(e.target.closest('[data-vxfi]')){VX.handoutImg(nome,src);o.remove()}})}
+VX.imgToken=imgToken;
+function ligaHold(cv){if(!cv||cv._vxh)return;cv._vxh=1;let tm=0,st=null;const para=()=>{clearTimeout(tm);tm=0;st=null};
+ cv.addEventListener('pointerdown',e=>{para();if(e.button!==0||e.pointerType!='mouse'||VT.fer&&VT.fer!='sel')return;
+  let t=null;try{t=vtHit(vtPt(e))}catch(x){}if(!t)return;st={x:e.clientX,y:e.clientY};
+  tm=setTimeout(()=>{if(st){const k=t;para();imgToken(k)}},600)});
+ cv.addEventListener('pointermove',e=>{if(st&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5)para()});
+ cv.addEventListener('pointerup',para);cv.addEventListener('pointercancel',para)}
+const lc0=window.vtLigaCanvas;window.vtLigaCanvas=function(cv){lc0.apply(this,arguments);ligaHold(cv)};
+{const c=document.getElementById('vtcv');if(c)ligaHold(c)}
 
 /* =====================================================================
    🎵 MÚSICA DA CENA
@@ -170,5 +224,6 @@ const fecha0=window.vtFechar;
 window.vtFechar=function(){if(VX.previa){VX.previa=false;VT.gm=VX.gmAnt==null?true:VX.gmAnt;const b=$('vxprev');if(b)b.hidden=true}['vxw-hnd','vxw-som','vxw-item'].forEach(VX.fecha);const h=$('vxhnd');if(h)h.remove();const d=$('vxd3');if(d)d.innerHTML='';return fecha0.apply(this,arguments)};
 const rv0=window.vxRecv;
 window.vxRecv=function(ev,m){if(ev=='hnd'&&m&&typeof m=='object'){mostraHandout({t:String(m.t||'').slice(0,80),x:String(m.x||'').slice(0,2000),i:url(m.i)?String(m.i).slice(0,600):''});return}
+ if(ev=='hndc'){recebeChunk(m);return}
  if(typeof rv0=='function')return rv0(ev,m)};
 })();

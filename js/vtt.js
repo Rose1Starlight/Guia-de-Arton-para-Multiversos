@@ -101,7 +101,7 @@ function vtAssina(){vtDesassina();if(!VT.cid||!NV.sb.channel)return;const c=VT.c
  ch.on('broadcast',{event:'bgimg'},p=>vtRecebeBg(p.payload));
  ch.on('broadcast',{event:'ptr'},p=>{if(window.vtPgRecv)vtPgRecv('ptr',p.payload)});ch.on('broadcast',{event:'png'},p=>{if(window.vtPgRecv)vtPgRecv('png',p.payload)});
  ch.on('broadcast',{event:'bgask'},p=>{const m=p.payload;if(VT.gm&&m&&vtUsada('local:'+m.id))vtEnviaBg('local:'+m.id)});
- ['hnd','anm','sig'].forEach(ev=>ch.on('broadcast',{event:ev},p=>{if(window.vxRecv)vxRecv(ev,p.payload)}));   // handout, animações, sinais extras
+ ['hnd','hndc','anm','sig'].forEach(ev=>ch.on('broadcast',{event:ev},p=>{if(window.vxRecv)vxRecv(ev,p.payload)}));   // handout, animações, sinais extras
  ch.subscribe();VT.canal=ch;
  VT.poll=setInterval(()=>{if(!document.hidden&&VT.open&&!VT.drag)vtCarrega()},20000)}   // plano B (tokens ocultados somem aqui)
 function vtEnvia(x,forca){if(!VT.canal)return;const n=Date.now();if(!forca&&n-VT.tb<50)return;VT.tb=n;

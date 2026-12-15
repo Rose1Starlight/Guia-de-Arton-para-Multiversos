@@ -26,3 +26,13 @@
 .vtm-cb{padding:4px 9px;border-radius:8px;font-size:13px;font-family:var(--fm)}
 .vtm-cb.ok{opacity:.55}
 .vtm-ap{color:#3ddc84}
+
+/* 💀 / 💚 em cada resultado de rolagem do chat + quadro de tipo de dano */
+.cp.cprb{position:relative;padding-right:50px}
+.vtm-rb{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:2px}
+.vtm-rb button{padding:1px 3px;line-height:1;font-size:15px;min-width:22px;min-height:22px;border-radius:6px;opacity:.75;background:transparent;border:1px solid transparent}
+.vtm-rb button:hover,.vtm-rb button:focus-visible{opacity:1;border-color:var(--line,#888)}
+.vtm-rbp{position:fixed;z-index:10001;width:250px;max-width:calc(100vw - 12px);display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--card,#1d1b22);color:var(--ink,var(--tx,#eee));border:1px solid var(--ac,#b3245f);box-shadow:0 8px 30px #000a}
+.vtm-rbp label{display:flex;flex-direction:column;gap:2px;font-size:12px}.vtm-rbp label.chk{flex-direction:row;align-items:center;gap:6px;font-size:13px}
+.vtm-rbp input[type=number],.vtm-rbp select{width:100%;padding:6px;font-size:16px}
+.vtm-rbb{display:flex;gap:6px;flex-wrap:wrap}.vtm-rbb button{flex:1;min-height:36px}
