@@ -189,7 +189,7 @@ const rxChk=(id,l,c,x='')=>`<label class="rxr"><input type="checkbox" data-rx="t
 function rxRenderG(){const root=$('rxg');if(!root)return;
  const n=RULES.filter(r=>rxOn(r[0])).length;
  const g=grp=>RULES.filter(r=>r[1]==grp).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">p. ${r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
- root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
+ root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+(typeof sxCardHTML=='function'?sxCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
  <p class="dica">Conteúdo opcional de <i>Heróis de Arton</i> (cap. 4). O mestre tem a palavra final: ligue só o que o grupo aceitou. As escolhas valem para todas as fichas deste navegador e ficam salvas.</p>
  <div class="row"><b>Estilos de jogo:</b>${Object.entries(PRESETS).map(([k,p])=>`<button class="mini" data-rx="preset" data-id="${k}" title="${esc(p.d)}">${p.n}</button>`).join('')}<button class="mini" data-rx="preset" data-id="">Desligar tudo</button></div>
  <div class="gh">Geração de atributos (p. 280)</div>

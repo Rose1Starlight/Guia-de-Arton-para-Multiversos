@@ -127,3 +127,19 @@ function chResumo(cl,raca){
 /* ao mudar classe/nível/raça: limpa escolhas órfãs e avisa as novas */
 {const _hb=hbAuto;
  hbAuto=function(f){_hb(f);try{if(!f)return;if(chLimpa(f))save();chAviso(f)}catch(e){}}}
+
+/* O Mashin deixou de ser raça: virou o Chassi Mashin do Golem (js/data/escolhas-raca.js).
+   Fichas antigas com a raça “Mashin” são convertidas sem perder poderes: a raça passa a Golem,
+   as maravilhas mecânicas viram escolhas do Golem e entra o Chassi Mashin. (Falta só a fonte de energia: o aviso ✨ pede.) */
+function hbMigraMashin(f){
+ if(!f||norm(f.raca||'')!='mashin')return false;
+ const C=CAT(),cp=o=>JSON.parse(JSON.stringify(o)),chassi=C.pod.find(p=>p.t=='escolha'&&p.s=='Golem'&&p.n=='Chassi Mashin');
+ f.raca='Golem';
+ f.pod=(f.pod||[]).filter(p=>!(p.s=='Mashin'&&(p.n=='Mashin (Chassi)'||p.n=='Maravilha Mecânica (Mashin)'))).map(p=>{
+  if(p.s!='Mashin')return p;
+  const c=C.pod.find(x=>x.t=='escolha'&&x.s=='Golem'&&x.n==p.n);
+  return c?Object.assign(cp(c),{id:p.id}):p});
+ if(chassi&&!f.pod.some(p=>p.t=='escolha'&&p.g=='golem-chassi'))f.pod.push(Object.assign(cp(chassi),{id:uid(),cx:1}));
+ return true}
+{const _sync=hbSync;hbSync=function(f,limpar){hbMigraMashin(f);return _sync(f,limpar)}}
+try{if(typeof FX!='undefined'&&FX&&Array.isArray(FX.fichas)&&FX.fichas.filter(f=>hbMigraMashin(f)).length)saveNow()}catch(e){}

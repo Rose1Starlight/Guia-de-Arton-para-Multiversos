@@ -1,6 +1,6 @@
 /* =====================================================================
    HABILIDADES AUTOMÁTICAS — ao escolher a raça ou mudar a classe/nível, a ficha recebe
-   · as habilidades da raça (poderes raciais “fixos”; os opcionais do Heróis de Arton/Mitos ficam de fora)
+   · as habilidades da raça (poderes raciais “fixos”; os opcionais — Heróis de Arton, Mitos, Prazeres, os que têm “Pré-requisito:” e as listas de escolha — ficam de fora e saem pelo botão Escolher)
    · as habilidades de classe cujo nível já foi alcançado
    Itens adicionados assim levam a marca  auto:true  e acompanham mudanças (raça trocada,
    nível reduzido). O que você adicionou à mão nunca é removido; o que você apagar de um item
@@ -16,7 +16,7 @@ function hbNivel(p,cl){
 function hbDesejadas(f){
  const C=CAT(),out=[],raca=norm(f.raca||'');
  const rs=new Set([raca]);if(/^(aggelus|sulfure)$/.test(raca))rs.add('suraggel');/* Aggelus e Sulfure são suraggels (Herança Divina) */
- if(raca)C.pod.forEach(p=>{if(p.t=='racial'&&!p.o&&!/^Heróis/.test(p.f||'')&&rs.has(norm(p.s)))out.push(p)});
+ if(raca)C.pod.forEach(p=>{if(p.t=='racial'&&!p.o&&!/^Heróis/.test(p.f||'')&&!/Pr[eé]-requisitos?:/.test(p.d||'')&&rs.has(norm(p.s)))out.push(p)});/* poder com “Pré-requisito:” é opcional por natureza: nunca entra sozinho */
  const vistos=new Set();
  f.classes.forEach(c=>{if(!c.n)return;const cl=C.cls.find(k=>k.n==c.n);
   C.pod.forEach(p=>{if(p.t=='ability'&&!p.na&&p.s==c.n&&hbNivel(p,cl)<=c.niv&&!vistos.has(hbKey(p))){vistos.add(hbKey(p));out.push(p)}})});

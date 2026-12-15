@@ -46,10 +46,21 @@ function pzAjustar(p){
   const a=CATALOGO[j.cat]||[],o=a.find(x=>j.cat=='pod'?(x.t==j.t&&x.s==j.s&&x.n==j.n):x.n==j.n);
   if(!o||!j.set)continue;
   for(const k in j.set){PZS.undo.push([o,k,Object.prototype.hasOwnProperty.call(o,k),o[k]]);o[k]=j.set[k]}}}
+/* Complicações do Prazeres de Arton entram na lista de Complicação da aba Regras (só enquanto o pacote está ligado).
+   O texto vem do próprio poder (s:"Complicações"); efeitos numéricos que a ficha sabe somar ficam em PZ_COMP_FX. */
+const PZ_COMP_FX={Cadelinha:{...S(-5,'fort'),def:-2}};
+let PZ_COMP_ADD=[];
+function pzComplicacoes(){
+ try{pzTiraComplicacoes();
+  for(const o of (CATALOGO.pod||[]).filter(p=>p.s=='Complicações'&&p.f&&/^Prazeres/.test(p.f))){
+   if(COMPG.some(x=>x[0]==o.n))continue;
+   const e=[o.n,0,o.d+' ('+o.f+')',PZ_COMP_FX[o.n]||{}];COMPG.push(e);PZ_COMP_ADD.push(e)}
+  COMPG.sort((x,y)=>AZ(x[0],y[0]))}catch(e){}}
+function pzTiraComplicacoes(){try{for(const e of PZ_COMP_ADD){const i=COMPG.indexOf(e);if(i>=0)COMPG.splice(i,1)}}catch(e){}PZ_COMP_ADD=[]}
 function pzRemover(){
  for(const [o,k,tinha,v] of PZS.undo.splice(0).reverse()){if(tinha)o[k]=v;else delete o[k]}
  for(const [cat,o] of PZS.add){const a=CATALOGO[cat],i=a.indexOf(o);if(i>=0)a.splice(i,1)}
- PZS.add=[];PZS.info=null}
+ PZS.add=[];PZS.info=null;pzTiraComplicacoes()}
 function pzBuscar(url){
  return new Promise((ok,erro)=>{
   try{delete window.ARTON_PRAZERES}catch(e){window.ARTON_PRAZERES=undefined}
@@ -61,7 +72,7 @@ function pzBuscar(url){
 async function pzLigar(){
  PZ.on=true;pzSave();PZS.estado='carregando';PZS.msg='';pzRemover();pzRefresh();
  try{
-  const p=await pzBuscar(PZ.url||PZ_URL_PADRAO),r=pzAplicar(p);pzAjustar(p);
+  const p=await pzBuscar(PZ.url||PZ_URL_PADRAO),r=pzAplicar(p);pzAjustar(p);pzComplicacoes();
   PZS.info={nome:p.nome||'Prazeres de Arton',versao:p.versao||'',reg:Array.isArray(p.reg)?p.reg:[],tab:p.tab||null,...r};PZS.estado='ok'
  }catch(e){PZS.estado='erro';PZS.msg=e.message}
  pzRefresh()}
