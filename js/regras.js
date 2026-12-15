@@ -18,7 +18,8 @@ const RULES=[
 ['devo','pers','Devoções Abertas',281,'Qualquer personagem pode ser devoto de qualquer divindade, independente de raça ou classe.'],
 ['comp','pers','Complicações',282,'Na criação, escolha uma (e só uma) complicação e receba um poder geral extra. Complicação de classe só vale se pelo menos metade dos níveis for da classe. † = comportamental: violar faz perder todos os PM até o próximo dia. Os efeitos numéricos são aplicados automaticamente.'],
 ['super','pers','Superação (complicações)',287,'A partir do 11º nível, cumprir uma ação específica (≈ admissão em distinção), gastar T$ 100 por nível e passar num treinamento remove a complicação sem perder o poder recebido.','comp'],
-['idade','pers','Idades Variadas',288,'Sete faixas etárias (criança a ancião) com modificadores, níveis extras e complicações de idade. Substitui os modificadores de idade do livro básico. Faixas ajustadas pela raça (p. 289).'],
+['idade','pers','Idades Variadas',288,'Sete faixas etárias (criança a ancião) com modificadores, níveis extras e complicações de idade. Substitui os modificadores de idade do Jogo do Ano. Faixas ajustadas pela raça (p. 289).'],
+['idadeb','pers','Envelhecimento (Jogo do Ano)','JA','Regra de idade do Tormenta20: Maduro (45 anos) com For, Des e Con −1 e Int, Sab e Car +1; Velho (70 anos) repete os modificadores (total For/Des/Con −3, Int/Sab/Car +2). Longevidade máxima 70 + 2d20 anos. Alternativa às Idades Variadas: ligar uma desliga a outra.'],
 ['velhice','pers','Morte por Velhice',291,'Velhos rolam 1d20 no início de cada aventura (1 = fim); anciões, 1 a 3. Nesse caso sofrem mais uma complicação de idade aleatória e partem ao fim da aventura.','idade'],
 ['obj','pers','Objetivos Heroicos',292,'Um objetivo grandioso e específico dá benefício em cenas relacionadas, penalidade se você se afasta dele e um benefício permanente ao concluir. Só um benefício por aventura.'],
 ['papel','pers','Papéis no Grupo',294,'Cada jogador assume uma função de mesa (advogado, arquivista, bibliotecário, cartógrafo, enfermeiro, estrategista, teratólogo, tesoureiro, xerife) e recebe +1 PM ou +1 numa perícia. O mestre não tem papel.'],
@@ -138,6 +139,11 @@ const FAIXAS={crianca:{n:'Criança',i:[9,12],fx:{'atr:for':-2,'atr:con':-1,'atr:
  maduro:{n:'Maduro',i:[40,59],fx:{},k:2,niv:1,t:'Veterano Calejado: +1 nível inicial; duas complicações de idade.'},
  velho:{n:'Velho',i:[60,79],fx:{'atr:for':-1,'atr:des':-1,'atr:con':-1},k:3,niv:2,t:'Ai Minhas Costas: +2 níveis; For/Des/Con −1; três complicações; Aumento de Atributo bloqueado para atributos físicos.'},
  anciao:{n:'Ancião',i:[80,null],fx:{'atr:for':-2,'atr:des':-2,'atr:con':-2},k:4,niv:3,t:'O Inverno da Vida: +3 níveis; For/Des/Con −2; quatro complicações; Aumento de Atributo bloqueado para atributos físicos.'}};
+/* Envelhecimento do livro básico: os efeitos de Velho já somam os de Maduro (modificadores cumulativos) */
+const IDB={normal:{n:'Normal',a:0,fx:{},t:'Sem modificadores de idade.'},
+ maduro:{n:'Maduro',a:45,fx:{'atr:for':-1,'atr:des':-1,'atr:con':-1,'atr:int':1,'atr:sab':1,'atr:car':1},t:'For −1, Des −1, Con −1, Int +1, Sab +1, Car +1.'},
+ velho:{n:'Velho',a:70,fx:{'atr:for':-3,'atr:des':-3,'atr:con':-3,'atr:int':2,'atr:sab':2,'atr:car':2},t:'Maduro (For/Des/Con −1, Int/Sab/Car +1) mais Velho (For/Des/Con −2, Int/Sab/Car +1), pois os modificadores são cumulativos. Total: For −3, Des −3, Con −3, Int +2, Sab +2, Car +2.'}};
+const rxIdb=(f,k)=>k=='normal'?'abaixo de '+Math.round(45*rxMult(f.raca).m)+' anos':Math.round(IDB[k].a*rxMult(f.raca).m)+'+ anos';
 /* multiplicador de idade da raça (p. 289) */
 function rxMult(raca){const r=norm(raca||'');if(/^(anao|meio-elfo|qareen)$/.test(r))return {m:2,de:'adulto'};if(/^(dahllan|duende|eiradaan|elfo|golem|osteon|satiro|silfide)$/.test(r))return {m:5,de:'adulto'};if(/^(goblin|trog)$/.test(r))return {m:.7,de:'todos'};return {m:1,de:'adulto'}}
 function rxFaixa(f,k){const F=FAIXAS[k],{m,de}=rxMult(f.raca),ks=Object.keys(FAIXAS),pos=ks.indexOf(k),mul=(de=='todos'||pos>=3)?m:1,a=Math.round(F.i[0]*mul),b=F.i[1]==null?null:Math.round(F.i[1]*mul);return b==null?a+'+':a+'–'+b}
@@ -163,6 +169,7 @@ function rxAtivos(f){const L=[],R=f.rx;
  if(rxOn('idade')){const F=FAIXAS[R.idade];const fx=F&&(R.rejuv?Object.fromEntries(Object.entries(F.fx).filter(([,v])=>v>0)):F.fx);
   if(fx&&Object.keys(fx).length)L.push({n:'Faixa etária: '+F.n+(R.rejuv?' (rejuvenescido)':''),fx});
   (R.idc||[]).slice(0,F&&!R.rejuv?F.k:0).forEach(n=>{const c=COMPI.find(x=>x[0]==n);if(c)L.push({n:c[0],fx:c[2]||{},d:c[1]})})}
+ if(rxOn('idadeb')){const B=IDB[R.idb]||IDB.normal;if(Object.keys(B.fx).length)L.push({n:'Envelhecimento: '+B.n,fx:B.fx})}
  if(rxOn('comp')&&R.comp&&!(R.super&&rxOn('super'))){const c=COMPG.find(x=>x[0]==R.comp)||COMPC.find(x=>x[1]==R.comp);if(c)L.push({n:'Complicação: '+(c[3]!==undefined&&typeof c[1]=='string'?c[1]:c[0]),fx:(typeof c[1]=='string'?c[4]:c[3])||{}})}
  if(rxOn('obj')&&R.obj.t&&OBJ[R.obj.t]){const o=OBJ[R.obj.t];if(R.obj.ok)L.push({n:'Objetivo concluído',fx:o[6]});else if(R.obj.ben)L.push({n:'Benefício de objetivo',fx:o[5]})}
  if(rxOn('papel')&&R.papel&&PAPEIS[R.papel])L.push({n:'Papel: '+PAPEIS[R.papel][0],fx:PAPEIS[R.papel][3]});
@@ -188,7 +195,7 @@ const DADOS=[3,4,6,8,10,12];
 const rxChk=(id,l,c,x='')=>`<label class="rxr"><input type="checkbox" data-rx="tog" data-id="${id}" ${c?'checked':''}> ${l}${x}</label>`;
 function rxRenderG(){const root=$('rxg');if(!root)return;
  const n=RULES.filter(r=>rxOn(r[0])).length;
- const g=grp=>RULES.filter(r=>r[1]==grp).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">p. ${r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
+ const g=grp=>RULES.filter(r=>r[1]==grp).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">${typeof r[3]=='number'?'p. '+r[3]:r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
  root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+(typeof sxCardHTML=='function'?sxCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
  <p class="dica">Conteúdo opcional de <i>Heróis de Arton</i> (cap. 4). O mestre tem a palavra final: ligue só o que o grupo aceitou. As escolhas valem para todas as fichas deste navegador e ficam salvas.</p>
  <div class="row"><b>Estilos de jogo:</b>${Object.entries(PRESETS).map(([k,p])=>`<button class="mini" data-rx="preset" data-id="${k}" title="${esc(p.d)}">${p.n}</button>`).join('')}<button class="mini" data-rx="preset" data-id="">Desligar tudo</button></div>
@@ -229,6 +236,11 @@ function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0]));
   ${F.niv?`<p class="dica">⬆ Comece com <b>+${F.niv} nível${F.niv>1?'s':''}</b> em relação ao grupo (ajuste a classe no topo da ficha).</p>`:''}
   ${n&&!R.rejuv?`<div class="gh">Complicações de idade (${n}${R.idade=='adulto'?', opcional':''})</div><div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${Array.from({length:n},(_,i)=>fld('Complicação '+(i+1),`<select data-rx="idc" data-id="${i}">${optsOf(opts,(R.idc||[])[i],'—')}</select>`)).join('')}</div>${(R.idc||[]).slice(0,n).filter(Boolean).map(x=>{const c=COMPI.find(y=>y[0]==x);return c?`<p class="dica"><b>${esc(c[0])}.</b> ${esc(c[1])}</p>`:''}).join('')}`:''}
   ${!R.rejuv&&rxOn('velhice')&&['velho','anciao'].includes(R.idade)?`<div class="row" style="margin-top:8px"><button data-rx="velhice">🎲 Rolar fim da vida (início de aventura)</button><span class="mut2">${R.idade=='velho'?'1 = fim':'1 a 3 = fim'}</span></div>`:''}`)}
+ if(rxOn('idadeb')){const B=IDB[R.idb]||IDB.normal,m=rxMult(f.raca).m;
+  h+=sec('Envelhecimento (Jogo do Ano)',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${sel('idb','Faixa etária',Object.entries(IDB).map(([k,v])=>[k,`${v.n} (${rxIdb(f,k)})`]),R.idb||'normal')}</div>
+  <p class="dica"><b>${esc(B.n)}.</b> ${esc(B.t)}${m!=1?` <i>Idades ajustadas para ${esc(f.raca)} (×${m}).</i>`:''}</p>
+  <p class="dica">Longevidade máxima: <b>${R.lmax?esc(String(R.lmax))+' anos':'70 + 2d20 anos'}</b>${m!=1&&!R.lmax?` (×${m} para ${esc(f.raca)})`:''}.</p>
+  <div class="row"><button data-rx="lmax">🎲 Rolar longevidade máxima</button></div>`)}
  if(rxOn('comp')){const c=COMPG.find(x=>x[0]==R.comp)||COMPC.find(x=>x[1]==R.comp),txt=c?(typeof c[1]=='string'?c[3]:c[2]):'',nm=c?(typeof c[1]=='string'?c[1]:c[0]):'',dag=c?(typeof c[1]=='string'?c[2]:c[1]):0;
   h+=sec('Complicação',`<label class="fld">Complicação (só uma)<select data-rx="set" data-id="comp"><option value="">—</option><optgroup label="Gerais">${COMPG.map(x=>`<option value="${esc(x[0])}"${x[0]==R.comp?' selected':''}>${esc(x[0])}${x[1]?' †':''}</option>`).join('')}</optgroup>${[...new Set(COMPC.map(x=>x[0]))].map(cl=>`<optgroup label="${cl}">${COMPC.filter(x=>x[0]==cl).map(x=>`<option value="${esc(x[1])}"${x[1]==R.comp?' selected':''}>${esc(x[1])}${x[2]?' †':''}</option>`).join('')}</optgroup>`).join('')}</select></label>
   ${c?`<p class="dica"><b>${esc(nm)}${dag?' †':''}.</b> ${esc(txt)}${dag?' <i>(comportamental: violar = perde todos os PM até o próximo dia)</i>':''}</p><p class="dica">🎁 Você recebe <b>um poder geral extra</b> (cumprindo os pré-requisitos) — adicione em Poderes. Complicação de classe só dá o poder se ≥ metade dos níveis for nessa classe.</p>`:''}
@@ -273,7 +285,7 @@ function rxRodar(expr){return rolar(expr)}
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
  if(d.rx===undefined&&d.rxRa===undefined)return;
  const f=cur();
- if(d.rx=='tog'){RX.on[d.id]=el.checked;if(!el.checked)RULES.filter(r=>r[5]==d.id).forEach(r=>delete RX.on[r[0]]);rxSave();rxRenderG();return}
+ if(d.rx=='tog'){RX.on[d.id]=el.checked;if(el.checked&&d.id=='idadeb'){delete RX.on.idade;delete RX.on.velhice}if(el.checked&&d.id=='idade')delete RX.on.idadeb;if(!el.checked)RULES.filter(r=>r[5]==d.id).forEach(r=>delete RX.on[r[0]]);rxSave();rxRenderG();return}
  if(d.rx=='attr'){RX.attr=el.value;rxSave();rxRenderG();return}
  if(d.rx=='ruido'){RX.mas.ruido=el.value;rxSave();rxRenderG();return}
  if(d.rx=='domn'){RX.dom.niv=+el.value;rxSave();rxRenderG();return}
@@ -318,6 +330,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rx]');if(
   else if(dif<0)res='Continua moribundo';else if(dif>=5)res='Perde moribundo e acorda com 1 PV';else res='Perde moribundo e acorda em 1d4 horas com 1 PV';
   save();renderFichas();logRoll('Teste de morte (CD '+cd+')','1d20'+sgn(D.atr.con),'d20='+r+' · '+res,tot,dif<-9?'fail':dif>=0?'crit':'');toast(res);break}
  case 'desafiar':{const p=rxPat(D.nivel),x=rolar('2d6',p);f.pm.t+=x.tot;save();renderFichas();logRoll('Desafiando a morte',`2d6 ×${p} PM temp.`,x.det,x.tot,'crit');break}
+ case 'lmax':{const m=rxMult(f.raca).m,x=rolar('2d20+70'),v=Math.round(x.tot*m);f.rx.lmax=v;save();renderFichas();logRoll('Longevidade máxima','70 + 2d20'+(m!=1?' ×'+m:''),x.det,v,'');toast('Longevidade máxima: '+v+' anos');break}
  case 'velhice':{const r=d_(20),lim=f.rx.idade=='velho'?1:3;logRoll('Fim da vida (1d20)','1d20','limite '+(lim==1?'1':'1–'+lim),r,r<=lim?'fail':'');if(r<=lim){const c=COMPI[d_(COMPI.length)-1];toast('O tempo se esgota! Complicação aleatória nesta aventura: '+c[0]+' — '+c[1])}break}
  }});
 document.addEventListener('input',e=>{if(e.target.id=='rx-pq')rxOut('rx-pt',rxPratos(e.target.value))});
