@@ -38,11 +38,11 @@ function treeHTML(){
 function fbarHTML(){
  const f=cur();
  return `<div class="shead"><b>📜 Fichas</b><small>${locais().length}</small><span class="grow"></span><button class="mini" data-pa="side" title="Recolher a lista" aria-label="Recolher a lista">«</button></div>
- <div class="stool"><button class="pri" data-a="nova">＋ Ficha</button><button data-pa="pnova" data-id="">📁 Pasta</button><button data-a="imp">⇪ Importar</button></div>
+ ${typeof scBarHTML=='function'?scBarHTML():''}<div class="stool"><button class="pri" data-a="nova">＋ Ficha</button><button data-pa="pnova" data-id="">📁 Pasta</button><button data-a="imp">⇪ Importar</button><button data-fc="importar" title="Importar uma ficha digitando um código">🔢 Código</button></div>
  <input type="search" id="fq" placeholder="Filtrar fichas…" value="${esc(UI.fq||'')}" aria-label="Filtrar fichas">
  <div class="ftree" id="ftree" data-droproot="1">${treeHTML()}</div>
  <div class="rootdrop" data-droproot="1">⤓ Solte aqui para tirar da pasta</div>
- <div class="sfoot">${f?`<button data-a="dup" title="Duplicar a ficha ativa">⧉ Duplicar</button><button data-a="exp" title="Exportar a ficha ativa">⇩ Exportar</button>`:''}<button data-a="expall" title="Exportar todas as fichas e pastas">⇩ Todas</button>${f?`<button data-a="del" title="Excluir a ficha ativa">🗑 Excluir</button>`:''}</div>`}
+ <div class="sfoot">${f?`<button data-a="dup" title="Duplicar a ficha ativa">⧉ Duplicar</button><button data-a="exp" title="Exportar a ficha ativa">⇩ Exportar</button><button data-fc="gerar" title="Gerar código para compartilhar a ficha ativa (15 min)">🔢 Código</button>`:''}<button data-a="expall" title="Exportar todas as fichas e pastas">⇩ Todas</button>${f?`<button data-a="del" title="Excluir a ficha ativa">🗑 Excluir</button>`:''}</div>`}
 
 /* redesenha a lateral preservando rolagem e foco do filtro.
    Só mexe no DOM se o conteúdo mudou: evita perder cliques quando um campo perde o foco

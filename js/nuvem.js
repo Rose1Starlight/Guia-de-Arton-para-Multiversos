@@ -50,12 +50,13 @@ async function nvSessao(ses){
    await nvCarregarCamps();
    if(typeof entIniciar=='function')entIniciar();   // entregas de itens (js/entregas.js)
    if(typeof vcAgendar=='function')vcAgendar(800);   // fichas locais vinculadas (js/vinculo.js)
+   if(typeof scIniciar=='function')scIniciar();   // fichas sincronizadas entre aparelhos (js/sync-contas.js)
   }else{nvLimpar();NV.estado='deslogado';NV.modo='entrar'}
  }catch(e){NV.erro=nvMsg(e)}
  if(view=='campanhas')nvRender();
 }
 function nvLimpar(){
- nvDesassinar();clearTimeout(NV.tsync);if(typeof entParar=='function')entParar();if(typeof vcParar=='function')vcParar();
+ nvDesassinar();clearTimeout(NV.tsync);if(typeof scParar=='function')scParar();if(typeof entParar=='function')entParar();if(typeof vcParar=='function')vcParar();
  FX.fichas=FX.fichas.filter(f=>!ehNuvem(f));Object.keys(NVMETA).forEach(k=>delete NVMETA[k]);
  if(!cur())FX.ativa=(FX.fichas[0]||{}).id||'';
  Object.assign(NV,{user:null,nome:'',login:'',conta:false,camps:[],camp:null,membros:[],perfis:{},lista:[],grants:[],perm:{},dlg:null});

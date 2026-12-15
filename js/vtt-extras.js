@@ -209,6 +209,7 @@ function menu(btn){const gm=edita();VX.menu(btn,[
  gm?['🎵 Música desta cena…',abreSom]:null,
  ['📦 Dar item ao token selecionado…',abreItem],
  gm?'-':null,
+ gm&&VT.cid?['👁 Link de espectador…',()=>window.vtEspGm&&vtEspGm()]:null,
  gm?['👁 Ver como jogador',()=>previa(true)]:(VX.previa?['↩ Voltar a ver como mestre',()=>previa(false)]:null),
  gm?['💾 Exportar esta cena (.json)',()=>exporta(false)]:null,
  gm?['💾 Exportar a mesa inteira (.json)',()=>exporta(true)]:null,

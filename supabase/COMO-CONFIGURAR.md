@@ -125,3 +125,13 @@ select id, status_code, content from net._http_response order by id desc limit 1
 - **Arquivo que já estava só no aparelho:** edite a faixa (✏️) e use **☁️ Enviar para a nuvem**.
 - **Sem login ou sem rodar o SQL:** o arquivo fica só no navegador do mestre e toca apenas para ele (o site avisa o motivo).
 - Apagar a faixa da biblioteca também apaga o arquivo da nuvem. O plano grátis tem 1 GB no total.
+
+
+## ☁️ (Opcional) Fichas sincronizadas entre aparelhos
+Para ter as fichas da aba **Fichas** iguais no celular e no computador (mesma conta): no **SQL Editor** rode `supabase/fichas-conta.sql` (uma vez; pode repetir sem problema). Pronto — nada mais a configurar. Detalhes e o que acontece em conflito: veja o `LEIAME.md`.
+
+## Importar ficha por código (opcional)
+Rode `supabase/ficha-codigo.sql` no SQL Editor (uma vez; é idempotente). Depois, na aba **Fichas**: **🔢 Gerar código** (precisa estar logado) mostra um código de 6 letras/números válido por 15 min — passou o tempo, é gerado outro automaticamente. Quem recebe usa **🔢 Importar por código** (não precisa de conta) e ganha uma cópia da ficha.
+
+## Espectadores da mesa (opcional)
+Rode `supabase/vtt-espectador.sql` (uma vez; idempotente). Depois, na mesa tática de uma campanha, o mestre abre **Mesa ▸ 👁 Link de espectador…**, liga e copia o link (`…/?assistir=TOKEN`). Quem abrir o link (sem conta) assiste: vê mapa e tokens visíveis, arrasta/zoom, ouve a jukebox e analisa criaturas (só nome e tipo). **Gerar novo link** invalida o anterior na hora; **Desligar** bloqueia todos. PV/PM/Defesa e fichas vinculadas dos tokens nunca saem do servidor para espectadores.

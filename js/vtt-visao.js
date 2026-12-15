@@ -52,7 +52,7 @@ function segsVis(){const C=mesh(),W=(C.par||[]).filter(bloqVis),sig=W.map(w=>w.a
 const CV={};
 const cvs=(k,w,h)=>{let c=CV[k];if(!c)c=CV[k]=document.createElement('canvas');if(c.width!=w||c.height!=h){c.width=w;c.height=h}return c};
 function ov(){let o=$('vxfog');if(o)return o;const t=$('vtt');if(!t)return null;o=document.createElement('canvas');o.id='vxfog';t.appendChild(o);return o}
-const fontes=()=>{const eu=typeof vtMe=='function'?vtMe():null,m=gmI();
+const fontes=()=>{const eu=typeof vtMe=='function'?vtMe():null,m=gmI()||!!VT.esp;   /* espectador vê o que o conjunto dos jogadores vê */
  return vtToks().filter(t=>t.vz||(VT.cid?(m?!!t.owner:(!!eu&&t.owner==eu)):!!t.char))};
 const luzes=()=>{const C=mesh(),A=(C.luz||[]).filter(l=>l.on!==false).map(l=>({x:l.x,y:l.y,r:l.r,d:l.d,cor:l.cor}));
  vtToks().forEach(t=>{if(t.luz&&(t.luz.r>0||t.luz.d>0)&&(!t.oculto||VT.gm))A.push({x:t.x+t.tam/2,y:t.y+t.tam/2,r:t.luz.r,d:t.luz.d,cor:t.luz.cor})});return A.map(l=>({x:l.x,y:l.y,r:Math.max(0,l.r)/C.m,d:Math.max(0,l.d)/C.m,cor:okCor(l.cor,'#ffd9a0')}))};

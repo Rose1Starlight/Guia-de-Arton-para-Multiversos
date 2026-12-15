@@ -1,0 +1,5 @@
+/* ☁️ faixa de sincronização de fichas (js/sync-contas.js) */
+.scbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px dashed color-mix(in srgb,var(--ac) 40%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--ac) 5%,transparent);font-size:12px}
+.scbar .scst{flex:1 1 120px;min-width:0;line-height:1.25;color:var(--mut)}
+.scbar.w{border-color:#e5484d}.scbar.w .scst{color:#ff8a8f}
+.scbar button{padding:2px 9px;border-radius:8px}
