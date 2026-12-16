@@ -32,10 +32,14 @@ const gmVT=()=>!!VT.gm;
 /* ---------- imagens (pintadas com a cor do jogador, em cache) ---------- */
 const IMG={},TINT={};
 function img(k){let i=IMG[k];if(!i){i=IMG[k]=new Image();i.onload=agenda;i.src='ping/assets/'+EST[k].f}return i}
-function icone(g,k,cor,x,y,tam){const e=EST[k]||EST.alvo,i=img(k);if(!i.complete||!i.naturalWidth)return;let c=i;
- if(e.t){const key=k+cor;c=TINT[key];if(!c){c=TINT[key]=document.createElement('canvas');c.width=c.height=128;const h=c.getContext('2d');h.drawImage(i,0,0,128,128);h.globalCompositeOperation='source-in';h.fillStyle=cor;h.fillRect(0,0,128,128)}}
- g.save();g.shadowColor='#000d';g.shadowBlur=7;g.drawImage(c,x-e.hx*tam,y-e.hy*tam,tam,tam);g.restore()}
-function rotulo(g,x,y,tx,cor){g.save();g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(tx).width+12,h=18;
+function icone(g,k,cor,x,y,tam){const e=EST[k]||EST.alvo,i=img(k);if(!i.complete||!i.naturalWidth)return;
+ /* sombra e cor ficam pré-renderizadas num canvas de 160px (16px de folga) — nada de shadowBlur a cada quadro */
+ const key=k+(e.t?cor:'');let c=TINT[key];
+ if(!c){let b=i;if(e.t){b=document.createElement('canvas');b.width=b.height=128;const h=b.getContext('2d');h.drawImage(i,0,0,128,128);h.globalCompositeOperation='source-in';h.fillStyle=cor;h.fillRect(0,0,128,128)}
+  c=TINT[key]=document.createElement('canvas');c.width=c.height=160;const h=c.getContext('2d');h.shadowColor='#000d';h.shadowBlur=7;h.drawImage(b,16,16,128,128)}
+ const f=tam/128;g.drawImage(c,x-e.hx*tam-16*f,y-e.hy*tam-16*f,160*f,160*f)}
+const LW={};
+function rotulo(g,x,y,tx,cor){g.save();g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='middle';const w=(LW[tx]??=g.measureText(tx).width)+12,h=18;
  g.fillStyle='rgba(8,8,20,.78)';g.strokeStyle=cor;g.lineWidth=1.5;g.beginPath();(g.roundRect?g.roundRect(x-w/2,y-h/2,w,h,9):g.rect(x-w/2,y-h/2,w,h));g.fill();g.stroke();
  g.fillStyle='#fff';g.fillText(tx,x,y+.5);g.restore()}
 
@@ -47,9 +51,13 @@ const base=()=>({u:eu(),n:nome(),c:minhaCor(),s:+P.esc,cena:vtVerId()});
 
 /* ---------- ponteiro (meu) ---------- */
 const ptrAtivo=()=>tecla||P.sempre;
-function mandaPtr(forca){if(!ME.on||!last)return;const n=Date.now();if(!forca&&n-ME.tm<50)return;ME.tm=n;envia('ptr',Object.assign(base(),{g:P.ptr,x:last.x,y:last.y,on:1}))}
-function ligaPtr(){if(ME.on)return;ME.on=true;const cv=$('vtcv');if(cv)cv.classList.add('vtpg-ptr');mandaPtr(true);clearInterval(ME.hb);ME.hb=setInterval(()=>mandaPtr(true),1000);agenda()}
-function desligaPtr(){if(!ME.on)return;ME.on=false;clearInterval(ME.hb);const cv=$('vtcv');if(cv)cv.classList.remove('vtpg-ptr');envia('ptr',{u:eu(),on:0});agenda()}
+function mandaPtr(forca){if(!ME.on||!last)return;const n=Date.now();
+ if(!forca){
+  if(n-ME.tm<90){if(!ME.tt)ME.tt=setTimeout(()=>{ME.tt=0;mandaPtr(true)},90-(n-ME.tm));return}   /* ≤ ~11 msgs/s; a última posição sempre é enviada */
+  if(ME.lx!==undefined&&Math.abs(last.x-ME.lx)<.5&&Math.abs(last.y-ME.ly)<.5)return}
+ ME.tm=n;ME.lx=last.x;ME.ly=last.y;envia('ptr',Object.assign(base(),{g:P.ptr,x:Math.round(last.x*10)/10,y:Math.round(last.y*10)/10,on:1}))}
+function ligaPtr(){if(ME.on)return;ME.on=true;ME.lx=undefined;const cv=$('vtcv');if(cv)cv.classList.add('vtpg-ptr');mandaPtr(true);clearInterval(ME.hb);ME.hb=setInterval(()=>mandaPtr(true),1000);agenda()}
+function desligaPtr(){if(!ME.on)return;ME.on=false;clearInterval(ME.hb);clearTimeout(ME.tt);ME.tt=0;const cv=$('vtcv');if(cv)cv.classList.remove('vtpg-ptr');envia('ptr',{u:eu(),on:0});agenda()}
 
 /* ---------- ping ---------- */
 function addPing(m){PINGS.push({x:m.x,y:m.y,c:m.c,g:m.g,s:m.s,d:m.d,n:m.n,t0:performance.now(),own:m.u==eu()});if(PINGS.length>40)PINGS.shift();agenda()}
@@ -62,7 +70,8 @@ window.vtPgPing=ping;
 const COR=/^#[0-9a-f]{6}$/i;
 window.vtPgRecv=(ev,m)=>{if(!m||typeof m!='object'||m.u==eu())return;
  if(ev=='ptr'){if(!m.on){delete REM[m.u];agenda();return}if(!P.mostra)return;
-  REM[m.u]={n:String(m.n||'Jogador').slice(0,40),c:COR.test(m.c)?m.c:'#ff2bd6',g:EST[m.g]?m.g:'seta',s:num(m.s,.5,3,1),x:num(m.x,-1e5,1e5,0),y:num(m.y,-1e5,1e5,0),cena:m.cena,ts:performance.now()};agenda();return}
+  const nx=num(m.x,-1e5,1e5,0),ny=num(m.y,-1e5,1e5,0),o=REM[m.u],mesma=o&&o.cena==m.cena;
+  REM[m.u]={n:String(m.n||'Jogador').slice(0,40),c:COR.test(m.c)?m.c:'#ff2bd6',g:EST[m.g]?m.g:'seta',s:num(m.s,.5,3,1),x:mesma?o.x:nx,y:mesma?o.y:ny,tx:nx,ty:ny,cena:m.cena,ts:performance.now()};agenda();return}
  if(ev=='png'){if(!mesmaCena(m))return;
   const q={u:m.u,n:String(m.n||'Jogador').slice(0,40),c:COR.test(m.c)?m.c:'#ff2bd6',g:EST[m.g]?m.g:'alvo',s:num(m.s,.5,3,1),d:num(m.d,1,10,4),x:num(m.x,-1e5,1e5,0),y:num(m.y,-1e5,1e5,0)};
   addPing(q);
@@ -75,13 +84,15 @@ function vaPara(x,y){const cv=$('vtcv');if(!cv)return;const r=cv.getBoundingClie
 function overlay(){let o=$('vtpgov');if(o)return o;const t=$('vtt');if(!t)return null;o=document.createElement('canvas');o.id='vtpgov';t.appendChild(o);return o}
 const easeBack=u=>{const c=1.7;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2)};
 function pinta(){const o=overlay(),cv=$('vtcv');if(!o||!cv||!VT.open){return false}
- const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
- o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';
+ const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.5);
+ const sig=r.left+'|'+r.top+'|'+r.width+'|'+r.height;if(o._sig!==sig){o._sig=sig;o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px'}
  if(o.width!=Math.round(r.width*d)||o.height!=Math.round(r.height*d)){o.width=Math.round(r.width*d);o.height=Math.round(r.height*d)}
  const g=o.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
  const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,now=performance.now();let vivo=anim>0;
  /* ponteiros dos outros (somem 3,5 s sem sinal) */
- for(const u in REM){const m=REM[u],idade=now-m.ts;if(idade>3500){delete REM[u];continue}vivo=true;if(!mesmaCena(m))continue;
+ for(const u in REM){const m=REM[u],idade=now-m.ts;if(idade>3500){delete REM[u];continue}vivo=true;
+  const dx=m.tx-m.x,dy=m.ty-m.y;if(Math.abs(dx)+Math.abs(dy)>.3){m.x+=dx*.35;m.y+=dy*.35}else{m.x=m.tx;m.y=m.ty}   /* suaviza entre os pacotes */
+  if(!mesmaCena(m))continue;
   const x=X(m.x),y=Y(m.y);if(x<-40||y<-40||x>r.width+40||y>r.height+40)continue;
   g.save();g.globalAlpha=idade>3000?(3500-idade)/500:1;const tam=Math.max(24,Math.min(70,S*.7))*m.s*(1+.05*Math.sin(now/260));
   icone(g,m.g,m.c,x,y,tam);rotulo(g,x+tam*.5,y+tam*.95,m.n,m.c);g.restore()}
@@ -100,7 +111,8 @@ function pinta(){const o=overlay(),cv=$('vtcv');if(!o||!cv||!VT.open){return fal
   icone(g,p.g,cor,x,y,tam);const e=EST[p.g]||EST.alvo;rotulo(g,x,y-e.hy*tam-12,p.n,cor);g.restore()}
  if(!vivo)g.clearRect(0,0,r.width,r.height);
  return vivo}
-function quadro(){raf=0;if(pinta())agenda()}
+let LF=0;
+function quadro(t){raf=0;const lim=PINGS.length?16:30;if(t-LF<lim){agenda();return}LF=t;if(pinta())agenda()}
 function agenda(){if(!raf)raf=requestAnimationFrame(quadro)}
 
 /* ---------- entradas: mouse/toque e teclado ---------- */

@@ -86,3 +86,9 @@
 .vn-polb{opacity:.55}.vn-polb.on{opacity:1;background:#3a0b16;border-color:#ff5a6e}
 .vn-bt .vn-polb{padding:1px 9px}
 .vn-quebrado{filter:drop-shadow(0 0 2px #ff5a6e88)}
+
+/* tamanho livre: alça no canto inferior direito */
+#vnq .vn-rz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,transparent 52%,var(--ac) 52% 60%,transparent 60% 72%,var(--ac) 72% 80%,transparent 80%);border-bottom-right-radius:14px;opacity:.8}
+#vnq .vn-rz:hover{opacity:1}
+#vnq.vn-fixo .vn-corpo,#vnq.vn-fixo .vn-cx{flex:1 1 auto}
+@media(max-width:700px){#vnq .vn-rz{display:none}}

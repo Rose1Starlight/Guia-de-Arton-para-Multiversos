@@ -231,9 +231,19 @@
 
  function monta(){
   el=document.createElement('section');el.id='vnq';el.setAttribute('role','dialog');el.setAttribute('aria-label','Vínculos');
-  el.innerHTML='<header class="vn-cab"><b>💞 Vínculos</b><span class="grow"></span><button data-a="som" title="Som ao subir/descer de rank">🔔</button><button data-a="fecha" aria-label="Fechar">✕</button></header><div class="vn-corpo"></div>';
+  el.innerHTML='<header class="vn-cab"><b>💞 Vínculos</b><span class="grow"></span><button data-a="som" title="Som ao subir/descer de rank">🔔</button><button data-a="fecha" aria-label="Fechar">✕</button></header><div class="vn-corpo"></div><div class="vn-rz" title="Arraste para mudar o tamanho (duplo clique volta ao automático)" aria-label="Redimensionar"></div>';
   (document.getElementById('vtt')||document.body).appendChild(el);
   if(ui.x!=null&&innerWidth>700){el.style.left=Math.min(ui.x,innerWidth-120)+'px';el.style.top=Math.min(Math.max(ui.y,0),innerHeight-80)+'px'}
+  const tam=(w,h)=>{el.style.width=w+'px';el.style.height=h+'px';el.style.maxHeight='none';el.classList.add('vn-fixo')};
+  if(ui.w&&ui.h&&innerWidth>700)tam(Math.min(ui.w,innerWidth-10),Math.min(ui.h,innerHeight-10));
+  /* redimensionar pelo canto inferior direito (qualquer tamanho; duplo clique = automático) */
+  const rz=el.querySelector('.vn-rz');
+  rz.addEventListener('pointerdown',e=>{if(innerWidth<=700)return;e.preventDefault();e.stopPropagation();rz.setPointerCapture(e.pointerId);
+   const r=el.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,w0=r.width,h0=r.height;
+   const mv=ev=>{tam(Math.max(260,Math.min(innerWidth-r.left,w0+ev.clientX-x0)),Math.max(180,Math.min(innerHeight-r.top,h0+ev.clientY-y0)))};
+   const up=()=>{rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up);const q=el.getBoundingClientRect();ui.w=Math.round(q.width);ui.h=Math.round(q.height);salvaUi()};
+   rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up)});
+  rz.addEventListener('dblclick',()=>{el.style.width=el.style.height=el.style.maxHeight='';el.classList.remove('vn-fixo');delete ui.w;delete ui.h;salvaUi()});
   ['keydown','keyup'].forEach(k=>el.addEventListener(k,e=>e.stopPropagation()));
   el.addEventListener('contextmenu',e=>e.stopPropagation());
   /* arrastar pelo cabeçalho */
