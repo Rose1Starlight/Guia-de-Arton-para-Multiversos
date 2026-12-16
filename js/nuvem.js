@@ -37,7 +37,7 @@ function nvInit(){
  try{NV.sb=supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){NV.estado='semlib';return}
  NV.estado='carregando';
  NV.sb.auth.onAuthStateChange((ev,ses)=>{setTimeout(()=>nvSessao(ses),0)});   // sem await dentro do callback (evita travar o cliente)
- NV.poll=setInterval(()=>{if(NV.camp&&!document.hidden)nvAgendaRecarga();if(NV.user&&!document.hidden&&typeof entCarregar=='function')entCarregar().catch(()=>{})},30000);   // plano B se o tempo real cair
+ NV.poll=setInterval(()=>{if(NV.camp&&!document.hidden)nvAgendaRecarga();if(NV.user&&!document.hidden&&typeof entCarregar=='function')entCarregar().catch(()=>{})},90000);   // plano B se o tempo real cair (poupa egress)
 }
 async function nvSessao(ses){
  try{

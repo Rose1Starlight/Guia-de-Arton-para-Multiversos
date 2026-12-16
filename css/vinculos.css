@@ -95,3 +95,9 @@
 
 /* apagar vínculo */
 #vnq .vn-del{background:none;border-color:#ff5a6e66}#vnq .vn-qc h4 .vn-del{font-size:13px;padding:0 6px;margin-left:6px;vertical-align:middle}
+
+/* descrição do mestre visível aos jogadores */
+.vn-desc{grid-column:1/-1;margin:6px 0 4px;font-size:13px}.vn-desc summary{cursor:pointer;font-weight:700}
+.vn-desc p,.vn-gmd p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}
+.vn-gmd{padding:8px 10px;border-left:3px solid var(--ac);background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:0 10px 10px 0;font-size:13.5px}
+#vnq .vn-qa .vn-desc{color:#fff}

@@ -87,7 +87,16 @@ function vtSalvaT(t,agora){if(!VT.cid){vtLocalSalva();return}clearTimeout(VT.tmr
  if(agora)f();else VT.tmr[t.id]=setTimeout(f,300)}
 function vtSalvaC(){if(!VT.cid){vtLocalSalva();return}if(!VT.gm)return;clearTimeout(VT.tmr.c);const cid=VT.cid,M=VT.mesa;
  VT.tmr.c=setTimeout(async()=>{try{const {error}=await NV.sb.from('vtt_cenas').upsert({campaign_id:cid,data:M});if(error)throw error}catch(e){vtErro(e)}},400)}
-async function vtCarrega(){const c=VT.cid;if(!c)return;
+/* poupa egress: o "plano B" NÃO rebaixa mais os tokens (cada um leva a imagem embutida). Só consulta os ids (leve);
+   se a lista mudou, ou o tempo real caiu há mais de 5 min, aí sim faz a carga completa. */
+async function vtPollLeve(){const c=VT.cid;if(!c)return;
+ try{const r=await NV.sb.from('vtt_tokens').select('id').eq('campaign_id',c);if(r.error||VT.cid!=c)return;
+  const ids=new Set((r.data||[]).map(x=>x.id)),n=VT.tokens.length;
+  VT.tokens=VT.tokens.filter(t=>ids.has(t.id));
+  const novo=(r.data||[]).some(x=>!VT.tokens.some(t=>t.id==x.id));
+  if(VT.tokens.length!=n){if(!VT.tokens.some(t=>t.id==VT.sel))VT.sel=null;vtPainel(true);vtDraw()}
+  if(novo||(!VT.rtOk&&Date.now()-(VT.fullT||0)>300000))await vtCarrega()}catch(e){}}
+async function vtCarrega(){const c=VT.cid;VT.fullT=Date.now();if(!c)return;
  try{const [a,b]=await Promise.all([NV.sb.from('vtt_cenas').select('data').eq('campaign_id',c).maybeSingle(),NV.sb.from('vtt_tokens').select('*').eq('campaign_id',c)]);
   if(a.error)throw a.error;if(b.error)throw b.error;if(VT.cid!=c)return;
   VT.mesa=vtMesaNorm(a.data&&a.data.data);VT.tokens=(b.data||[]).map(vtDeRow);
@@ -106,8 +115,8 @@ function vtAssina(){vtDesassina();if(!VT.cid||!NV.sb.channel)return;const c=VT.c
  ch.on('broadcast',{event:'ptr'},p=>{if(window.vtPgRecv)vtPgRecv('ptr',p.payload)});ch.on('broadcast',{event:'png'},p=>{if(window.vtPgRecv)vtPgRecv('png',p.payload)});
  ch.on('broadcast',{event:'bgask'},p=>{const m=p.payload;if(VT.gm&&m&&vtUsada('local:'+m.id))vtEnviaBg('local:'+m.id)});
  ['hnd','hndc','anm','sig'].forEach(ev=>ch.on('broadcast',{event:ev},p=>{if(window.vxRecv)vxRecv(ev,p.payload)}));   // handout, animações, sinais extras
- ch.subscribe();VT.canal=ch;
- VT.poll=setInterval(()=>{if(!document.hidden&&VT.open&&!VT.drag)vtCarrega()},20000)}   // plano B (tokens ocultados somem aqui)
+ ch.subscribe(st=>{VT.rtOk=st=='SUBSCRIBED'});VT.canal=ch;
+ VT.poll=setInterval(()=>{if(!document.hidden&&VT.open&&!VT.drag)vtPollLeve()},30000)}   // plano B (tokens ocultados somem aqui)
 function vtEnvia(x,forca){if(!VT.canal)return;const n=Date.now();if(!forca&&n-VT.tb<50)return;VT.tb=n;
  try{VT.canal.send({type:'broadcast',event:'med',payload:x?{t:'x',u:vtMe()}:Object.assign({},VT.med,{u:vtMe(),n:NV.nome})})}catch(e){}}
 function vtMov(t,forca){if(!VT.canal)return;const n=Date.now();if(!forca&&n-VT.tm<60)return;VT.tm=n;try{VT.canal.send({type:'broadcast',event:'mov',payload:{id:t.id,x:t.x,y:t.y}})}catch(e){}}

@@ -28,6 +28,10 @@
  /* donos possíveis dos vínculos: local = fichas; campanha = os JOGADORES da campanha (mestre: todos; jogador: só os dele) */
  const donos=()=>cid?PL.filter(p=>gm()||p.uid==eu()).map(p=>({id:p.id,nome:p.nome})):fichas();
  const fichaDe=id=>{try{return(typeof FX!='undefined'?FX.fichas:[]).find(f=>f.id==id)}catch(e){}};
+ /* descrição escrita pelo mestre (campo “Sobre”) — aparece para todos os jogadores que veem o vínculo */
+ const descGrupo=k=>{const g=L.filter(r=>visivel(r)&&chave(r.d)==k&&(r.d.bio||'').trim());if(!g.length)return '';
+  const gid=cid&&typeof NV!='undefined'&&NV.camp?NV.camp.gm_id:null,m=gid?g.find(r=>r.owner_id==gid):(cid?null:g[0]);
+  return ((m||(cid&&!gid?g[0]:null)||{d:{}}).d.bio||'').trim()};
  const meus=()=>L.filter(r=>r.d.de==dono&&visivel(r));
  const novo=tipo=>({id:crypto.randomUUID(),campaign_id:cid,owner_id:eu(),oculto:false,
   d:{de:dono,tipo:tipo||'p',n:'',img:'',cat:0,neg:0,rk:0,pg:0,mx:20,stp:1,bio:'',sts:[],log:[]}});
@@ -128,7 +132,7 @@
    const d=g[0].d,u=imgOk((g.find(r=>imgOk(r.d.img))||g[0]).d.img),mo=g.some(r=>(r.d.sts||[]).includes('mo'));
    return `<article class="vn-qc"><h4>${h(d.n||'Sem nome')}${ra?` <button data-a="delq" data-k="${h(k)}" class="vn-del" title="Apagar este vínculo de todos os personagens" aria-label="Apagar ${h(d.n||'vínculo')}">🗑️</button>`:''}</h4>
     <div class="vn-qf${mo?' vn-mo':''}"${u?` style="background-image:url('${u}')"`:''}>${u?'':inicial(d.n)}</div>
-    <div class="vn-qa"><b>Afinidade</b><div class="vn-ql">${P.map(([id,nome])=>{const r=g.find(x=>String(x.d.de)==id);
+    <div class="vn-qa"><b>Afinidade</b>${(()=>{const t=descGrupo(k);return t?`<details class="vn-desc" open><summary>📜 Descrição</summary><p>${h(t)}</p></details>`:''})()}<div class="vn-ql">${P.map(([id,nome])=>{const r=g.find(x=>String(x.d.de)==id);
      const b=`<button data-a="par" data-k="${h(k)}" data-de="${h(id)}" title="Abrir notas e detalhes"><span>${h(nome)}${r&&r.oculto?' 🙈':''}${r&&r.d.log.some(e=>!e.auto&&!/^Rank /.test(e.tx))?' 📝':''}</span>${cora(r?r.d:{rk:0})}</button>`;
      return ra?`<div class="vn-lin">${b}${passos(k,id,nome)}</div>`:b}).join('')}</div>${ra?`<div class="vn-lin vn-todos"><span>Todos</span>${passos(k,'*','todos')}</div>`:''}</div></article>`}).join('');
   return h1?`<div class="vn-q${P.length>4?' vn-muitos':''}${ra?' vn-edit':''}">${h1}</div>`:'<p class="vn-vz">Nenhum vínculo ainda.'+(gm()?' Use <b>＋ Pessoa</b> ou <b>＋ Organização</b>.':' Só o mestre adiciona vínculos.')+'</p>'}
@@ -187,6 +191,7 @@
   <label>Imagem (link)<input name="img" value="${/^data:/.test(d.img)?'':h(d.img)}" placeholder="${/^data:/.test(d.img)?'(imagem do aparelho em uso)':'https://…'}"${ro}></label>
   ${pd?`<div class="vn-2"><label>Do aparelho<input type="file" accept="image/*" data-f></label>
    <label>Preencher de…<select data-pre><option value="">—</option>${tk.length?`<optgroup label="Tokens do mapa">${tk.map((t,i)=>`<option value="t${i}">${h(t.nome)}</option>`).join('')}</optgroup>`:''}${fs.length?`<optgroup label="Fichas">${fs.map(f=>`<option value="f${h(f.id)}">${h(f.nome||'Ficha')}</option>`).join('')}</optgroup>`:''}</select></label></div>`:''}
+  ${(()=>{if(gm())return '';const t=descGrupo(chave(d));return t&&t!==(d.bio||'').trim()?`<div class="vn-gmd"><b>📜 Descrição do mestre</b><p>${h(t)}</p></div>`:''})()}
   <label>Sobre<textarea name="bio" rows="4" maxlength="2000"${ro}>${h(d.bio)}</textarea></label>
   <fieldset${ro}><legend>Situação</legend>${STS.map(s=>`<label class="vn-ck"><input type="checkbox" name="sts" value="${s[0]}"${d.sts.includes(s[0])?' checked':''}> ${s[1]} ${s[2]}</label>`).join('')}</fieldset>
   <label class="vn-ck"><input type="checkbox" name="oculto"${r.oculto?' checked':''}${ro}> 🙈 Só eu e o mestre vemos este vínculo</label>

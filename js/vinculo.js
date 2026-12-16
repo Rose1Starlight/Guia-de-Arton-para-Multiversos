@@ -70,10 +70,16 @@ async function vcUm(f){
  if(st&&st.e=='conflito')return;                                   // esperando a sua decisão
  const mem=FX.fichas.find(x=>x.id==v.c&&ehNuvem(x));
  if(mem&&NVMETA[v.c]&&nvSnap(mem)!=NVMETA[v.c].snap){VC.again=true;return}   // ficha da campanha aberta com alterações ainda não enviadas
+ /* poupa egress: primeiro só a revisão (leve); a ficha inteira só é baixada se algo mudou */
+ const lv=await NV.sb.from('characters').select('id,rev').eq('id',v.c).maybeSingle();
+ if(lv.error)throw lv.error;
+ if(!lv.data){VC.estado[id]={e:'ausente'};return}
+ const hl=vcHash(f),locMudou=hl!==v.h;
+ if(!locMudou&&lv.data.rev===v.rev){VC.estado[id]={e:'ok'};return}
  const {data:row,error}=await NV.sb.from('characters').select('id,campaign_id,owner_id,kind,rev,data').eq('id',v.c).maybeSingle();
  if(error)throw error;
  if(!row){VC.estado[id]={e:'ausente'};return}
- const hl=vcHash(f),locMudou=hl!==v.h,nuvMudou=row.rev!==v.rev;
+ const nuvMudou=row.rev!==v.rev;
  if(!locMudou&&!nuvMudou){VC.estado[id]={e:'ok'};return}
  if(vcCanonNuvem(row)===canon(locDados(f))){v.rev=row.rev;v.h=hl;VC.estado[id]={e:'ok'};save();return}   // mesmo conteúdo, só mudou a revisão
  if(nuvMudou&&!locMudou){vcPuxar(f,row);VC.estado[id]={e:'ok'};return}
@@ -221,4 +227,4 @@ document.addEventListener('click',async e=>{
  }}catch(err){toast(nvMsg(err))}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)vcAgendar(500)});
 addEventListener('online',()=>vcAgendar(500));
-setInterval(()=>{if(!document.hidden&&NV.user&&vcLinks().length)vcAgendar(0)},45000);
+setInterval(()=>{if(!document.hidden&&NV.user&&vcLinks().length)vcAgendar(0)},90000);

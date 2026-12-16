@@ -58,8 +58,8 @@
    const mk=n=>{const c=document.createElement('canvas'),g=c.getContext('2d');g.imageSmoothingQuality='high';
     if(opaca){c.width=c.height=n;const k=Math.max(n/W,n/H);g.drawImage(i,(n-W*k)/2,(n-H*k)/2,W*k,H*k)}   /* sem transparência: quadrado cortado do centro, depois recortado em círculo */
     else{const k=Math.min(n/W,n/H);c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));g.drawImage(i,0,0,c.width,c.height)}
-    let o=c.toDataURL('image/webp',.9);if(!o.startsWith('data:image/webp'))o=c.toDataURL(opaca?'image/jpeg':'image/png',.9);return o};
-   let o=mk(n);if(o.length>160000)o=mk(192);if(o.length>160000)o=mk(128);
+    let o=c.toDataURL('image/webp',.8);if(!o.startsWith('data:image/webp'))o=c.toDataURL(opaca?'image/jpeg':'image/png',.8);return o};
+   let o=mk(n);if(o.length>60000)o=mk(192);if(o.length>60000)o=mk(128);
    ok({u:o,clip:opaca})};
   i.onerror=()=>{URL.revokeObjectURL(u);ok(null)};i.src=u})}
 
