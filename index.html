@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="css/camp-pastas.css">
 <link rel="stylesheet" href="css/compendio.css">
 <link rel="stylesheet" href="css/parceiros.css">
-<link rel="stylesheet" href="css/regras.css">
+<link rel="stylesheet" href="css/regras.css"><link rel="stylesheet" href="css/deuses-menores.css?v=1">
 <link rel="stylesheet" href="css/responsivo.css?v=2">
 <link rel="stylesheet" href="css/nuvem.css?v=1.1.2">
 <link rel="stylesheet" href="css/entregas.css">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="css/vtt-mobile.css?v=1"><link rel="stylesheet" href="css/sync-contas.css?v=1"><link rel="stylesheet" href="css/ficha-codigo.css?v=1"><link rel="stylesheet" href="css/vtt-espectador.css?v=1"><link rel="stylesheet" href="css/missoes.css?v=2">
 </head><body data-view="inicio">
 <header class="wrap"><div class="hl"><div class="marca"><button class="selo" data-ir="inicio" title="Ir para o Início" aria-label="Ir para o Início"><img src="img/pena.png" alt=""></button><div><div class="eyebrow">Tormenta20 // guia, mercado &amp; fichas</div><h1>Guia de Arton <span class="h1sub">para Multiversos</span></h1><div class="mut" id="cont"></div></div></div><div class="hbtn"><button id="vista" title="Alternar visualização">☰ Compacto</button><button id="vttb" title="Mesa tática (mapa, tokens e réguas)">🗺️ VTT</button><button id="jkb" title="Jukebox da mesa (música, ambiência e efeitos)">🎵 Jukebox</button><button id="temas" title="Escolher tema">🎨 Temas</button><button id="tema" title="Alternar escuro/claro">◐ Modo</button></div></div>
-<nav class="nav" id="nav" aria-label="Seções"><button data-nav="inicio" aria-pressed="true">🏠 Início</button><button data-nav="mercado" aria-pressed="false">🛒 Mercado</button><button data-nav="compendio" aria-pressed="false">📚 Compêndio</button><button data-nav="ameacas" aria-pressed="false">🐉 Ameaças</button><button data-nav="regras" aria-pressed="false">⚖️ Regras</button><button data-nav="fichas" aria-pressed="false">📜 Fichas</button><button data-nav="campanhas" aria-pressed="false">🏰 Campanhas</button></nav></header>
+<nav class="nav" id="nav" aria-label="Seções"><button data-nav="inicio" aria-pressed="true">🏠 Início</button><button data-nav="mercado" aria-pressed="false">🛒 Mercado</button><button data-nav="compendio" aria-pressed="false">📚 Compêndio</button><button data-nav="ameacas" aria-pressed="false">🐉 Ameaças</button><button data-nav="regras" aria-pressed="false">⚖️ Regras</button><button data-nav="deuses" aria-pressed="false">🌟 Deuses Menores</button><button data-nav="fichas" aria-pressed="false">📜 Fichas</button><button data-nav="campanhas" aria-pressed="false">🏰 Campanhas</button></nav></header>
 <section id="v-inicio"><div class="wrap ini">
 <div class="capa"><div><h2>Sua próxima aventura em Arton começa aqui</h2><p class="lead">Um guia de Tormenta20 para consultar, criar personagens e conduzir a mesa.</p>
 <div class="busca" role="search"><input id="iq" type="search" placeholder="Procurar um poder, magia ou classe" aria-label="Procurar no Compêndio"><button class="pri" id="iqb">Procurar</button></div></div>
@@ -47,6 +47,7 @@
 </section>
 <section id="v-compendio" hidden><div id="cp"></div></section>
 <section id="v-ameacas" hidden><div class="wrap" id="amx"></div></section>
+<section id="v-deuses" hidden><div class="wrap" id="dmx"></div></section>
 <section id="v-regras" hidden><div class="wrap" id="rxg"></div></section>
 <section id="v-fichas" hidden><div class="wrap" id="fx"></div></section>
 <section id="v-campanhas" hidden><div class="wrap" id="cmp"></div></section>
@@ -143,7 +144,7 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <script src="js/presenca.js?v=1"></script>
 <script src="js/jukebox.js?v=4"></script>
 <script src="js/vectora.js?v=4"></script>
-<script src="js/ameacas-aba.js?v=8"></script><script src="js/vtt-ameaca.js?v=12"></script><script src="js/data/tokens-ameacas.js?v=1"></script><script src="js/vtt-tokens.js?v=1"></script><script src="js/ameacas-criador.js?v=1"></script>
+<script src="js/deuses-menores.js?v=1"></script><script src="js/ameacas-aba.js?v=8"></script><script src="js/vtt-ameaca.js?v=12"></script><script src="js/data/tokens-ameacas.js?v=1"></script><script src="js/vtt-tokens.js?v=1"></script><script src="js/ameacas-criador.js?v=1"></script>
 <script src="js/vtt-combate.js?v=6"></script><script src="js/vtt-visao.js?v=5"></script><script src="js/vtt-extras.js?v=3"></script><script src="js/vtt-barras.js?v=3"></script><script src="js/vtt-busca.js?v=1"></script><script src="js/vtt-mobile.js?v=1"></script><script src="js/vtt-multi.js?v=1"></script><script src="js/vtt-espectador.js?v=1"></script><script src="js/missoes.js?v=3"></script><script src="js/vtt-vinculos.js?v=4"></script>
 <script src="js/economia.js"></script>
 <script src="js/licantropia.js?v=1"></script>

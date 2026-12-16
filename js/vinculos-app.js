@@ -30,7 +30,7 @@
  const fichaDe=id=>{try{return(typeof FX!='undefined'?FX.fichas:[]).find(f=>f.id==id)}catch(e){}};
  const meus=()=>L.filter(r=>r.d.de==dono&&visivel(r));
  const novo=tipo=>({id:crypto.randomUUID(),campaign_id:cid,owner_id:eu(),oculto:false,
-  d:{de:dono,tipo:tipo||'p',n:'',img:'',cat:0,neg:0,rk:0,pg:0,mx:20,stp:3,bio:'',sts:[],log:[]}});
+  d:{de:dono,tipo:tipo||'p',n:'',img:'',cat:0,neg:0,rk:0,pg:0,mx:20,stp:1,bio:'',sts:[],log:[]}});
  const clone=r=>JSON.parse(JSON.stringify(r));
  const corDe=d=>d.neg?'#ff3b4e':(CAT[d.cat]?CAT[d.cat][1]:CAT[0][1]);
  const imgOk=u=>typeof u=='string'&&/^(https?:|data:image\/)/.test(u)&&u.length<120000?u.replace(/['"()\\\s]/g,c=>encodeURIComponent(c)):'';
@@ -83,10 +83,9 @@
 
  /* ---------- regras do rank ---------- */
  function inverte(r){const d=r.d;d.neg=d.neg?0:1;d.log.unshift({t:Date.now(),tx:'Vínculo '+(d.neg?'negativo (rivalidade)':'positivo'),auto:1});d.log.length=Math.min(d.log.length,40);grava(r);agenda()}
- function muda(r,dir){const d=r.d;let rk=d.rk,pg=d.pg;
-  if(dir>0){if(rk>=d.mx)return;pg++;if(pg>=d.stp){rk++;pg=0}}
-  else{if(pg>0)pg--;else if(rk>0){rk--;pg=d.stp-1}else return}
-  const mudouRk=rk!=d.rk;d.rk=rk;d.pg=pg;
+ function muda(r,dir){const d=r.d;let rk=d.rk;
+  if(dir>0){if(rk>=d.mx)return;rk++}else{if(rk<=0)return;rk--}
+  const mudouRk=rk!=d.rk;d.rk=rk;d.pg=0;
   if(mudouRk){d.log.unshift({t:Date.now(),tx:'Rank '+rotuloRk(d)+(dir>0?' ▲':' ▼')});d.log.length=Math.min(d.log.length,40);celebra(r,dir>0)}
   grava(r);agenda()}
 
@@ -127,15 +126,15 @@
   L.filter(visivel).forEach(r=>{const k=chave(r.d);G.has(k)?G.get(k).push(r):G.set(k,[r])});
   const h1=[...G].filter(([k,g])=>!q||(g[0].d.n||'').toLowerCase().includes(q)).sort((a,b)=>(a[1][0].d.n||'').localeCompare(b[1][0].d.n||'','pt')).map(([k,g])=>{
    const d=g[0].d,u=imgOk((g.find(r=>imgOk(r.d.img))||g[0]).d.img),mo=g.some(r=>(r.d.sts||[]).includes('mo'));
-   return `<article class="vn-qc"><h4>${h(d.n||'Sem nome')}</h4>
+   return `<article class="vn-qc"><h4>${h(d.n||'Sem nome')}${ra?` <button data-a="delq" data-k="${h(k)}" class="vn-del" title="Apagar este vínculo de todos os personagens" aria-label="Apagar ${h(d.n||'vínculo')}">🗑️</button>`:''}</h4>
     <div class="vn-qf${mo?' vn-mo':''}"${u?` style="background-image:url('${u}')"`:''}>${u?'':inicial(d.n)}</div>
     <div class="vn-qa"><b>Afinidade</b><div class="vn-ql">${P.map(([id,nome])=>{const r=g.find(x=>String(x.d.de)==id);
      const b=`<button data-a="par" data-k="${h(k)}" data-de="${h(id)}" title="Abrir notas e detalhes"><span>${h(nome)}${r&&r.oculto?' 🙈':''}${r&&r.d.log.some(e=>!e.auto&&!/^Rank /.test(e.tx))?' 📝':''}</span>${cora(r?r.d:{rk:0})}</button>`;
      return ra?`<div class="vn-lin">${b}${passos(k,id,nome)}</div>`:b}).join('')}</div>${ra?`<div class="vn-lin vn-todos"><span>Todos</span>${passos(k,'*','todos')}</div>`:''}</div></article>`}).join('');
-  return h1?`<div class="vn-q${P.length>4?' vn-muitos':''}${ra?' vn-edit':''}">${h1}</div>`:'<p class="vn-vz">Nenhum vínculo ainda. Use <b>＋ Pessoa</b> ou <b>＋ Organização</b>.</p>'}
+  return h1?`<div class="vn-q${P.length>4?' vn-muitos':''}${ra?' vn-edit':''}">${h1}</div>`:'<p class="vn-vz">Nenhum vínculo ainda.'+(gm()?' Use <b>＋ Pessoa</b> ou <b>＋ Organização</b>.':' Só o mestre adiciona vínculos.')+'</p>'}
  function par(k,de){const r=L.find(x=>visivel(x)&&chave(x.d)==k&&String(x.d.de)==de);if(r)return abre(r.id);
   const b=L.find(x=>visivel(x)&&chave(x.d)==k);if(!b)return;
-  if(!donos().some(f=>String(f.id)==de))return toast('Só o mestre ou o próprio jogador cria este vínculo.');
+  if(!gm())return toast('Só o mestre adiciona vínculos.');if(!donos().some(f=>String(f.id)==de))return toast('Esse personagem não está disponível.');
   ed=novo(b.d.tipo);Object.assign(ed.d,{de,n:b.d.n,img:b.d.img,cat:b.d.cat});agenda()}
 
  /* ---------- visões ---------- */
@@ -143,14 +142,14 @@
   return `<span class="vn-av ${cls||''}${mo?' vn-mo':''}${d.tipo=='o'?' vn-org':''}"${u?` style="background-image:url('${u}')"`:''}>${u?'':inicial(d.n)}</span>`};
  const selos=d=>(d.sts||[]).map(k=>{const s=STS.find(x=>x[0]==k);return s?`<i title="${s[2]}">${s[1]}</i>`:''}).join('');
 
- function cartao(r){const d=r.d,p=pode(r),pct=d.rk>=d.mx?100:Math.round(d.pg/d.stp*100);
+ function cartao(r){const d=r.d,p=pode(r),pct=0;
   return `<article class="vn-c${d.neg?' vn-neg':''}${sel==r.id?' on':''}" data-id="${h(r.id)}" style="--cc:${corDe(d)}">
   <button class="vn-ab" data-a="abre" aria-label="Abrir ${h(d.n)}">${av(d)}</button>
   <div class="vn-t"><b>${h(d.n||'Sem nome')}</b>${r.oculto?' <span title="Só você e o mestre veem">🙈</span>':''} ${selos(d)}
    <small>${d.tipo=='o'?'🏛️ ':''}${CAT[d.cat][0]} · ${d.neg?'negativo':'positivo'}</small>
-   <div class="vn-pg" title="Progresso ${d.pg}/${d.stp}"><i style="width:${pct}%"></i></div></div>
+   </div>
   <div class="vn-rk">${cora(d)}</div>
-  ${p?`<div class="vn-bt"><button data-a="-" aria-label="Diminuir">−</button><button data-a="+" aria-label="Aumentar">＋</button><button data-a="pol" class="vn-polb${d.neg?' on':''}" title="${d.neg?'Negativo — tocar para tornar positivo':'Positivo — tocar para tornar negativo'}" aria-label="Alternar vínculo positivo ou negativo" aria-pressed="${!!d.neg}">💔</button></div>`:''}</article>`}
+  ${p?`<div class="vn-bt"><button data-a="-" aria-label="Diminuir">−</button><button data-a="+" aria-label="Aumentar">＋</button><button data-a="pol" class="vn-polb${d.neg?' on':''}" title="${d.neg?'Negativo — tocar para tornar positivo':'Positivo — tocar para tornar negativo'}" aria-label="Alternar vínculo positivo ou negativo" aria-pressed="${!!d.neg}">💔</button><button data-a="del" class="vn-del" title="Apagar este vínculo" aria-label="Apagar vínculo">🗑️</button></div>`:''}</article>`}
 
  function lista(){const q=fil.trim().toLowerCase(),A=meus().filter(r=>!q||(r.d.n||'').toLowerCase().includes(q))
    .sort((a,b)=>b.d.rk-a.d.rk||(a.d.n||'').localeCompare(b.d.n||'','pt'));
@@ -184,9 +183,7 @@
   <div class="vn-2"><label>Categoria<select name="cat"${ro}>${opts(CAT,d.cat)}</select></label>
    <label>Polaridade<select name="neg"${ro}><option value="0"${d.neg?'':' selected'}>Positivo</option><option value="1"${d.neg?' selected':''}>Negativo (rivalidade)</option></select></label></div>
   <div class="vn-2"><label>Rank (0–${d.mx})<input name="rk" type="number" min="0" max="${d.mx}" value="${d.rk}"${ro}></label>
-   <label>Passos por rank<input name="stp" type="number" min="1" max="12" value="${d.stp}"${ro}></label></div>
-  <div class="vn-2"><label>Rank máximo<input name="mx" type="number" min="1" max="20" value="${d.mx}"${ro}></label>
-   <label>Progresso atual<input name="pg" type="number" min="0" max="${d.stp-1}" value="${d.pg}"${ro}></label></div>
+   <label>Rank máximo<input name="mx" type="number" min="1" max="20" value="${d.mx}"${ro}></label></div>
   <label>Imagem (link)<input name="img" value="${/^data:/.test(d.img)?'':h(d.img)}" placeholder="${/^data:/.test(d.img)?'(imagem do aparelho em uso)':'https://…'}"${ro}></label>
   ${pd?`<div class="vn-2"><label>Do aparelho<input type="file" accept="image/*" data-f></label>
    <label>Preencher de…<select data-pre><option value="">—</option>${tk.length?`<optgroup label="Tokens do mapa">${tk.map((t,i)=>`<option value="t${i}">${h(t.nome)}</option>`).join('')}</optgroup>`:''}${fs.length?`<optgroup label="Fichas">${fs.map(f=>`<option value="f${h(f.id)}">${h(f.nome||'Ficha')}</option>`).join('')}</optgroup>`:''}</select></label></div>`:''}
@@ -207,7 +204,7 @@
    else if(k=='img'){if(e.value.trim()||!/^data:/.test(d.img))d.img=e.value.trim()}
    else d[k]=+e.value});
   const cs=[...el.querySelectorAll('.vn-ed [name=sts]')];if(cs.length&&!cs[0].disabled)d.sts=cs.filter(c=>c.checked).map(c=>c.value);
-  d.mx=num(d.mx,1,20,20);d.stp=num(d.stp,1,12,3);d.rk=num(d.rk,0,d.mx,0);d.pg=d.rk>=d.mx?0:num(d.pg,0,d.stp-1,0)}
+  d.mx=num(d.mx,1,20,20);d.stp=1;d.rk=num(d.rk,0,d.mx,0);d.pg=0}
 
  /* ---------- janela ---------- */
  function corpo(){
@@ -215,16 +212,22 @@
   if(!fs.length&&!pcs().length)return cid?'<p class="vn-vz">Esta campanha ainda não tem jogadores. Convide-os na aba Campanhas.</p>':'<p class="vn-vz">Crie uma ficha (aba Fichas ou Campanhas) para ter vínculos.</p>';
   if(ed)return editor();
   return `<div class="vn-bar"><select data-dono aria-label="Personagem">${fs.map(f=>`<option value="${h(f.id)}"${f.id==dono?' selected':''}>${h(f.nome||'Sem nome')}</option>`).join('')}</select>
-   <button data-a="novoP">＋ Pessoa</button><button data-a="novoO">＋ Organização</button></div>
+   ${gm()?'<button data-a="novoP">＋ Pessoa</button><button data-a="novoO">＋ Organização</button>':''}</div>
    <div class="vn-bar"><div class="vn-tabs"><button data-a="v" data-v="quadro" aria-pressed="${vista=='quadro'}">▦ Quadro</button><button data-a="v" data-v="lista" aria-pressed="${vista=='lista'}">☰ Lista</button><button data-a="v" data-v="mapa" aria-pressed="${vista=='mapa'}">✦ Mapa</button></div>
    ${vista!='mapa'?`<input type="search" data-fil placeholder="Filtrar…" value="${h(fil)}" aria-label="Filtrar vínculos">`:''}</div>
    ${vista=='quadro'&&gm()?`<button data-a="rapida" aria-pressed="${rapida}">${rapida?'✓ Concluir edição':'✎ Editar várias afinidades'}</button>`:''}
    <div class="vn-cx">${vista=='quadro'?quadro():vista=='lista'?lista():mapa()}</div>`}
  function desenha(){raf=0;if(!el)return;
   const foco=document.activeElement,fn=foco&&foco.matches&&foco.matches('[data-fil]'),pos=fn?foco.selectionStart:0,sc=el.querySelector('.vn-cx'),y=sc?sc.scrollTop:0;
+  /* editor aberto: guarda o que foi digitado ANTES de redesenhar (senão atualizações em tempo real apagam os textos) */
+  let eds=0,nota='',fm=null;
+  if(ed){le();const ee=el.querySelector('.vn-ed');eds=ee?ee.scrollTop:0;const nt=el.querySelector('[data-nota]');nota=nt?nt.value:'';
+   if(foco&&foco.closest&&foco.closest('.vn-ed')&&(foco.name||foco.matches('[data-nota]')))fm={s:foco.name?'[name="'+foco.name+'"]':'[data-nota]',a:foco.selectionStart,b:foco.selectionEnd}}
   el.classList.toggle('vn-largo',vista=='quadro'&&!ed);
   const b=el.querySelector('.vn-corpo');b.innerHTML=corpo();
   const n=el.querySelector('.vn-cx');if(n)n.scrollTop=y;
+  if(ed){const ee=el.querySelector('.vn-ed');if(ee)ee.scrollTop=eds;const nt=el.querySelector('[data-nota]');if(nt)nt.value=nota;
+   if(fm){const f=el.querySelector('.vn-ed '+fm.s);if(f){f.focus();try{f.setSelectionRange(fm.a,fm.b)}catch(x){}}}}
   if(fn){const f=el.querySelector('[data-fil]');if(f){f.focus();f.setSelectionRange(pos,pos)}}
   el.querySelector('[data-a=som]').textContent=ui.som?'🔔':'🔕'}
  function agenda(){if(!raf&&el)raf=requestAnimationFrame(desenha)}
@@ -269,12 +272,14 @@
    if(a=='aj'){const {k,de,s}=b.dataset;(de=='*'?pcs().map(p=>p[0]):[de]).forEach(id=>ajusta(k,id,+s));return}
    if(a=='polq')return polq(b.dataset.k,b.dataset.de);
    if(a=='pol'){if(r&&pode(r))inverte(r);return}
+   if(a=='del'){if(r&&pode(r)&&confirm('Apagar o vínculo com “'+(r.d.n||'?')+'”?'))apaga(r);return}
+   if(a=='delq'){if(!gm())return;const k=b.dataset.k,g=L.filter(x=>chave(x.d)==k);if(g.length&&confirm('Apagar “'+(g[0].d.n||'?')+'” de TODOS os personagens ('+g.length+' vínculo'+(g.length>1?'s':'')+')?'))g.forEach(apaga);return}
    if(a=='rapida'){rapida=!rapida;return agenda()}
    if(a=='par')return par(b.dataset.k,b.dataset.de);
    if(a=='v'){vista=b.dataset.v;return agenda()}
    if(a=='+'||a=='-'){if(r&&pode(r))muda(r,a=='+'?1:-1);return}
    if(a=='abre'){if(r)abre(r.id);return}
-   if(a=='novoP'||a=='novoO'){if(!dono)return;ed=novo(a=='novoO'?'o':'p');return agenda()}
+   if(a=='novoP'||a=='novoO'){if(!dono||!gm())return;ed=novo(a=='novoO'?'o':'p');return agenda()}
    if(!ed)return;
    le();
    if(a=='volta'){ed=null}

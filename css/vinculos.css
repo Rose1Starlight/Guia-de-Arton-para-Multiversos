@@ -92,3 +92,6 @@
 #vnq .vn-rz:hover{opacity:1}
 #vnq.vn-fixo .vn-corpo,#vnq.vn-fixo .vn-cx{flex:1 1 auto}
 @media(max-width:700px){#vnq .vn-rz{display:none}}
+
+/* apagar vínculo */
+#vnq .vn-del{background:none;border-color:#ff5a6e66}#vnq .vn-qc h4 .vn-del{font-size:13px;padding:0 6px;margin-left:6px;vertical-align:middle}
