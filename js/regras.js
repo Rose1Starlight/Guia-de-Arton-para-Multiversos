@@ -165,12 +165,32 @@ function rxTam(f){if(rxOn('idade')&&f.rx.idade=='crianca'){const i=TAMS.indexOf(
 function rxLeve(w,sk0,atr){if(w.des||sk0!='luta')return 0;
  const ag=rxOn('leves')&&/[áa]gil|arremess|Destreza em vez de/i.test((w.d||'')+' '+(w.n||'')),mais=rxOn('maisagil')&&/azagaia|bord[ãa]o|lan[çc]a/i.test(w.n||'');
  return (ag||mais)&&atr.des>atr.for?atr.des-atr.for:0}
+/* ---------- complicações personalizadas (f.rx.cust) ---------- */
+let RXCC=null;
+const rxCcKinds=()=>[['Atributos',ATR.map(a=>['atr:'+a[0],a[1]])],['Perícias',[['per','Todas as perícias'],...PER.map(p=>['sk:'+p[0],p[1]])]],['Outros',[['def','Defesa'],['res','Testes de resistência'],['pv','PV (total)'],['pm','PM (total)'],['pvN','PV por nível'],['pmN','PM por nível']]]];
+function rxCompAcha(R,v){
+ if(!v)return null;
+ if(String(v).startsWith('cc:')){const c=(R.cust||[]).find(x=>'cc:'+x.id==v);return c?{nm:c.n,txt:c.t,dag:c.dag?1:0,fx:c.fx||{},cust:c}:null}
+ const g=COMPG.find(x=>x[0]==v);if(g)return{nm:g[0],txt:g[2],dag:g[1],fx:g[3]||{}};
+ const k=COMPC.find(x=>x[1]==v);if(k)return{nm:k[1],txt:k[3],dag:k[2],fx:k[4]||{}};
+ return null}
+function rxCcHTML(f){const R=f.rx,d=RXCC;if(!d)return '';
+ const opts=rxCcKinds().map(([g,l])=>`<optgroup label="${g}">${l.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
+ const lin=Object.entries(d.fx).map(([k,v])=>`<li>${esc(rxFxTxt(k,v))} <button type="button" data-cc="rm" data-k="${esc(k)}" aria-label="Remover efeito">✕</button></li>`).join('');
+ return `<div class="cfg" style="margin-top:10px"><b>${d.id?'Editar':'Nova'} complicação personalizada</b>
+ <label class="fld">Nome<input data-ccf="n" maxlength="60" value="${esc(d.n)}" placeholder="ex.: Medo de Altura"></label>
+ <label class="fld">Descrição<textarea data-ccf="t" rows="3" maxlength="600" placeholder="O que a complicação faz na mesa">${esc(d.t)}</textarea></label>
+ <label class="chk"><input type="checkbox" data-ccf="dag" ${d.dag?'checked':''}> † Comportamental (violar = perde todos os PM até o próximo dia)</label>
+ <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><select id="cc-k" aria-label="Efeito numérico">${opts}</select><input id="cc-v" type="number" step="1" value="-1" style="width:70px" aria-label="Valor (negativo = penalidade)"><button type="button" data-cc="add">＋ Penalidade/bônus</button></div>
+ <p class="dica">Penalidades usam número negativo (ex.: −2). Entram sozinhas na ficha e no total automático.</p>
+ <ul class="ap">${lin||'<li class="mut">Sem efeito numérico ainda.</li>'}</ul>
+ <div class="row"><button type="button" class="pri" data-cc="save">Salvar complicação</button><button type="button" data-cc="cancel">Cancelar</button></div></div>`}
 function rxAtivos(f){const L=[],R=f.rx;
  if(rxOn('idade')){const F=FAIXAS[R.idade];const fx=F&&(R.rejuv?Object.fromEntries(Object.entries(F.fx).filter(([,v])=>v>0)):F.fx);
   if(fx&&Object.keys(fx).length)L.push({n:'Faixa etária: '+F.n+(R.rejuv?' (rejuvenescido)':''),fx});
   (R.idc||[]).slice(0,F&&!R.rejuv?F.k:0).forEach(n=>{const c=COMPI.find(x=>x[0]==n);if(c)L.push({n:c[0],fx:c[2]||{},d:c[1]})})}
  if(rxOn('idadeb')){const B=IDB[R.idb]||IDB.normal;if(Object.keys(B.fx).length)L.push({n:'Envelhecimento: '+B.n,fx:B.fx})}
- if(rxOn('comp')&&R.comp&&!(R.super&&rxOn('super'))){const c=COMPG.find(x=>x[0]==R.comp)||COMPC.find(x=>x[1]==R.comp);if(c)L.push({n:'Complicação: '+(c[3]!==undefined&&typeof c[1]=='string'?c[1]:c[0]),fx:(typeof c[1]=='string'?c[4]:c[3])||{}})}
+ if(rxOn('comp')&&R.comp&&!(R.super&&rxOn('super'))){const c=rxCompAcha(R,R.comp);if(c)L.push({n:'Complicação: '+c.nm,fx:c.fx})}
  if(rxOn('obj')&&R.obj.t&&OBJ[R.obj.t]){const o=OBJ[R.obj.t];if(R.obj.ok)L.push({n:'Objetivo concluído',fx:o[6]});else if(R.obj.ben)L.push({n:'Benefício de objetivo',fx:o[5]})}
  if(rxOn('papel')&&R.papel&&PAPEIS[R.papel])L.push({n:'Papel: '+PAPEIS[R.papel][0],fx:PAPEIS[R.papel][3]});
  return L}
@@ -196,7 +216,7 @@ const rxChk=(id,l,c,x='')=>`<label class="rxr"><input type="checkbox" data-rx="t
 function rxRenderG(){const root=$('rxg');if(!root)return;
  const n=RULES.filter(r=>rxOn(r[0])).length;
  const g=grp=>RULES.filter(r=>r[1]==grp).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">${typeof r[3]=='number'?'p. '+r[3]:r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
- root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+(typeof sxCardHTML=='function'?sxCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
+ root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+(typeof sxCardHTML=='function'?sxCardHTML():'')+(typeof cuCardHTML=='function'?cuCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
  <p class="dica">Conteúdo opcional de <i>Heróis de Arton</i> (cap. 4). O mestre tem a palavra final: ligue só o que o grupo aceitou. As escolhas valem para todas as fichas deste navegador e ficam salvas.</p>
  <div class="row"><b>Estilos de jogo:</b>${Object.entries(PRESETS).map(([k,p])=>`<button class="mini" data-rx="preset" data-id="${k}" title="${esc(p.d)}">${p.n}</button>`).join('')}<button class="mini" data-rx="preset" data-id="">Desligar tudo</button></div>
  <div class="gh">Geração de atributos (p. 280)</div>
@@ -241,9 +261,10 @@ function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0]));
   <p class="dica"><b>${esc(B.n)}.</b> ${esc(B.t)}${m!=1?` <i>Idades ajustadas para ${esc(f.raca)} (×${m}).</i>`:''}</p>
   <p class="dica">Longevidade máxima: <b>${R.lmax?esc(String(R.lmax))+' anos':'70 + 2d20 anos'}</b>${m!=1&&!R.lmax?` (×${m} para ${esc(f.raca)})`:''}.</p>
   <div class="row"><button data-rx="lmax">🎲 Rolar longevidade máxima</button></div>`)}
- if(rxOn('comp')){const c=COMPG.find(x=>x[0]==R.comp)||COMPC.find(x=>x[1]==R.comp),txt=c?(typeof c[1]=='string'?c[3]:c[2]):'',nm=c?(typeof c[1]=='string'?c[1]:c[0]):'',dag=c?(typeof c[1]=='string'?c[2]:c[1]):0;
-  h+=sec('Complicação',`<label class="fld">Complicação (só uma)<select data-rx="set" data-id="comp"><option value="">—</option><optgroup label="Gerais">${COMPG.map(x=>`<option value="${esc(x[0])}"${x[0]==R.comp?' selected':''}>${esc(x[0])}${x[1]?' †':''}</option>`).join('')}</optgroup>${[...new Set(COMPC.map(x=>x[0]))].map(cl=>`<optgroup label="${cl}">${COMPC.filter(x=>x[0]==cl).map(x=>`<option value="${esc(x[1])}"${x[1]==R.comp?' selected':''}>${esc(x[1])}${x[2]?' †':''}</option>`).join('')}</optgroup>`).join('')}</select></label>
-  ${c?`<p class="dica"><b>${esc(nm)}${dag?' †':''}.</b> ${esc(txt)}${dag?' <i>(comportamental: violar = perde todos os PM até o próximo dia)</i>':''}</p><p class="dica">🎁 Você recebe <b>um poder geral extra</b> (cumprindo os pré-requisitos) — adicione em Poderes. Complicação de classe só dá o poder se ≥ metade dos níveis for nessa classe.</p>`:''}
+ if(rxOn('comp')){const c=rxCompAcha(R,R.comp),txt=c?c.txt:'',nm=c?c.nm:'',dag=c?c.dag:0,cust=R.cust||[];
+  h+=sec('Complicação',`<label class="fld">Complicação (só uma)<select data-rx="set" data-id="comp"><option value="">—</option><optgroup label="Gerais">${COMPG.map(x=>`<option value="${esc(x[0])}"${x[0]==R.comp?' selected':''}>${esc(x[0])}${x[1]?' †':''}</option>`).join('')}</optgroup>${[...new Set(COMPC.map(x=>x[0]))].map(cl=>`<optgroup label="${cl}">${COMPC.filter(x=>x[0]==cl).map(x=>`<option value="${esc(x[1])}"${x[1]==R.comp?' selected':''}>${esc(x[1])}${x[2]?' †':''}</option>`).join('')}</optgroup>`).join('')}${cust.length?`<optgroup label="Personalizadas">${cust.map(x=>`<option value="cc:${esc(x.id)}"${'cc:'+x.id==R.comp?' selected':''}>${esc(x.n)}${x.dag?' †':''}</option>`).join('')}</optgroup>`:''}</select></label>
+  <div class="row"><button type="button" data-cc="novo">＋ Criar complicação personalizada</button>${c&&c.cust?'<button type="button" data-cc="edit">✎ Editar</button><button type="button" data-cc="del">🗑 Excluir</button>':''}</div>${rxCcHTML(f)}
+  ${c?`<p class="dica"><b>${esc(nm)}${dag?' †':''}.</b> ${esc(txt||'')}${c.cust&&Object.keys(c.fx).length?' <i>('+Object.entries(c.fx).map(([k,v])=>rxFxTxt(k,v)).join(', ')+')</i>':''}${dag?' <i>(comportamental: violar = perde todos os PM até o próximo dia)</i>':''}</p><p class="dica">🎁 Você recebe <b>um poder geral extra</b> (cumprindo os pré-requisitos) — adicione em Poderes. Complicação de classe só dá o poder se ≥ metade dos níveis for nessa classe.</p>`:''}
   ${rxOn('super')&&c?`<label class="chk"><input type="checkbox" data-rx="chk" data-id="super" ${R.super?'checked':''}> Complicação superada (11º nível; T$ 100 por nível + treinamento) — remove os efeitos, mantém o poder</label>`:''}`)}
  if(rxOn('obj')){const o=OBJ[R.obj.t];
   h+=sec('Objetivo heroico',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${fld('Tipo',`<select data-rx="objt">${optsOf(Object.entries(OBJ).map(([k,v])=>[k,v[0]]),R.obj.t,'—')}</select>`)}${fld('Objetivo (grandioso e específico)',`<input data-rx="objx" value="${esc(R.obj.txt)}" placeholder="ex.: ser o rei de Bielefeld">`)}</div>
@@ -334,3 +355,21 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rx]');if(
  case 'velhice':{const r=d_(20),lim=f.rx.idade=='velho'?1:3;logRoll('Fim da vida (1d20)','1d20','limite '+(lim==1?'1':'1–'+lim),r,r<=lim?'fail':'');if(r<=lim){const c=COMPI[d_(COMPI.length)-1];toast('O tempo se esgota! Complicação aleatória nesta aventura: '+c[0]+' — '+c[1])}break}
  }});
 document.addEventListener('input',e=>{if(e.target.id=='rx-pq')rxOut('rx-pt',rxPratos(e.target.value))});
+
+/* ---------- complicações personalizadas: formulário ---------- */
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.ccf||!RXCC)return;RXCC[el.dataset.ccf]=el.type=='checkbox'?el.checked:el.value});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.ccf==='dag'&&RXCC)RXCC.dag=el.checked});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cc]');if(!b)return;const f=cur();if(!f)return;const R=f.rx,a=b.dataset.cc;
+ const nv=()=>({id:'',n:'',t:'',dag:false,fx:{}});
+ if(a=='novo'){RXCC=nv()}
+ else if(a=='edit'){const c=rxCompAcha(R,R.comp);if(!c||!c.cust)return;RXCC={id:c.cust.id,n:c.cust.n,t:c.cust.t||'',dag:!!c.cust.dag,fx:{...c.cust.fx}}}
+ else if(a=='cancel'){RXCC=null}
+ else if(a=='rm'){if(RXCC)delete RXCC.fx[b.dataset.k]}
+ else if(a=='add'){if(!RXCC)return;const k=$('cc-k').value,v=parseInt($('cc-v').value,10);if(!k||!v){toast('Informe um valor diferente de zero.');return}RXCC.fx[k]=(RXCC.fx[k]||0)+v}
+ else if(a=='save'){if(!RXCC)return;const n=(RXCC.n||'').trim();if(!n){toast('Dê um nome à complicação.');return}
+  R.cust=R.cust||[];let c=RXCC.id&&R.cust.find(x=>x.id==RXCC.id);
+  if(!c){c={id:uid()};R.cust.push(c)}
+  Object.assign(c,{n,t:(RXCC.t||'').trim(),dag:!!RXCC.dag,fx:{...RXCC.fx}});R.comp='cc:'+c.id;RXCC=null}
+ else if(a=='del'){const c=rxCompAcha(R,R.comp);if(!c||!c.cust||!confirm('Excluir a complicação “'+c.cust.n+'”?'))return;R.cust=R.cust.filter(x=>x!==c.cust);R.comp=''}
+ else return;
+ save();renderFichas()});

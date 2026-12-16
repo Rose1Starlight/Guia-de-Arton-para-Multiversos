@@ -82,6 +82,7 @@
   d.innerHTML=(sobe?'💞 Vínculo subiu!':'💔 Vínculo caiu')+'<b>'+h(r.d.n||'?')+' · Rank '+rotuloRk(r.d)+'</b>';el.appendChild(d);setTimeout(()=>d.remove(),2400)}
 
  /* ---------- regras do rank ---------- */
+ function inverte(r){const d=r.d;d.neg=d.neg?0:1;d.log.unshift({t:Date.now(),tx:'Vínculo '+(d.neg?'negativo (rivalidade)':'positivo'),auto:1});d.log.length=Math.min(d.log.length,40);grava(r);agenda()}
  function muda(r,dir){const d=r.d;let rk=d.rk,pg=d.pg;
   if(dir>0){if(rk>=d.mx)return;pg++;if(pg>=d.stp){rk++;pg=0}}
   else{if(pg>0)pg--;else if(rk>0){rk--;pg=d.stp-1}else return}
@@ -96,11 +97,11 @@
   i.onerror=()=>ok(/^https?:/.test(src)?src:'');i.src=src});
 
  /* ---------- corações: 5 por volta; do 6 em diante o 1º muda de cor, e assim por diante ---------- */
- const CORES=['#ff2e4d','#b45cff','#ffc42e','#2ee6ff'],CNEG=['#7d8aa0','#56627a','#3f8f6b','#8a6a3a'];
+ const CORES=['#ff2e4d','#b45cff','#ffc42e','#2ee6ff'],CNEG=['#7a0f2b','#4b1a78','#9a5200','#0f5f78'];
  const HP='M12 21C5 15.5 2 12 2 8.2 2 5.3 4.2 3 7 3c2 0 3.900 1.200 5 3 1.100-1.800 3-3 5-3 2.800 0 5 2.300 5 5.200 0 3.800-3 7.300-10 12.800Z';
  function cora(d){const r=d.rk||0,t=r?Math.floor((r-1)/5):0,n=r?(r-1)%5+1:0,C=d.neg?CNEG:CORES;
   let s='';for(let i=0;i<5;i++){const c=i<n?C[t%4]:t?C[(t-1)%4]:'';
-   s+=`<svg viewBox="0 0 24 24"><path d="${HP}" fill="${c||'none'}" stroke="${c||'#777'}" stroke-width="2"/>${d.neg&&c?'<path d="M12 5l-2 5 4 3-2 7" fill="none" stroke="#000" stroke-width="2"/>':''}</svg>`}
+   s+=d.neg?`<svg viewBox="0 0 24 24" class="vn-quebrado"><path d="${HP}" fill="${c||'none'}" stroke="${c?'#ff5a6e':'#777'}" stroke-width="2" stroke-dasharray="${c?'0':'3 2'}"/>${c?'<path d="M13 4l-3 6 4 3-3 8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>':''}</svg>`:`<svg viewBox="0 0 24 24"><path d="${HP}" fill="${c||'none'}" stroke="${c||'#777'}" stroke-width="2"/></svg>`}
   const tx='Afinidade '+rotuloRk({rk:r,neg:d.neg});return `<span class="vn-cor" role="img" aria-label="${tx}" title="${tx}">${s}</span>`}
 
  /* ---------- quadro: um cartão por NPC, com a afinidade de cada personagem ---------- */
@@ -119,8 +120,9 @@
   const u=d.log[0];if(u&&u.auto&&Date.now()-u.t<60000)d.log.shift();   /* cliques seguidos = uma linha no diário */
   d.log.unshift({t:Date.now(),tx:'Rank '+rotuloRk(d)+(dir>0?' ▲':' ▼'),auto:1});d.log.length=Math.min(d.log.length,40);
   grava(r);agenda()}
- const passos=(k,de,quem)=>`<span class="vn-pm"><button data-a="aj" data-k="${h(k)}" data-de="${h(de)}" data-s="-1" aria-label="Diminuir ${h(quem)}">−</button><button data-a="aj" data-k="${h(k)}" data-de="${h(de)}" data-s="1" aria-label="Aumentar ${h(quem)}">＋</button></span>`;
+ const passos=(k,de,quem)=>`<span class="vn-pm"><button data-a="aj" data-k="${h(k)}" data-de="${h(de)}" data-s="-1" aria-label="Diminuir ${h(quem)}">−</button><button data-a="aj" data-k="${h(k)}" data-de="${h(de)}" data-s="1" aria-label="Aumentar ${h(quem)}">＋</button>${de=='*'?'':`<button data-a="polq" data-k="${h(k)}" data-de="${h(de)}" class="vn-polb" title="Alternar positivo/negativo" aria-label="Alternar vínculo positivo ou negativo de ${h(quem)}">💔</button>`}</span>`;
 
+ function polq(k,de){if(!gm())return;let r=L.find(x=>visivel(x)&&chave(x.d)==k&&String(x.d.de)==de);if(!r){const b=L.find(x=>visivel(x)&&chave(x.d)==k);if(!b)return;r=novo(b.d.tipo);r.oculto=b.oculto;Object.assign(r.d,{de,den:(pcs().find(p=>p[0]==de)||[])[1],n:b.d.n,img:b.d.img,cat:b.d.cat});L.push(r)}inverte(r)}
  function quadro(){const ra=rapida&&gm();const G=new Map(),P=pcs(),q=fil.trim().toLowerCase();
   L.filter(visivel).forEach(r=>{const k=chave(r.d);G.has(k)?G.get(k).push(r):G.set(k,[r])});
   const h1=[...G].filter(([k,g])=>!q||(g[0].d.n||'').toLowerCase().includes(q)).sort((a,b)=>(a[1][0].d.n||'').localeCompare(b[1][0].d.n||'','pt')).map(([k,g])=>{
@@ -148,7 +150,7 @@
    <small>${d.tipo=='o'?'🏛️ ':''}${CAT[d.cat][0]} · ${d.neg?'negativo':'positivo'}</small>
    <div class="vn-pg" title="Progresso ${d.pg}/${d.stp}"><i style="width:${pct}%"></i></div></div>
   <div class="vn-rk">${cora(d)}</div>
-  ${p?'<div class="vn-bt"><button data-a="-" aria-label="Diminuir">−</button><button data-a="+" aria-label="Aumentar">＋</button></div>':''}</article>`}
+  ${p?`<div class="vn-bt"><button data-a="-" aria-label="Diminuir">−</button><button data-a="+" aria-label="Aumentar">＋</button><button data-a="pol" class="vn-polb${d.neg?' on':''}" title="${d.neg?'Negativo — tocar para tornar positivo':'Positivo — tocar para tornar negativo'}" aria-label="Alternar vínculo positivo ou negativo" aria-pressed="${!!d.neg}">💔</button></div>`:''}</article>`}
 
  function lista(){const q=fil.trim().toLowerCase(),A=meus().filter(r=>!q||(r.d.n||'').toLowerCase().includes(q))
    .sort((a,b)=>b.d.rk-a.d.rk||(a.d.n||'').localeCompare(b.d.n||'','pt'));
@@ -255,6 +257,8 @@
    if(a=='fecha')return fecha();
    if(a=='som'){ui.som=!ui.som;salvaUi();b.textContent=ui.som?'🔔':'🔕';return}
    if(a=='aj'){const {k,de,s}=b.dataset;(de=='*'?pcs().map(p=>p[0]):[de]).forEach(id=>ajusta(k,id,+s));return}
+   if(a=='polq')return polq(b.dataset.k,b.dataset.de);
+   if(a=='pol'){if(r&&pode(r))inverte(r);return}
    if(a=='rapida'){rapida=!rapida;return agenda()}
    if(a=='par')return par(b.dataset.k,b.dataset.de);
    if(a=='v'){vista=b.dataset.v;return agenda()}

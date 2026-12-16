@@ -14,7 +14,7 @@
    ===================================================================== */
 const NV={sb:null,estado:'iniciando',user:null,nome:'',camps:[],camp:null,membros:[],perfis:{},lista:[],grants:[],perm:{},
  canal:null,modo:'entrar',login:'',conta:false,form:{},chk:{},ocupado:false,erro:'',sync:'ok',syncMsg:'',dlg:null,tsync:0,trec:0,poll:0,emSync:false,denovo:false};
-const NV_LISTA='id,owner_id,kind,rev,updated_at,nome:data->>nome,jog:data->>jog,raca:data->>raca,classes:data->classes,imgv:data->>imgv,imgp:data->imgPos';
+const NV_LISTA='id,owner_id,kind,rev,updated_at,nome:data->>nome,jog:data->>jog,raca:data->>raca,div:data->>div,classes:data->classes,imgv:data->>imgv,imgp:data->imgPos';
 const NV_LOGIN_RE=/^[a-z0-9_.]{3,20}$/;
 const nvDom=()=>String((window.NUVEM_CFG||{}).dominioLogin||'login.guiadearton.app').replace(/^@/,'');
 const nvSint=e=>!!e&&String(e).toLowerCase().endsWith('@'+nvDom().toLowerCase());   // e-mail "de mentira" criado para contas só com login

@@ -551,3 +551,9 @@ Três módulos novos: `js/vtt-combate.js`, `js/vtt-visao.js`, `js/vtt-extras.js`
 **Mesa** (botão 🧰 Mesa): mostrar handout aos jogadores, música por cena, exportar/importar cena ou mesa (JSON), importar UVTT (.dd2vtt/.uvtt), ver como jogador, dar item a um token (ou arrastar item sobre ele), dados 3D.
 
 **Limites conhecidos:** régua com waypoints não implementada; só o mestre desenha; névoa não "lembra" área já explorada; névoa/paredes são visuais (os dados chegam ao cliente); condições não aplicam penalidades automáticas (ícone + resumo da regra, confira o livro); a cena inteira é um registro de ≤300 kB (aviso aos 285 kB).
+
+## v99+ — Complicações personalizadas
+Aba da ficha ⚖️ Regras → Complicação → “＋ Criar complicação personalizada”: nome, descrição, † e efeitos numéricos (atributos, perícias, Defesa, resistências, PV/PM total ou por nível). Ficam em `ficha.rx.cust` e os efeitos entram no total automático.
+
+## Criador de conteúdo (js/custom.js)
+Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive variantes), raças e origens com habilidades. Salvo em localStorage `arton_custom_v1`; exportar/importar .json. Entram no catálogo com f:"Personalizado".
