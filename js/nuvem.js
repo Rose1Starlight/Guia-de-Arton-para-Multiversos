@@ -362,6 +362,9 @@ async function nvRenomear(){
 
 /* ---------- telas ---------- */
 const nvNiv=r=>Array.isArray(r.classes)?r.classes.reduce((a,c)=>a+(+(c&&c.niv)||0),0):0;
+/* "Raça Classe de Deus - nv N - Jogador: Nome" (partes vazias somem) */
+const nvSub=(r,dono)=>{const dv=String(r.div||'').split(/\s*,\s*/).filter(Boolean).join(' e '),a=[String(r.raca||'').trim(),nvCls(r)!='—'?nvCls(r):''].filter(Boolean).join(' ')||'—';
+ return esc(a+(dv?' de '+dv:''))+' - nv '+nvNiv(r)+(dono?' - Jogador: '+esc(dono):'')};
 const nvCls=r=>(Array.isArray(r.classes)?r.classes.filter(c=>c&&c.n).map(c=>c.n).join('/'):'')||'—';
 function nvRender(){
  const el=$('cmp');if(!el)return;$('cont').textContent='Campanhas online';
@@ -399,7 +402,7 @@ function nvHLista(){
  <div class="card"><h3>Entrar com código de convite</h3><div class="nvinline"><input id="nv-codigo" maxlength="20" placeholder="código do mestre" autocapitalize="off"><button data-nv="camp-entrar">Entrar</button></div></div>`}
 function nvLinha(r,caminho){
  const ed=!!NV.perm[r.id],gm=nvEhMestre(),meu=r.owner_id==NV.user.id,dono=r.owner_id&&!meu?nvNome(r.owner_id):'';
- return `<div class="nvrow" draggable="true" data-cpdrag="f:${r.id}" data-cpdrop="f:${r.id}"><span class="nvico" data-cid="${r.id}">${r.kind=='npc'?'👹':'🧙'}</span><div class="nvtx"><b>${esc(r.nome||'Sem nome')}</b><small>${esc(nvCls(r))} · nv ${nvNiv(r)}${dono?' · jogador: '+esc(dono):''}${caminho?` · <span class="cppath">📁 ${esc(caminho)}</span>`:''}</small></div>
+ return `<div class="nvrow" draggable="true" data-cpdrag="f:${r.id}" data-cpdrop="f:${r.id}"><span class="nvico" data-cid="${r.id}">${r.kind=='npc'?'👹':'🧙'}</span><div class="nvtx"><b>${esc(r.nome||'Sem nome')}</b><small>${nvSub(r,dono)}${caminho?` · <span class="cppath">📁 ${esc(caminho)}</span>`:''}</small></div>
  <span class="nvb ${ed?'ed':'ro'}">${ed?'✏️ pode editar':'👁 só leitura'}</span>
  <button class="pri" data-nv="abrir" data-id="${r.id}">Abrir</button>
  ${gm?`<button data-nv="perm" data-id="${r.id}" title="Permissões desta ficha" aria-label="Permissões">🔑</button>`:''}

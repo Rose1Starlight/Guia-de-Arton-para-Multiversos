@@ -14,7 +14,7 @@
 #vtt .vtr .vtrh button{flex:1;width:auto;height:22px;padding:0;font:700 14px/1 var(--fm);border-radius:9px;opacity:.75;display:grid;place-items:center}
 #vtt .vtr .vtrh button:hover{opacity:1}
 #vtt .vtr .vtrgt{position:relative}
-#vtt .vtr .vtrgt.on{background:color-mix(in srgb,var(--ac) 30%,transparent);color:#fff}
+#vtt .vtr .vtrgt.on{background:color-mix(in srgb,var(--ac) 30%,transparent);color:var(--ink)}
 #vtt .vtr .vtrcar{position:absolute;width:0;height:0;border:4px solid transparent;opacity:.6;pointer-events:none}
 #vtt .vtr-d .vtrcar{left:2px;bottom:2px;border-left-color:currentColor;border-bottom-color:currentColor}
 #vtt .vtr-e .vtrcar{right:2px;bottom:2px;border-right-color:currentColor;border-bottom-color:currentColor}
@@ -22,11 +22,11 @@
 /* ---- compacta (só ícones): cada grupo vira UM botão; o conteúdo abre no menuzinho ---- */
 #vtt .vtr-ico .vtrg:not(.solo) .vtrgb{display:none}
 #vtt .vtr-ico .vtrgt .vtl{display:none}
-#vtt .vtr-ico .vtrg.solo.fixo{margin-top:3px;padding-top:4px;border-top:1px solid #ffffff1f}
+#vtt .vtr-ico .vtrg.solo.fixo{margin-top:3px;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
 
 /* ---- expandida: ícones + nomes, grupos que abrem/fecham ---- */
 #vtt .vtr-exp{width:176px}
-#vtt .vtr-exp .vtrg:not(.solo){border-top:1px solid #ffffff14;padding-top:3px}
+#vtt .vtr-exp .vtrg:not(.solo){border-top:1px solid color-mix(in srgb,var(--ink) 14%,transparent);padding-top:3px}
 #vtt .vtr-exp .vtrgt{width:100%;height:auto;min-height:24px;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:3px 8px;font:700 11px var(--fm);text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 #vtt .vtr-exp .vtrgt.on{background:transparent;color:var(--ac)}
 #vtt .vtr-exp .vtrgt .vtl{display:inline;flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -38,7 +38,7 @@
 #vtt .vtr-exp .vtrgb>button,#vtt .vtr-exp .vtrg.solo>.vtrgb>button{width:100%;height:auto;min-height:28px;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:3px 10px;font-size:13px;line-height:1.2;text-align:left;border-radius:10px}
 #vtt .vtr-exp .vtrgb>button .vtl{display:inline;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vtt .vtr-exp .vtrgb>button .vti{width:1.5em;text-align:center;flex:none}
-#vtt .vtr-exp .vtrg.fixo{border-top:1px solid #ffffff1f;margin-top:3px;padding-top:4px}
+#vtt .vtr-exp .vtrg.fixo{border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent);margin-top:3px;padding-top:4px}
 #vtt .vtr-exp .vtrg.fixo .vtrgb{flex-direction:row}
 #vtt .vtr-exp .vtrg.fixo .vtrgb>button{flex:1;width:auto;justify-content:center;padding:5px 0}
 
@@ -49,13 +49,13 @@
 #vtt .vtr-min .vtrh button{width:var(--vtb,36px);height:var(--vtb,36px);font-size:var(--vtbf,17px);opacity:1;border-radius:12px}
 
 /* ---- menuzinho do grupo (modo compacto) ---- */
-#vtt #vtrfly{position:absolute;z-index:11;display:flex;flex-direction:column;gap:3px;padding:6px;min-width:168px;max-width:min(260px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;border:1px solid #ffffff1f;border-radius:16px;background:var(--fb,rgba(30,33,54,.96));backdrop-filter:blur(10px);box-shadow:0 8px 28px #0009;pointer-events:auto}
+#vtt #vtrfly{position:absolute;z-index:11;display:flex;flex-direction:column;gap:3px;padding:6px;min-width:168px;max-width:min(260px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:16px;background:var(--fb,rgba(30,33,54,.96));backdrop-filter:blur(10px);box-shadow:0 8px 28px #0009;pointer-events:auto}
 #vtt #vtrfly[hidden]{display:none}
 #vtt #vtrfly .vtrfh{padding:2px 8px 4px;font:700 10.5px var(--fm);text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 #vtt #vtrfly .vtrgb{display:flex;flex-direction:column;gap:2px}
 #vtt #vtrfly .vtrgb>button{width:100%;height:auto;min-height:34px;display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:6px 12px;font-size:13px;line-height:1.2;text-align:left;border:1px solid transparent;background:transparent;color:var(--ink);border-radius:12px;box-shadow:none}
-#vtt #vtrfly .vtrgb>button:hover{background:#ffffff14}
-#vtt #vtrfly .vtrgb>button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 30%,transparent);color:#fff}
+#vtt #vtrfly .vtrgb>button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+#vtt #vtrfly .vtrgb>button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 30%,transparent);color:var(--ink)}
 #vtt #vtrfly .vtrgb>button .vti{width:1.5em;text-align:center;flex:none;font-size:16px}
 #vtt #vtrfly .vtrgb>button .vtl{display:inline;flex:1;min-width:0}
 

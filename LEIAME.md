@@ -3,6 +3,7 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **💞 Vínculos no VTT** — veja a seção própria abaixo (precisa rodar `supabase/vinculos.sql` para funcionar online).
 - **☁️ Fichas sincronizadas entre aparelhos da mesma conta (`js/sync-contas.js`, `css/sync-contas.css`, `supabase/fichas-conta.sql`):** entre na mesma conta (aba 🏰 Campanhas) no celular e no computador e as fichas da aba **Fichas** (e as pastas) passam a acompanhar umas às outras sozinhas. **Precisa rodar `supabase/fichas-conta.sql` UMA vez no SQL Editor do Supabase** (tabela privada: cada pessoa só vê as próprias linhas). Na lista de fichas aparece a faixa **☁️ Sincronizado agora** com **↻** (sincronizar já) e **⏻** (desligar neste aparelho).
   - **Quando sincroniza:** ~3 s depois de você editar, ao voltar para a aba, ao reconectar e a cada ~25 s. Nova ficha, edição, pasta e exclusão valem nos dois lados.
   - **Primeira vez numa conta:** se este aparelho já tem fichas, pergunta antes de enviá-las (evita misturar fichas de pessoas diferentes num PC compartilhado). Aparelho sem fichas baixa tudo direto.
@@ -213,6 +214,15 @@ Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos
 - Os dados ficam **numa pasta separada** (`mitos/`), pensada para ir depois para outro repositório: no cartão, “Onde está o arquivo?” permite trocar o endereço (GitHub Pages ou jsDelivr). Veja `mitos/LEIAME.md`.
 - Compêndio: novo livro **Mitos de Arton** no filtro de Poderes; em Raças, Classes e Origens, busque “Mitos de Arton”. Cartões de raça e de classe mostram quadros laterais (campo `x`); os de classe também têm tabela de níveis e história.
 - Fichas já salvas não mudam; o carregamento funciona abrindo o `index.html` direto (sem servidor).
+
+## 💞 Vínculos no VTT (`js/vtt-vinculos.js`, `js/vinculos-app.js`, `css/vinculos.css`, `supabase/vinculos.sql`)
+Adaptação enxuta do módulo Foundry *Stylish Relationship Tracker*. Botão **💞 Vínculos** na barra esquerda do VTT (grupo Referência).
+- **O que tem:** vínculos de cada personagem (escolha a ficha no topo) com **pessoas e organizações**; 7 categorias (Companheiro, Rival, Mentor, Confidente, Enigma, Parente, Destino); **rank** com progresso em passos (＋/− direto no cartão; padrão 10 ranks × 3 passos, configurável); **polaridade negativa** (rivalidade, rank em vermelho); **situação** (Morto, Desaparecido, Ferido, Preso); **diário** com data (sobe/desce de rank também é registrado); imagem por link, do aparelho (vira JPEG de 160 px) ou **preenchida de um token/ficha**; **🙈 oculto** (só criador e mestre veem — filtrado no servidor); **✦ Mapa de constelação** (quanto maior o rank, mais perto do centro). Som e aviso ao subir/descer de rank (sintetizado, sem arquivos de áudio; 🔔 liga/desliga).
+- **▦ Quadro (página inicial):** um cartão por NPC/organização com a afinidade de cada personagem em **5 corações** (1–5 vermelho, 6–10 roxo, 11–15 dourado, 16–20 ciano; negativo = coração partido). Clique numa linha para abrir o menu individual (notas no diário; 📝 marca quem tem nota). O mestre tem **✎ Editar várias afinidades**: −/＋ por personagem ou em **Todos** do cartão. Vínculos com o mesmo nome formam um cartão só.
+- **Por que é leve:** só um carregador de ~1 KB entra na página; o módulo (~20 KB) e o CSS só são baixados na primeira vez que alguém clica no botão. Online é **uma linha por vínculo** (gravação pequena, atrasada 350 ms para juntar cliques, tempo real incremental sem reler a lista); o mapa é um SVG montado só quando algo muda; sem laços de animação e sem arquivos de som. Segue as cores do tema do site e o modo 🍃 Eco.
+- **Permissões:** mestre mexe em tudo; jogador vê os vínculos não ocultos e edita só os que criou.
+- **Mesa local:** salva no navegador (`arton_vinculos`). **Online:** rode `supabase/vinculos.sql` UMA vez no SQL Editor.
+- **Não portado do módulo Foundry:** presentes, macros/itens de recompensa por rank, 6 temas visuais, sincronização entre personagens e mapa de organizações com layout automático (dependem do Foundry).
 
 ## 🗺️ VTT — mesa tática (`js/vtt.js`, `css/vtt.css`, `supabase/vtt.sql`)
 - **Abrir:** botão **🗺️ VTT** no topo, ou **🗺️ Mesa tática** dentro de uma campanha. Fora de campanha o mapa é local (fica no navegador); dentro dela é compartilhado em tempo real.

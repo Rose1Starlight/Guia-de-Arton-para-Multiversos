@@ -116,7 +116,7 @@ const ehDeus=k=>k.startsWith('deus-');
 function temasModal(){
  const ef=modoEfetivo(),pref=modoPref(),sk=skinAtual();
  const btnSkin=([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}" title="${d}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`;
- modal(`<div class="topo"><h2>🎨 Temas</h2><button data-fechar>✕</button></div>
+ modal(`<div class="tm-wrap"><div class="topo"><h2>🎨 Temas</h2><button data-fechar>✕</button></div>
  <div class="mut2">Modo</div>
  <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
  <div class="mut2" style="margin-top:12px">Animações do fundo</div>
@@ -128,7 +128,7 @@ function temasModal(){
  <div class="skins" role="group" aria-label="Temas dos deuses">${SKINS.filter(x=>ehDeus(x[0])).map(btnSkin).join('')}</div>
  <div class="mut2" style="margin-top:14px">Outros temas</div>
  <div class="skins" role="group" aria-label="Paleta">${SKINS.filter(x=>!ehDeus(x[0])).map(btnSkin).join('')}</div>
- <p class="dica">Todos os temas têm versão escura e clara. O botão ◐ Modo do topo alterna rapidamente entre elas.</p>`)}
+ <p class="dica">Todos os temas têm versão escura e clara. O botão ◐ Modo do topo alterna rapidamente entre elas.</p></div>`);$('modal').classList.add('dlg-temas')}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-tm]');if(!b)return;

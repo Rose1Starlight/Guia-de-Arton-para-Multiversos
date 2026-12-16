@@ -215,7 +215,7 @@ function refresh(){const f=cur();if(!f)return;const D=derive(f),O={nivel:D.nivel
  if(view=='mercado'||$('gaveta').open)compraUI(calc())}
 
 /* ---------- modal genérico ---------- */
-function modal(h){$('modal').innerHTML=h;if(!$('modal').open)$('modal').showModal()}
+function modal(h){$('modal').classList.remove('dlg-temas');$('modal').innerHTML=h;if(!$('modal').open)$('modal').showModal()}
 const closeModal=()=>{$('modal').open&&$('modal').close()};
 
 function catHTML(){const f=cur(),C=CAT(),t=UI.cat,q=norm(UI.mq||''),F=UI.mf||{};let L;
