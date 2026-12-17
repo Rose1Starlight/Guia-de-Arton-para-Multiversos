@@ -239,7 +239,7 @@ function magModel(f,D){const M=f.calc.m,p=magSel(f),ci=clamp(Math.round(num(M.ci
   rows.push({l:m.n||'Modificador',v:num(m.v),red:num(m.v)<0});if(m.dice)dx.push({expr:m.dice,tipo:'',n:1})});
  const bruto=rows.filter(r=>r.v>0).reduce((a,r)=>a+r.v,0),red=rows.filter(r=>r.v<0).reduce((a,r)=>a+r.v,0);
  const sub=bruto+red;let fin=Math.max(1,sub);const halfBefore=fin;if(M.half)fin=Math.max(1,Math.floor(fin/2));
- const lim=(D.nivel+num(M.limExtra)+mods.reduce((a,m)=>a+num(m.lim),0))*(M.ritual?2:1),cd=D.cd+mods.reduce((a,m)=>a+num(m.cd),0);
+ const limEf=num((D.E||{}).limpm),lim=(D.nivel+num(M.limExtra)+limEf+mods.reduce((a,m)=>a+num(m.lim),0))*(M.ritual?2:1),cd=D.cd+mods.reduce((a,m)=>a+num(m.cd),0);
  const sust=p&&p.du=='sust';
  // linhas de dano
  const src=p?(p.dm||[]):(M.dano?[M.dano]:[]);
@@ -266,7 +266,7 @@ function magPMHTML(f,D){const mm=magModel(f,D),pm=f.pm.v,pt=Math.max(0,num(f.pm.
  <table class="ct cost"><tbody>${mm.rows.map(r=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}${r.t?`<small>${esc(r.t)}…</small>`:''}</th><td>${r.v>0&&r!==mm.rows[0]?'+':''}${r.v<0?'−'+Math.abs(r.v):r.v}</td></tr>`).join('')}
  ${mm.M.half?`<tr class="neg"><th>Custo pela metade<small>após aprimoramentos e reduções (arredonda para baixo)</small></th><td>${mm.halfBefore} → ${mm.fin}</td></tr>`:''}
  <tr class="tt"><th>Custo final</th><td><b>${mm.fin} PM</b></td></tr></tbody></table>
- <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> (nível ${D.nivel}${mm.lim!=(D.nivel+num(mm.M.limExtra))*(mm.M.ritual?2:1)?' + itens/testes':''}${num(mm.M.limExtra)?` ${num(mm.M.limExtra)>0?'+':'−'} ${Math.abs(num(mm.M.limExtra))}`:''}${mm.M.ritual?' ×2 ritual':''}) — custo bruto (base + aprimoramentos + aumentos): <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite':' ✓'}</div>
+ <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> (nível ${D.nivel}${mm.lim!=(D.nivel+num(mm.M.limExtra)+num((D.E||{}).limpm))*(mm.M.ritual?2:1)?' + itens/testes':''}${num((D.E||{}).limpm)?` ${num(D.E.limpm)>0?'+':'−'} ${Math.abs(num(D.E.limpm))} de efeitos`:''}${num(mm.M.limExtra)?` ${num(mm.M.limExtra)>0?'+':'−'} ${Math.abs(num(mm.M.limExtra))}`:''}${mm.M.ritual?' ×2 ritual':''}) — custo bruto (base + aprimoramentos + aumentos): <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite':' ✓'}</div>
  ${mm.meta?`<div class="lim bad">⚠️ Magia de ${mm.ci}º círculo — no nível ${D.nivel} o maior círculo é ${circMax(D.nivel)}º (1º/5º/9º/13º/17º).</div>`:''}
  ${mm.sust?`<div class="lim">Sustentada: ${Math.max(0,Math.round(num(mm.M.rodadas)))} rodada(s) × 1 PM = <b>${Math.max(0,Math.round(num(mm.M.rodadas)))} PM</b> de manutenção · total <b>${mm.fin+Math.max(0,Math.round(num(mm.M.rodadas)))} PM</b> <button class="mini" data-ca="manter">Pagar 1 rodada (−1 PM)</button></div>`:''}
  <div class="acoes"><button class="pri" data-ca="lancar" ${falta?'disabled':''}>✨ Lançar (−${mm.fin} PM)</button><button data-ca="lancar" data-id="dano" ${falta?'disabled':''}>Lançar e rolar</button></div>

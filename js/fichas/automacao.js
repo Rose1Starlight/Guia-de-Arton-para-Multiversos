@@ -99,7 +99,7 @@ function efVal(f,v,B){if(typeof v=='number')return isFinite(v)?v:0;let s=String(
 const AU_L=Object.fromEntries(EFALVO);
 const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['PV fixo','pv','5'],['PM fixo','pm','3'],['Defesa','def','2'],['Defesa = meio nível','def','@meio'],['RD','rd','2'],['Deslocamento (m)','desl','3'],['Testes de ataque','atk','1'],['Dano das armas','dano','2'],
  ['Margem de ameaça +1 (19 → 18)','crit','1'],['Multiplicador de crítico +1','critm','1'],['Passo de dano +1 (1d8 → 1d10)','passo','1'],
- ['CD de habilidades e magias','cd','1'],['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
+ ['CD de habilidades e magias','cd','1'],['Limite de PM por magia +1','limpm','1'],['Limite de PM por magia +2','limpm','2'],...ATR.map(a=>['Limite de PM por magia + '+a[1],'limpm','@'+a[0]]),['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
  ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),...ATR.map(a=>['Perícias de '+a[1]+' +1','satr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1'],['Concede um poder','grant','']];
 
 /* efeitos ligados agora, já calculados: [{alvo,v,esc,n,t,o,e}] — esc já resolvido ('self' vira 'i:<id>') */
