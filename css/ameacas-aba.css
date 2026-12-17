@@ -26,3 +26,7 @@ body[data-view=ameacas] #vista{display:none}
 .amtg{color:#2471a3}
 
 .amlv-DA{color:#c2185b;border-color:color-mix(in srgb,#c2185b 50%,transparent)}
+
+.amlv-LV{color:#8e44ad;border-color:color-mix(in srgb,#8e44ad 50%,transparent)}
+
+.amlv-GA{color:#b03a2e;border-color:color-mix(in srgb,#b03a2e 50%,transparent)}

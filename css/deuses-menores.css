@@ -39,3 +39,5 @@ body[data-view=deuses] #vista{display:none}
 .dmdl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .dmdl li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--bg);border-left:3px solid var(--ac)}
 .dmdl li small{grid-column:1/-1;color:var(--mut)}.dmdl li>button{border:0;background:none}
+.dmdx{display:flex;gap:6px;flex-wrap:wrap}.dmdx input{flex:1 1 140px}.dmdx select{flex:1 1 140px;width:auto}
+.dmfc .dmfil{margin:8px 0}.dmfc .dmck1{display:flex;gap:6px;align-items:center;margin:6px 0}

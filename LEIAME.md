@@ -3,6 +3,7 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **⚔️ Ameaças da Guerra Artoniana (`js/data/guerra-fichas.js`):** 114 criaturas e NPCs de *Jornada Heroica: Guerra Artoniana* entram na aba **🐉 Ameaças** e no **VTT** (🐉 Ameaça), com o livro no filtro, selo **GA p. nnn** (página impressa), seção por aventura e ficha completa. Ids 4201–4314. Papel (Solo/Lacaio/Especial) e selo Bando vêm dos ícones do livro. ND e página seguem a ficha impressa (o índice do Apêndice D erra o ND de Jadão e do Golem de Reconhecimento). Quadros de armas dentro das fichas (ex.: Arco Élfico de Lady Alyssa) não entram.
 - **💞 Vínculos no VTT** — veja a seção própria abaixo (precisa rodar `supabase/vinculos.sql` para funcionar online).
 - **☁️ Fichas sincronizadas entre aparelhos da mesma conta (`js/sync-contas.js`, `css/sync-contas.css`, `supabase/fichas-conta.sql`):** entre na mesma conta (aba 🏰 Campanhas) no celular e no computador e as fichas da aba **Fichas** (e as pastas) passam a acompanhar umas às outras sozinhas. **Precisa rodar `supabase/fichas-conta.sql` UMA vez no SQL Editor do Supabase** (tabela privada: cada pessoa só vê as próprias linhas). Na lista de fichas aparece a faixa **☁️ Sincronizado agora** com **↻** (sincronizar já) e **⏻** (desligar neste aparelho).
   - **Quando sincroniza:** ~3 s depois de você editar, ao voltar para a aba, ao reconectar e a cada ~25 s. Nova ficha, edição, pasta e exclusão valem nos dois lados.

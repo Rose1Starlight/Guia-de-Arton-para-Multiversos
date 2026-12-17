@@ -191,7 +191,7 @@ VX.efxMod=(t,f,tipo,k,d,w)=>{const R={v:0,dano:0,crit:0,critm:0,passo:0,n:[]};if
 function abreEfx(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!T.length){toast('Selecione um token primeiro.');return}
  const w=VX.janela('vxw-efx',`⏳ Efeitos temporários — ${T.length>1?T.length+' tokens':esc2(nomeT(T[0]))}`,'',390),nomeAlvo=T.length>1?T.length+' tokens':nomeT(T[0]);
  const PRE=[['🛡 +2 Defesa','def','2'],['⚔️ +2 ataque','atk','2'],['💥 +2 dano','dano','2'],['🎯 +2 perícias','per','2'],['🧱 RD 5','rd','5'],['👟 +3 m','desl','3']];
- const fnt=()=>{const f=T.length==1?vtFicha(T[0]):null;if(!f||typeof fontes!='function')return[];try{return fontes(f).filter(x=>x.t!='pz'&&(x.o.au||[]).some(e=>efxOk(e.alvo)))}catch(err){return[]}};
+ const fnt=()=>{const f=T.length==1?vtFicha(T[0]):null;if(!f||typeof fontes!='function')return[];try{return fontes(f).filter(x=>x.t!='pz'&&x.t!='dm'&&(x.o.au||[]).some(e=>efxOk(e.alvo)))}catch(err){return[]}};
  const corpo=()=>{const el=id=>w.querySelector('#'+id),val=id=>el(id)?el(id).value:'',ck=id=>!!(el(id)&&el(id).checked);
   const K={n:val('efn'),a:val('efa')||'def',v:val('efv'),r:val('efr'),c:ck('efc')},t0=T[0],fs=fnt();
   const lista=T.length==1?(t0.efx||[]).map((e,i)=>`<div class="vxrow"><span>⏳ <b>${esc2(e.n)}</b> — ${esc2(efxRot(e))} <small>(${esc2(efxDurTxt(e))})</small></span><button type="button" data-vxex="${i}" aria-label="Remover">✕</button></div>`).join(''):'';

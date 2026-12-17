@@ -50,6 +50,32 @@ const DES=[
  [12,12,'Visita extraplanar','Um espírito (celestial ou abissal) de ND igual ao do grupo surge na próxima aventura; pode lutar ao lado ou atrapalhar.'],
  [13,13,'Interferência pessoal','Um dos seus itens mágicos, sorteado, é destruído.'],
  [14,99,'Maldição de deus maior','Faça três testes de perícias diferentes (como uma busca) e passe nos três. Se falhar: status divino −1 e alquebrado na próxima aventura.']];
+/* efeitos automáticos de cada dádiva na ficha (alvos da aba Efeitos/Automação). x = dádiva {k,x,a}, s = status do deus */
+const AUX={
+ aprimor:x=>x.a?[{alvo:'atr:'+x.a,v:1}]:[],
+ aptidao:x=>x.a?[{alvo:'sk:'+x.a,v:5}]:[],
+ defesa:()=>[{alvo:'def',v:2}],resil:()=>[{alvo:'res',v:2}],
+ essencia:(x,s)=>[{alvo:'pm',v:s}],vigor:(x,s)=>[{alvo:'pv',v:10*s}],intuicao:(x,s)=>[{alvo:'sk:intu',v:s}]};
+/* guardião divino: herda (a critério do mestre) as dádivas numéricas do deus; Aprimoramento Divino = +1 em todos os atributos */
+const GUA={aprimor:()=>ATR_K().map(k=>({alvo:'atr:'+k,v:1})),defesa:AUX.defesa,resil:AUX.resil,essencia:AUX.essencia,vigor:AUX.vigor,intuicao:AUX.intuicao};
+const ATR_K=()=>typeof ATR!='undefined'?ATR.map(a=>a[0]):['for','des','con','int','sab','car'];
+function dmAu(sn){const s=+sn.status||0,r=[];
+ if(s)(sn.dad||[]).forEach(x=>{const fn=AUX[x.k];if(fn)fn(x,s).forEach(e=>r.push({alvo:e.alvo,v:e.v,org:'Dádiva '+DK[x.k].n+' — '+(sn.nome||'deus menor')}))});
+ const g=sn.gu;if(g&&g.on!==false&&(+g.status||0))(g.dad||[]).forEach(x=>{const fn=GUA[x.k];if(fn)fn(x,+g.status).forEach(e=>r.push({alvo:e.alvo,v:e.v,org:'Guardião de '+(g.nome||'deus')+': '+DK[x.k].n+' (confirme com o mestre)'}))});
+ return r.filter(e=>e.v)}
+const snapDad=a=>(a||[]).filter(x=>DK[x.k]).map(x=>({k:x.k,x:x.x||'',a:x.a||''}));
+function snap(g,on){const o=L.find(x=>x.id==g.guardiaoDe);
+ return {gid:g.id,nome:g.nome,titulo:g.titulo||'',status:+g.status||0,natureza:g.natureza,rec:g.rec||0,dad:snapDad(g.dad),on:on!==false,
+  gu:o?{nome:o.nome,status:+o.status||0,dad:snapDad(o.dad),on:g.guOn!==false}:null}}
+/* grava na ficha vinculada uma cópia do deus (vale também em campanha online); a automação lê essa cópia */
+function dmSync(g){try{if(typeof FX=='undefined'||!FX.fichas)return;
+ FX.fichas.forEach(f=>{if(f.dm&&f.dm.gid==g.id&&f.id!=g.fichaId)delete f.dm});
+ const f=g.fichaId&&FX.fichas.find(x=>x.id==g.fichaId);
+ if(f)f.dm=snap(g,f.dm&&f.dm.gid==g.id?f.dm.on:true);
+ if(typeof save=='function')save()}catch(e){}}
+const dmSyncTodos=g=>L.filter(x=>x.id==g.id||x.guardiaoDe==g.id).forEach(dmSync);
+if(typeof AU_LISTA!='undefined'){AU_TIPO.dm='Deus menor';
+ AU_LISTA.dm=f=>{if(!f.dm||f.dm.on===false)return[];const au=dmAu(f.dm);return au.length?[{id:'dm',n:'Deus menor: '+(f.dm.nome||'?'),au}]:[]}}
 const nome=k=>(NAT[k]||['—'])[0];
 const rid=()=>'dm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const E=s=>typeof esc=='function'?esc(s):String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -150,6 +176,7 @@ function editor(){
  <section class="dmsec"><h4>Ascensão</h4><div class="dm2"><label>Ficha vinculada (personagem)<select data-k="fichaId"><option value="">— nenhuma / NPC —</option>${fichas().map(f=>`<option value="${f.id}"${f.id==d.fichaId?' selected':''}>${E(f.nome||'Sem nome')}</option>`).join('')}</select></label>
  <label>Guardião divino de<select data-k="guardiaoDe" data-re><option value="">— nenhum —</option>${outros.map(x=>`<option value="${x.id}"${x.id==d.guardiaoDe?' selected':''}>${E(x.nome||'Sem nome')}</option>`).join('')}</select></label></div>
  <label>Feito relevante<textarea data-k="feito" rows="2" placeholder="O que o personagem fez para ser visto como sagrado?">${E(d.feito)}</textarea></label>
+ ${d.guardiaoDe?`<label class="dmck1"><input type="checkbox" data-gu ${d.guOn!==false?'checked':''}> Aplicar na ficha as dádivas do deus (guardião divino)</label>`:''}
  <div class="dmrec"><b>Recompensas de busca: ${d.rec||0}</b><button data-a="rm">−</button><button data-a="rp">＋ Recompensa</button><small>${s?'A cada 2 recompensas após as duas primeiras, o status sobe 1 (máx. 5).':'Com 2 recompensas vira deus menor, status 1.'}</small></div></section>
  <section class="dmsec"><h4>Devotos e poder concedido</h4><div class="dmck"><label><input type="checkbox" checked disabled> Clérigos</label>
  ${[['frades','Frades'],['druidas','Druidas'],['paladinos','Paladinos'],['outros','Outras raças/classes']].map(([k,t])=>`<label><input type="checkbox" data-dv="${k}" ${d.dev[k]?'checked':''}> ${t}</label>`).join('')}</div>
@@ -157,7 +184,7 @@ function editor(){
  <label>Círculo máximo de magias oferecido<select data-k="circ"><option value="">—</option>${[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}"${d.circ==i?' selected':''}>${i}º</option>`).join('')}</select></label>
  <p class="dmdica">Devotos de classes divinas: em vez do 2º poder concedido, recebem ${s?1+s:'1 + status'} PM adicionais (limitados pelo nível).</p></section>
  <section class="dmsec"><h4>Dádivas <small>${d.dad.length}/${lim(d)}</small></h4>
- ${d.dad.length?`<ul class="dmdl">${d.dad.map((x,i)=>`<li><b>${DK[x.k].n}${DK[x.k].it?' ⚔':''}</b> <input data-dx="${i}" placeholder="detalhe (atributo, perícia, magia…)" value="${E(x.x||'')}"><button data-a="rmd" data-i="${i}" aria-label="Remover">✕</button><small>${DK[x.k].d}</small></li>`).join('')}</ul>`:'<p class="dmvz">Nenhuma dádiva ainda.</p>'}
+ ${d.dad.length?`<ul class="dmdl">${d.dad.map((x,i)=>`<li><b>${DK[x.k].n}${DK[x.k].it?' ⚔':''}</b> <span class="dmdx">${x.k=='aprimor'?`<select data-da="${i}" aria-label="Atributo"><option value="">— atributo —</option>${(typeof ATR!='undefined'?ATR:[]).map(a=>`<option value="${a[0]}"${x.a==a[0]?' selected':''}>${a[1]}</option>`).join('')}</select>`:x.k=='aptidao'?`<select data-da="${i}" aria-label="Perícia"><option value="">— perícia —</option>${(typeof PER!='undefined'?PER:[]).filter(q=>!['luta','pont'].includes(q[0])).map(q=>`<option value="${q[0]}"${x.a==q[0]?' selected':''}>${E(q[1])}</option>`).join('')}</select>`:''}<input data-dx="${i}" placeholder="detalhe (magia, perícia…)" value="${E(x.x||'')}"></span><button data-a="rmd" data-i="${i}" aria-label="Remover">✕</button><small>${DK[x.k].d}</small></li>`).join('')}</ul>`:'<p class="dmvz">Nenhuma dádiva ainda.</p>'}
  ${s?`<div class="dmfil"><select id="dmpick" aria-label="Dádiva">${DAD.map(x=>{const b=bloqueio(d,x,ign);return `<option value="${x.k}"${b?' disabled':''}>${x.n}${b?' — '+b:''}</option>`}).join('')}</select><button data-a="addd"${cheio&&!ign?' disabled title="Limite de dádivas atingido"':''}>＋ Adicionar dádiva</button>
  <label class="dmck1"><input type="checkbox" data-ign ${ign?'checked':''}> ignorar pré-requisitos e limite (mestre)</label></div>`:'<p class="dmdica">Dádivas só para quem já é deus menor (status 1+).</p>'}
  ${bonus(d).length?`<div class="dmres"><b>Resumo de bônus</b><ul>${bonus(d).map(b=>`<li>${E(b)}</li>`).join('')}</ul></div>`:''}</section>
@@ -187,8 +214,8 @@ document.addEventListener('click',e=>{
  else if(a=='asp'){D=novo();D.status=0;D.rec=0;if(b.dataset.g){D.natureza='mortal'}render();scrollTo(0,0)}
  else if(a=='abre')abre(id);
  else if(a=='volta'){D=null;render()}
- else if(a=='salva'){if(!D.nome.trim())return T('Dê um nome ao deus menor.');const i=L.findIndex(x=>x.id==D.id);if(i<0)L.push(D);else L[i]=D;salva();T('💾 '+D.nome+' salvo');D=null;render()}
- else if(a=='del'){const d=L.find(x=>x.id==id)||D;if(d&&confirm('Excluir "'+(d.nome||'sem nome')+'"?')){L=L.filter(x=>x.id!=d.id);L.forEach(x=>{if(x.guardiaoDe==d.id)x.guardiaoDe=''});salva();D=null;render()}}
+ else if(a=='salva'){if(!D.nome.trim())return T('Dê um nome ao deus menor.');const i=L.findIndex(x=>x.id==D.id);if(i<0)L.push(D);else L[i]=D;salva();dmSyncTodos(D);T('💾 '+D.nome+' salvo'+(D.fichaId?' — ficha atualizada':''));D=null;render()}
+ else if(a=='del'){const d=L.find(x=>x.id==id)||D;if(d&&confirm('Excluir "'+(d.nome||'sem nome')+'"?')){const ant=d.fichaId;L=L.filter(x=>x.id!=d.id);try{FX.fichas.forEach(f=>{if(f.dm&&f.dm.gid==d.id)delete f.dm})}catch(e){}const dep=L.filter(x=>x.guardiaoDe==d.id);dep.forEach(x=>x.guardiaoDe='');salva();dep.forEach(dmSync);if(typeof save=='function')save();D=null;render()}}
  else if(a=='dup'){const d=L.find(x=>x.id==id);if(d){const c=JSON.parse(JSON.stringify(d));c.id=rid();c.nome=(d.nome||'Deus')+' (cópia)';L.push(c);salva();render()}}
  else if(a=='copia'||a=='copiaD'){const d=a=='copiaD'?D:L.find(x=>x.id==id);if(d)navigator.clipboard.writeText(resumo(d)).then(()=>T('📋 Resumo copiado'),()=>T('Não consegui copiar.'))}
  else if(a=='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify({deusesMenores:L},null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='deuses-menores.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
@@ -208,9 +235,48 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
  if(t.dataset.f){S[t.dataset.f]=t.value;if(t.dataset.f!='q')render()}
  else if(D&&t.dataset.k){D[t.dataset.k]=t.dataset.n!=null?+t.value:t.value;if(t.dataset.k=='status'&&!+t.value)D.dad=D.dad;
   if(t.dataset.k=='natureza'||t.dataset.k=='status')D.dad=D.dad.filter(x=>DK[x.k]);if('re' in t.dataset)render()}
+ else if(D&&t.dataset.da!=null){D.dad[+t.dataset.da].a=t.value;render()}
  else if(D&&t.dataset.dv){D.dev[t.dataset.dv]=t.checked?1:0;render()}
+ else if(D&&'gu' in t.dataset){D.guOn=t.checked}
  else if(D&&'ign' in t.dataset){S.ign=t.checked;render()}
  else if(t.id=='dmfile'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const j=JSON.parse(fr.result),a=Array.isArray(j)?j:j.deusesMenores;if(!Array.isArray(a))throw 0;
   let n=0;a.forEach(x=>{if(x&&typeof x=='object'&&x.nome!=null){const c=Object.assign(novo(),x);c.dad=(c.dad||[]).filter(y=>y&&DK[y.k]);c.des=Array.isArray(c.des)?c.des:[];c.id=L.some(y=>y.id==c.id)?rid():c.id;L.push(c);n++}});salva();render();T('⬆ '+n+' deus(es) importado(s)')}catch(x){T('Arquivo inválido.')}};fr.readAsText(t.files[0]);t.value=''}});
+
+/* ---------- aba 🌟 Divindade na ficha ---------- */
+const alvoNome=a=>{try{return(EFALVO.find(x=>x[0]==a)||[,a])[1]}catch(e){return a}};
+const fv=v=>(v>=0?'+':'−')+Math.abs(v);
+window.dmFichaHTML=function(f){
+ const g=f.dm&&L.find(x=>x.id==f.dm.gid);
+ if(!f.dm||!g){
+  const livres=L.filter(x=>!x.fichaId),outros=L.filter(x=>x.status);
+  return `<div class="card dmfc"><h3>🌟 Divindade</h3>
+  <p class="dmdica">${f.dm&&!g?'O deus ligado a esta ficha não existe mais neste aparelho (ele fica salvo na aba Deuses Menores de quem o criou).':'Esta ficha ainda não está ligada a um deus menor.'} Ao ligar, as dádivas viram bônus automáticos aqui (PV, PM, Defesa, resistência, perícias, atributos).</p>
+  <div class="dmfil"><button class="pri" data-dmf="ini">🌱 Começar a ascensão (aspirante)</button></div>
+  ${outros.length?`<div class="dmfil"><select id="dmf-g" aria-label="Deus menor">${outros.map(x=>`<option value="${x.id}">${E(x.nome||'Sem nome')}</option>`).join('')}</select><button data-dmf="guard">🛡️ Ser guardião divino dele</button></div>`:''}
+  ${livres.length?`<div class="dmfil"><select id="dmf-l" aria-label="Deus existente">${livres.map(x=>`<option value="${x.id}">${E(x.nome||'Sem nome')}${x.status?'':' (aspirante)'}</option>`).join('')}</select><button data-dmf="liga">🔗 Ligar a este deus</button></div>`:''}</div>`}
+ const au=dmAu(f.dm),on=f.dm.on!==false,r=g.des&&g.des[g.des.length-1];
+ return `<div class="card dmfc"><h3>🌟 ${E(g.nome||'Deus menor')} <span class="dmst">${estrelas(g.status)}</span></h3>
+ <div class="dmsub"><span class="dmnat dmn-${g.natureza}">${E(nome(g.natureza))}</span>${g.titulo?`<span>${E(g.titulo)}</span>`:''}<span>${g.status?'Status divino '+g.status:'Aspirante — recompensas '+(g.rec||0)+'/2'}</span>${g.guardiaoDe&&f.dm.gu?`<span>🛡️ guardião de ${E(f.dm.gu.nome)}</span>`:''}</div>
+ ${g.conceito?`<p class="dmtx">${E(g.conceito)}</p>`:''}
+ <div class="dmfil"><button data-dmf="abre">✏️ Editar na aba Deuses Menores</button><button data-dmf="rp">＋ Recompensa de busca</button><button data-dmf="rolar"${g.status?'':' disabled'}>🎲 Desafio divino</button><button data-dmf="desliga">⛓️‍💥 Desligar</button></div>
+ ${r?`<div class="dmres"><b>Último desafio:</b> 1d10 (${r.d}) + ${r.st} = ${r.t} → <b>${E(r.n)}</b><br>${E(r.x)}</div>`:''}
+ <label class="dmck1"><input type="checkbox" data-dmf="on" ${on?'checked':''}> Aplicar os bônus das dádivas automaticamente na ficha</label>
+ <h4 class="dmh3">Dádivas (${(g.dad||[]).length}/${lim(g)})</h4>
+ ${(g.dad||[]).length?`<ul class="dmul">${g.dad.map(x=>`<li><b>${DK[x.k].n}</b>${x.a?' — '+E(x.k=='aprimor'?((typeof ATR!='undefined'&&(ATR.find(a=>a[0]==x.a)||[])[1])||x.a):((typeof PER!='undefined'&&(PER.find(a=>a[0]==x.a)||[])[1])||x.a)):''}${x.x?' ('+E(x.x)+')':''}<br><small>${DK[x.k].d}</small></li>`).join('')}</ul>`:'<p class="dmvz">Nenhuma dádiva. Escolha na aba Deuses Menores.</p>'}
+ <h4 class="dmh3">Bônus aplicados pela automação</h4>
+ ${on&&au.length?`<ul class="dmul">${au.map(e=>`<li>${E(alvoNome(e.alvo))}: <b>${fv(e.v)}</b> <small>— ${E(e.org)}</small></li>`).join('')}</ul>`:`<p class="dmvz">${on?'Nenhum bônus automático (dádivas como Presença Divina, Milagre e Paróquia ficam como anotação).':'Desligado.'}</p>`}
+ ${bonus(g).length?`<div class="dmres"><b>Resumo do deus</b><ul>${bonus(g).map(b=>`<li>${E(b)}</li>`).join('')}</ul></div>`:''}</div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('#fx [data-dmf]');if(!b)return;const a=b.dataset.dmf;
+ const f=typeof cur=='function'?cur():null;if(!f)return;const g=f.dm&&L.find(x=>x.id==f.dm.gid);
+ const rd=()=>{if(typeof renderFichas=='function')renderFichas()};
+ if(a=='on')return;   /* tratado em 'change' */
+ if(a=='ini'||a=='guard'){const n=novo();n.nome=f.nome||'';n.status=0;n.fichaId=f.id;if(a=='guard'){const sel=document.getElementById('dmf-g');if(!sel)return;n.guardiaoDe=sel.value}L.push(n);salva();dmSync(n);rd()}
+ else if(a=='liga'){const sel=document.getElementById('dmf-l'),x=sel&&L.find(y=>y.id==sel.value);if(!x)return;x.fichaId=f.id;salva();dmSync(x);rd()}
+ else if(a=='desliga'&&g){if(!confirm('Desligar esta ficha do deus “'+(g.nome||'')+'”? Os bônus saem da ficha.'))return;g.fichaId='';salva();dmSync(g);rd()}
+ else if(a=='rp'&&g){sobeRec(g,1);salva();dmSyncTodos(g);rd()}
+ else if(a=='rolar'&&g&&g.status){g.des.push(rolaDes(+g.status));salva();rd()}
+ else if(a=='abre'&&g){S.aba='meus';if(typeof go=='function')go('deuses');abre(g.id)}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('#fx [data-dmf=on]'))return;
+ const f=typeof cur=='function'?cur():null;if(!f||!f.dm)return;f.dm.on=t.checked;if(typeof save=='function')save();if(typeof renderFichas=='function')renderFichas()});
 document.addEventListener('DOMContentLoaded',()=>{});
 })();
