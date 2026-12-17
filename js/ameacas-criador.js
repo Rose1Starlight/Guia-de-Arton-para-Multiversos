@@ -2,7 +2,7 @@
    🛠️ CRIADOR DE AMEAÇAS — implementa o "Capítulo 2: Regras Avançadas de Ameaças" (Ameaças de Arton, pp. 374–389)
    • Nova ameaça passo a passo (Passos 0–7 do Manual de Criação de Ameaças) com a Tabela 2-3 (Solo/Lacaio/Especial),
      Tabela 2-2 (deslocamentos), 2-1 (armas naturais) e 2-4 (atributos). Ajuste de ±2 ND por estatística, dano médio
-     distribuído entre os ataques, CD, perícias, tesouro (CD de extração = 15 + ND), avisos de equilíbrio.
+     distribuído entre os ataques (uma linha pode juntar vários golpes com dados e pesos próprios, ex.: mordida + 2 garras), CD, perícias, tesouro (CD de extração = 15 + ND), avisos de equilíbrio.
    • Modificar criatura existente (mantém as diferenças em relação à tabela) e Criar bando (ND, tamanho, dano ×2/×4/×6).
    • Editor de ficha em texto, exportar/importar JSON, duplicar/excluir.
    • As ameaças criadas entram em AMF (lv "Minhas Ameaças", cust:1, ids 9001+) → aparecem na aba 🐉 Ameaças e no VTT.
@@ -100,17 +100,27 @@ function calc(W){
  C.sk=(attr,t,b)=>C.half+(+W.at[attr]||0)+(t?C.tr:0)+(+b||0);
  C.ini=C.sk('des',W.ini.t,W.ini.b);C.pc=C.sk('sab',W.pc.t,W.pc.b);
  C.ds=movStr(W);
- /* ataques: Principal divide o dano médio; Importante usa o ND da ameaça (conta como habilidade); Complementar usa 2 níveis abaixo */
- const golP=W.atk.filter(a=>a.cat=='P').reduce((s,a)=>s+(+a.qtd||1),0)||1;
+ /* ataques: Principal divide o dano médio; Importante usa o ND da ameaça (conta como habilidade); Complementar usa 2 níveis abaixo.
+    Cada linha pode juntar VÁRIOS golpes (a própria linha + a.mais[]), ex.: mordida + 2 garras, cada um com seus dados.
+    O dano médio é repartido entre os golpes pelo "peso" (padrão 1 = divisão igual; 1,5 = golpe 50% mais forte).
+    Principal reparte entre todos os golpes de todas as linhas principais; Importante/Complementar, dentro da própria linha. */
+ const pw=c=>{const v=parseFloat(String(c.peso==null?'':c.peso).replace(',','.'));return isFinite(v)&&v>0?v:1};
+ const comps=a=>[a].concat(Array.isArray(a.mais)?a.mais:[]);
+ const sumW=cs=>cs.reduce((s,c)=>s+(+c.qtd||1)*pw(c),0);
+ const pAll=W.atk.filter(a=>a.cat=='P').flatMap(comps),wP=sumW(pAll)||1;
  const rC=row(rl,shift(nd,-2+(+o.atk||0))),rCd=row(rl,shift(nd,-2+(+o.dano||0)));
  C.lines=W.atk.map(a=>{
-  const q=+a.qtd||1,mod=a.cat=='C'?(nu(ov.atk,rC[0])):C.atk,tot=a.cat=='C'?rCd[1]:C.dano;
-  const alvo=Math.ceil(tot/(a.cat=='P'?golP:q)),dBase=dadoBase(a,W),ext=String(a.extra||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const ds=dados(dBase).concat(...ext.map(dados)),min=avgD(ds);let b=a.bonus!==''&&a.bonus!=null&&!isNaN(+a.bonus)?+a.bonus:alvo-min;
-  const ct=critTxt(a),dt=(a.dtipo||'').trim();
-  const txt=`${a.tipo} ${a.nome||'Ataque'}${q>1?' x'+q:''} ${sg(mod)} (${dBase}${b?(b<0?'–'+Math.abs(b):'+'+b):''}${dt?' '+dt:''}${ct?', '+ct:''}${ext.length?', mais '+ext.join(' e '):''}).`;
-  return{txt,alvo,bonus:b,dBase,q,cat:a.cat,min,medio:min+b}});
- C.aq=C.lines.map(l=>l.txt);C.golP=golP;
+  const cs=comps(a),mod=a.cat=='C'?(nu(ov.atk,rC[0])):C.atk,tot=a.cat=='C'?rCd[1]:C.dano,wL=a.cat=='P'?wP:(sumW(cs)||1);
+  const parts=cs.map(c=>{
+   const q=+c.qtd||1,alvo=Math.ceil(tot*pw(c)/wL),dBase=dadoBase(c,W),ext=String(c.extra||'').split(',').map(s=>s.trim()).filter(Boolean);
+   const ds=dados(dBase).concat(...ext.map(dados)),min=avgD(ds);let b=c.bonus!==''&&c.bonus!=null&&!isNaN(+c.bonus)?+c.bonus:alvo-min;
+   const ct=critTxt(c),dt=(c.dtipo||'').trim(),nome=c.nome||'Ataque';
+   const txt=`${nome}${q>1?' x'+q:''} ${sg(mod)} (${dBase}${b?(b<0?'–'+Math.abs(b):'+'+b):''}${dt?' '+dt:''}${ct?', '+ct:''}${ext.length?', mais '+ext.join(' e '):''})`;
+   return{txt,nome,alvo,bonus:b,dBase,q,min,medio:min+b}});
+  const j=parts.map(p=>p.txt),juntos=j.length>1?j.slice(0,-1).join(', ')+' e '+j[j.length-1]:j[0];
+  return{txt:`${a.tipo} ${juntos}.`,parts,cat:a.cat,bonus:Math.min(...parts.map(p=>p.bonus)),medio:parts.reduce((s,p)=>s+p.q*p.medio,0)}});
+ C.aq=C.lines.map(l=>l.txt);C.golP=pAll.reduce((s,c)=>s+(+c.qtd||1),0)||1;
+ C.somaP=C.lines.filter(l=>l.cat=='P').reduce((s,l)=>s+l.medio,0);
  /* habilidades */
  const sub=t=>String(t||'').replace(/\{CD\}/g,C.cd).replace(/\{ATQ\}/g,C.atk+2).replace(/\{DANO\}/g,Math.max(1,Math.round(C.dano/3.5))+'d6').replace(/\{DANO2\}/g,Math.max(1,Math.round(C.dano/7))+'d6');
  C.hb=W.hb.filter(h=>h.nome).map(h=>[h.nome+(h.mag?' ⊙':'')+(h.custo?` (${h.custo})`:''),sub(h.texto)]);
@@ -137,10 +147,11 @@ function checks(W){
  if(/\d/.test(C.ds)){const mx=Math.max(...C.ds.replace(/,(?=\d)/g,'.').match(/\d+(?:\.\d+)?(?=m)/g).map(Number));if(mx>18)add('info','Deslocamento acima de 18m dá grande vantagem tática, sobretudo a ameaças com ataques à distância.')}
  if(soma!==0)add('info',`Os ajustes de ND somam ${soma>0?'+':''}${soma}. O manual recomenda compensar aumentos com reduções em outras estatísticas.`);
  const dif=Object.entries(W.off).filter(([k,v])=>Math.abs(+v)>2);if(dif.length)add('warn','Ajustes devem ficar entre −2 e +2 níveis de desafio.');
- const gol=W.atk.filter(a=>a.cat=='P').reduce((s,a)=>s+(+a.qtd||1),0);
+ const gol=W.atk.some(a=>a.cat=='P')?C.golP:0;
  if(gol>3&&W.func!='Chefão')add('warn',`${gol} ataques por rodada: evite mais de três (exceto chefões) para o combate não ficar lento.`);
  if(!W.atk.length&&W.func!='Conjurador')add('info','Sem ataques: o dano médio de referência ('+C.dano+') pode ser usado em habilidades.');
- C.lines.forEach((l,i)=>{if(l.bonus<0)add('warn',`Ataque ${i+1}: os dados já passam do dano médio (${l.alvo}). Reduza os passos de dado ou os dados extras.`)});
+ C.lines.forEach((l,i)=>l.parts.forEach(p=>{if(p.bonus<0)add('warn',`Ataque ${i+1}${l.parts.length>1?` (${p.nome})`:''}: os dados já passam do dano médio (${p.alvo}). Reduza os passos de dado, os dados extras ou o peso do golpe.`)}));
+ if(W.atk.some(a=>a.cat=='P')&&Math.abs(C.somaP-C.dano)>Math.max(3,C.dano*.08))add('info',`A soma do dano médio dos golpes principais (${C.somaP}) está longe do dano médio da tabela (${C.dano}). Confira bônus manuais e pesos.`);
  const p=pat(W.nd),n=C.nHab,mi=(W.rl=='Especial'?2:1)*(p+1),ma=(W.rl=='Especial'?3:2)*(p+1);
  add(n>=mi&&n<=ma?'ok':'info',`Habilidades: ${n} (recomendado ${mi}–${ma} para ${W.rl} de patamar ${PAT[p]}). Qualidade é melhor que quantidade.`);
  const at=W.hb.filter(h=>/\(/.test(h.custo||'')||/Padrão|Completa|Movimento|Livre|Reação/.test(h.custo||'')).length;
@@ -218,7 +229,7 @@ const $a=id=>document.getElementById(id);
 const root=()=>$a('acrc');
 const getP=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 function setP(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++)x=x[ks[i]];x[ks[ks.length-1]]=v}
-const inp=(k,v,o={})=>`<input data-k="${k}" value="${E(v)}"${o.ph?` placeholder="${E(o.ph)}"`:''}${o.type?` type="${o.type}"`:''}${o.re?' data-re="1"':''}${o.list?` list="${o.list}"`:''}${o.w?` style="width:${o.w}"`:''}${o.min!=null?` min="${o.min}"`:''}>`;
+const inp=(k,v,o={})=>`<input data-k="${k}" value="${E(v)}"${o.ph?` placeholder="${E(o.ph)}"`:''}${o.type?` type="${o.type}"`:''}${o.step?` step="${o.step}"`:''}${o.re?' data-re="1"':''}${o.list?` list="${o.list}"`:''}${o.w?` style="width:${o.w}"`:''}${o.min!=null?` min="${o.min}"`:''}>`;
 const sel=(k,v,ops,o={})=>`<select data-k="${k}"${o.re?' data-re="1"':''}${o.w?` style="width:${o.w}"`:''}>${ops.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return`<option value="${E(a)}"${String(a)===String(v)?' selected':''}>${E(b)}</option>`}).join('')}</select>`;
 const chk=(k,v,l,o={})=>`<label class="acr-ck"><input type="checkbox" data-k="${k}"${v?' checked':''}${o.re?' data-re="1"':''}> ${l}</label>`;
 const fl=(l,h,hint)=>`<div class="acr-f"><label>${l}</label>${h}${hint?`<small>${hint}</small>`:''}</div>`;
@@ -226,6 +237,13 @@ const ndOps=()=>NDS.map(n=>[n,`ND ${n} — ${PAT[pat(n)]}`]);
 const offOps=[[-2,'−2 ND'],[-1,'−1 ND'],[0,'padrão'],[1,'+1 ND'],[2,'+2 ND']];
 const R=()=>S.mode=='novo'?S.W:S.E;
 
+const NEWC=()=>({nome:'Garra',qtd:2,arma:'n:Garra',passos:0,dado:'1d6',dtipo:'corte',extra:'',crit:20,mult:2,bonus:'',peso:1});
+function compHtml(P,a,head){ /* campos de UM golpe; P = "atk.0" (golpe principal da linha) ou "atk.0.mais.1" (golpe adicional) */
+ const k=n=>`W:${P}.${n}`;
+ return`<div class="acr-g">${head}${fl('Golpes',inp(k('qtd'),a.qtd,{type:'number',min:1,w:'70px'}))}${fl('Peso do dano',inp(k('peso'),a.peso==null?1:a.peso,{type:'number',min:0.1,step:'0.1',w:'80px'}),'1 = divisão igual')}</div>
+   <div class="acr-g">${fl('Arma',sel(k('arma'),a.arma,[['custom','Personalizada'],...Object.keys(NAT).map(n=>['n:'+n,'Natural: '+n]),...Object.keys(ARM).map(n=>['w:'+n,'Arma: '+n])],{re:1}))}${fl('Nome no ataque',inp(k('nome'),a.nome,{list:'acr-nat'}))}${fl('Tipo de dano',inp(k('dtipo'),a.dtipo))}</div>
+   <div class="acr-g">${a.arma=='custom'?fl('Dado base',inp(k('dado'),a.dado,{w:'90px'})):''}${fl('Passos de dado',sel(k('passos'),a.passos,[[-2,'−2'],[-1,'−1'],[0,'0'],[1,'+1'],[2,'+2'],[3,'+3']],{w:'80px'}),'Armas naturais: Min −1, Grande/Enorme +1, Colossal +2 (automático).')}${fl('Dados extras',inp(k('extra'),a.extra,{ph:'1d8 ácido, 1d6 fogo'}))}</div>
+   <div class="acr-g">${fl('Margem',sel(k('crit'),a.crit,[20,19,18,17],{w:'74px'}))}${fl('Multiplicador',sel(k('mult'),a.mult,[2,3,4],{w:'74px'}))}${fl('Bônus de dano manual',inp(k('bonus'),a.bonus,{type:'number',w:'100px'}))}</div>`}
 function stepHtml(W){
  const C=calc(W),p=S.step;let h='';
  if(p==0){h=`<h3>Passo 0 — Conceito e nome</h3><p class="mut">Uma boa criatura se descreve em poucas palavras. Qualidade é melhor que quantidade: uma ameaça tem poucas cenas para brilhar.</p>
@@ -255,13 +273,12 @@ function stepHtml(W){
   ${(()=>{const s=[W.res.Fort,W.res.Ref,W.res.Von].join('');return s.split('').sort().join('')=='FMW'?'':'<p class="acr-w">⚠ Normalmente cada resistência (forte, média, fraca) é usada uma vez.</p>'})()}
   <h4>Pontos de mana</h4>${chk('W:usaPm',W.usaPm,'Usar PM (evite: prefira habilidades “1 vez por cena”)',{re:1})}${W.usaPm?fl('PM (padrão = 3 por ND)',inp('W:pmMan',W.pmMan,{type:'number',ph:String(Math.max(1,Math.ceil(3*lvlN(W.nd)))),w:'110px'})):''}`}
  else if(p==4){
-  h=`<h3>Passo 4 — Ataques</h3><p class="mut"><b>Principal:</b> divide o dano médio da tabela entre seus golpes. <b>Importante:</b> usa as estatísticas do ND e conta como habilidade. <b>Complementar:</b> estatísticas de 2 ND abaixo, não conta como habilidade. Dano médio total (principais): <b data-live="st:dano"></b> · evite mais de 3 ataques.</p>
+  h=`<h3>Passo 4 — Ataques</h3><p class="mut"><b>Principal:</b> divide o dano médio da tabela entre seus golpes. <b>Importante:</b> usa as estatísticas do ND e conta como habilidade. <b>Complementar:</b> estatísticas de 2 ND abaixo, não conta como habilidade. Dano médio total (principais): <b data-live="st:dano"></b> · soma real dos golpes principais: <b data-live="st:somaP"></b> · evite mais de 3 golpes por rodada.</p>
+  <p class="mut"><b>Vários golpes na mesma linha:</b> use “＋ Juntar outro ataque nesta linha” (ex.: mordida + 2 garras). Cada golpe tem seus próprios dados; o dano médio é repartido entre eles pelo <b>peso</b> (1 = divisão igual; 1,5 = golpe 50% mais forte) e o bônus fixo de cada um completa a conta.</p>
   <datalist id="acr-nat">${Object.keys(NAT).concat(Object.keys(ARM)).map(n=>`<option>${n}</option>`).join('')}</datalist>
-  ${W.atk.map((a,i)=>`<div class="acr-card"><div class="acr-g">${fl('Categoria',sel(`W:atk.${i}.cat`,a.cat,[['P','Principal'],['I','Importante'],['C','Complementar']],{re:1}))}${fl('Tipo',sel(`W:atk.${i}.tipo`,a.tipo,['Corpo a Corpo','À Distância']))}${fl('Golpes',inp(`W:atk.${i}.qtd`,a.qtd,{type:'number',min:1,w:'70px'}))}</div>
-   <div class="acr-g">${fl('Arma',sel(`W:atk.${i}.arma`,a.arma,[['custom','Personalizada'],...Object.keys(NAT).map(n=>['n:'+n,'Natural: '+n]),...Object.keys(ARM).map(n=>['w:'+n,'Arma: '+n])],{re:1}))}${fl('Nome no ataque',inp(`W:atk.${i}.nome`,a.nome,{list:'acr-nat'}))}${fl('Tipo de dano',inp(`W:atk.${i}.dtipo`,a.dtipo))}</div>
-   <div class="acr-g">${a.arma=='custom'?fl('Dado base',inp(`W:atk.${i}.dado`,a.dado,{w:'90px'})):''}${fl('Passos de dado',sel(`W:atk.${i}.passos`,a.passos,[[-2,'−2'],[-1,'−1'],[0,'0'],[1,'+1'],[2,'+2'],[3,'+3']],{w:'80px'}),'Armas naturais: Min −1, Grande/Enorme +1, Colossal +2 (automático).')}${fl('Dados extras',inp(`W:atk.${i}.extra`,a.extra,{ph:'1d8 ácido, 1d6 fogo'}))}</div>
-   <div class="acr-g">${fl('Margem',sel(`W:atk.${i}.crit`,a.crit,[20,19,18,17],{w:'74px'}))}${fl('Multiplicador',sel(`W:atk.${i}.mult`,a.mult,[2,3,4],{w:'74px'}))}${fl('Bônus de dano manual',inp(`W:atk.${i}.bonus`,a.bonus,{type:'number',w:'100px'}))}</div>
-   <div class="acr-line" data-live="ln:${i}"></div><button type="button" data-acd="delatk" data-i="${i}">🗑 Remover ataque</button></div>`).join('')}
+  ${W.atk.map((a,i)=>`<div class="acr-card">${compHtml(`atk.${i}`,a,fl('Categoria',sel(`W:atk.${i}.cat`,a.cat,[['P','Principal'],['I','Importante'],['C','Complementar']],{re:1}))+fl('Tipo',sel(`W:atk.${i}.tipo`,a.tipo,['Corpo a Corpo','À Distância'])))}
+   ${(a.mais||[]).map((c,j)=>`<div class="acr-sub"><b>＋ Golpe ${j+2} desta linha</b>${compHtml(`atk.${i}.mais.${j}`,c,'')}<button type="button" data-acd="delmais" data-i="${i}" data-j="${j}">✕ Remover este golpe da linha</button></div>`).join('')}
+   <div class="acr-line" data-live="ln:${i}"></div><div class="acr-actions"><button type="button" data-acd="addmais" data-i="${i}">＋ Juntar outro ataque nesta linha</button><button type="button" data-acd="delatk" data-i="${i}">🗑 Remover linha de ataque</button></div></div>`).join('')}
   <button type="button" data-acd="addatk">＋ Adicionar ataque</button>`}
  else if(p==5){const lib=S.libOn?libBusca():[];
   h=`<h3>Passo 5 — Habilidades</h3><p class="mut">Regra geral: 1–2 habilidades por patamar (Solo/Lacaio) ou 2–3 (Especial). Equilibre passivas e ativadas. Marque ⊙ para habilidade <b>mágica</b>. Use {CD}, {ATQ}, {DANO}, {DANO2} no texto: são preenchidos pelos números da ficha. <b data-live="nhab"></b></p>
@@ -339,7 +356,7 @@ function side(){
 function liveFill(){
  const box=root();if(!box||S.mode!='novo')return;const W=S.W,C=calc(W);
  box.querySelectorAll('[data-live]').forEach(e=>{const[k,a]=e.dataset.live.split(':');let v='';
-  if(k=='st')v=a=='dano'?C.dano:a=='pv'?fmtN(C.pv):a in C?C[a]:'';else if(k=='ds')v=C.ds||'—';else if(k=='ln'){const l=C.lines[+a];v=l?`${l.txt}  ·  dano alvo ${l.alvo} por golpe (dados ${l.dBase}, médio real ${l.medio})`:''}
+  if(k=='st')v=a=='dano'?C.dano:a=='pv'?fmtN(C.pv):a in C?C[a]:'';else if(k=='ds')v=C.ds||'—';else if(k=='ln'){const l=C.lines[+a];v=l?`${l.txt}  ·  `+l.parts.map(p=>`${p.nome}${p.q>1?' ×'+p.q:''}: alvo ${p.alvo} por golpe (dados ${p.dBase}, médio real ${p.medio})`).join(' · ')+(l.parts.length>1?`  ·  soma da linha ${l.medio}`:''):''}
   else if(k=='cat')v=cat(+W.at[a]||0);else if(k=='nhab')v=`Habilidades atuais: ${C.nHab}.`;else if(k=='sk'){v=a=='ini'?sg(C.ini):a=='pc'?sg(C.pc):(C.skl[+a]?sg(C.skl[+a].v):'')}
   e.textContent=v});
  }
@@ -386,6 +403,8 @@ document.addEventListener('click',e=>{
  else if(a=='aplicafunc'){W.rl=FUNCS[W.func][0];draw()}
  else if(a=='addatk'){W.atk.push({cat:'C',tipo:'Corpo a Corpo',nome:'Pancada',qtd:1,arma:'n:Pancada',passos:0,dado:'1d6',dtipo:'impacto',extra:'',crit:20,mult:2,bonus:''});draw()}
  else if(a=='delatk'){W.atk.splice(i,1);draw()}
+ else if(a=='addmais'){(W.atk[i].mais=W.atk[i].mais||[]).push(NEWC());draw()}
+ else if(a=='delmais'){W.atk[i].mais.splice(+b.dataset.j,1);draw()}
  else if(a=='addhb'){W.hb.push({nome:'',custo:'',mag:false,texto:''});draw()}
  else if(a=='delhb'){W.hb.splice(i,1);draw()}
  else if(a=='mod'){const m=MOD[i],x=m[0].match(/^(.*?)\s*(?:\((.*)\))?$/);W.hb.push({nome:x[1],custo:x[2]||'',mag:false,texto:m[1]});draw()}
@@ -416,7 +435,7 @@ const onIn=e=>{const t=e.target;
  const k=t.dataset&&t.dataset.k;if(!k)return;const ci=k.indexOf(':'),rt=k.slice(0,ci),p=k.slice(ci+1),tgt=rt=='W'?S.W:rt=='E'?S.E:S.M;if(!tgt)return;
  let v=t.type=='checkbox'?t.checked:t.value;
  if(rt=='E'&&(p=='aqt'||p=='hbt'))tgt['_'+p]=v;else setP(tgt,p,v);
- if(rt=='W'){const m=p.match(/^atk\.(\d+)\.arma$/);if(m){const a=S.W.atk[+m[1]],val=a.arma;if(val.startsWith('n:')){a.nome=val.slice(2);a.dtipo=NAT[a.nome]}else if(val.startsWith('w:')){const w=ARM[val.slice(2)];a.nome=val.slice(2);a.dtipo=w[1];a.crit=w[2];a.mult=w[3]}}
+ if(rt=='W'){const m=p.match(/^atk\.(\d+)\.(?:mais\.(\d+)\.)?arma$/);if(m){const a=m[2]!=null?S.W.atk[+m[1]].mais[+m[2]]:S.W.atk[+m[1]],val=a.arma;if(val.startsWith('n:')){a.nome=val.slice(2);a.dtipo=NAT[a.nome]}else if(val.startsWith('w:')){const w=ARM[val.slice(2)];a.nome=val.slice(2);a.dtipo=w[1];a.crit=w[2];a.mult=w[3]}}
   if(/^(off|res|nd|rl|tam)/.test(p)){/* ajustes numéricos de selects: converter */ if(/^off\./.test(p))setP(tgt,p,+v)}
   if(/\.(passos|crit|mult|b)$/.test(p)||/^(ini|pc)\.b$/.test(p))setP(tgt,p,+v)}
  if(rt=='M'&&p=='tam')S.M.tam=+v;
