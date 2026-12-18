@@ -397,7 +397,7 @@ function vtLayout(){const d=$('vtt'),bar=d&&d.querySelector('.vtbar');if(!d||!ba
  VT.flOn=true;
  const q=s=>bar.querySelector(s),mk=(id,els)=>{const e=document.createElement('div');e.id=id;e.className='vtflp';els.filter(Boolean).forEach(x=>e.appendChild(x));d.appendChild(e)};
  mk('vtfl-tl',[q('.vtlogo'),q('#vtctx'),q('[data-vtb="fechar"]')]);
- mk('vtfl-top',[q('[data-vtb="novo"]'),q('#vtfic'),q('#vtinib'),q('#vtalc'),q('[data-vtb="jukebox"]')]);
+ mk('vtfl-top',[q('[data-vtb="novo"]'),q('#vtfic'),q('#vtinib'),q('#vtalc'),q('[data-vtb="jukebox"]'),q('[data-vtb="scriptorium"]')]);
  mk('vtfl-left',[q('#vtcenb'),q('#vtmapbb'),q('#vtbandb'),q('#vtpb')]);
  mk('vtfl-right',[q('.vtferr'),q('.vtzoom')]);
  mk('vtfl-br',[q('#vtinfo')]);
@@ -799,6 +799,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
  <button data-vtb="cenb" id="vtcenb" aria-pressed="true" title="Mostrar/ocultar as cenas (só mestre)">🎬<span class="vtl"> Cenas</span></button><button data-vtb="mapb" id="vtmapbb" aria-pressed="true" title="Mostrar/ocultar a biblioteca de mapas (só mestre)">🖼️<span class="vtl"> Mapas</span></button>
  <button data-vtb="band" id="vtbandb" aria-pressed="true" title="Mostrar/ocultar a bandeja de fichas (arraste para o mapa)">📜<span class="vtl"> Fichas</span></button>
  <button data-vtb="jukebox" title="Jukebox da mesa (música, ambiência e efeitos)">🎵<span class="vtl"> Jukebox</span></button>
+ <button data-vtb="scriptorium" title="Scriptorium: criar e entregar livros, cadernos e pergaminhos aos jogadores">📖<span class="vtl"> Scriptorium</span></button>
  <button data-vtb="alc" id="vtalc" aria-pressed="false" title="Círculos de alcance do token selecionado: curto 9 m, médio 30 m, longo 90 m">⭕<span class="vtl"> Alcance</span></button>
  <span class="vtzoom"><button data-vtb="zmenos" title="Diminuir zoom">−</button><button data-vtb="zcentro" title="Centralizar">⌖</button><button data-vtb="zmais" title="Aumentar zoom">＋</button></span>
  <span id="vtinfo" class="vtinfo" aria-live="polite"></span><span class="grow"></span><button data-vtb="painel" id="vtpb" class="vtpb" aria-pressed="true" title="Mostrar/minimizar o painel lateral">☰<span class="vtl"> Painel</span></button><button data-vtb="fechar" title="Fechar a mesa">✕<span class="vtl"> Fechar</span></button></div>

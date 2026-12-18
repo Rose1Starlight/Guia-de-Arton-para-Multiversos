@@ -92,6 +92,7 @@
   window.vtCarrega=()=>consulta(false);
   trava();
   await vtAbrir();
+  document.querySelectorAll('[data-vtb="scriptorium"]').forEach(b=>b.hidden=true);
   const tt=document.getElementById('vttit');if(tt){VT.tit='👁 Assistindo — '+ESP.nome;tt.textContent=VT.tit}
   VT.mesa=vtMesaNorm(r.mesa);VT.tokens=(r.tokens||[]).map(vtDeRow);vtPainel(true);vtDraw();
   try{if(typeof jbSync=='function'){JB.sel='auto';jbSync()}}catch(_){}

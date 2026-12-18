@@ -433,8 +433,8 @@ Arquivo carregado depois de `items.js` e `catalogo.js`; acrescenta ao catálogo 
 - Botão **🎨 Temas** no topo: 40 paletas — as 20 originais (Neon, Cyberpunk, Synthwave, Terminal, Arcade, Medieval, Steampunk, Floresta Élfica, Arcano, Realeza, Sakura, Maré, Gelo, Deserto, Pântano, Brasa, Ferro, Carmesim (antigo Tenebra), Leitura e Alto contraste) mais 20 novas: Pergaminho, Taverna, Castelo, Cruzado, Grimório, Nórdico, Egito Antigo, Roma Imperial, Edo, Sépia, Jornal, Dragão Ancestral, Noir, Minimalista, Moderno, Menta, Retrô 70, Vaporwave, Cosmos e Olimpo, cada uma com versão **escura e clara** (todas com contraste de texto ≥ 5:1).
 - Modo: Escuro / Claro / Automático (segue o sistema). O botão **◐ Modo** alterna rapidamente.
 - A escolha fica salva no navegador (`arton_skin`, `arton_mode`) e é aplicada antes de pintar a página.
-- Para criar outro tema, copie um bloco `[data-skin=...]` em `temas.css`, registre o nome em `SKINS` (`temas.js`).
-- **Fundos e personalidade (`css/fundos.css`, arquivo gerado):** cada tema tem fundo próprio feito de gradientes + padrões SVG pintados com as cores do tema (engrenagens, flocos de neve, pétalas, runas, hieróglifos, chuva de código, estrelas, colunas gregas etc.), muitos com animação suave (neve, brasas, chuva, estrelas, nuvens, tochas piscando). Também têm enfeite no cabeçalho, símbolo no marcador, título com estilo próprio (metal dourado, listras retrô, tinta de jornal...) e moldura dos cartões. As animações podem ser ligadas/desligadas em 🎨 Temas → *Animações do fundo* (salvo em `arton_anim`) e funcionam mesmo com "reduzir movimento" ligado no sistema (que continua desligando as animações da interface). O seletor 🎨 mostra a prévia do fundo de cada tema. Alto contraste fica sem fundo, de propósito.
+- Para criar outro tema, copie um bloco `[data-skin=..]` em `temas.css`, registre o nome em `SKINS` (`temas.js`).
+- **Fundos e personalidade (`css/fundos.css`, arquivo gerado):** cada tema tem fundo próprio feito de gradientes + padrões SVG pintados com as cores do tema (engrenagens, flocos de neve, pétalas, runas, hieróglifos, chuva de código, estrelas, colunas gregas etc.), muitos com animação suave (neve, brasas, chuva, estrelas, nuvens, tochas piscando). Também têm enfeite no cabeçalho, símbolo no marcador, título com estilo próprio (metal dourado, listras retrô, tinta de jornal..) e moldura dos cartões. As animações podem ser ligadas/desligadas em 🎨 Temas → *Animações do fundo* (salvo em `arton_anim`) e funcionam mesmo com "reduzir movimento" ligado no sistema (que continua desligando as animações da interface). O seletor 🎨 mostra a prévia do fundo de cada tema. Alto contraste fica sem fundo, de propósito.
 
 ## Ordem alfabética (`js/ordem.js`)
 - Tudo em A–Z (ignora acentos e maiúsculas; números em ordem natural): catálogo de poderes, magias, classes, raças, origens e parceiros já nasce ordenado, então listas suspensas, catálogos da ficha e sugestões herdam a ordem.
@@ -563,3 +563,23 @@ Aba da ficha ⚖️ Regras → Complicação → “＋ Criar complicação pers
 
 ## Criador de conteúdo (js/custom.js)
 Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive variantes), raças e origens com habilidades. Salvo em localStorage `arton_custom_v1`; exportar/importar .json. Entram no catálogo com f:"Personalizado".
+
+
+## 📖 Scriptorium (livros, cadernos e pergaminhos 3D)
+
+### v118 — Scriptorium: mais opções, mais leve, novo nome
+- **Nome:** tudo que dizia "Heavy Lore" agora é **Scriptorium** (pasta `scriptorium/`, `js/scriptorium.js`, `supabase/scriptorium.sql`). Os livros já salvos continuam: o banco local (`arton_heavylore`) e as tabelas `hl_*` mantêm o nome interno de propósito, para não perder nada. Quem já rodou o SQL antigo **não precisa rodar de novo**.
+- **Novas opções:** 9 papéis (Linho, Papel de Arroz, Rosado, Verde-sálvia, Açafrão, Defumado, Osso, Meia-noite), 11 tintas, 6 metais (Cobre, Bronze, Ouro-rosa, Mithril, Obsidiana, Azinhavre), 7 ceras de selo, 6 madeiras de haste, 4 tintas de carimbo, 10 tipografias novas, mais cores de capa/faixa/fecho. Os nomes das tipografias agora estão em português.
+- **Desempenho:** lista de livros locais lê só um índice leve (antes carregava os livros inteiros, imagens incluídas); pacote é pré-baixado ao encostar no botão; 3D vem em segundo plano depois de abrir a estante (não em rede lenta/economia de dados); fontes, sons e blocos ficam em cache sem ir à rede (`sw.js`, cache `arton-scriptorium-v2` — suba o número se editar arquivos dessas pastas); 3D com resolução menor em celular e sem desenhar com a aba escondida; verificação de campanha pausada com a aba escondida.
+### v120 — Scriptorium dentro do VTT
+- Botão **📖 Scriptorium** na barra da mesa tática (junto do 🎵 Jukebox, também na barra flutuante). O mestre cria e entrega livros, cadernos e pergaminhos (ler/editar, ou "abrir agora") sem sair do mapa; o jogador abre a mochila ali mesmo.
+- **Sem peso extra:** o botão só delega o clique em `js/scriptorium.js`; o pacote pesado continua baixando só ao abrir (pré-carga ao encostar no botão). A mesa do Scriptorium segue a campanha do VTT (modo "auto"). Oculto no modo espectador.
+- Arquivos: `js/vtt.js` (botão), `js/scriptorium.js` (clique + pré-carga), `js/vtt-espectador.js`, `index.html` (versões).
+### v119 — Scriptorium: opções dos 20 deuses
+- **Consagrar a um deus:** na encadernação (livro, caderno e pergaminho) há um seletor logo abaixo do título da capa. Ao escolher um deus, aplica de uma vez sigilo, cor da capa, acabamento/metal, cera do selo (pergaminho), madeira das hastes, tinta de carimbo (caderno), papel, tinta e tipografia daquele deus. Depois dá para mudar qualquer item à mão.
+- **20 sigilos novos** (um por deus, desenhados em vetor), **20 ceras** ("Cera de Khalmyr"…), **20 tintas** ("Tinta de Khalmyr"…) e 20 cores de capa derivadas das cores dos temas dos deuses.
+
+- Botão **📖 Scriptorium** no cabeçalho e no Início. Estante (mestre / uso solo) e mochila (jogador), encadernação, escrivaninha e leitor 3D.
+- **Leve:** `js/scriptorium.js` (pequeno) é a única parte sempre carregada. O pacote `scriptorium/hl.js` baixa ao abrir; o three.js (3D) só baixa ao ler um livro; fontes e sons carregam só os usados (sons em mp3, ícones em SVG).
+- **Onde ficam os livros:** seletor "Mesa" na própria janela. *Só local* = neste aparelho (IndexedDB). Campanha = Supabase: rode **`supabase/scriptorium.sql`** uma vez. O mestre cria/entrega (ler ou editar) e pode "abrir agora" para os jogadores.
+- Imagens colocadas em páginas/emblemas são reduzidas e guardadas dentro do livro (limite ~7 MB por livro na campanha).
