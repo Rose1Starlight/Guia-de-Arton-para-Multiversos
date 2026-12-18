@@ -174,7 +174,7 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
    g.fillStyle=cor;g.fillRect(x+2+tw,yy,w*Math.max(0,Math.min(1,v/tot)),h);
    if(S>=36&&nums){g.fillStyle='#fff';g.font='700 '+(h-1)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(v+(tv>0?'+'+tv:'')+'/'+m,x+s/2,yy+h/2+.5)}};
   const bh=S>=36?9:5,pc=t.pvm>0?t.pv/t.pvm:1;
-  const mPV=(ve||!(t.hPV||t.hN))&&t.pvm>0,mPM=(ve||!(t.hPM||t.hN))&&t.pmm>0;   // barras DENTRO do quadrado do token, coladas na borda de baixo (PV em cima, PM embaixo)
+  const mPV=(ve||!t.hPV)&&t.pvm>0,mPM=(ve||!t.hPM)&&t.pmm>0;   // barras DENTRO do quadrado do token, coladas na borda de baixo (PV em cima, PM embaixo)
   let by=y+s-2-((mPV?bh+1:0)+(mPM?bh+1:0))+1;
   if(mPV){bar(by,bh,t.pv,t.pvm,pc>.5?'#30a46c':pc>.25?'#f5a524':'#e5484d',t.pvt,'#22d3ee');by+=bh+1}
   if(mPM){bar(by,bh,t.pm,t.pmm,'#3e8bff',t.pmt,'#f5c542');by+=bh+1}
@@ -514,7 +514,7 @@ function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGm
  const bt=(a,tt,l,c)=>`<button${c?` class="${c}"`:''} data-vtb="${a}" title="${tt}">${l}</button>`;
  b.hidden=false;b.innerHTML=`<div class="vtic-ctl"><div class="vtrod"><span class="vtrn" title="Rodada atual">⚔️ <b>${I.r}</b></span><span class="vtvez">${atual?`Vez de <b>${esc(vtNm(atual))}</b>${minha?' <em>— é a sua vez!</em>':''}`:'Sem turno'}</span></div>
  ${gm?`<div class="vtfer2"><span class="vtgrp">${bt('ini-ant','Turno anterior','◀')}${bt('ini-prox','Próximo turno','Próximo ▶','pri')}</span><span class="vtgrp">${bt('ini-rm','Voltar rodada','⏮')}${bt('ini-rp','Passar rodada','⏭')}</span><span class="vtgrp">${bt('ini-add1','Adicionar o token selecionado','＋ Sel.')}${bt('ini-todos','Adicionar todos os tokens','＋ Todos')}</span><span class="vtgrp">${bt('ini-rolar','Rolar iniciativa de todos (d20 + Iniciativa da ficha)','🎲')}${bt('ini-ord','Ordenar pela iniciativa','↕')}${bt('ini-fim','Encerrar combate','⏹')}</span></div>`:''}</div>
- <div class="vtic-lista">${cards.map(t=>{const vp=vtVe(t)||!(t.hPV||t.hN),vn=vtVe(t)||!t.hN,pc=t.pvm>0?Math.max(0,Math.min(100,t.pv*100/t.pvm)):0,cor=pc>50?'#30a46c':pc>25?'#f5a524':'#e5484d',morto=t.pvm>0&&t.pv<=0;
+ <div class="vtic-lista">${cards.map(t=>{const vp=vtVe(t)||!t.hPV,vn=vtVe(t)||!t.hN,pc=t.pvm>0?Math.max(0,Math.min(100,t.pv*100/t.pvm)):0,cor=pc>50?'#30a46c':pc>25?'#f5a524':'#e5484d',morto=t.pvm>0&&t.pv<=0;
   return `<div class="vtic${I.t==t.id?' atual':''}${morto?' morto':''}"><input class="vtini" type="number" data-vtini="${t.id}" value="${t.ini==null?'':t.ini}" placeholder="–" title="Iniciativa"${vtPode(t)?'':' disabled'}>
   <button class="vtav" data-vtb="ini-turno" data-id="${t.id}" title="${gm?'Dar o turno a este personagem':esc(vtNm(t))}" style="${vtTArt(t)?`background:url('${esc(vtTArt(t))}') center/contain no-repeat`:`background:${esc(t.cor||'#556')}${t.img?` url('${esc(t.img)}') center/cover`:''}`}">${t.img||vtTArt(t)?'':esc((vtNm(t)||'?').trim().charAt(0).toUpperCase())}</button>
   <div class="vtin"><b>${esc(vtNm(t))}</b>${t.pvm>0&&vp?`<span class="vtpvb"${vn?` title="PV ${t.pv}/${t.pvm}"`:''}><i style="width:${pc}%;background:${cor}"></i></span><small>${vn?`PV ${t.pv}/${t.pvm}${t.pvt>0?` <em class="vttmp">+${t.pvt}</em>`:''}`:'&nbsp;'}</small>`:'<small>&nbsp;</small>'}</div>
