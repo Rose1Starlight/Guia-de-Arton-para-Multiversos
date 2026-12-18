@@ -39,8 +39,34 @@ function mesaSelFill(el,sel,nl){if(!el)return;const h=mesaOpcoes(nl);if(el._h!==
 function chEscolheMesa(v){CH.sel=v;try{localStorage.setItem('arton_chat_mesa',v)}catch(e){}chSync();chCab()}
 
 /* ---------- variáveis da ficha atual (@for, @luta…) ---------- */
-function chSubst(){let f=null;try{f=cur()}catch(e){}if(!f)return null;let V;try{V=mcVars(f,derive(f))}catch(e){return null}return e=>mcSubst(e,V)}
-const chPersonagem=()=>{try{const f=cur();return f&&f.nome?String(f.nome).slice(0,120):''}catch(e){return ''}};
+/* personagem do chat: 'auto' = ficha aberta · ou o id de uma ficha escolhida no seletor 🧙 (vale para @variáveis, /m, /gastar e o nome nas rolagens) */
+try{CH.pj=localStorage.getItem('arton_chat_pj')||'auto'}catch(e){CH.pj='auto'}
+/* modo 'token': segue o token selecionado na mesa tática (guarda o último selecionado ao clicar no vazio) */
+function chToken(){try{if(typeof VT=='undefined'||!VT.open||!VT.tokens)return null;
+ const ach=id=>VT.tokens.find(x=>x.id==id)||null;let t=ach(VT.sel);if(t)CH.tkUlt=t.id;else t=ach(CH.tkUlt);return t}catch(e){return null}}
+const chTokPode=t=>{try{return !!t&&(VT.gm||!VT.cid||vtPode(t))}catch(e){return false}};
+/* resolve quem rola: {f:ficha, t:token|null, nota:aviso} */
+function chAlvo(){try{
+ if(CH.pj=='token'){const t=chToken(),nm=t?(t.hNome?'???':(t.nome||'Token')):'';
+  if(!t)return {f:cur(),t:null,nota:'nenhum token selecionado'};
+  const f=vtFicha(t);
+  if(!f)return {f:cur(),t:null,nota:nm+' sem ficha'};
+  if(!chTokPode(t))return {f:cur(),t:null,nota:nm+' não é seu'};
+  return {f,t,nota:''}}
+ if(CH.pj&&CH.pj!='auto'){const f=FX.fichas.find(x=>x.id==CH.pj);if(f)return {f,t:null,nota:''}}
+ return {f:cur(),t:null,nota:''}}catch(e){return {f:null,t:null,nota:''}}}
+const chFicha=()=>chAlvo().f;
+function chPjFill(){const el=$('chpj');if(!el)return;let L=[],ab=null;try{L=FX.fichas||[];ab=cur()}catch(e){}
+ const emVtt=typeof VT!='undefined'&&VT.open;let tk='🎯 Token selecionado';
+ if(!emVtt)tk+=' (abra a mesa tática)';else if(CH.pj=='token'){const A=chAlvo(),t=chToken();tk+=t?' — '+(t.hNome?'???':(t.nome||'Token'))+(A.nota?' ('+A.nota+(A.f?' → usa '+(A.f.nome||'ficha'):'')+')':''):' (nenhum)'}
+ const h='<option value="auto">📂 Ficha aberta'+(ab&&ab.nome?' — '+esc(ab.nome):' (nenhuma)')+'</option><option value="token">'+esc(tk)+'</option>'+L.map(f=>`<option value="${esc(f.id)}">${esc(f.nome||'Sem nome')}</option>`).join('');
+ if(el._h!==h){el._h=h;el.innerHTML=h}
+ const v=CH.pj=='token'||(CH.pj!='auto'&&L.some(f=>f.id==CH.pj))?CH.pj:'auto';if(el.value!==v)el.value=v}
+function chEscolhePj(v){CH.pj=v||'auto';try{localStorage.setItem('arton_chat_pj',CH.pj)}catch(e){}chPjFill();const A=chAlvo(),f=A.f;toast(CH.pj=='token'?(A.t?'🎯 Rolando como '+(A.t.hNome?'o token':(A.t.nome||'token')):'🎯 Segue o token selecionado'+(A.nota?' ('+A.nota+')':'')):f?'🧙 Rolando como '+(f.nome||'personagem'):'Nenhuma ficha selecionada')}
+const chPosGasto=()=>{try{if(typeof vtSync=='function'&&typeof VT!='undefined'&&VT.open)vtSync()}catch(e){}};   /* depois de gastar PV/PM, o token acompanha a ficha */
+function chSubst(){const A=chAlvo(),f=A.f;if(!f)return null;let V;try{V=mcVars(f,derive(f));
+  if(A.t&&typeof vtLe=='function'){const r=vtLe(f,A.t);Object.assign(V,{def:r.def,pvmax:r.pvm,pmmax:r.pmm,pv:+A.t.pv||0,pm:+A.t.pm||0})}}catch(e){return null}return e=>mcSubst(e,V)}   /* no modo 🎯: Defesa, PV e PM do TOKEN (com condições e efeitos) */
+const chPersonagem=()=>{try{const A=chAlvo();if(A.t)return A.t.hNome?'???':String(A.t.nome||A.f.nome||'').slice(0,120);return A.f&&A.f.nome?String(A.f.nome).slice(0,120):''}catch(e){return ''}};   /* token com nome oculto → ??? (a mesa toda vê) */
 
 /* ---------- mensagens ---------- */
 function chAdd(m){if(m.id&&CH.ids.has(m.id))return false;if(m.id)CH.ids.add(m.id);CH.msgs.push(m);if(CH.msgs.length>300){const x=CH.msgs.shift();if(x.id)CH.ids.delete(x.id)}
@@ -107,17 +133,17 @@ const CH_AJUDA=`<b>Como rolar</b> (digite e Enter)<br>
 <code>d20 vant</code> / <code>d20 desv</code> (2d20) · <code>3x 1d20+5</code> repete<br>
 <code>Ataque: 1d20+5 ; Dano: 1d8+3</code> várias rolagens · <code># comentário</code><br>
 <b>Crítico automático:</b> <code>ca19</code> margem de ameaça · <code>x3</code> multiplicador. Se o d20 ≥ margem, o dano seguinte (sem d20, rótulo vazio ou “dano”) multiplica os <i>dados</i>. <b>Por rolagem:</b> <code>d20+11 ; 3d6 x3 ; 1d6</code> — o <code>x3</code> no fim de uma rolagem (sem d20) vale só para ela; as outras não multiplicam.<br>
-<code>@for</code> <code>@luta</code> <code>@nivel</code>… usam a ficha aberta.<br>
+<code>@for</code> <code>@luta</code> <code>@nivel</code>… usam o <b>🧙 Personagem</b> escolhido aqui no chat: a ficha aberta (padrão), uma ficha qualquer ou o <b>🎯 token selecionado</b> na mesa tática (aí <code>@def</code>, <code>@pv</code> e <code>@pm</code> vêm do token, com condições e efeitos).<br>
 <b>Comandos</b><br>
 <code>/gm 1d20</code> só o mestre vê · <code>/eu 1d20</code> só você · <code>/pub 1d20</code> todos (também valem para mensagens: <code>/gm texto</code>)<br>
-<code>/m Nome</code> roda uma macro da ficha aberta · <code>/gastar 2pm 1pv 1chi</code> ou, direto, <code>-1 chi</code> · <code>3d6 ; -1 pv</code> gasta PM, PV e contadores (temporários primeiro) · <code>/def atq = 1d20+@luta ca19 ; dano: 1d8+@for</code> cria atalho (depois: <code>/atq</code>)<br>
+<code>/m Nome</code> roda uma macro do personagem escolhido · <code>/gastar 2pm 1pv 1chi</code> ou, direto, <code>-1 chi</code> · <code>3d6 ; -1 pv</code> gasta PM, PV e contadores (temporários primeiro) · <code>/def atq = 1d20+@luta ca19 ; dano: 1d8+@for</code> cria atalho (depois: <code>/atq</code>)<br>
 <code>/atalhos</code> lista · <code>/undef nome</code> apaga · <code>/limpar</code> limpa a tela · <code>/limparmesa</code> (mestre) apaga o histórico da mesa<br>
 Qualquer outro texto vai como mensagem de conversa.`;
 const chSlug=s=>DXN(s).replace(/[^a-z0-9_]/g,'');
-function chMacroFicha(nome){let f=null;try{f=cur()}catch(e){}if(!f)return null;const n=chSlug(nome);return (f.macros||[]).find(m=>chSlug(m.n)==n)||(f.macros||[]).find(m=>chSlug(m.n).includes(n)&&n.length>2)||null}
+function chMacroFicha(nome){let f=chFicha();if(!f)return null;const n=chSlug(nome);return (f.macros||[]).find(m=>chSlug(m.n)==n)||(f.macros||[]).find(m=>chSlug(m.n).includes(n)&&n.length>2)||null}
 
 /* macro com custo (PM/PV/contadores): desconta antes de rolar, temporários primeiro. false = recursos insuficientes */
-function chMacroCusto(mc){let f=null;try{f=cur()}catch(e){}if(!f||typeof mcCusto!='function')return true;return mcCusto(f,mc)!==false}
+function chMacroCusto(mc){let f=chFicha();if(!f||typeof mcCusto!='function')return true;const r=mcCusto(f,mc)!==false;chPosGasto();return r}
 
 /* ---------- custo no chat: PM, PV e contadores (temporários primeiro; tudo ou nada) ----------
    • /gastar 2pm 1pv 1chi
@@ -130,15 +156,15 @@ function chCustoLer(f,arg){const c={pm:0,pv:0,gc:[]},ruim=[],re=/(\d+)\s*([a-zà
  return {c,ruim,ach}}
 function chCustoMsg(f,g,visForcada){const vis=visForcada||CH.vis,txt='💸 '+(f.nome||'Ficha')+': '+g;
  if(vis=='eu'||!chMesaCid())chLocal([],txt);else chEnvia('msg',[],txt,vis=='gm',chPersonagem())}
-function chGastar(arg){let f=null;try{f=cur()}catch(e){}if(!f)return chLocal([],'Abra uma ficha para gastar recursos.');
+function chGastar(arg){let f=chFicha();if(!f)return chLocal([],'Escolha um personagem no chat (🧙) ou abra uma ficha para gastar recursos.');
  const r=chCustoLer(f,arg);
  if(!r.ach)return chLocal([],'Use: /gastar 2pm 1pv 1chi   (pm, pv ou o nome de um contador)');
  if(r.ruim.length)return chLocal([],'Recurso não encontrado na ficha: '+r.ruim.join(', ')+'. Use pm, pv ou o nome de um contador.');
  const g=gastarCusto(f,r.c);if(g===false)return chLocal([],'Recursos insuficientes: nada foi gasto.');
- recAtualiza(f);chCustoMsg(f,g)}
+ recAtualiza(f);chPosGasto();chCustoMsg(f,g)}
 /* separa os trechos de custo (“-1 pv”, “-2 pm -1 chi”) do resto da rolagem. Não gasta nada. */
 const CH_CUSTO_RE=/^(?:(.*?\S)\s+)?((?:[-−–]\s*\d+\s*[a-zà-ÿ_]+[\s,]*)+)$/i;
-function chCustoSep(texto){let f=null;try{f=cur()}catch(e){}if(!f||!/[-−–]\s*\d+\s*[a-zà-ÿ_]/i.test(String(texto||'')))return null;
+function chCustoSep(texto){let f=chFicha();if(!f||!/[-−–]\s*\d+\s*[a-zà-ÿ_]/i.test(String(texto||'')))return null;
  const custo=[],resto=[];
  String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const m=sg.match(CH_CUSTO_RE);
   if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);if(m[1])resto.push(m[1]);return}}
@@ -150,11 +176,11 @@ function chCustoSep(texto){let f=null;try{f=cur()}catch(e){}if(!f||!/[-−–]\s
 function chRodar(texto,ocultoForcado,visForcada,extra){
  const cs=chCustoSep(texto);   /* trechos “-1 pv”, “-2 pm”, “-1 chi”: gasta antes de rolar */
  if(cs){const g=gastarCusto(cs.f,cs.c);if(g===false)return chLocal([],'Recursos insuficientes: nada foi gasto e a rolagem não saiu.');
-  recAtualiza(cs.f);chCustoMsg(cs.f,g,visForcada);texto=cs.resto;if(!texto)return}
+  recAtualiza(cs.f);chPosGasto();chCustoMsg(cs.f,g,visForcada);texto=cs.resto;if(!texto)return}
  const sub=chSubst();let partes;
  try{partes=dxLinha(texto,{subst:sub,ca:extra&&extra.ca,cm:extra&&extra.cm,modo:extra&&extra.modo})}catch(e){return chLocal([],'⚠️ '+e.message,{erro:true})}
  const vis=visForcada||CH.vis,oculto=ocultoForcado!=null?ocultoForcado:vis=='gm';
- const f=(()=>{try{return cur()}catch(e){return null}})();
+ const f=chFicha();
  if(vis=='eu'||!chMesaCid())chLocal(partes,'',{personagem:chPersonagem()});
  else chEnvia('roll',partes,'',oculto,chPersonagem())}
 
@@ -175,7 +201,7 @@ function chComando(raw){const t=raw.trim();if(!t)return;
   if(c=='def'){const d=arg.match(/^([^\s=]+)\s*=\s*(.+)$/);if(!d)return chLocal([],'Use: /def nome = expressão   (ex.: /def atq = 1d20+@luta ca19 ; dano: 1d8+@for)');
    const k=chSlug(d[1]);if(!k)return chLocal([],'Nome inválido.');CH.alias[k]=d[2].trim();chSalvaAlias();return chLocal([],`Atalho /${k} salvo.`)}
   if(c=='undef'){const k=chSlug(arg);if(CH.alias[k]){delete CH.alias[k];chSalvaAlias();return chLocal([],`Atalho /${k} apagado.`)}return chLocal([],'Atalho não encontrado.')}
-  if(c=='atalhos'||c=='macros'){const L=Object.entries(CH.alias).map(([k,v])=>`<code>/${esc(k)}</code> = ${esc(v)}`);let fm='';try{const f=cur();if(f&&(f.macros||[]).length)fm='<br><b>Macros da ficha</b> (use /m nome): '+f.macros.map(x=>esc(x.n)).join(', ')}catch(e){}
+  if(c=='atalhos'||c=='macros'){const L=Object.entries(CH.alias).map(([k,v])=>`<code>/${esc(k)}</code> = ${esc(v)}`);let fm='';try{const f=chFicha();if(f&&(f.macros||[]).length)fm='<br><b>Macros da ficha</b> (use /m nome): '+f.macros.map(x=>esc(x.n)).join(', ')}catch(e){}
    return chLocal([],'',{html:(L.length?'<b>Seus atalhos</b><br>'+L.join('<br>'):'Você ainda não tem atalhos. Crie com <code>/def nome = expressão</code>.')+fm})}
   if(c=='gastar'||c=='gasto')return chGastar(arg);
   if(c=='m'||c=='macro'){const mc=chMacroFicha(arg);if(!mc)return chLocal([],'Macro não encontrada na ficha aberta. Veja /atalhos.');if(!chMacroCusto(mc))return chLocal([],'Recursos insuficientes para usar a macro “'+mc.n+'”.');return chRodar(mc.x,null,null,{ca:mc.ca,cm:mc.cm,modo:mc.modo=='n'||mc.modo=='v'||mc.modo=='d'?mc.modo:undefined})}
@@ -199,7 +225,7 @@ function chMontar(){
  const b=document.createElement('button');b.id='chatbtn';b.type='button';b.setAttribute('aria-label','Abrir o chat da mesa');b.innerHTML='💬 Mesa <span id="chbadge" hidden>0</span>';document.body.appendChild(b);
  const p=document.createElement('section');p.id='chat';p.hidden=true;p.setAttribute('aria-label','Chat da mesa');
  p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Oculto (só o mestre)</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
- <div id="chmesa"><label>🎲 Mesa <select id="chsel" aria-label="Mesa das rolagens"></select></label></div>
+ <div id="chmesa"><label>🎲 Mesa <select id="chsel" aria-label="Mesa das rolagens"></select></label><label>🧙 Personagem <select id="chpj" aria-label="Personagem que rola (de onde vêm @for, @luta…)" title="De quem vêm as @variáveis (@for, @luta…), macros (/m) e custos (/gastar): ficha aberta, uma ficha ou o token selecionado na mesa tática"></select></label></div>
  <div id="chlista" role="log" aria-live="polite"></div>
  <form id="chform" autocomplete="off"><input id="chin" type="text" placeholder="2d6+3 · d20 vant · 1d20+@luta ca19 ; dano: 1d8+@for · /ajuda" aria-label="Rolagem ou mensagem" enterkeyhint="send"><button class="pri" type="submit">🎲</button></form>
  <div id="chchips"><button type="button" data-ch="d20">d20</button><button type="button" data-ch="d20 vant">vant.</button><button type="button" data-ch="d20 desv">desv.</button><button type="button" data-ch="2d6">2d6</button><button type="button" data-ch="d%">d%</button><button type="button" data-ch="/ajuda">?</button></div>`;
@@ -208,6 +234,7 @@ function chMontar(){
  chPosMontar(p,b);
  $('chfecha').onclick=()=>chAbrir(false);
  $('chsel').onchange=e=>chEscolheMesa(e.target.value);
+ $('chpj').onchange=e=>chEscolhePj(e.target.value);['focus','mousedown'].forEach(ev=>$('chpj').addEventListener(ev,chPjFill));
  $('chvis').value=CH.vis;$('chvis').onchange=e=>{CH.vis=e.target.value;try{localStorage.setItem('arton_chat_vis',CH.vis)}catch(_){}chCab()};
  $('chform').onsubmit=e=>{e.preventDefault();const i=$('chin'),v=i.value;i.value='';if(v.trim())CH.hist=[...CH.hist.slice(-30),v];chComando(v);i.focus()};
  $('chchips').onclick=e=>{const x=e.target.closest('[data-ch]');if(!x)return;const v=x.dataset.ch;if(v=='/ajuda')return chComando(v);chComando(v)};
@@ -215,7 +242,7 @@ function chMontar(){
 }
 function chAbrir(on){CH.open=on;$('chat').hidden=!on;if(on){chPosAbre();CH.unread=0;chRender();setTimeout(()=>$('chin')&&$('chin').focus(),30)}chBadge()}
 function chBadge(){const e=$('chbadge');if(!e)return;const o=Object.values(CH.nl).reduce((a,b)=>a+b,0),n=(CH.open?0:CH.unread)+o;e.hidden=!n;e.textContent=n>9?'9+':n}
-function chCab(){const t=$('chtit');if(!t)return;mesaSelFill($('chsel'),CH.sel,CH.nl);const c=CH.cid;t.textContent=c?'💬 Mesa — '+chCampNome(c):'💬 Rolador (só local)';
+function chCab(){const t=$('chtit');if(!t)return;chPjFill();mesaSelFill($('chsel'),CH.sel,CH.nl);const c=CH.cid;t.textContent=c?'💬 Mesa — '+chCampNome(c):'💬 Rolador (só local)';
  const s=$('chvis');if(s){s.querySelector('[value=gm]').disabled=!c;s.querySelector('[value=todos]').disabled=!c;s.title=c?'Quem vê suas rolagens e as da sua ficha':'Entre numa campanha (aba Campanhas) para compartilhar rolagens'}
  if(!c&&s&&CH.vis!='eu'){s.value='eu'}else if(s&&s.value!=CH.vis){s.value=CH.vis}}
 function chMsgHTML(m){

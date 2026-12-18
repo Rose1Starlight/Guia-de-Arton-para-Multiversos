@@ -43,5 +43,5 @@
 @media(max-width:600px){#chat{min-width:0}}
 
 #chmesa{padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
-#chmesa label{display:flex;gap:8px;align-items:center;font:700 12px var(--fm);color:var(--mut)}
+#chmesa label{margin:2px 0;display:flex;gap:8px;align-items:center;font:700 12px var(--fm);color:var(--mut)}
 #chmesa select{flex:1;min-width:0;padding:5px 8px;font-size:13px;border-radius:8px}

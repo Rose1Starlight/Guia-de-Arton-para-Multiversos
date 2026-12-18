@@ -16,7 +16,7 @@
                   destaca CRÍTICO e as rolagens seguintes de dano (sem d20, rótulo vazio ou com "dano")
                   multiplicam a QUANTIDADE de dados. Natural 1 = falha.
    Crítico por rolagem: "3d6 x3" (xN no fim de rolagem SEM d20) multiplica só ela; ex.: d20+11 ; 3d6 x3 ; 1d6
-   Variáveis .... @for @luta @nivel… (quando há uma ficha aberta)
+   Variáveis .... @for @luta @nivel… (do 🧙 personagem escolhido no chat; por padrão, a ficha aberta)
    ===================================================================== */
 const DXN=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const dxRand=n=>1+Math.floor(Math.random()*n);
@@ -106,7 +106,7 @@ function dxLinha(texto,o){o=o||{};
  for(let r=0;r<rep;r++){let crit=false;
   ps.forEach(p=>{
    let e=p.e;
-   if(/@/.test(e)){if(!o.subst)throw new Error('Abra uma ficha para usar @variáveis (ex.: @luta).');const s=o.subst(e);if(s.bad&&s.bad.length)throw new Error('Variável desconhecida: @'+s.bad.join(', @'));e=s.txt}
+   if(/@/.test(e)){if(!o.subst)throw new Error('Escolha um personagem no chat (🧙) ou abra uma ficha para usar @variáveis (ex.: @luta).');const s=o.subst(e);if(s.bad&&s.bad.length)throw new Error('Variável desconhecida: @'+s.bad.join(', @'));e=s.txt}
    const atq=DX_D20.test(e);
    const dano=!atq&&(!p.lab||/dan|dmg|crit/i.test(DXN(p.lab)));
    const mx=p.mx||cm,ctx={mult:crit&&!atq?(p.mx?p.mx:dano&&!temX?cm:1):1,modo};
