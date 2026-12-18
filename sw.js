@@ -6,7 +6,7 @@
 const CACHE = 'arton-pwa';
 /* Scriptorium: fontes, sons e blocos (chunks) têm nome fixo/hash, então ficam em cache-primeiro
    (sem ir à rede toda vez). Se editar algum arquivo dentro de scriptorium/fonts|sounds|chunks, suba o número abaixo. */
-const CACHE_SC = 'arton-scriptorium-v2';
+const CACHE_SC = 'arton-scriptorium-v3';
 const SC_ESTATICO = /\/scriptorium\/(fonts|sounds|chunks)\//;
 
 self.addEventListener('install', () => self.skipWaiting());

@@ -1,4 +1,4 @@
-import{a as m,c as _,d as $,e as g,f as y,i as l}from"./chunk-NXG3B5OJ.js";import{ba as f}from"./chunk-7IIBLKSJ.js";var n=s=>_(`SCRIPTORIUM.Share.${s}`),v=[{mode:"none",icon:"fa-ban",key:"ModeNone"},{mode:"read",icon:"fa-book-open",key:"ModeRead"},{mode:"edit",icon:"fa-feather-pointed",key:"ModeEdit"}];async function L(s){let h=l.get(s);if(!h)return;let r=l.players();if(!r.length){g(n("NoPlayers"));return}let k=r.map(e=>{let a=l.accessOf(s,e),t=v.map(o=>`
+import{a as m,c as _,d as $,e as g,f as y,i as l}from"./chunk-NXG3B123.js";import{ba as f}from"./chunk-7IIBLKSJ.js";var n=s=>_(`SCRIPTORIUM.Share.${s}`),v=[{mode:"none",icon:"fa-ban",key:"ModeNone"},{mode:"read",icon:"fa-book-open",key:"ModeRead"},{mode:"edit",icon:"fa-feather-pointed",key:"ModeEdit"}];async function L(s){let h=l.get(s);if(!h)return;let r=l.players();if(!r.length){g(n("NoPlayers"));return}let k=r.map(e=>{let a=l.accessOf(s,e),t=v.map(o=>`
       <label class="hl-share__seg hl-share__seg--${o.mode}" data-tooltip="${n(o.key)}">
         <input type="radio" name="mode-${e.id}" value="${o.mode}" ${a===o.mode?"checked":""}>
         <i class="fa-solid ${o.icon}"></i>

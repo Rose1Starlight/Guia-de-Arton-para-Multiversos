@@ -11,15 +11,15 @@ const hlMsg=m=>{try{toast(m)}catch(e){console.log(m)}};
 function hlCarregar(){
  if(HLH.pac)return HLH.pac;
  HLH.pac=(async()=>{
-  if(!document.getElementById('hl-css')){const l=document.createElement('link');l.id='hl-css';l.rel='stylesheet';l.href=HLH.base+'/hl.css?v=2';document.head.appendChild(l)}
-  await import(new URL(HLH.base+'/hl.js?v=2',document.baseURI).href);
+  if(!document.getElementById('hl-css')){const l=document.createElement('link');l.id='hl-css';l.rel='stylesheet';l.href=HLH.base+'/hl.css?v=3';document.head.appendChild(l)}
+  await import(new URL(HLH.base+'/hl.js?v=3',document.baseURI).href);
   return window.HL})().catch(e=>{HLH.pac=null;hlMsg('📖 Não consegui carregar o Scriptorium. Verifique a conexão.');throw e});
  return HLH.pac}
 /* pré-carga: ao encostar/focar no botão baixa o pacote (sem executar); depois de aberto, o 3D vem em segundo plano */
 const hlRede=()=>{const c=navigator.connection;return !(c&&(c.saveData||/^(slow-2g|2g|3g)$/.test(c.effectiveType||'')))};
 function hlPre(href,as){try{if(document.querySelector('link[data-hl-pre="'+href+'"]'))return;const l=document.createElement('link');l.rel=as==='style'?'preload':'modulepreload';if(as==='style')l.as='style';l.href=new URL(href,document.baseURI).href;l.dataset.hlPre=href;document.head.appendChild(l)}catch(e){}}
-function hlPreCarga(){if(HLH.pre||!hlRede())return;HLH.pre=1;hlPre(HLH.base+'/hl.js?v=2');hlPre(HLH.base+'/hl.css?v=2','style')}
-function hlPre3d(){if(HLH.pre3||!hlRede())return;HLH.pre3=1;const f=()=>{hlPre(HLH.base+'/chunks/book3d-DUN6RLGP.js');hlPre(HLH.base+'/chunks/scroll3d-5CR25IPP.js')};
+function hlPreCarga(){if(HLH.pre||!hlRede())return;HLH.pre=1;hlPre(HLH.base+'/hl.js?v=3');hlPre(HLH.base+'/hl.css?v=3','style')}
+function hlPre3d(){if(HLH.pre3||!hlRede())return;HLH.pre3=1;const f=()=>{hlPre(HLH.base+'/chunks/book3d-DUN6R123.js');hlPre(HLH.base+'/chunks/scroll3d-5CR25IPP.js')};
  window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,2000)}
 async function hlAbrir(){try{const HL=await hlCarregar();await HL.abrir();hlPre3d()}catch(e){console.warn('scriptorium',e)}}
 async function hlAbrirLivro(id){try{const HL=await hlCarregar();await HL.ler(id)}catch(e){console.warn('scriptorium',e)}}
