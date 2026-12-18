@@ -880,10 +880,10 @@ function vtTrocar(cid){if(!VT.open)return;vtLocalSalvaSeLocal();VT.alvo=cid||'';
  return r}
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='vtctx')vtTrocar(e.target.value)});
 async function vtAbrir(a){if(window.carregaAmeacas&&!window.AMF_OK)carregaAmeacas().catch(()=>{});VT.alvo=typeof a=='string'?a:undefined;vtMontar();VT.mfH='';VT.bandH='';vtUiAplica();VT.cid=vtCid();vtCtxMonta();VT.gm=!VT.cid||chGmId(VT.cid)==vtMe();VT.med=null;VT.rem={};VT.sel=null;VT.drag=null;VT.mf=null;VT.vis={};VT.ultT=null;
- $('vtt').hidden=false;VT.open=true;document.body.style.overflow='hidden';VT.tit=VT.cid?'Mesa tática — '+chCampNome(VT.cid):'Mesa tática (local)';$('vttit').textContent=VT.tit;VT.ver=null;VT.selCam=null;VT.falta={};{const mb=document.querySelector('#vtt [data-vtf="mapa"]');if(mb)mb.hidden=!!VT.cid&&!VT.gm}
+ $('vtt').hidden=false;VT.open=true;document.documentElement.dataset.vtt='1';document.body.style.overflow='hidden';VT.tit=VT.cid?'Mesa tática — '+chCampNome(VT.cid):'Mesa tática (local)';$('vttit').textContent=VT.tit;VT.ver=null;VT.selCam=null;VT.falta={};{const mb=document.querySelector('#vtt [data-vtf="mapa"]');if(mb)mb.hidden=!!VT.cid&&!VT.gm}
  if(VT.cid){VT.mesa=vtMesaNorm({});VT.tokens=[];vtPainel();vtDraw();vtAssina();await vtCarrega()}else{vtDesassina();vtLocalCarrega()}
  vtFerr('sel');vtPainel();vtDraw();vtSync();clearInterval(VT.sy);VT.sy=setInterval(vtSync,1500)}
-function vtFechar(){VT.open=false;vtDesassina();clearInterval(VT.sy);vtLocalSalvaSeLocal();if($('vtt'))$('vtt').hidden=true;document.body.style.overflow='';
+function vtFechar(){VT.open=false;delete document.documentElement.dataset.vtt;vtDesassina();clearInterval(VT.sy);vtLocalSalvaSeLocal();if($('vtt'))$('vtt').hidden=true;document.body.style.overflow='';
  if(VT.alvo!==undefined){VT.alvo=undefined;if(typeof chSync=='function')try{chSync()}catch(e){}}}   /* o chat volta a seguir a ficha/aba aberta */
 document.addEventListener('keydown',e=>{if(!VT.open||e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();
  if(e.code=='Space'){VT.espaco=true;e.preventDefault();return}

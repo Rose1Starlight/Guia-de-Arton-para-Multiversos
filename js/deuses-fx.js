@@ -163,7 +163,7 @@ function sync(){
  if(!cv){cv=mk('dz-bg',-1);fv=mk('dz-fg',4);cx=cv.getContext('2d');fx=fv.getContext('2d');size()}
  const novo=id!=S.id;S.id=id;G=g;S.on=1;
  S.fxc=root.dataset.fxc!='off';
- S.frozen=root.dataset.anim=='off'?1:0; /* data-anim já considera o "reduzir movimento" do sistema (js/temas.js): só o botão Animações manda */
+ S.frozen=(root.dataset.anim=='off'||root.dataset.vtt)?1:0; /* data-anim já considera o "reduzir movimento" do sistema (js/temas.js): só o botão Animações manda */
  theme();cv.style.display='block';fv.style.display=S.fxc?'block':'none';root.dataset.fx='on';
  if(novo){PA=[];S.pulse=S.shake=0;S.q=1;if(G.init)G.init(S)}
  if(novo||S.frozen||!PA.length)fill();
@@ -181,7 +181,7 @@ addEventListener('pointerup',()=>{S.down=0},{passive:true});
 addEventListener('pointerleave',()=>{S.hot=0});
 let rz=0;addEventListener('resize',()=>{if(!cv)return;clearTimeout(rz);rz=setTimeout(()=>{size();if(S.frozen){still()}else if(S.on){fill()}},120)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else loop()});
-new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-skin','data-theme','data-anim','data-fxc']});
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-skin','data-theme','data-anim','data-fxc','data-vtt']});
 D.sync=sync;
 /* o motor só inicia depois que os deuses (js/deuses-efeitos.js) foram registrados */
 D.start=()=>{sync()};
