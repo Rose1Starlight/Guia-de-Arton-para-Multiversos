@@ -46,7 +46,7 @@ function chToken(){try{if(typeof VT=='undefined'||!VT.open||!VT.tokens)return nu
  const ach=id=>VT.tokens.find(x=>x.id==id)||null;let t=ach(VT.sel);if(t)CH.tkUlt=t.id;else t=ach(CH.tkUlt);return t}catch(e){return null}}
 const chTokPode=t=>{try{return !!t&&(VT.gm||!VT.cid||vtPode(t))}catch(e){return false}};
 /* token de ameaça (t.am) sem ficha: variáveis tiradas do bestiário (atributos “For –2, Des 2…”, Fort/Ref/Vont, perícias, iniciativa) */
-function chAmVars(t){try{if(!t||!t.am||typeof AMF=='undefined')return null;const a=AMF.find(x=>x.id==t.am);if(!a)return null;
+function chAmVars(t){try{if(!t||!t.am||typeof AMF=='undefined')return null;if(!window.AMF_OK){if(window.carregaAmeacas)carregaAmeacas().catch(()=>{});return null}const a=AMF.find(x=>x.id==t.am);if(!a)return null;
  const n=v=>{const m=String(v==null?'':v).replace(/[–−]/g,'-').match(/-?\d+/);return m?+m[0]:null},V={};
  const sl=x=>DXN(x).replace(/[^a-z0-9_]/g,''),put=(k,l,v)=>{if(v==null)return;V[k]=v;if(l)V[sl(l)]=v};
  String(a.at||'').split(',').forEach(x=>{const m=x.trim().match(/^(\S+)\s+(.+)$/);if(!m)return;const at=ATR.find(r=>DXN(r[2])==DXN(m[1])||DXN(r[1]).startsWith(DXN(m[1])));if(at)put(at[0],at[1],n(m[2]))});

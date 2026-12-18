@@ -1,7 +1,7 @@
 /* Aba Início: números do acervo, fichas recentes e busca */
 function inRender(){
  $('cont').textContent='';
- const c=CAT(),n=[['Itens',ITEMS.length],['Poderes',c.pod.length],['Magias',c.mag.length],['Classes',c.cls.length],['Raças',c.rac.length],['Ameaças',typeof AMF!='undefined'?AMF.length:0]];
+ const c=CAT(),n=[['Itens',ITEMS.length],['Poderes',c.pod.length],['Magias',c.mag.length],['Classes',c.cls.length],['Raças',c.rac.length],['Ameaças',(window.AMF_OK?AMF.length:(window.AMF_TOTAL||1296))]];
  $('inum').innerHTML=n.filter(x=>x[1]).map(([r,v])=>`<div><dt>${r}</dt><dd>${v.toLocaleString('pt-BR')}</dd></div>`).join('');
  const fs=FX.fichas.slice(-4).reverse();
  $('icont').hidden=!fs.length;

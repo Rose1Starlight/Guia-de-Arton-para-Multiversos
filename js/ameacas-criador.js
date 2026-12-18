@@ -372,6 +372,7 @@ function refresh(){const s=$a('acr-side');if(s)s.innerHTML=side();liveFill();if(
 
 /* ---------- ações ---------- */
 function abre(mode,opts){
+ if(!window.AMF_OK&&window.carregaAmeacas){carregaAmeacas().then(()=>abre(mode,opts)).catch(()=>{});return}
  if(!root()){const d=document.createElement('div');d.id='acrc';document.body.appendChild(d)}
  root().hidden=false;S.aberto=true;S.mode=mode||S.mode;
  if(opts&&opts.F){S.E=JSON.parse(JSON.stringify(opts.F));S.mode='edit'}

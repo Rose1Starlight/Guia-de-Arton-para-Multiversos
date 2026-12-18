@@ -593,3 +593,9 @@ Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive varian
 - **Leve:** `js/scriptorium.js` (pequeno) é a única parte sempre carregada. O pacote `scriptorium/hl.js` baixa ao abrir; o three.js (3D) só baixa ao ler um livro; fontes e sons carregam só os usados (sons em mp3, ícones em SVG).
 - **Onde ficam os livros:** seletor "Mesa" na própria janela. *Só local* = neste aparelho (IndexedDB). Campanha = Supabase: rode **`supabase/scriptorium.sql`** uma vez. O mestre cria/entrega (ler ou editar) e pode "abrir agora" para os jogadores.
 - Imagens colocadas em páginas/emblemas são reduzidas e guardadas dentro do livro (limite ~7 MB por livro na campanha).
+
+## Economia de memória (v1.2.1)
+- **Tokens de ameaças mais leves:** os 378 WebP de `img/tokens/` foram recomprimidos (7,0 MB → ~3,5 MB, mesmo 256 px). A biblioteca de tokens usa miniaturas de 96 px em `img/tokens/mini/` (o token aplicado no mapa continua com a arte de 256 px), mostra 48 por vez e decodifica as imagens de forma assíncrona. **A pasta `img/tokens/mini/` precisa subir junto.** `rhandomm-c.webp` está vazio (0 bytes) desde o pacote original.
+- **Fichas de ameaças sob demanda (`js/data/ameacas-loader.js`):** `AMF` nasce vazio; os 10 arquivos `*-fichas.js` (~2 MB) só são baixados quando a aba 🐉 Ameaças ou o VTT são abertos (ou quando um código precisa de uma ficha). `carregaAmeacas()` devolve uma Promise e dispara o evento `amf-pronto`. `ameacas-fichas.js` agora faz `AMF.push(...)` em vez de `const AMF=`. Ameaças criadas pelo usuário continuam indo para o fim da lista.
+- **Mapas do VTT:** imagem local acima de 2560 px é reduzida ao importar (`vtReduBlob` em `js/vtt.js`); a escala do mapa continua pela largura original (`ow`), então o tamanho no mapa não muda.
+- Já existiam (`js/economia.js`, `js/temas.js`, `css/base.css`): descarte das listas ao trocar de aba, cache de imagens do VTT limitado, modo 🍃 Eco, respeito a "reduzir movimento" e chat limitado a 300 mensagens.

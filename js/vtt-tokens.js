@@ -64,7 +64,7 @@
   i.onerror=()=>{URL.revokeObjectURL(u);ok(null)};i.src=u})}
 
  /* ---------- biblioteca de tokens ---------- */
- const BIB={id:null,q:'',tam:'',lim:80};
+ const BIB={id:null,q:'',tam:'',lim:48};
  const win=()=>$('tkbib');
  function monta(){if(win())return;const v=$('vtt');if(!v)return;
   const w=document.createElement('div');w.id='tkbib';w.hidden=true;
@@ -72,18 +72,18 @@
   v.appendChild(w);
   ['keydown','keyup'].forEach(k=>w.addEventListener(k,e=>{if(k=='keydown'&&e.key=='Escape'){fecha();e.stopPropagation();return}e.stopPropagation()}));
   w.addEventListener('pointerdown',e=>{if(e.target===w)fecha()});
-  w.addEventListener('input',e=>{if(e.target.id=='tkq'){BIB.q=e.target.value;BIB.lim=80;desenha(true)}});
-  w.addEventListener('change',e=>{if(e.target.id=='tkt'){BIB.tam=e.target.value;BIB.lim=80;desenha()}})}
+  w.addEventListener('input',e=>{if(e.target.id=='tkq'){BIB.q=e.target.value;BIB.lim=48;desenha(true)}});
+  w.addEventListener('change',e=>{if(e.target.id=='tkt'){BIB.tam=e.target.value;BIB.lim=48;desenha()}})}
  function fecha(){const w=win();if(w)w.hidden=true;BIB.id=null}
  function abre(id){const t=tk(id||VT.sel);if(!t){toast('Selecione um token primeiro.');return}if(!barra(t))return;
-  monta();BIB.id=t.id;BIB.q='';BIB.tam='';BIB.lim=80;const w=win();if(!w)return;w.hidden=false;desenha();setTimeout(()=>{const q=$('tkq');if(q)q.focus()},30)}
+  monta();BIB.id=t.id;BIB.q='';BIB.tam='';BIB.lim=48;const w=win();if(!w)return;w.hidden=false;desenha();setTimeout(()=>{const q=$('tkq');if(q)q.focus()},30)}
  window.tkBib=abre;
  function desenha(foco){
   const b=$('tkbb'),t=tk(BIB.id);if(!b||!t)return;
   const q=norm(BIB.q),sug=(t.am!=null&&TKA.am[t.am]||[]).map(f=>BYF[f]).filter(Boolean),atual=t.imgT||'';
   let L=TKA.lib.filter(x=>(!BIB.tam||(BIB.tam=='Comum'?!x.t:x.t==BIB.tam))&&(!q||(x.k||(x.k=norm(x.n+' '+x.t))).includes(q)));
   const sh=L.slice(0,BIB.lim);
-  const card=x=>`<button type="button" class="tkbi${atual==url(x.f)?' on':''}" data-vtk="bpick" data-f="${esc(x.f)}" title="${esc(x.n)}${x.t?' ('+x.t+')':''}"><img loading="lazy" src="${esc(url(x.f))}" alt="" width="64" height="64"><span>${esc(x.n)}</span></button>`;
+  const card=x=>`<button type="button" class="tkbi${atual==url(x.f)?' on':''}" data-vtk="bpick" data-f="${esc(x.f)}" title="${esc(x.n)}${x.t?' ('+x.t+')':''}"><img loading="lazy" decoding="async" src="${esc(TKA.dir+'mini/'+x.f+'.webp')}" onerror="this.onerror=null;this.src='${esc(url(x.f))}'" alt="" width="64" height="64"><span>${esc(x.n)}</span></button>`;
   b.innerHTML=`<div class="tkbf"><input id="tkq" type="search" placeholder="🔎 Buscar token…" value="${esc(BIB.q)}" aria-label="Buscar token"><select id="tkt" aria-label="Tamanho"><option value="">Todos os tamanhos</option>${['Comum','Grande','Enorme','Colossal'].map(v=>`<option${v==BIB.tam?' selected':''}>${v}</option>`).join('')}</select></div>
    <p class="mut tkbn">Para <b>${esc(vtNm(t)||'o token')}</b> · ${L.length} token(s)${L.length>sh.length?` — mostrando ${sh.length}`:''}. Clique para aplicar.</p>
    ${sug.length&&!q&&!BIB.tam?`<div class="tkbs"><b>⭐ Sugeridos para esta ameaça</b><div class="tkbg">${sug.map(card).join('')}</div></div>`:''}

@@ -38,6 +38,7 @@ function amxTexto(a){
  return [`${a.n} — ND ${a.nd} (${a.t})`,`Iniciativa ${a.ini}, Percepção ${a.pc}${a.sn?', '+a.sn:''}`,`Defesa ${a.df}, Fort ${a.fo}, Ref ${a.re}, Von ${a.vo}${a.dx?', '+a.dx:''}`,`Pontos de Vida ${a.pv}${a.pm?' · Pontos de Mana '+a.pm:''}`,`Deslocamento ${a.ds}`,...a.aq,...a.hb.map(([t,x])=>t?t+'. '+x:x),a.at,a.pe&&'Perícias '+a.pe,(a.eq?'Equipamento '+a.eq+' ':'')+(a.ts?'Tesouro '+a.ts:''),a.cust?'(Minhas Ameaças)':`(${amxLv(a)}, p. ${a.p})`].filter(Boolean).join('\n')}
 function amxRender(keepFocus){
  const root=$('amx');if(!root||typeof AMF==='undefined')return;
+ if(!window.AMF_OK){root.innerHTML='<div class="mut" style="padding:20px">Carregando fichas de ameaças…</div>';if(window.carregaAmeacas)carregaAmeacas().catch(()=>{root.innerHTML='<div class="mut" style="padding:20px">Não foi possível carregar as fichas. Verifique a conexão e abra a aba de novo.</div>'});return}
  const lvs=[...new Set(AMF.map(amxLv))],gs=[...new Set(AMF.filter(a=>!AMX.lv||amxLv(a)===AMX.lv).map(a=>a.g))],tps=[...new Set(AMF.map(a=>amxTipo(a.t)))].sort(),nds=[...new Set(AMF.map(a=>a.nd))].sort((a,b)=>amxNdv(a)-amxNdv(b));
  const r=amxLista(),sh=r.slice(0,AMX.lim);
  const sel=(id,lab,vals,cur)=>`<select id="${id}" aria-label="${lab}"><option value="">${lab}</option>${vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}</select>`;

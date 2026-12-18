@@ -437,12 +437,15 @@ function vtSrc(b){if(!b)return '';if(!/^local:/.test(b))return b;if(VT.loc[b])re
 /* reduz para um quadradinho (128 px) — usado nas imagens de token, que são pequenas o bastante para sincronizar */
 function vtRedu(src,pos,n,z){n=n||256;pos=pos||{x:50,y:50};z=z||1;return new Promise(ok=>{const i=new Image();if(/^https?:/.test(src))i.crossOrigin='anonymous';i.onload=()=>{const k=Math.max(n/i.naturalWidth,n/i.naturalHeight)*z,w=i.naturalWidth*k,h=i.naturalHeight*k,c=document.createElement('canvas');c.width=c.height=n;
  const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(i,(n-w)*pos.x/100,(n-h)*pos.y/100,w,h);try{let o=c.toDataURL('image/webp',.93);if(!o.startsWith('data:image/webp'))o=c.toDataURL('image/jpeg',.92);ok(o)}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
+/* reduz imagens grandes (memória: uma foto de 4000×3000 ocupa ~48 MB decodificada). Menor que `max` ou falha → devolve o arquivo como está */
+function vtReduBlob(file,max){return new Promise(ok=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);const W=i.naturalWidth,H=i.naturalHeight,k=Math.min(1,max/Math.max(W,H));if(!W||!H||k>=1){ok(file);return}const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);try{c.toBlob(b=>ok(b&&b.size<file.size*1.5?b:file),'image/webp',.92)}catch(e){ok(file)}};i.onerror=()=>{URL.revokeObjectURL(u);ok(file)};i.src=u})}
 async function vtArq(file){const a=VT.arq,K=VT.arqK;VT.arq='';if(!file)return;
  if(a=='tok'){const t=VT.tokens.find(x=>x.id==VT.sel);if(!t||!vtPode(t))return;const u=URL.createObjectURL(file),d=await vtRedu(u);URL.revokeObjectURL(u);
   if(d){t.img=d;t.imgF=false;if(t.imgT){t.imgT='';delete t.imgTc;delete t.tpg}vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
  let key,x=null;if(a=='bg'){const id=vtUid();key='local:'+id;const u=URL.createObjectURL(file);x=await vtPrepara(u);URL.revokeObjectURL(u);if(x.data)VT.bgXfer[id]=x.data}else{key=K;if(!/^local:/.test(key||''))return}
- try{await vtDbPut('bg:'+key.slice(6),file)}catch(e){toast('Não foi possível guardar a imagem neste aparelho.');return}
- VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(file);delete VT.falta[key];
+ const fb=await vtReduBlob(file,2560);   /* guarda/mostra no máx. 2560 px (a escala do mapa segue a largura original `ow`) */
+ try{await vtDbPut('bg:'+key.slice(6),fb)}catch(e){toast('Não foi possível guardar a imagem neste aparelho.');return}
+ VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(fb);delete VT.falta[key];
  if(a=='bg'){vtCamAdd(vtBibAdd(VT.mesa,key,file.name.replace(/\.[^.]+$/,''),x&&x.ow));if(VT.cid&&VT.canal){if(x&&x.data){VT.bgEnv={};vtEnviaBg(key)}else toast('Não consegui preparar a imagem para os jogadores; use um link ou peça que escolham o arquivo.')}}vtPainel();vtDraw()}
 /* põe um mapa da biblioteca na cena aberta (p = canto do mapa; sem p = centro da tela, ou 0,0 se a cena está vazia) */
 function vtCamAdd(b,p,k){if(!b||!(VT.gm||!VT.cid))return;const M=VT.mesa,cv=vtVerId();k=k&&M.cenas[k]?k:cv;const C=M.cenas[k],r=$('vtcv').getBoundingClientRect(),S=vtS();
@@ -876,7 +879,7 @@ function vtCtxMonta(){const s=$('vtctx');if(!s)return;let L=[];try{L=(typeof NV!
 function vtTrocar(cid){if(!VT.open)return;vtLocalSalvaSeLocal();VT.alvo=cid||'';const r=vtAbrir(VT.alvo);if(typeof chSync=='function')try{chSync()}catch(e){}
  return r}
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='vtctx')vtTrocar(e.target.value)});
-async function vtAbrir(a){VT.alvo=typeof a=='string'?a:undefined;vtMontar();VT.mfH='';VT.bandH='';vtUiAplica();VT.cid=vtCid();vtCtxMonta();VT.gm=!VT.cid||chGmId(VT.cid)==vtMe();VT.med=null;VT.rem={};VT.sel=null;VT.drag=null;VT.mf=null;VT.vis={};VT.ultT=null;
+async function vtAbrir(a){if(window.carregaAmeacas&&!window.AMF_OK)carregaAmeacas().catch(()=>{});VT.alvo=typeof a=='string'?a:undefined;vtMontar();VT.mfH='';VT.bandH='';vtUiAplica();VT.cid=vtCid();vtCtxMonta();VT.gm=!VT.cid||chGmId(VT.cid)==vtMe();VT.med=null;VT.rem={};VT.sel=null;VT.drag=null;VT.mf=null;VT.vis={};VT.ultT=null;
  $('vtt').hidden=false;VT.open=true;document.body.style.overflow='hidden';VT.tit=VT.cid?'Mesa tática — '+chCampNome(VT.cid):'Mesa tática (local)';$('vttit').textContent=VT.tit;VT.ver=null;VT.selCam=null;VT.falta={};{const mb=document.querySelector('#vtt [data-vtf="mapa"]');if(mb)mb.hidden=!!VT.cid&&!VT.gm}
  if(VT.cid){VT.mesa=vtMesaNorm({});VT.tokens=[];vtPainel();vtDraw();vtAssina();await vtCarrega()}else{vtDesassina();vtLocalCarrega()}
  vtFerr('sel');vtPainel();vtDraw();vtSync();clearInterval(VT.sy);VT.sy=setInterval(vtSync,1500)}
