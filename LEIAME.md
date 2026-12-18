@@ -575,6 +575,7 @@ Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive varian
 - Botão **📖 Scriptorium** na barra da mesa tática (junto do 🎵 Jukebox, também na barra flutuante). O mestre cria e entrega livros, cadernos e pergaminhos (ler/editar, ou "abrir agora") sem sair do mapa; o jogador abre a mochila ali mesmo.
 - **Sem peso extra:** o botão só delega o clique em `js/scriptorium.js`; o pacote pesado continua baixando só ao abrir (pré-carga ao encostar no botão). A mesa do Scriptorium segue a campanha do VTT (modo "auto"). Oculto no modo espectador.
 - **Correção:** "Números de PV/PM" (só para o mestre) agora esconde **só os números**; as barrinhas de PV/PM continuam visíveis no token e na iniciativa. Para esconder a barra, use "Barra de PV" / "Barra de PM".
+- **Correção:** "Defesa" (só para o mestre) agora esconde **só o valor**: a bolinha 🛡 continua no token (e a linha no "analisar"), mas os jogadores veem "?" no lugar do número.
 - Arquivos: `js/vtt.js` (botão), `js/scriptorium.js` (clique + pré-carga), `js/vtt-espectador.js`, `index.html` (versões).
 ### v119 — Scriptorium: opções dos 20 deuses
 - **Consagrar a um deus:** na encadernação (livro, caderno e pergaminho) há um seletor logo abaixo do título da capa. Ao escolher um deus, aplica de uma vez sigilo, cor da capa, acabamento/metal, cera do selo (pergaminho), madeira das hastes, tinta de carimbo (caderno), papel, tinta e tipografia daquele deus. Depois dá para mudar qualquer item à mão.

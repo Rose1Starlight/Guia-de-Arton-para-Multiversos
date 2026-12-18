@@ -228,7 +228,7 @@
  function analisa(T,x,y){
   const ve=vtVe(T),f=vtFicha(T),d=f&&deriv(f),L=[];
   const mostraPV=ve||!(T.hPV||T.hN),mostraPM=ve||!(T.hPM||T.hN);
-  if(+T.def>0&&(ve||!T.hDef))L.push(['🛡️ Defesa',+T.def]);
+  if(+T.def>0)L.push(['🛡️ Defesa',ve||!T.hDef?+T.def:'?']);
   if(mostraPV&&+T.pvm>0)L.push(['❤️ PV',`${T.pv}/${T.pvm}${+T.pvt>0?` (+${T.pvt} temp.)`:''}`]);
   if(mostraPM&&+T.pmm>0)L.push(['🔷 PM',`${T.pm}/${T.pmm}${+T.pmt>0?` (+${T.pmt} temp.)`:''}`]);
   if(+T.desl>0)L.push(['👟 Deslocamento',T.desl+' m']);

@@ -178,9 +178,9 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
   let by=y+s-2-((mPV?bh+1:0)+(mPM?bh+1:0))+1;
   if(mPV){bar(by,bh,t.pv,t.pvm,pc>.5?'#30a46c':pc>.25?'#f5a524':'#e5484d',t.pvt,'#22d3ee');by+=bh+1}
   if(mPM){bar(by,bh,t.pm,t.pmm,'#3e8bff',t.pmt,'#f5c542');by+=bh+1}
-  if(t.def>0&&(ve||!t.hDef)){const dr=Math.max(5,Math.min(10,S*.2)),dx=x+s-dr*.6,dy=y+dr*.8;   // bolinha de Defesa: 10 px com zoom normal/aproximado; ao afastar encolhe junto com a célula (mín. 5 px) em vez de cobrir o token
+  if(t.def>0){const dr=Math.max(5,Math.min(10,S*.2)),dx=x+s-dr*.6,dy=y+dr*.8;   // bolinha de Defesa: 10 px com zoom normal/aproximado; ao afastar encolhe junto com a célula (mín. 5 px) em vez de cobrir o token
    g.fillStyle='#1e3a8a';g.strokeStyle='#fff';g.lineWidth=dr>=8?1.5:1;g.beginPath();g.arc(dx,dy,dr,0,7);g.fill();g.stroke();
-   if(dr>=7){g.fillStyle='#fff';g.font='700 '+Math.round(dr*1.1)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.def,dx,dy+.5)}}
+   if(dr>=7){g.fillStyle='#fff';g.font='700 '+Math.round(dr*1.1)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ve||!t.hDef?t.def:'?',dx,dy+.5)}}
   {const nm=(t.hNome&&vtNomeVe(t)?'🙈 ':'')+vtNm(t);if(nm){const fs=S>=30?12:10;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.font='700 '+fs+'px sans-serif';g.textAlign='center';NMS.push({nm,x:x+s/2,y:y-4,fs,a:t.oculto?.45:1})}}   // nome sempre acima do token (desenhado numa 2ª passada, por cima de todos os tokens e barras)
   if(t.id==VT.sel&&VT.fer=='sel'&&vtPode(t)){g.globalAlpha=1;g.fillStyle='#ffd24a';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x+s-5,y+s-5,10,10);g.strokeRect(x+s-5,y+s-5,10,10)}   // alça: redimensionar
   g.restore()});
