@@ -574,7 +574,8 @@ Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive varian
 ### v120 — Chat da mesa: escolher o personagem que rola
 - Novo seletor **🧙 Personagem** no chat (abaixo de "🎲 Mesa"). `@for`, `@luta`, `@nivel`…, `/m` (macros) e `/gastar` / `-1 pv` agora usam a **ficha escolhida ali**, não só a ficha aberta na tela. O nome dela também aparece nas rolagens enviadas à mesa.
 - **🎯 Token selecionado (mesa tática):** nova opção do seletor. O chat passa a rolar como o token que você clicou no VTT: `@for`, `@luta`… vêm da ficha vinculada ao token e `@def`, `@pv`, `@pm`, `@pvmax`, `@pmmax` vêm do **token** (com condições e efeitos). `/gastar`, `-1 pv` e macros descontam da ficha e o token se atualiza na hora. O último token selecionado é mantido ao clicar no vazio.
-  - Token **sem ficha**, token **de outro jogador** (jogador só rola como token seu; o mestre, como qualquer um) ou **nenhum token**: cai na ficha aberta e o seletor avisa (ex.: "Goblin sem ficha → usa Fulano").
+  - **Token de ameaça** (vindo do bestiário, sem ficha): as variáveis saem do próprio bestiário — `@for @des @con @int @sab @car`, `@fort @refl @vont`, `@perc`, `@inic`, perícias listadas (ex.: `@enga`, `@inti`), além de `@def`, `@pv`, `@pm` do token. Variáveis que a ameaça não tem (ex.: `@luta`) dão erro "Variável desconhecida". `/gastar` e `-1 pv` não se aplicam a esses tokens.
+  - Token **sem ficha e sem ameaça**, token **de outro jogador** (jogador só rola como token seu; o mestre, como qualquer um) ou **nenhum token**: cai na ficha aberta e o seletor avisa (ex.: "Goblin sem ficha → usa Fulano").
   - Token com **nome oculto** aparece como "???" na rolagem enviada à mesa. Fora do VTT a opção fica inativa e usa a ficha aberta.
 - Padrão: **📂 Ficha aberta** (comportamento antigo). A escolha fica salva neste navegador. Se a ficha escolhida for apagada, volta para a ficha aberta.
 - Arquivos: `js/chat.js`, `js/dados.js` (mensagens), `css/chat.css`, `index.html` (versões).

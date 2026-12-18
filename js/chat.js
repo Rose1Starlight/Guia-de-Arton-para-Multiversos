@@ -45,28 +45,36 @@ try{CH.pj=localStorage.getItem('arton_chat_pj')||'auto'}catch(e){CH.pj='auto'}
 function chToken(){try{if(typeof VT=='undefined'||!VT.open||!VT.tokens)return null;
  const ach=id=>VT.tokens.find(x=>x.id==id)||null;let t=ach(VT.sel);if(t)CH.tkUlt=t.id;else t=ach(CH.tkUlt);return t}catch(e){return null}}
 const chTokPode=t=>{try{return !!t&&(VT.gm||!VT.cid||vtPode(t))}catch(e){return false}};
-/* resolve quem rola: {f:ficha, t:token|null, nota:aviso} */
+/* token de ameaça (t.am) sem ficha: variáveis tiradas do bestiário (atributos “For –2, Des 2…”, Fort/Ref/Vont, perícias, iniciativa) */
+function chAmVars(t){try{if(!t||!t.am||typeof AMF=='undefined')return null;const a=AMF.find(x=>x.id==t.am);if(!a)return null;
+ const n=v=>{const m=String(v==null?'':v).replace(/[–−]/g,'-').match(/-?\d+/);return m?+m[0]:null},V={};
+ const sl=x=>DXN(x).replace(/[^a-z0-9_]/g,''),put=(k,l,v)=>{if(v==null)return;V[k]=v;if(l)V[sl(l)]=v};
+ String(a.at||'').split(',').forEach(x=>{const m=x.trim().match(/^(\S+)\s+(.+)$/);if(!m)return;const at=ATR.find(r=>DXN(r[2])==DXN(m[1])||DXN(r[1]).startsWith(DXN(m[1])));if(at)put(at[0],at[1],n(m[2]))});
+ put('fort','fortitude',n(a.fo));put('refl','reflexos',n(a.re));put('vont','vontade',n(a.vo));put('inic','iniciativa',n(a.ini));put('perc','percepcao',n(a.pc));
+ String(a.pe||'').split(',').forEach(x=>{const m=x.trim().match(/^(.+?)\s*([+\-–−]\s*\d+)/);if(!m)return;const k=PER.find(r=>DXN(r[1])==DXN(m[1].trim()));if(k)put(k[0],k[1],n(m[2]))});
+ V.def=+t.def||n(a.df)||0;V.pv=+t.pv||0;V.pm=+t.pm||0;V.pvmax=+t.pvm||V.pv;V.pmmax=+t.pmm||0;return V}catch(e){return null}}
+/* resolve quem rola: {f:ficha, t:token|null, vars:{…}|null (ameaça sem ficha), nota:aviso} */
 function chAlvo(){try{
  if(CH.pj=='token'){const t=chToken(),nm=t?(t.hNome?'???':(t.nome||'Token')):'';
   if(!t)return {f:cur(),t:null,nota:'nenhum token selecionado'};
   const f=vtFicha(t);
-  if(!f)return {f:cur(),t:null,nota:nm+' sem ficha'};
   if(!chTokPode(t))return {f:cur(),t:null,nota:nm+' não é seu'};
+  if(!f){const V=chAmVars(t);if(V)return {f:null,t,vars:V,nota:''};return {f:cur(),t:null,nota:nm+' sem ficha'}}
   return {f,t,nota:''}}
  if(CH.pj&&CH.pj!='auto'){const f=FX.fichas.find(x=>x.id==CH.pj);if(f)return {f,t:null,nota:''}}
  return {f:cur(),t:null,nota:''}}catch(e){return {f:null,t:null,nota:''}}}
 const chFicha=()=>chAlvo().f;
 function chPjFill(){const el=$('chpj');if(!el)return;let L=[],ab=null;try{L=FX.fichas||[];ab=cur()}catch(e){}
  const emVtt=typeof VT!='undefined'&&VT.open;let tk='🎯 Token selecionado';
- if(!emVtt)tk+=' (abra a mesa tática)';else if(CH.pj=='token'){const A=chAlvo(),t=chToken();tk+=t?' — '+(t.hNome?'???':(t.nome||'Token'))+(A.nota?' ('+A.nota+(A.f?' → usa '+(A.f.nome||'ficha'):'')+')':''):' (nenhum)'}
+ if(!emVtt)tk+=' (abra a mesa tática)';else if(CH.pj=='token'){const A=chAlvo(),t=chToken();tk+=t?' — '+(t.hNome?'???':(t.nome||'Token'))+(A.vars?' (ameaça: atributos do bestiário)':A.nota?' ('+A.nota+(A.f?' → usa '+(A.f.nome||'ficha'):'')+')':''):' (nenhum)'}
  const h='<option value="auto">📂 Ficha aberta'+(ab&&ab.nome?' — '+esc(ab.nome):' (nenhuma)')+'</option><option value="token">'+esc(tk)+'</option>'+L.map(f=>`<option value="${esc(f.id)}">${esc(f.nome||'Sem nome')}</option>`).join('');
  if(el._h!==h){el._h=h;el.innerHTML=h}
  const v=CH.pj=='token'||(CH.pj!='auto'&&L.some(f=>f.id==CH.pj))?CH.pj:'auto';if(el.value!==v)el.value=v}
 function chEscolhePj(v){CH.pj=v||'auto';try{localStorage.setItem('arton_chat_pj',CH.pj)}catch(e){}chPjFill();const A=chAlvo(),f=A.f;toast(CH.pj=='token'?(A.t?'🎯 Rolando como '+(A.t.hNome?'o token':(A.t.nome||'token')):'🎯 Segue o token selecionado'+(A.nota?' ('+A.nota+')':'')):f?'🧙 Rolando como '+(f.nome||'personagem'):'Nenhuma ficha selecionada')}
 const chPosGasto=()=>{try{if(typeof vtSync=='function'&&typeof VT!='undefined'&&VT.open)vtSync()}catch(e){}};   /* depois de gastar PV/PM, o token acompanha a ficha */
-function chSubst(){const A=chAlvo(),f=A.f;if(!f)return null;let V;try{V=mcVars(f,derive(f));
+function chSubst(){const A=chAlvo(),f=A.f;if(A.vars)return e=>mcSubst(e,A.vars);if(!f)return null;let V;try{V=mcVars(f,derive(f));
   if(A.t&&typeof vtLe=='function'){const r=vtLe(f,A.t);Object.assign(V,{def:r.def,pvmax:r.pvm,pmmax:r.pmm,pv:+A.t.pv||0,pm:+A.t.pm||0})}}catch(e){return null}return e=>mcSubst(e,V)}   /* no modo 🎯: Defesa, PV e PM do TOKEN (com condições e efeitos) */
-const chPersonagem=()=>{try{const A=chAlvo();if(A.t)return A.t.hNome?'???':String(A.t.nome||A.f.nome||'').slice(0,120);return A.f&&A.f.nome?String(A.f.nome).slice(0,120):''}catch(e){return ''}};   /* token com nome oculto → ??? (a mesa toda vê) */
+const chPersonagem=()=>{try{const A=chAlvo();if(A.t)return A.t.hNome?'???':String(A.t.nome||(A.f&&A.f.nome)||'').slice(0,120);return A.f&&A.f.nome?String(A.f.nome).slice(0,120):''}catch(e){return ''}};   /* token com nome oculto → ??? (a mesa toda vê) */
 
 /* ---------- mensagens ---------- */
 function chAdd(m){if(m.id&&CH.ids.has(m.id))return false;if(m.id)CH.ids.add(m.id);CH.msgs.push(m);if(CH.msgs.length>300){const x=CH.msgs.shift();if(x.id)CH.ids.delete(x.id)}
