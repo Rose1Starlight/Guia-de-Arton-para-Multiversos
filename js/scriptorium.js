@@ -88,7 +88,7 @@ function hlCanais(){
   if(cid&&NV.sb&&NV.user){
    HLH.bc=NV.sb.channel('hl-bc-'+cid,{config:{broadcast:{self:false}}})
     .on('broadcast',{event:'abrir'},m=>{const p=m.payload||{};if((p.para||[]).includes(NV.user.id)){hlMsg('📖 O mestre abriu um livro para você');hlAbrirLivro(p.id)}})
-    .on('broadcast',{event:'entregou'},m=>{const p=m.payload||{};if((p.para||[]).includes(NV.user.id)){hlMsg('📖 Você recebeu: '+(p.nome||'um livro')+' — veja em 📖 Scriptorium');hlMudou()}})
+    .on('broadcast',{event:'entregou'},m=>{const p=m.payload||{};if((p.para||[]).includes(NV.user.id)){hlMsg('📖 Você recebeu: '+(p.nome||'um livro')+' — abra o 📖 na mesa tática');hlMudou()}})
     .subscribe()}}
  /* mudanças no banco: só depois que o Scriptorium já foi aberto, e se as tabelas existem */
  const quer=window.HL&&cid&&!HLH.semTabela?cid:null;
@@ -126,5 +126,5 @@ window.HLHost={
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vtb="scriptorium"]');if(!b)return;e.stopPropagation();if(typeof VT!='undefined'&&VT.esp)return;hlAbrir()},true);
 ['pointerenter','touchstart','focusin'].forEach(ev=>document.addEventListener(ev,e=>{if(!HLH.pre&&e.target.closest&&e.target.closest('[data-vtb="scriptorium"]'))hlPreCarga()},{capture:true,passive:true}));
 function hlIniciar(){document.querySelectorAll('#hlb,[data-hl-abrir]').forEach(b=>{b.addEventListener('click',()=>hlAbrir());['pointerenter','touchstart','focus'].forEach(ev=>b.addEventListener(ev,hlPreCarga,{once:true,passive:true}))});
- if(window.requestIdleCallback)requestIdleCallback(hlPreCarga,{timeout:15000})}
+}
 if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',hlIniciar);else hlIniciar();

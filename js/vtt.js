@@ -397,8 +397,8 @@ function vtLayout(){const d=$('vtt'),bar=d&&d.querySelector('.vtbar');if(!d||!ba
  VT.flOn=true;
  const q=s=>bar.querySelector(s),mk=(id,els)=>{const e=document.createElement('div');e.id=id;e.className='vtflp';els.filter(Boolean).forEach(x=>e.appendChild(x));d.appendChild(e)};
  mk('vtfl-tl',[q('.vtlogo'),q('#vtctx'),q('[data-vtb="fechar"]')]);
- mk('vtfl-top',[q('[data-vtb="novo"]'),q('#vtfic'),q('#vtinib'),q('#vtalc'),q('[data-vtb="jukebox"]'),q('[data-vtb="scriptorium"]')]);
- mk('vtfl-left',[q('#vtcenb'),q('#vtmapbb'),q('#vtbandb'),q('#vtpb')]);
+ mk('vtfl-top',[q('[data-vtb="novo"]'),q('#vtfic'),q('#vtinib'),q('#vtalc'),q('[data-vtb="jukebox"]')]);
+ mk('vtfl-left',[q('#vtcenb'),q('#vtmapbb'),q('#vtbandb'),q('[data-vtb="scriptorium"]'),q('#vtpb')]);
  mk('vtfl-right',[q('.vtferr'),q('.vtzoom')]);
  mk('vtfl-br',[q('#vtinfo')]);
  d.classList.add('vtfl');vtDraw()}

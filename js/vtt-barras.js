@@ -29,6 +29,7 @@
   l:{id:'vtfl-left',lado:'l',ic:'📚',chave:'rl',grupos:[
    {k:'bib',ic:'📚',n:'Biblioteca',d:'cenas, mapas e fichas',itens:['#vtcenb','#vtmapbb','#vtbandb']},
    {k:'ref',ic:'🛡️',n:'Referência',d:'escudo do mestre e Vectora',itens:['#vtescb','#vtvecb','#vnqb']},
+   {k:'scr',solo:true,itens:['b:scriptorium']},
    {k:'painel',solo:true,itens:['#vtpb']}]}};
  const OUTROS={k:'outros',ic:'⋯',n:'Outros',itens:[]};
  const MODOS=['exp','ico','min'];
