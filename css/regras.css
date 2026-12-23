@@ -32,3 +32,9 @@
 .pz-tabs{display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap}.pz-tab{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--mut);cursor:pointer;font:600 13px var(--fm)}.pz-tab.on{color:var(--ac);border-color:var(--ac)}
 .pz-lista{margin:4px 0 8px;padding-left:20px;font-size:13px}.pz-pos::marker{color:#4cd964}.pz-neg::marker{color:#ff9f43}.pz-ign{text-decoration:line-through;opacity:.55}
 .pz-ef .rxr{display:flex;gap:8px;align-items:center;margin:4px 0}.rxo select[data-pze]{padding:4px 6px}
+
+/* escolhas no estilo da Feyrin (medidas e características) */
+.pz-esc{margin:8px 0;padding:8px 10px;border:1px dashed #4a4358;border-radius:8px}
+.pz-esc>b{font-size:14px}
+.pz-esc .rxr{display:block;margin:4px 0}
+.pz-esc .rxr small{opacity:.8}

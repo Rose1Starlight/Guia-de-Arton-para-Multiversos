@@ -14,7 +14,7 @@ function renderFichas(){
  const moldura=corpo=>`<div class="fl${UI.side===false?' min':''}"><aside class="fside" id="fbar" aria-label="Fichas e pastas">${FBAR_H=fbarHTML()}</aside><div class="fmain"><button class="mini sidebtn" data-pa="side" title="Mostrar a lista de fichas">☰ Fichas${f?`<b>· ${esc(f.nome||'Sem nome')}</b>`:''}</button>${warn}${corpo}</div></div>`;
  if(!f){root.innerHTML=moldura(`<div class="card vazio"><h2>📜 Nenhuma ficha ainda</h2><p class="mut">Crie um personagem para guardar atributos, perícias, inventário e tudo o que comprar no mercado.</p><button class="pri" data-a="nova">＋ Criar primeira ficha</button> <button data-a="imp">⇪ Importar ficha</button></div>`);return}
  const D=derive(f);
- root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+chBanner(f)+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
+ root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+(typeof escPendHTML=='function'?escPendHTML(f):'')+chBanner(f)+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
   ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,dmn:(typeof dmFichaHTML=='function'?dmFichaHTML:()=>''),mag:magHTML,plano:planoHTML,parc:parcHTML,calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
  refresh();divFit();if(UI.tab=='main')skFilter();if(UI.tab=='mac')mcFilter();scrollTo(0,sy);tabAtivaVisivel();if(typeof nvPosRender=='function')nvPosRender();if(typeof vcPosRender=='function')vcPosRender()}
 /* no celular as abas rolam na horizontal: mantém a aba ativa centralizada */

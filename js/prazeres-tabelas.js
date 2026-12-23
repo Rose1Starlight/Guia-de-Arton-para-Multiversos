@@ -18,35 +18,99 @@ function pzSortear(m,raca){
  m.anus=(min?d_(6):gra?d_(10):d_(8))+10;
  let lo=m.dens=='alta'?3:1,hi=m.dens=='baixa'?4:6;
  if(/hedonita|ainera/.test(norm(raca||'')))lo=4;
- m.corpo=[0,1,2].map(()=>Math.min(hi,Math.max(lo,d_(6))))}
+ m.corpo=[0,1,2].map(()=>Math.min(hi,Math.max(lo,d_(6))));m.gDelta={gen:0,anus:0};m.gRoll={};try{pzGenSync(m)}catch(err){}}
 /* ---------- efeitos das medidas: separados em positivos e negativos ----------
    Cada medida (busto, cintura, quadril) tem um texto de efeito na Tabela I–3, ex.: “+2 Reflexos, –2 Fortitude”.
    Cada parte vira um efeito: sinal “–” (ou número negativo) = negativo; o resto (“+”, “RD 1”) = positivo.
    Partes que a ficha sabe somar (atributo, Reflexos/Fortitude/Vontade, Acrobacia, Atletismo, deslocamento, RD, dano corpo a corpo)
    levam  map:[{alvo,v,esc?}];  as outras (penalidade de armadura, resistência a movimento, testes sociais) são só exibidas. */
 const PZ_AREAS=['Busto','Cintura','Quadril'];
-const PZ_MAPA={forca:'atr:for',destreza:'atr:des',constituicao:'atr:con',reflexos:'sk:refl',fortitude:'sk:fort',vontade:'sk:vont',acrobacia:'sk:acro',atletismo:'sk:atle',deslocamento:'desl'};
-function pzParte(a,p){const q=p.replace(/[–−]/g,'-'),o={a,txt:p,pos:!/-\s*\d/.test(q),map:[]};
+let _pzMapa=null;
+/* alvos que a ficha soma (ver EFALVO em fichas/base.js): atributos, perícias, PV, PM, Defesa, deslocamento */
+const pzMapa=()=>_pzMapa||(_pzMapa=Object.assign({deslocamento:'desl',pv:'pv',pm:'pm',defesa:'def'},
+ Object.fromEntries(ATR.map(a=>[norm(a[1]),'atr:'+a[0]])),
+ Object.fromEntries(PER.map(p=>[norm(p[1]),'sk:'+p[0]]))));
+function pzParte(a,p){const q=p.replace(/[–−]/g,'-').replace(/^([+-]\d+(?:[.,]\d+)?m?)\s+(?:em|de)\s+/i,'$1 '),o={a,txt:p,pos:!/-\s*\d/.test(q),map:[]};
  let m=q.match(/^RD\s*(\d+)/i);if(m){o.map.push({alvo:'rd',v:+m[1]});return o}
+ m=q.match(/^defesa\s*([+-]\d+)$/i);if(m)q=m[1]+' Defesa';
  m=q.match(/^([+-]\d+(?:[.,]\d+)?)\s*m?\s+(.+)$/);if(!m)return o;
  const v=parseFloat(m[1].replace(',','.')),r=norm(m[2]).trim();
  if(/^dano corpo a corpo/.test(r)){o.map.push({alvo:'dano',v,esc:'luta'});return o}
- r.split(/\s+e\s+/).forEach(n=>{if(PZ_MAPA[n])o.map.push({alvo:PZ_MAPA[n],v})});
+ r.split(/\s+e\s+/).forEach(n=>{const k=pzMapa()[n];if(k)o.map.push({alvo:k,v})});
  return o}
+/* condições: “+2 Força [se tamanho: grande ou maior]”, “+1 PM [se raça: Feyrin]”, “+1 Força [se sexo: feminino]” (várias com “e”) */
+const PZ_TAMN={minuscula:'min',normal:'normal',grande:'gra',enorme:'eno',colossal:'col'};
+const PZ_TAMR={min:0,normal:1,gra:2,eno:3,col:4};
+const PZ_SEXN={feminino:'f',masculino:'m',intersexo:'i'};
+const pzNz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function pzCondOk(cond,m){
+ const f=typeof cur=='function'?cur():null;
+ return String(cond).split(/\s+e\s+/).every(c=>{
+  const i=c.indexOf(':');if(i<0)return false;
+  const k=pzNz(c.slice(0,i)),v=c.slice(i+1).trim();
+  if(k=='tamanho'){
+   const r=/\s+ou\s+(maior|menor)$/i.exec(v),tam=PZ_TAMN[pzNz(r?v.slice(0,r.index):v)];
+   if(!tam)return false;const a=PZ_TAMR[m.porte||'normal'],b=PZ_TAMR[tam];
+   return !r?a==b:(r[1].toLowerCase()=='maior'?a>=b:a<=b)}
+  if(k=='raca'){if(!f)return false;const rc=pzNz(f.raca);return v.split(/\s+ou\s+/).some(x=>pzNz(x)==rc)}
+  if(k=='sexo')return (m.sexo||'f')==PZ_SEXN[pzNz(v)];
+  return false})}
+/* uma parte do texto (sem vírgula) vira 0 ou 1 efeito. Escolha: a opção salva em m.esc[chave] (padrão: a primeira) */
+function pzItem(a,p,m,chave,L){
+ const es=p.match(/^Escolha\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/i);
+ if(es){
+  const titulo=(es[1]||'').trim()||a;
+  const opts=es[2].split('|').map(s=>s.trim()).filter(Boolean).map(o=>{
+   let nome=o,txt=o;
+   if(!/^(RD\s*\d|[+–−-]\d)/i.test(o)){const k=o.indexOf(':');if(k>0){nome=o.slice(0,k).trim();txt=o.slice(k+1).trim()}}
+   return {nome,txt}});
+  if(opts.length<2)return;
+  const sel=Math.min(opts.length-1,Math.max(0,(m.esc&&m.esc[chave])|0));
+  const pendente=!(m.esc&&m.esc[chave]!=null);
+  const n=L.length;
+  opts[sel].txt.split(/\s+\/\s+/).forEach((pc,k)=>pzItem(a,pc.trim(),m,chave+'x'+k,L));
+  const info={chave,titulo,sel,pendente,opts:opts.map(o=>({nome:o.nome,txt:o.txt.replace(/\[se ([^\]]+)\]/gi,'(se $1)')}))};
+  for(let i=n;i<L.length;i++)L[i].escolha=info;
+  return}
+ const c=p.match(/\s*\[se ([^\]]+)\]\s*$/i),cond=c?c[1]:null,txt=c?p.slice(0,c.index).trim():p;
+ const gm=txt.replace(/[–−]/g,'-').match(/^(genit[aá]lia|[aâ]nus)\s*([+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*)\s*(?:cm)?$/i);
+ if(gm){const dado=/d/i.test(gm[2])?gm[2].replace(/^\+/,''):null;const g={a,txt,gkey:chave,pos:!/^-/.test(gm[2]),map:[],gen:{k:/^g/i.test(gm[1])?'gen':'anus',v:dado?null:+gm[2],dado}};if(cond){g.cond=cond;g.off=!pzCondOk(cond,m)}L.push(g);return}
+ const e=pzParte(a,txt);
+ if(cond){e.cond=cond;e.off=!pzCondOk(cond,m)}
+ L.push(e)}
+/* genitália e ânus: soma os tokens “Genitália +N cm” das escolhas e medidas que valem agora.
+   Guarda o que já foi aplicado (m.gDelta) para trocar a escolha sem somar duas vezes. */
+/* rola uma expressão de dado (ex.: 1d4+1, -2): usa d_ do site */
+function pzRolaDado(x){let s=0;(String(x).trim().match(/[+-]?(?:\d*d\d+|\d+)/gi)||[]).forEach(t=>{const sg=t[0]=='-'?-1:1,b=t.replace(/^[+-]/,'').toLowerCase();if(b.includes('d')){const [n,f]=b.split('d');let r=0;for(let i=0;i<Math.min(20,+n||1);i++)r+=d_(+f);s+=sg*r}else s+=sg*(+b)});return s}
+function pzGenSync(m){
+ if(!m||!m.corpo)return;
+ const rl=m.gRoll||(m.gRoll={});
+ const t={gen:0,anus:0};
+ pzEfeitos(m).forEach(e=>{if(!e.gen||e.off)return;let v=e.gen.v;if(e.gen.dado){if(rl[e.gkey]==null)rl[e.gkey]=pzRolaDado(e.gen.dado);v=rl[e.gkey]}t[e.gen.k]+=v});
+ const ap=m.gDelta||{gen:0,anus:0};
+ m.gen=Math.max(1,(+m.gen||1)-ap.gen+t.gen);
+ m.anus=Math.max(1,(+m.anus||1)-ap.anus+t.anus);
+ m.gDelta=t}
+/* escolhas únicas (uma por chave), para mostrar cada uma só uma vez */
+const pzEscolhas=L=>[...new Map(L.filter(e=>e.escolha).map(e=>[e.escolha.chave,e])).values()];
+/* uma escolha no estilo da Feyrin: título, e cada opção com o nome e os bônus */
+function pzEscolhaHTML(e,onde){const c=e.escolha,k=esc(c.chave);
+ return `<div class="pz-esc"><b>${esc(c.titulo)}</b> <small class="dica">(${esc(e.a)})</small>${c.pendente?' <span class="tag">pendente</span>':''}${c.opts.map((o,i)=>`<label class="rxr"><input type="radio" name="pzesc-${k}" value="${i}" data-pze="esc" data-key="${k}" data-onde="${onde}"${i==c.sel?' checked':''}> <b>${esc(o.nome)}</b> <small class="dica">${esc(o.txt)}</small></label>`).join('')}</div>`}
 function pzEfeitos(m){const t=pzT(),L=[];if(!t||!m.corpo)return L;
- PZ_AREAS.forEach((a,i)=>{String(t.medidas[Math.min(m.corpo[i],t.medidas.length)-1][1][i]).split(/,\s*/).forEach(p=>{p=p.trim();if(p&&!/^nenhum/i.test(p))L.push(pzParte(a,p))})});
+ PZ_AREAS.forEach((a,i)=>{String(t.medidas[Math.min(m.corpo[i],t.medidas.length)-1][1][i]).split(/,\s*/).forEach((p,j)=>{p=p.trim();if(p&&!/^nenhum/i.test(p))pzItem(a,p,m,i+'.'+j,L)})});
  if(new Set(m.corpo).size==1)L.push({a:'Corpo uniforme',txt:'+1 em testes sociais e de estímulo',pos:true,map:[]});
  return L}
 /* o que entra na ficha: positivos sempre; negativos só se não estiverem sendo ignorados */
-const pzAplicados=m=>pzEfeitos(m).filter(e=>e.pos||!m.ign).flatMap(e=>e.map.map(x=>({alvo:x.alvo,v:x.v,esc:x.esc,org:e.a+' '+e.txt})));
+const pzAplicados=m=>pzEfeitos(m).filter(e=>!e.off&&(e.pos||!m.ign)).flatMap(e=>e.map.map(x=>({alvo:x.alvo,v:x.v,esc:x.esc,org:e.a+' '+e.txt})));
 /* a ficha enxerga as medidas como uma fonte de automação (some em Total automático, perícias, PV, dano…) */
 if(typeof AU_LISTA!='undefined'){AU_TIPO.pz='Medidas';
  AU_LISTA.pz=f=>{if(!pzT()||!f.pz||!f.pz.adulto||!f.pz.som||!f.pz.corpo||pzMenor(f))return [];const au=pzAplicados(f.pz);return au.length?[{id:'pz',n:'Medidas (Prazeres de Arton)',au}]:[]}}
-function pzEfLi(e,ign){return `<li class="${e.pos?'pz-pos':'pz-neg'}${ign&&!e.pos?' pz-ign':''}"><b>${esc(e.a)}:</b> ${esc(e.txt)}${e.map.length?'':' <small>(só exibido)</small>'}${ign&&!e.pos?' <small>(ignorado)</small>':''}</li>`}
+function pzEfLi(e,ign){return `<li class="${e.pos?'pz-pos':'pz-neg'}${ign&&!e.pos?' pz-ign':''}${e.off?' pz-off':''}"><b>${esc(e.a)}:</b> ${esc(e.txt)}${e.map.length||e.gen?'':' <small>(só exibido)</small>'}${e.gen?` <small>(${e.gen.k=='gen'?'genitália':'ânus'} ${e.gen.dado||((e.gen.v>0?'+':'')+e.gen.v)} cm)</small>`:''}${e.off?` <small>(não se aplica: ${esc(e.cond)})</small>`:''}${ign&&!e.pos?' <small>(ignorado)</small>':''}</li>`}
 function pzEfeitosHTML(m,onde){
- const L=pzEfeitos(m),P=L.filter(e=>e.pos),N=L.filter(e=>!e.pos),aba=m.aba=='neg'?'neg':'pos',lista=aba=='pos'?P:N;
+ const L=pzEfeitos(m),P=L.filter(e=>e.pos),N=L.filter(e=>!e.pos),ESC=L.filter(e=>e.escolha),aba=m.aba=='neg'?'neg':'pos',lista=aba=='pos'?P:N;
  return `<div class="pz-ef"><div class="pz-tabs" role="tablist">${[['pos','✅ Efeitos positivos',P.length],['neg','⚠️ Efeitos negativos',N.length]].map(([k,l,n])=>`<button role="tab" aria-selected="${aba==k}" class="pz-tab${aba==k?' on':''}" data-pze="aba" data-v="${k}" data-onde="${onde}">${l} (${n})</button>`).join('')}</div>
  <ul class="pz-lista">${lista.map(e=>pzEfLi(e,aba=='neg'&&m.ign)).join('')||'<li class="mut">Nenhum.</li>'}</ul>
+ ${pzEscolhas(L).map(e=>pzEscolhaHTML(e,onde)).join('')}
  <label class="rxr"><input type="checkbox" data-pze="ign" data-onde="${onde}" ${m.ign?'checked':''}> Ignorar os efeitos negativos</label>
  ${onde=='ficha'?`<label class="rxr"><input type="checkbox" data-pze="som" data-onde="${onde}" ${m.som?'checked':''}> Somar os efeitos na ficha (atributos, perícias, deslocamento, RD, dano — aparecem em Automação → Total automático)</label>`:''}</div>`}
 function pzResultado(m,onde){
@@ -106,9 +170,18 @@ function pzEdita(d,el){const m=pzAlvo(d.onde);if(!m||!m.corpo)return;const k=d.p
  else if(k=='ign'){m.ign=el.checked;if(!m.ign)delete m.ign}
  else if(k=='som'){m.som=el.checked;if(!m.som)delete m.som}
  else if(/^c[012]$/.test(k)){m.corpo[+k[1]]=Math.min(6,Math.max(1,+el.value||1))}
+ else if(k=='esc'){m.esc=m.esc||{};m.esc[d.key]=+el.value;try{pzGenSync(m)}catch(err){}}
  else if(k=='gen'||k=='gen2'||k=='anus'){m[k]=Math.max(1,Math.round(+el.value)||1)}
  pzAtualiza(d.onde)}
 document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.pze&&d.pze!='aba')pzEdita(d,e.target)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-pze=aba]');if(b)pzEdita(b.dataset,b);
  const r=e.target.closest&&e.target.closest('[data-pzman]');if(!r)return;const o=r.dataset.pzman,m=pzAlvo(o);if(!m||(o=='ficha'&&!m.adulto))return;
  m.corpo=[3,3,3];m.gen=m.sexo=='f'?12:14;if(m.sexo=='i')m.gen2=12;else delete m.gen2;m.anus=14;pzAtualiza(o)});
+
+/* alerta no topo da ficha: escolhas de medidas e de características que ainda não foram confirmadas.
+   Enquanto não houver escolha, vale a primeira opção. Escolher em qualquer lugar (aqui ou na aba Medidas) resolve. */
+function escPendHTML(f){
+ const m=f&&f.pz;if(!m||!m.corpo||typeof pzEfeitos!='function')return '';
+ let pend=[];try{pend=pzEscolhas(pzEfeitos(m)).filter(e=>e.escolha.pendente)}catch(err){return ''}
+ if(!pend.length)return '';
+ return `<div class="warnbar esc-pend" role="alert"><b>⚠️ ${pend.length>1?pend.length+' escolhas pendentes':'Escolha pendente'}</b> · escolha uma opção. Enquanto não escolher, vale a primeira.${pend.map(e=>pzEscolhaHTML(e,'ficha')).join('')}</div>`}
