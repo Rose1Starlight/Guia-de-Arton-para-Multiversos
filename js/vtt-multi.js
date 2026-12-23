@@ -1,0 +1,68 @@
+/* =====================================================================
+   🪟 VÁRIAS MINI-FICHAS DE PERSONAGEM AO MESMO TEMPO (mestre e jogadores)
+   Antes só existia UMA janela (#vtmf); abrir outro token trocava o conteúdo. Agora, ao abrir a mini-ficha de OUTRO token
+   (duplo clique, menu "Abrir ficha", botão do painel…) a que estava aberta fica na tela como janela própria e a nova entra
+   na janela principal. Até 5 janelas extras; cada uma tem seu token, aba, tamanho e posição (arraste pelo cabeçalho).
+   Fechar uma (✕) não afeta as outras. O mestre vê/edita as fichas dos jogadores como já fazia (só muda poder ter várias).
+   Como funciona: o vtt.js trabalha sempre com "a" mini-ficha (VT.mf + ids #vtmf/#vtmfc). Cada janela extra é uma cópia do #vtmf;
+   ao interagir com ela (ou desenhá-la) este arquivo troca, só durante aquele evento, o estado (VT.mf, aba, tamanho, cache) e
+   tira os ids das outras janelas — assim todo o código existente funciona sem mudar. (Mini-fichas de AMEAÇA: js/vtt-ameaca.js.)
+   ===================================================================== */
+(function(){
+ if(typeof vtMF!='function'||typeof VT=='undefined')return;
+ const orig=window.vtMF,MAX=5,EX=[],UIK=['mfW','mfH','mfFs','mfMin','mfTab'],EVT=['pointerdown','click','dblclick','input','change','toggle','wheel','focusin','keydown'];
+ let cur=null,Pst=null,stash=[],tmr=0,last=null,z=20;
+ const prim=()=>document.querySelector('#vtmf:not(.vtmfx)');
+ const uiGet=()=>{const o={};UIK.forEach(k=>o[k]=VT.ui[k]);return o};
+ const uiSet=o=>UIK.forEach(k=>{if(o[k]===undefined)delete VT.ui[k];else VT.ui[k]=o[k]});
+ function blank(except){   /* só `except` mantém os ids (getElementById / #vtmf passam a achar a janela certa) */
+  [prim(),...EX.map(x=>x.el)].forEach(r=>{if(!r||r===except)return;[r,...r.querySelectorAll('[id]')].forEach(e=>{if(e.id){stash.push([e,e.id]);e.removeAttribute('id')}})})}
+ function unblank(){stash.forEach(([e,id])=>e.setAttribute('id',id));stash=[]}
+ function enter(x){
+  if(cur===x)return;if(cur)leave();
+  clearTimeout(tmr);cur=x;Pst={mf:VT.mf,h:VT.mfH,q:VT.mfQ,ui:uiGet()};
+  VT.mf=x.mf;VT.mfH=x.h;VT.mfQ=x.q;uiSet(x.ui);blank(x.el)}
+ function sai(){   /* devolve o estado da janela principal */
+  const x=cur;if(!x)return null;
+  x.mf=VT.mf;x.h=VT.mfH;x.q=VT.mfQ;x.ui=uiGet();
+  VT.mf=Pst.mf;VT.mfH=Pst.h;VT.mfQ=Pst.q;uiSet(Pst.ui);unblank();cur=null;Pst=null;return x}
+ function dispose(x){const i=EX.indexOf(x);if(i>=0)EX.splice(i,1);x.el.remove()}
+ function leave(){
+  clearTimeout(tmr);const x=sai();if(!x)return;
+  if(!x.mf||x.el.hidden)dispose(x);
+  try{vtUiSalva()}catch(_){}
+  try{window.vtMF(true)}catch(_){}}   /* o que mudou numa janela aparece nas outras */
+ function run(x,fn){enter(x);try{fn()}finally{const y=sai();if(y&&(!y.mf||y.el.hidden))dispose(y)}}
+
+ function resize(x,e){   /* alça de tamanho / letra da janela extra (o vtRsz do vtt.js só conhece a principal) */
+  const k=e.target.closest('[data-vtrsz]').dataset.vtrsz;if(k!='mf'&&k!='fs')return false;
+  e.preventDefault();e.stopPropagation();const el=x.el,x0=e.clientX,y0=e.clientY,W0=el.offsetWidth,H0=el.offsetHeight,fs0=+x.ui.mfFs||+VT.ui.mfFs||11;
+  const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;
+   if(k=='fs'){x.ui.mfFs=Math.round(Math.min(22,Math.max(8,fs0+dx/16))*2)/2;el.style.setProperty('--mf-fs',x.ui.mfFs+'px')}
+   else{x.ui.mfW=Math.min(innerWidth-20,Math.max(200,W0+dx));x.ui.mfH=Math.min(innerHeight-90,Math.max(140,H0+dy));x.ui.mfMin=false;
+    el.style.width=x.ui.mfW+'px';el.style.height=x.ui.mfH+'px';el.classList.remove('min')}};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return true}
+
+ function spin(prev){
+  const pw=prim();if(!pw)return;
+  const ja=EX.find(x=>x.mf==VT.mf);if(ja)dispose(ja);   /* o token pedido já estava numa janela extra: ela "volta" para a principal */
+  const el=pw.cloneNode(true);el.classList.add('vtmfx');el.hidden=false;
+  const r=pw.getBoundingClientRect(),pr=pw.parentElement.getBoundingClientRect(),n=EX.length+1;
+  el.style.left=Math.max(0,Math.min(r.left-pr.left+28*n,pr.width-120))+'px';el.style.top=Math.max(0,Math.min(r.top-pr.top+28*n,pr.height-60))+'px';el.style.zIndex=++z;
+  pw.parentElement.appendChild(el);
+  const x={el,mf:prev,h:VT.mfH,q:VT.mfQ,ui:uiGet()};
+  EVT.forEach(t=>el.addEventListener(t,e=>{
+   if(t=='pointerdown'){el.style.zIndex=++z;if(e.target.closest&&e.target.closest('[data-vtrsz]')&&resize(x,e))return}
+   enter(x);clearTimeout(tmr);tmr=setTimeout(leave,0)},{capture:true,passive:t!='wheel'?true:false}));
+  EX.push(x);if(EX.length>MAX)dispose(EX[0])}
+
+ window.vtMF=function(soft){
+  if(cur){orig(soft);return}   /* dentro de uma janela extra: só ela */
+  for(let i=EX.length-1;i>=0;i--)if(!EX[i].el.isConnected)EX.splice(i,1);
+  const pw=prim();
+  if(pw&&VT.mf&&last&&VT.mf!==last&&!pw.hidden){const tk=VT.tokens.find(t=>t.id==last);if(tk&&typeof vtFicha=='function'&&vtFicha(tk))spin(last)}
+  orig(soft);
+  last=pw&&!pw.hidden&&VT.mf?VT.mf:null;
+  EX.slice().forEach(x=>run(x,()=>orig(soft)))};
+})();

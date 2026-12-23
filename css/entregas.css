@@ -1,0 +1,21 @@
+/* Entrega de itens entre jogadores (js/entregas.js) */
+#entdlg{width:min(560px,94vw);max-height:90vh;border:1px solid var(--ac);border-radius:16px;background:var(--bg2);color:var(--ink);padding:0;box-shadow:var(--sh)}
+#entdlg::backdrop{background:#000a;backdrop-filter:blur(3px)}
+#entdlg .nvd{padding:16px 18px;display:grid;gap:12px}
+#entdlg .nvdh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#entdlg h2{font-size:18px;margin:0}
+#entdlg .nvform{display:grid;gap:10px}#entdlg .nvform label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+#entdlg .nvform input,#entdlg .nvform select{width:100%}
+#entdlg .nvsec{margin:8px 0 6px;font:700 12px var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--ac)}
+#entdlg .nvrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+#entdlg .nvrow .nvico{font-size:22px}#entdlg .nvrow .nvtx{flex:1 1 180px;display:grid;min-width:0;gap:1px}
+#entdlg .nvrow button{padding:6px 12px}
+#entdlg .nvvazio{color:var(--mut);font-size:14px;padding:8px 2px}
+.entnota{font-style:italic}
+#entpill{position:fixed;left:16px;bottom:18px;z-index:7;border-radius:12px;padding:12px 18px;font:700 14px var(--fm);box-shadow:0 0 28px color-mix(in srgb,var(--ac) 55%,transparent);animation:entpulse 1.4s ease-in-out 3}
+#entpill[hidden]{display:none}
+@keyframes entpulse{50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){#entpill{animation:none}}
+#nav button.temdot{position:relative}
+#nav button.temdot::after{content:'';position:absolute;top:4px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ac2);box-shadow:0 0 8px var(--ac2)}
+@media(max-width:900px){#entpill{bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;padding:10px 14px}}

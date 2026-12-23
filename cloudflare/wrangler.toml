@@ -1,0 +1,19 @@
+# Opcional: só se você preferir publicar pelo terminal (npx wrangler deploy) em vez do painel.
+name = "jukebox-arton"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# --- Destino A: Backblaze B2 (use as variáveis B2_*; a B2_APP_KEY coloque como segredo: npx wrangler secret put B2_APP_KEY) ---
+[vars]
+SUPABASE_URL = "https://SEU-PROJETO.supabase.co"
+SUPABASE_ANON_KEY = "COLE_AQUI_A_ANON_KEY"
+B2_KEY_ID = "SEU_KEY_ID"
+B2_BUCKET_ID = "ID_DO_BUCKET"
+B2_BUCKET_NAME = "NOME_DO_BUCKET"
+MAX_MB = "50"
+# ALLOWED_USERS = "id-do-seu-usuario"   # opcional: só estes ids podem enviar
+
+# --- Destino B: Cloudflare R2 (descomente e NÃO use as B2_*) ---
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "jukebox-arton"

@@ -1,0 +1,26 @@
+/* Contadores (ficha e mini-ficha do VTT) — js/fichas/contadores.js */
+.rs.ct{border-color:color-mix(in srgb,#ff4d6d 55%,var(--line))}
+.rs.ct .ctn{width:100%;box-sizing:border-box;border:0;border-bottom:2px solid #ff4d6d;border-radius:0;background:transparent;color:#ff4d6d;font:700 11px var(--fm);letter-spacing:.12em;text-transform:uppercase;padding:3px 2px;margin-bottom:8px}
+.rs.ct .ctn::placeholder{color:var(--mut);text-transform:none;letter-spacing:0;font-weight:500}
+.rs.ct .ctn:focus{outline:none;border-bottom-color:var(--ac)}
+.rs.ct .big input{width:64px;height:52px;box-sizing:border-box;padding:0 4px;border:2px solid #ff4d6d;border-radius:10px;background:transparent;text-align:center;font:800 22px var(--fm)}
+.rs.ct .big input.mx{width:64px;color:var(--mut);font-size:20px}
+.rs.ct .big{gap:8px}
+.ctg{margin-bottom:6px}
+/* faixa nas abas Poderes / Magias */
+.ctbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ctchip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #ff4d6d;border-radius:10px;padding:2px 4px 2px 10px;background:var(--bg2)}
+.ctchip b{font:700 11px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:#ff4d6d}
+.ctchip .ctv{font:800 15px var(--fm);min-width:2.2em;text-align:center}
+.ctchip button{padding:0 8px;line-height:1.5;border-radius:8px}
+.cost.ctcost{border-color:#ff4d6d;color:#ff4d6d}
+/* editor “Gasta contadores” */
+.gcw{margin-top:10px}.gcl{display:grid;gap:6px;margin:6px 0}
+.gcrow{display:flex;gap:6px;align-items:center}.gcrow .gcs{flex:1}.gcrow .gcq{width:70px;text-align:center}
+/* mini-ficha do VTT */
+.vtcts{display:grid;gap:.45em;margin:.55em 0}
+.vtct{display:flex;flex-wrap:wrap;align-items:center;gap:.3em .4em;border:1px solid #ff4d6d;border-radius:.7em;padding:.3em .5em}
+.vtct b{flex:1 1 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ff4d6d;font-size:.8em;text-transform:uppercase;letter-spacing:.08em;border-bottom:1.5px solid #ff4d6d;padding-bottom:.1em}
+.vtctv{display:inline-flex;align-items:center;gap:.25em;flex:1}.vtctv i{font-style:normal;color:var(--mut)}
+.vtctv input{width:3.6em;text-align:center;padding:.25em .1em;border:1.5px solid #ff4d6d;border-radius:.5em}
+.vtct button{padding:.1em .6em}

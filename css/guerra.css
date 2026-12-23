@@ -1,0 +1,85 @@
+/* ☁️ Guerra Artoniana dentro do VTT (Escudo do Mestre) — js/guerra.js (reaproveita as classes .rb* de rubi.css) */
+#vtgue{position:absolute;min-width:300px;width:480px;height:min(72vh,640px);max-width:calc(100% - 12px);z-index:8;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a;font-size:13px}
+#vtgue[hidden]{display:none}
+#vtgue .vxwh{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;background:color-mix(in srgb,var(--ac) 16%,var(--card));border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;flex:none}
+#vtgue .vxwh .grow{flex:1}
+#vtgue .vxwh button{width:30px;height:30px;padding:0;border-radius:8px;display:grid;place-items:center}
+#vtgue .vxbarra{display:flex;gap:6px;padding:8px 10px;flex:none}
+#vtgue .vxbarra input{flex:1;min-width:0}
+#vtgue .vxbarra button{padding:4px 8px;font-size:12px;border-radius:8px;white-space:nowrap}
+#vtguec{flex:1;min-height:0;overflow-y:auto;padding:0 10px 16px;scrollbar-width:thin}
+#vtgue .vxsz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--ac) 55% 63%,transparent 63% 75%,var(--ac) 75% 83%,transparent 83%)}
+#vtgue.min{height:auto!important}
+#vtgue.min>:not(.vxwh){display:none}
+#vtgue .vxd{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg2)}
+#vtgue .vxd>summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 10px;cursor:pointer;list-style:none}
+#vtgue .vxd>summary::-webkit-details-marker{display:none}
+#vtgue .vxd>summary::before{content:"▸";color:var(--ac);width:12px}
+#vtgue .vxd[open]>summary::before{content:"▾"}
+#vtgue .vxd>summary:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+#vtgue .vxcorpo{padding:0 10px 10px}
+#vtgue .vxg>summary{font-size:15px;background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:10px}
+#vtgue .vxg[open]>summary{margin-bottom:6px}
+#vtgue .vxd p{margin:8px 0;line-height:1.55}
+#vtgue .vxd h4{margin:14px 0 6px;color:var(--ac)}
+#vtgue .vxd.sel{border-color:var(--ac2);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac2) 45%,transparent)}
+#vtgue .vxtit{margin:22px 0 4px;font:700 15px var(--fd)}
+#vtgue .vxpg{font:600 11px var(--fm);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
+#vtgue .vxesp{font-size:13.5px;margin:8px 0 14px;padding:6px 12px;border-left:3px solid var(--ac2);background:color-mix(in srgb,var(--ac2) 7%,transparent);border-radius:0 8px 8px 0}
+#vtgue .vxset,#vtgue .vxnd,#vtgue .vxcat,#vtgue .vxsp{font:600 11px var(--fm);border-radius:6px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac)}
+#vtgue .vxnd{color:var(--ac2);border-color:color-mix(in srgb,var(--ac2) 50%,transparent)}
+#vtgue .vxcat{color:var(--mut);border-color:var(--line);margin-left:8px;font-weight:500}
+#vtgue .vxsp{margin-left:6px;color:var(--mut);border-color:var(--line);font-weight:500}
+#vtgue .vxdono{font-size:13px;color:var(--mut);margin:2px 0 6px}
+#vtgue .vxloja p,#vtgue .vxnpc p{margin:6px 0;font-size:14px;line-height:1.6}
+#vtgue .vxof{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--gc,var(--ac));border-radius:10px;background:var(--card)}
+#vtgue .vxoft{flex:1 1 240px;min-width:0}
+#vtgue .vxoft p{margin:4px 0 0;font-size:13.5px;color:var(--mut);line-height:1.55}
+#vtgue .vxofr{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:0 0 auto}
+#vtgue .vxofr .preco{font-size:15px}
+#vtgue .vxbt{display:flex;flex-wrap:wrap;gap:6px}
+#vtgue .vxbt button{padding:5px 10px;font-size:12.5px;border-radius:8px}
+#vtgue .vxex{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:13.5px;line-height:1.6}
+#vtgue .vxmodos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}
+#vtgue .vxmodos>div{padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}
+#vtgue .vxtb{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+#vtgue .vxtb td,#vtgue .vxtb th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#vtgue .vxtb td:last-child{white-space:nowrap}
+#vtgue .vxres td:last-child{white-space:normal}#vtgue .vxres td:first-child{white-space:nowrap;font-family:var(--fm);font-weight:700}
+#vtgue .vxlin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#vtgue .vxlin input,#vtgue .vxlin select{flex:1 1 180px}
+#vtgue .vxcalc{margin-top:16px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--ac) 50%,var(--line));border-radius:12px}
+#vtgue .vxout{font-size:14px;margin-top:8px}#vtgue .vxlin .vxout{margin:0}
+#vtgue .vxmil{padding-left:22px;line-height:1.7}#vtgue .vxbib{padding-left:20px;line-height:1.7}#vtgue .vxper{margin:6px 0 0;padding-left:22px}
+#vtgue .vxst{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--fm);margin:8px 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#vtgue .vxst b{color:var(--mut);font-weight:600}
+#vtgue .vxatq{font-size:13.5px;margin:4px 0}
+#vtgue .vxmin{font-size:13px;color:var(--mut);margin:8px 0;line-height:1.6}
+#vtgue .vxeh .vxnum{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font:700 12px var(--fm);background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);padding:0;border:0}
+@media(max-width:760px){#vtgue{left:6px!important;width:calc(100% - 12px)!important}#vtgue .vxofr{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:space-between}}
+/* extras do Escudo de Coração de Rubi */
+#vtgue .rbm{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
+#vtgue .rbm li{margin:3px 0}
+#vtgue .rbr{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--ac2);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--ac2) 8%,transparent);font-size:13.5px}
+#vtgue .rbc{margin:6px 0 0;font-size:13px;color:var(--mut)}
+#vtgue .rbfim{font-size:13px;color:var(--mut);margin:4px 0 8px;font-style:italic}
+#vtgue .rbtrk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0;padding:8px 10px;border:1px dashed color-mix(in srgb,var(--ac) 50%,var(--line));border-radius:10px}
+#vtgue .rbtrk b{font-family:var(--fm)}
+#vtgue .rbtrk button{padding:3px 9px;border-radius:8px}
+#vtgue .rbtrk .ok{color:var(--ac2)}
+#vtgue .rbfc{margin:6px 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px}
+#vtgue .rbfc .amst{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--fm);margin:6px 0}
+#vtgue .rbnpc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+#vtgue .rbnpc .nm{flex:1 1 160px}
+#vtgue .rbtd{font-family:var(--fm);font-weight:700;white-space:nowrap}
+/* 📜 texto completo do livro */
+#vtgue .rbh3{margin:14px 0 4px;font-size:15px;color:var(--ac)}
+#vtgue .rbh4{margin:10px 0 2px;font-size:14px}
+#vtgue .vxcorpo>p,#vtgue .rbsb p{margin:6px 0;font-size:14px;line-height:1.6}
+#vtgue .rbpg{font:600 11px var(--fm);color:var(--mut);text-align:right;border-top:1px dashed var(--line);margin:10px 0 2px;padding-top:2px}
+#vtgue .rbsl{font-size:13px;line-height:1.5;margin:3px 0}
+#vtgue .rbat{font-family:var(--fm)}
+#vtgue .rbndl{margin:2px 4px 2px 0}
+#vtgue .rbhit p{margin:4px 0 0;font-size:13.5px;line-height:1.55}
+#vtgue .rbhit .rbc button{margin-left:6px;padding:2px 8px;border-radius:8px}
+#vtgue mark{background:color-mix(in srgb,var(--ac) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}

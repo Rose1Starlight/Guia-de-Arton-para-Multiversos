@@ -1,0 +1,28 @@
+/* Parceiros — aba da ficha, janela de catálogo e cartões do Compêndio */
+.plvs{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.plv{display:grid;grid-template-columns:88px 1fr;gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,transparent);opacity:.55;font-size:14px;line-height:1.55}
+.plv b{font:700 11px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding-top:2px}
+.plv.on{opacity:1;border-left-color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--card))}
+.plv.on b{color:var(--ac)}
+.pnt{margin:6px 0;font-size:13.5px;color:var(--mut)}
+.plvsel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 2px}
+.plvsel .lbl{font:600 11px var(--fm);color:var(--mut);text-transform:uppercase;margin-right:2px}
+.plvsel button{padding:4px 12px;font-size:13px;border-radius:8px}
+.plvsel button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 18%,var(--card));color:var(--ac);border-color:var(--ac)}
+.pw .pniv{font:700 11px var(--fm);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 50%,var(--line))}
+.pw.par>.corpo textarea{min-height:64px}
+.pw .mut2{color:var(--mut);font-size:12px}
+/* Compêndio */
+.cpar[data-t=mont]{border-top:2px solid #f5a524}.cpar[data-t=esp]{border-top:2px solid var(--ac)}.cpar[data-t=fam]{border-top:2px solid #b45cff}.cpar[data-t=carga]{border-top:2px solid #7ee081}
+.cpar .cpb{display:flex;flex-direction:column;gap:6px}
+.cpar .plv{opacity:1}
+@media (max-width:520px){.plv{grid-template-columns:1fr;gap:2px}}
+/* Painel de regras (Jogo do Ano, cap. 6) */
+.pregras{margin:10px 0;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.pregras>summary{cursor:pointer;padding:9px 12px;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pregras-c{padding:2px 14px 12px;font-size:14px;line-height:1.55}
+.pregras-c h4{margin:14px 0 4px;font:700 11px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
+.pregras-c p{margin:0 0 6px}
+.cpregras{grid-column:1/-1}
+.cpregras .pregras{margin:0}
+.plim.acima{color:#f5a524;border-color:#f5a524}

@@ -1,0 +1,43 @@
+/* 🌟 Deuses Menores (js/deuses-menores.js) — usa as variáveis do tema */
+body[data-view=deuses] #vista{display:none}
+#v-deuses{padding-bottom:110px}
+#dmx *{box-sizing:border-box}
+.dmtt{margin:18px 0 8px;font-family:var(--fd)}
+.dmtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.dmtabs button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--card))}
+.dmfil{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.dmfil input[type=search]{flex:1 1 200px}.dmfil select{max-width:100%}
+.dmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:14px;align-items:start}
+.dmc{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.dmh{display:flex;gap:8px;align-items:center;justify-content:space-between}.dmh h4{margin:0;font:700 17px var(--fd);overflow-wrap:anywhere}
+.dmst{color:#f5c542;letter-spacing:1px;white-space:nowrap}
+.dmsub{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 0;font-size:12.5px;color:var(--mut)}
+.dmnat{padding:1px 8px;border-radius:99px;border:1px solid var(--ac);color:var(--ac)}
+.dmtx{margin:6px 0;font-size:14px}.dmmeta{font-size:12.5px;color:var(--mut)}
+.dmbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dmvz{color:var(--mut);padding:24px 6px;text-align:center}
+.dmrg h3,.dmh3{margin:18px 0 6px;font-family:var(--fd)}.dmdica{color:var(--mut);font-size:13.5px;margin:6px 0}
+.dmpas{display:grid;gap:8px;padding-left:20px}.dmpas li span{display:block;color:var(--mut);font-size:13.5px}
+.dmul{padding-left:20px;display:grid;gap:6px;font-size:14px}
+.dmnatg,.dmdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.dmnc,.dmd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.dmd small{color:var(--ac2)}.dmnc span,.dmd span{color:var(--mut)}
+.dmtb{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}.dmtb th,.dmtb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.dmres{margin:10px 0;padding:10px 12px;border-left:3px solid var(--ac);background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:0 10px 10px 0;font-size:14px}
+.dmres ul{margin:6px 0 0;padding-left:18px}
+/* editor */
+.dme{display:flex;flex-direction:column;gap:12px}
+.dmbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dmbar .grow{flex:1}
+.dmfim{position:sticky;bottom:0;padding:10px 0;background:var(--bg);z-index:3}.dmpe{margin-left:auto;color:#ff6577}
+.dmsec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.dmsec h4{margin:0;font:700 16px var(--fd)}.dmsec h4 small{color:var(--mut);font-weight:500}
+.dmsec label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.dmsec input:not([type=checkbox]),.dmsec select,.dmsec textarea{width:100%;font:inherit;font-size:15px;color:var(--ink)}
+.dm2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
+.dmck{display:flex;flex-wrap:wrap;gap:6px 16px}.dmsec .dmck label,.dmsec .dmck1{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.dmrec{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dmrec small{color:var(--mut)}
+.dmdl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dmdl li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--bg);border-left:3px solid var(--ac)}
+.dmdl li small{grid-column:1/-1;color:var(--mut)}.dmdl li>button{border:0;background:none}
+.dmdx{display:flex;gap:6px;flex-wrap:wrap}.dmdx input{flex:1 1 140px}.dmdx select{flex:1 1 140px;width:auto}
+.dmfc .dmfil{margin:8px 0}.dmfc .dmck1{display:flex;gap:6px;align-items:center;margin:6px 0}

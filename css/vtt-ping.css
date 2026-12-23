@@ -1,0 +1,16 @@
+/* 📍 Ponteiro e ping do VTT — js/vtt-ping.js */
+#vtt #vtpgov{position:fixed;pointer-events:none!important;z-index:1}
+#vtcv.vtpg-ptr{cursor:none}
+#vtpgcfg{position:fixed;z-index:40;width:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;background:var(--card);color:var(--ink);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 14px 40px #000a;font-size:13px}
+#vtpgcfg[hidden]{display:none}
+#vtpgcfg .vtpg-h{display:flex;align-items:center;justify-content:space-between}
+#vtpgcfg .vtpg-h button{width:28px;height:28px;padding:0;border-radius:8px}
+#vtpgcfg label{display:flex;flex-direction:column;gap:3px;color:var(--mut)}
+#vtpgcfg label.vtpg-c{flex-direction:row;align-items:center;gap:6px}
+#vtpgcfg label.vtpg-r{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+#vtpgcfg label.vtpg-r>span{display:flex;align-items:center;gap:6px}
+#vtpgcfg input:not([type]){text-align:center;text-transform:uppercase;width:2.6em;height:28px;padding:0 2px}
+#vtpgcfg label>span.vtpg-t{display:block}
+#vtpgcfg input[type=range]{width:100%}
+#vtpgcfg kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font:700 11px var(--fm,monospace);color:var(--ink)}
+#vtpgcfg .vtpg-f{display:flex;gap:6px;flex-wrap:wrap}

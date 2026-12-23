@@ -1,0 +1,11 @@
+/* ===== Quem está na mesa (js/presenca.js) ===== */
+#prsn{position:fixed;right:12px;top:64px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:6px;user-select:none}
+#prsn[hidden]{display:none}
+#prsn .prb{padding:6px 12px;border-radius:99px;background:var(--bg);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));box-shadow:0 6px 22px #0008;font-size:12.5px;cursor:grab;white-space:nowrap}
+#prsn .prb:active{cursor:grabbing}
+#prsn .prl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px;box-shadow:0 6px 22px #0008;font-size:13px;min-width:140px;max-height:50vh;overflow:auto}
+#prsn .prl[hidden]{display:none}
+#prsn .pri{padding:3px 0;white-space:nowrap}#prsn .pri small{color:var(--mut)}
+#prsn.pisca .prb{animation:prpisca 1.4s ease-out 1}
+@keyframes prpisca{0%{box-shadow:0 0 0 0 #30a46c}60%{box-shadow:0 0 0 14px #30a46c00}100%{box-shadow:0 6px 22px #0008}}
+@media(prefers-reduced-motion:reduce){#prsn.pisca .prb{animation:none}}

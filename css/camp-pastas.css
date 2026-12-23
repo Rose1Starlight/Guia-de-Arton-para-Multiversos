@@ -1,0 +1,52 @@
+/* ===== Pastas nas fichas de campanha (js/camp-pastas.js) e vínculo local ⇄ campanha (js/vinculo.js) ===== */
+.cpq{width:100%;max-width:420px;margin:2px 0 4px;padding:7px 10px;font-size:13px}
+.cpsec{margin-bottom:6px}
+.cpsechead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cpsechead .mini{font:600 11.5px var(--fm);letter-spacing:0;text-transform:none;padding:3px 10px}
+.cptree{min-height:12px;border-radius:12px;transition:background .15s}
+.cptree.dov-in{background:color-mix(in srgb,var(--ac) 8%,transparent)}
+
+/* pastas */
+.cphead{position:relative;display:flex;align-items:center;gap:7px;padding:8px 10px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);
+ background:color-mix(in srgb,var(--ac) 5%,var(--card));cursor:pointer;user-select:none;-webkit-user-select:none;font-weight:600}
+.cphead:hover{background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+.cphead:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.cptog{flex:none;width:12px;font-size:11px;color:var(--mut);text-align:center}
+.cpn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cphead small{font:600 11px var(--fm);color:var(--mut);margin-right:2px}
+.cpbt{flex:none;padding:0;width:26px;height:26px;line-height:1;font-size:14px;border-radius:8px;display:grid;place-items:center;opacity:.55;background:transparent;border-color:transparent}
+.cphead:hover .cpbt,.cpbt:focus-visible{opacity:1;background:var(--card);border-color:var(--line)}
+@media(hover:none){.cpbt{opacity:.9}}
+.cpkids{margin:-2px 0 8px 14px;padding-left:10px;border-left:1px dashed var(--line)}
+.cpkids .nvvazio{padding:2px 4px 8px}
+
+/* linhas de ficha arrastáveis */
+.nvrow{position:relative}
+.nvrow[draggable=true]{cursor:grab}
+.nvrow .cpmvb{padding:6px 9px;opacity:.7}
+.nvrow:hover .cpmvb{opacity:1}
+.cppath{color:var(--ac);opacity:.9}
+.cpsec .drag{opacity:.35}
+.cpsec .dov-in{background:color-mix(in srgb,var(--ac) 20%,transparent)!important;border-color:var(--ac)!important;box-shadow:0 0 14px color-mix(in srgb,var(--ac) 40%,transparent)}
+.cpsec .dov-before::before{content:"";position:absolute;left:6px;right:6px;top:-5px;height:3px;border-radius:3px;background:var(--ac2,var(--ac));box-shadow:0 0 10px var(--ac2,var(--ac))}
+.cpsec .rootdrop{display:none!important;margin-top:6px}
+.cpsec.cpsrc .rootdrop{display:block!important}   /* só na seção arrastada: não empurra as outras */
+.cpmv{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
+.cpmv button{text-align:left}
+.cpmv button[aria-current=true]{border-color:var(--ac);color:var(--ac)}
+
+/* vínculo local ⇄ campanha */
+.fvc{flex:none;font-size:12px;opacity:.85}
+.fvc.w{opacity:1}
+.vcbar .vcst{font-size:12.5px}
+.nvbtns .vcbtn.on{border-color:var(--ac);color:var(--ac)}
+.vcopt{display:grid;gap:8px;margin:12px 0}
+.vcopt button{text-align:left;padding:10px 14px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.vcopt button small{font:500 12px var(--fm);opacity:.8}
+.vcsec{margin:14px 0 6px;font:700 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}
+.vcdir{display:grid;gap:8px;margin:10px 0}
+.vcdir label{display:block;font-size:13.5px;line-height:1.4}
+.vcdir input{width:auto;margin-right:6px}
+.nvchk{display:block!important;font-size:13px;line-height:1.4}
+.nvchk input{width:auto!important;margin-right:6px}
+#modal .topo+p{margin:.5em 0}

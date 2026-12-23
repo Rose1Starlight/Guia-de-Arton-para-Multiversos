@@ -1,0 +1,15 @@
+/* 📔 Diário da sessão (js/diario.js) */
+#diap{position:fixed;left:12px;bottom:12px;z-index:61;width:min(420px,calc(100vw - 24px));max-height:min(82vh,700px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px #000a,0 0 0 1px color-mix(in srgb,var(--ac2) 30%,transparent);font-size:13px}
+#diap[hidden]{display:none}
+#diap .dia-h{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}#diap .dia-h .grow{flex:1}#diap .dia-h button{padding:2px 9px}
+#diap .dia-b{overflow:auto;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px}
+#diap .dia-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#diap .dia-f input:not([type=checkbox]),#diap .dia-f select{flex:1 1 100%;font-size:16px;padding:6px 9px}
+#diap .dia-f button{padding:5px 10px;font-size:13px}
+#diap .dia-fil label{display:flex;gap:4px;align-items:center}
+#diap .dia-r{border:1px solid var(--line);border-radius:10px;padding:8px;color:var(--mut)}
+#diap .dia-l{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+#diap .dia-e{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed color-mix(in srgb,var(--line) 70%,transparent);overflow-wrap:anywhere}
+#diap .dia-e.c{background:color-mix(in srgb,gold 10%,transparent)}
+#diap .dia-t{flex:none;color:var(--mut);font:600 11px var(--fm)}
+@media(max-width:760px){#diap{left:6px;right:6px;width:auto;bottom:6px;max-height:72vh}}

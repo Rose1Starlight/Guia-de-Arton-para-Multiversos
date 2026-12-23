@@ -1,0 +1,20 @@
+/* ⚔️ Encontro (js/encontro.js) */
+#encp{position:fixed;right:12px;bottom:12px;z-index:60;width:min(380px,calc(100vw - 24px));max-height:min(82vh,720px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px #000a,0 0 0 1px color-mix(in srgb,var(--ac) 30%,transparent);font-size:13px}
+#encp[hidden]{display:none}
+#encp .enc-h{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}#encp .enc-h .grow{flex:1}
+#encp .enc-h button{padding:2px 9px;font-size:13px}
+#encp.min .enc-b{display:none}
+#encp .enc-b{overflow:auto;padding:8px 10px 12px;display:flex;flex-direction:column;gap:10px}
+#encp .enc-s{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+#encp .enc-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#encp .enc-f input[type=search]{flex:1 1 100%;font-size:16px;padding:7px 10px}
+#encp .enc-f label{display:flex;gap:4px;align-items:center}
+#encp .enc-f input[type=number]{width:56px;padding:4px 6px}
+#encp button{padding:5px 10px;font-size:13px}
+#encp .enc-r{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+#encp .enc-r>span:first-child{min-width:0;overflow-wrap:anywhere}
+#encp .enc-l{max-height:160px;overflow:auto}
+#encp .enc-tot{margin:0}
+#encp .enc-fx{display:flex;flex-direction:column;gap:2px;max-height:120px;overflow:auto}
+#encp .enc-o label{font-size:12px}
+@media(max-width:760px){#encp{right:6px;left:6px;width:auto;bottom:6px;max-height:70vh}}

@@ -1,0 +1,21 @@
+/* ===== Poderes que causam dano (js/fichas/poder-dano.js) — reaproveita o visual da janela de lançar magia ===== */
+#poddano{width:min(560px,calc(100% - 24px));border-radius:18px;max-height:92vh;overflow:auto}
+#poddano h2{margin:0;font-size:18px}
+#poddano .fld{margin-bottom:6px}
+#poddano .rmprev{margin-top:14px}
+#poddano .rmprev .ct{width:100%;margin:6px 0}
+#poddano .lim{margin:6px 0;font-size:12.5px}
+#poddano .rmpool input[type=text],#poddano .fld select{width:100%;padding:7px 8px;border-radius:9px;font:600 13px var(--fm)}
+.pdop{cursor:pointer;align-items:flex-start}
+.pdop input[type=checkbox]{accent-color:var(--ac);margin-top:3px;flex:none}
+.pdop select{font:600 12px var(--fm);padding:2px 4px;border-radius:7px;margin-left:4px}
+.pdinfo{font-size:12px;color:var(--mut);margin-top:2px}
+.pdcop{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;display:grid;gap:6px}
+.pdcl1{display:flex;gap:6px;align-items:center}.pdcl1 input{flex:1;min-width:0}
+.pdcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.pdcgrid label{display:flex;flex-direction:column;gap:2px;font:600 10.5px var(--fm);color:var(--mut)}
+.pdcgrid input,.pdcgrid select,.pdcop>input[type=text]{width:100%;padding:5px 7px;font-size:12.5px}
+#poddano .rmpool{display:block;margin-bottom:6px}
+#poddano .rmpool label{display:flex;flex-direction:column;gap:4px;width:100%}
+#poddano .fld small{display:inline;text-transform:none;letter-spacing:0;font-weight:500}
+#poddano .mjsec{margin-top:16px}
