@@ -1,0 +1,21 @@
+# Backup semanal das campanhas em JSON (fichas, cenas e tokens), guardado como arquivo do workflow por 90 dias.
+# Precisa de 2 segredos do repositório (Settings → Secrets → Actions):
+#   SUPABASE_URL           ex.: https://abcd.supabase.co
+#   SUPABASE_SERVICE_KEY   a chave service_role (SÓ aqui, nunca no site!). Sem ela o backup é ignorado.
+name: Backup das campanhas
+on:
+  schedule: [{ cron: '30 6 * * 0' }]
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Exportar
+        env: { SUPABASE_URL: '${{ secrets.SUPABASE_URL }}', SUPABASE_SERVICE_KEY: '${{ secrets.SUPABASE_SERVICE_KEY }}' }
+        run: node tools/backup-supabase.mjs backup
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup/*.json') != ''
+        with: { name: 'backup-campanhas-${{ github.run_number }}', path: backup/, retention-days: 90 }

@@ -1,0 +1,14 @@
+# Roda em todo push e pull request: valida dados e abre o site num navegador de verdade (tests/smoke.mjs).
+name: Teste
+on: { push: {}, pull_request: {} }
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/validate-data.mjs
+      - run: node tools/build-sql.mjs --check
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: node tests/smoke.mjs

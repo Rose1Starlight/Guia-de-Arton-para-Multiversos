@@ -60,7 +60,7 @@
   const pai=cv.parentElement;if(!pai||pai._vtm)return;pai._vtm=1;
   let st=null,tm=0;const para=()=>{clearTimeout(tm);tm=0};const tqs=new Set();   /* dedos tocando o mapa */
   const tqOn=e=>{if(e.pointerType=='touch'&&e.target===cv){tqs.add(e.pointerId);if(tqs.size>1){para();st=null}}},tqOff=e=>{tqs.delete(e.pointerId)};
-  document.addEventListener('pointerdown',tqOn,true);document.addEventListener('pointerup',tqOff,true);document.addEventListener('pointercancel',tqOff,true);
+  addEventListener('pointerdown',tqOn,true);addEventListener('pointerup',tqOff,true);addEventListener('pointercancel',tqOff,true);
   pai.addEventListener('contextmenu',e=>{if(e.target===cv)e.preventDefault()},true);
   /* 📱 botão “Ações” (telas de toque): liga, toca num token ou no mapa e abre o mesmo menu do botão direito, sem trocar a seleção */
   const bt=document.createElement('button');bt.type='button';bt.id='vtmacoes';bt.title='Abrir o menu de um token ou do mapa';
@@ -69,13 +69,16 @@
   armar(false);pai.appendChild(bt);
   bt.addEventListener('pointerdown',e=>e.stopPropagation());
   bt.onclick=e=>{e.stopPropagation();fecha();if(VM.alvo){VM.alvo=null;cursor(false)}armar(!arm);if(arm)toast('Toque num token ou no mapa para ver as opções.')};
-  pai.addEventListener('pointerdown',e=>{if(!arm||e.target!==cv||tqs.size>1)return;e.preventDefault();e.stopPropagation();para();st=null;toque={x:e.clientX,y:e.clientY,id:e.pointerId}},true);
-  pai.addEventListener('pointerup',e=>{if(!arm||!toque||e.pointerId!=toque.id)return;e.stopPropagation();const a=toque;toque=null;
+  /* abre no “click” (último evento do toque): assim o mesmo toque não aperta uma opção do menu que acabou de aparecer */
+  pai.addEventListener('pointerdown',e=>{if(!arm||e.target!==cv||!e.isPrimary)return;e.preventDefault();e.stopPropagation();para();st=null;toque={x:e.clientX,y:e.clientY}},true);
+  pai.addEventListener('click',e=>{if(!arm||!toque||e.target!==cv)return;e.stopPropagation();const a=toque;toque=null;
    if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>12)return;armar(false);abre({clientX:e.clientX,clientY:e.clientY})},true);
-  pai.addEventListener('pointercancel',()=>{toque=null},true);
   pai.addEventListener('pointerdown',e=>{
    if(e.target!==cv)return;
-   if(VM.alvo&&e.button==0){e.preventDefault();e.stopPropagation();escolheAlvo(e);return}
+   if(VM.alvo&&e.button==0){e.preventDefault();e.stopPropagation();
+    if(e.pointerType!='touch'){escolheAlvo(e);return}
+    /* toque: espera o “click”, senão ele cai na primeira arma do menu */
+    const ev={clientX:e.clientX,clientY:e.clientY};cv.addEventListener('click',c=>{c.stopPropagation();if(VM.alvo&&Math.hypot(c.clientX-ev.clientX,c.clientY-ev.clientY)<=12)escolheAlvo(ev)},{once:true});return}
    if(e.button==2){st={x:e.clientX,y:e.clientY,mv:false};return}
    if(e.button==0){fecha();
     if(e.pointerType=='touch'){const x=e.clientX,y=e.clientY;st={x,y,mv:false,tq:1};if(tqs.size==1)tm=setTimeout(()=>{if(st&&!st.mv&&tqs.size==1){const a=st;st=null;abre({clientX:x,clientY:y})}},2000)}}},true);   /* celular: só abre segurando 1 dedo parado por 2 s */

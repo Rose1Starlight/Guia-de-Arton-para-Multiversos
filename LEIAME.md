@@ -660,3 +660,7 @@ Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive varian
 ### v150 — 📱 Botão “☰ Ações” no VTT
 - Em telas de toque, o botão abre o mesmo menu do botão direito: toque nele e depois num token ou no mapa. Não muda o token selecionado (quem ataca).
 - Arquivos: `js/vtt-menu.js`, `css/vtt-menu.css`, `index.html`.
+
+### v152 — correção do “☰ Ações” no celular
+- Depois de um zoom com dois dedos o toque era ignorado (o botão ficava em “Cancelar” e segurar o dedo também parava).
+- O toque que abria o menu não aperta mais uma opção sozinho (inclusive ao escolher o alvo do “Atacar…”).
