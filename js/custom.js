@@ -50,7 +50,7 @@ function cuCardHTML(){
  const e=esc,lista=CU.items.map(it=>`<li><b>${e(it.n)}</b> <small class="mut2">${CU_NOMES[it.k]}${it.k=='cls'&&it.v?' · variante de '+e(it.v):''} · ${(it.pods||[]).filter(p=>p.n).length} habilidade(s)</small>
   <button class="mini" data-cu="edit" data-id="${e(it.id)}">✎ Editar</button><button class="mini" data-cu="del" data-id="${e(it.id)}">🗑 Excluir</button></li>`).join('');
  return `<div class="card mtc cuc"><h2>🛠️ Criador de conteúdo</h2>
- <p class="dica">Crie <b>classes</b>, <b>raças</b> e <b>origens</b> próprias, com suas habilidades. Elas aparecem no 📚 Compêndio (livro “Personalizado”) e nas listas de raça, origem e classe da ficha. Ficam salvas neste navegador; use Exportar/Importar para levar para outro aparelho ou compartilhar.</p>
+ <p class="dica">Salvo neste navegador. Use Exportar/Importar para compartilhar.</p>
  <div class="row"><button class="pri" data-cu="novo" data-k="cls">＋ Classe</button><button class="pri" data-cu="novo" data-k="rac">＋ Raça</button><button class="pri" data-cu="novo" data-k="ori">＋ Origem</button><button data-cu="exp">📤 Exportar</button><button data-cu="imp">📥 Importar</button><input type="file" id="cu-file" accept=".json,application/json" hidden></div>
  ${CU.msg?`<div class="rxo">${e(CU.msg)}</div>`:''}
  ${lista?`<ul class="ap cu-lista">${lista}</ul>`:'<p class="dica">Nada criado ainda.</p>'}
@@ -63,13 +63,13 @@ function cuFormHTML(){const d=CU.d;if(!d)return '';const e=esc,k=d.k;
   const bases=[...new Set((CATALOGO.cls||[]).filter(c=>!c.cu&&!c.v).map(c=>c.n))].sort((a,b)=>a.localeCompare(b,'pt'));
   h+=`<label class="fld">Variante de<select data-cuf="v"><option value="">— classe própria (não é variante) —</option>${bases.map(b=>`<option${b==d.v?' selected':''}>${e(b)}</option>`).join('')}</select></label>
   <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${campo('PV por nível','4','pv',d.pv,'type="number" min="0"')}${campo('PM por nível','4','pm',d.pm,'type="number" min="0"')}${campo('Perícias à escolha','2','np',d.np,'type="number" min="0"')}</div>
-  <p class="dica">PV e PM por nível seguem o catálogo do livro (ex.: Guerreiro 5 PV e 3 PM; Arcanista 2 PV e 6 PM). No 1º nível a ficha dá 4× o PV por nível, mais a Constituição.</p>
+  
   ${area('Perícias e proficiências','Luta (For) e Fortitude (Con), mais 2 a sua escolha entre … Proficiências: armas marciais e escudos.','in',d['in'],3)}
   ${area('Descrição','Conceito da classe…','d',d.d,3)}
   ${area('Tabela de níveis (uma linha por nível)','1: Habilidade A, Habilidade B\n2: Poder de classe\n3: Habilidade C','nv',d.nv,6)}`}
  else if(k=='rac'){
   h+=`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(70px,1fr))">${CU_ATR.map(([a,l])=>`<label class="fld">${l}<input type="number" step="1" data-cua="${a}" value="${+(d.a&&d.a[a])||0}"></label>`).join('')}</div>
-  <p class="dica">Modificadores de atributo (use negativos para penalidades). Para “+1 em três atributos à escolha” e similares, descreva no texto.</p>
+  
   ${area('Descrição','Aparência, cultura, traços…','d',d.d,3)}`}
  else{
   h+=area('Benefícios','Você é treinado em … e recebe o poder …','b',d.b,3)+campo('Itens iniciais','Um mapa, uma lanterna…','i',d.i)+campo('Região (opcional)','ex.: Deheon','r',d.r)}

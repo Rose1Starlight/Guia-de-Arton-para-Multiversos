@@ -32,10 +32,10 @@ function lerItemModal(it){const g=id=>$(id)?$(id).value:'';it.n=g('m-n')||'Item'
  if(it.tipo=='arma'){it.dano=g('m-dano');it.critA=clamp(Math.round(num(g('m-ca')))||20,2,20);it.critM=Math.max(2,Math.round(num(g('m-cm')))||2);it.alc=g('m-alc');it.tdano=g('m-td');it.atq=g('m-atq')||'luta';it.datr=g('m-datr');it.ba=num(g('m-ba'));it.bd=num(g('m-bd'))}
  if(it.tipo=='armadura'||it.tipo=='escudo'){it.def=num(g('m-def'));it.pen=-Math.abs(num(g('m-pen')));it.pesada=!!($('m-pes')&&$('m-pes').checked)&&it.tipo=='armadura'}}
 function sepModal(it){modal(`<div class="topo"><h2>Separar ${esc(it.n)}</h2><button data-fechar>✕</button></div>
- <p class="dica">Você tem ${it.q} unidades juntas neste item. Separadas, cada uma pode ter melhorias, encantos e estado próprios.</p>
+ 
  <div class="fgrid">${campo('sp-q','Quantas separar?',it.q,'number',`min="1" max="${it.q}"`)}</div>
  <div class="acoes"><button class="pri" data-a="isepok" data-id="${it.id}" data-v="ind">Separar em itens individuais</button><button data-a="isepok" data-id="${it.id}" data-v="monte">Separar num novo monte</button><button data-fechar>Cancelar</button></div>
- <p class="dica">“Individuais”: cada unidade vira um item próprio (quantidade 1). “Novo monte”: as unidades escolhidas viram um segundo item juntas (precisa sobrar ao menos 1 no original).</p>`)}
+ `)}
 function separarItem(f,it,n,modo){const cp=()=>{const c=JSON.parse(JSON.stringify(it));c.id=uid();c.eq=false;return c};
  n=clamp(Math.round(n)||1,1,it.q);const idx=f.inv.indexOf(it);
  if(modo=='monte'){n=Math.min(n,it.q-1);if(n<1)return false;const c=cp();c.q=n;it.q-=n;f.inv.splice(idx+1,0,c);return n}

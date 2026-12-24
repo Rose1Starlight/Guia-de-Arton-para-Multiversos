@@ -32,7 +32,7 @@ function parcHTML(f){
  const grupos=PGRUPOS.map(([t,l])=>{const g=L.filter(p=>p.t==t).sort((a,b)=>(a.nome||a.n).localeCompare(b.nome||b.n,'pt',AZO));
   return g.length?`<div class="gh">${l} <span class="mut2">(${g.length})</span></div>`+g.map(p=>parcPW(f,p)).join(''):''}).join('');
  return `<div class="card"><h3>Parceiros <span class="acc mut2">${L.length} na ficha ${lt} <button class="pri mini" data-a="pt-cat">＋ Do catálogo</button> <button class="mini" data-a="pt-new">＋ Personalizado</button></span></h3>
- ${parRegrasHTML()}${grupos||'<p class="dica">Nenhum parceiro ainda. Use “Do catálogo” para buscar montarias, parceiros especiais e familiares de Ameaças de Arton. O nível (Iniciante, Veterano ou Mestre) é escolhido em cada parceiro e destaca os benefícios ativos.</p>'}</div>`}
+ ${parRegrasHTML()}${grupos||'<p class="dica">Nenhum parceiro ainda.</p>'}</div>`}
 
 /* ---------- catálogo em janela (a partir da ficha) ---------- */
 function parFiltrar(q,F){q=norm(q||'');const toks=q.split(/\s+/).filter(Boolean);

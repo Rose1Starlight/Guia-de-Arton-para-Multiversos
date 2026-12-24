@@ -10,13 +10,14 @@
 <link rel="stylesheet" href="css/calc.css?v=df9d6547">
 <link rel="stylesheet" href="css/macros.css?v=db163d53"><link rel="stylesheet" href="css/rolmod.css?v=ca1bd357"><link rel="stylesheet" href="css/magia-janela.css?v=fd9cbf91"><link rel="stylesheet" href="css/poder-dano.css?v=16476e3c">
 <link rel="stylesheet" href="css/contadores.css?v=110e537b">
+<link rel="stylesheet" href="css/cds.css?v=3959ab5d">
 <link rel="stylesheet" href="css/plano.css?v=5e8b83f6">
 <link rel="stylesheet" href="css/pastas.css?v=5c3d0f32">
 <link rel="stylesheet" href="css/abas.css?v=287586d4">
 <link rel="stylesheet" href="css/camp-pastas.css?v=64f0038a">
 <link rel="stylesheet" href="css/compendio.css?v=39a23704">
 <link rel="stylesheet" href="css/parceiros.css?v=92a8ffc2">
-<link rel="stylesheet" href="css/regras.css?v=65e76d0b"><link rel="stylesheet" href="css/deuses-menores.css?v=97a8d05a">
+<link rel="stylesheet" href="css/regras.css?v=a0edcdb9"><link rel="stylesheet" href="css/deuses-menores.css?v=97a8d05a">
 <link rel="stylesheet" href="css/responsivo.css?v=a224e555">
 <link rel="stylesheet" href="css/nuvem.css?v=0137ca34">
 <link rel="stylesheet" href="css/entregas.css?v=dd5dda56">
@@ -56,7 +57,7 @@
 <div class="rolagem"><div id="cart"></div>
 <div class="ajg"><label for="gdv">Desconto</label><input id="gdv" type="number" min="0" step="any" placeholder="0"><select id="gdu" aria-label="Unidade do desconto"></select></div>
 <div class="ajg"><label for="gav">Acréscimo</label><input id="gav" type="number" min="0" step="any" placeholder="0"><select id="gau" aria-label="Unidade do acréscimo"></select></div>
-<p class="dica" style="margin:0 0 8px">Cada item também tem seu próprio ajuste (desconto ou acréscimo em % ou T$ sobre a linha). Os % globais incidem sobre o subtotal. Valores arredondados a 0,1 T$.</p>
+
 <div class="tot sm"><span>Itens (preço de tabela)</span><span id="sub0"></span></div>
 <div class="tot sm"><span>Ajustes por item</span><span id="ajit"></span></div>
 <div class="tot"><span>Subtotal</span><span id="sub"></span></div>
@@ -102,20 +103,21 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <script src="js/ordem.js?v=2c8edf24"></script>
 <!-- aplicação (a ordem importa) -->
 <script src="js/mercado.js?v=3b9830bb"></script>
-<script src="js/fichas/base.js?v=84af1998"></script>
-<script src="js/fichas/render.js?v=fce6855a"></script>
+<script src="js/fichas/base.js?v=c685d445"></script>
+<script src="js/fichas/render.js?v=7cb07190"></script>
 <script src="js/fichas/auto.js?v=71c088eb"></script>
 <script src="js/fichas/acoes.js?v=6132549a"></script>
 <script src="js/fichas/escolhas.js?v=9eadd7d2"></script>
 <script src="js/fichas/retrato.js?v=4b074ebf"></script>
-<script src="js/fichas/calc.js?v=d8f6f38c"></script>
+<script src="js/fichas/calc.js?v=0e35d81c"></script>
 <script src="js/fichas/macros.js?v=f3b5b97b"></script>
 <script src="js/fichas/rolmod.js?v=24abeac3"></script>
 <script src="js/fichas/magia-janela.js?v=2be68eb5"></script>
 <script src="js/fichas/contadores.js?v=cbe8d9c9"></script>
-<script src="js/fichas/automacao.js?v=619f6a41"></script>
+<script src="js/fichas/cds.js?v=e8f5f8cf"></script>
+<script src="js/fichas/automacao.js?v=cf5da994"></script>
 <script src="js/fichas/poder-dano.js?v=77fb5acb"></script>
-<script src="js/fichas/plano.js?v=02110cd1"></script>
+<script src="js/fichas/plano.js?v=d9dea054"></script>
 <script src="js/fichas/melhorias.js?v=f502c470"></script>
 <script src="js/fichas/encantos.js?v=f7c51d29"></script>
 <script src="js/fichas/fabricacao.js?v=1cbfe008"></script>
@@ -128,7 +130,7 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <script src="js/mestre-extra.js?v=6e4ad275"></script>
 <script src="js/compendio.js?v=8bcd7064"></script>
 <script src="js/mitos.js?v=69223ce7"></script>
-<script src="js/prazeres-tabelas.js?v=9b93ac3c"></script>
+<script src="js/prazeres-tabelas.js?v=c2a2c91c"></script>
 <script src="js/prazeres.js?v=7fe3d400"></script>
 <script src="js/cofre.js?v=2e2cf842"></script>
 <script src="js/custom.js?v=c55ef528"></script>
@@ -143,7 +145,7 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <script src="js/ficha-codigo.js?v=609c3723"></script><script src="js/vinculo.js?v=565667f3"></script><script src="js/sync-contas.js?v=1aa32e9a"></script>
 <script src="js/dados.js?v=2998816a"></script>
 <script src="js/chat.js?v=98b9d06a"></script><script src="js/dados3d.js?v=4954eb4c"></script>
-<script src="js/vtt.js?v=4ec47dd8"></script>
+<script src="js/vtt.js?v=cb0f3d89"></script>
 <script src="js/vtt-escudo.js?v=9401f7bd"></script><script src="js/vtt-menu.js?v=00c2b252"></script><script src="js/vtt-ping.js?v=58d47002"></script>
 <script src="js/presenca.js?v=8f4f3a12"></script>
 <script src="js/jukebox.js?v=263e860a"></script><script src="js/scriptorium.js?v=57f8728c"></script>

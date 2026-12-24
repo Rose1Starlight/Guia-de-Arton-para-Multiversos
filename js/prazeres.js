@@ -95,7 +95,7 @@ function pzCardHTML(){
  ${st=='ok'?(typeof pzTabelasHTML=='function'?pzTabelasHTML():'')+pzRegHTML():''}
  <details class="mt-det"><summary>Onde está o arquivo?</summary>
   <div class="row"><input type="text" id="pz-url" value="${esc(PZ.url)}" spellcheck="false" aria-label="Endereço do arquivo de Prazeres de Arton"><button class="mini" data-pz="url">Salvar e recarregar</button><button class="mini" data-pz="padrao">Padrão</button></div>
-  <p class="dica">Padrão: <code>${PZ_URL_PADRAO}</code> (pasta ao lado do <code>index.html</code>). Se publicar num repositório à parte, cole aqui o endereço do arquivo (GitHub Pages ou jsDelivr — o link “raw.githubusercontent.com” não funciona como script).</p></details></div>`}
+  </details></div>`}
 
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.pz=='tog'){if(el.checked){if(!PZ.ok18&&!confirm('Prazeres de Arton é conteúdo adulto (proibido para menores de 18 anos). Confirma que você tem 18 anos ou mais e que sua mesa concorda em usar este conteúdo?')){el.checked=false;return}PZ.ok18=true;pzSave();pzLigar()}else pzDesligar()}});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-pz]');if(!el||el.tagName=='INPUT')return;

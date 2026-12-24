@@ -100,7 +100,7 @@ function melModal(f,it){const S=UI.mel;if(!S||S.id!=it.id)return;
   return ''};
  const mats=melMateriais(it),custo=melCusto(sel.length),mat=sel.find(x=>x.n=='Material Especial'),matP=mat?melMats(mat).reduce((a,n)=>a+num((ITEMS.find(x=>x.n==n)||{}).p),0):0,base=('pb' in it)?it.pb:it.p;
  modal(`<div class="topo"><h2>✨ Melhorias — ${esc(it.n)}</h2><button data-fechar>✕</button></div>
- <p class="dica">Marque <b>quantas melhorias quiser</b>, todas de uma vez (sem limite por item); o <b>Material Especial</b> também aceita vários materiais. Os efeitos marcados com ⚙️ são ligados <b>automaticamente</b> na aba Automação do item (e saem junto se você desmarcar). Preço e CD de fabricação seguem a Tabela 3-7.</p>
+ 
  <div class="mellist">${L.map(m=>{const on=has(m.n),bl=bloqueio(m),au=melTemAuto(m.n)||(m.n=='Material Especial'&&mats.length);
   const s=sel.find(x=>x.n==m.n);
   const extra=on&&m.n=='Aprimorado'?`<select data-mel="sk" aria-label="Perícia"><option value="">Escolha a perícia…</option>${PER.slice().sort((a,b)=>AZ(a[1],b[1])).map(p=>`<option value="${p[0]}"${s.sk==p[0]?' selected':''}>${p[1]}</option>`).join('')}</select>`

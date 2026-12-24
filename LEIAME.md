@@ -209,6 +209,12 @@ Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos
 - **Mini-ficha do VTT:** os contadores aparecem na aba 🎯 Resumo (valores editáveis e − ＋) e os botões de Usar/Lançar de poderes, magias e itens também gastam contadores.
 - Os dados ficam na ficha (`f.cont`; custos em `gc` de cada poder/magia/item), então valem no Exportar/Importar e na sincronização ficha local ↔ campanha. Poderes vindos do catálogo não têm custo de contador até você editar.
 
+## ✨ CDs extras (`js/fichas/cds.js`, `css/cds.css`)
+- **Aba Principal → card “Recursos” → ＋ CD extra:** cada CD é um quadradinho com nome e valor. Clicar abre a janela com nome, número ou fórmula (`10+@meio+@car`, ou só `18`), a opção de somar os bônus gerais de CD e remover.
+- **Automação / Efeitos / Plano de evolução:** cada CD extra aparece como alvo próprio (“CD extra: nome”) e recebe bônus separadamente.
+- **Mini-ficha do VTT:** aparecem ao lado da CD principal. Dados em `f.cds`.
+- As janelas de lançar magia e usar poder continuam usando a CD principal.
+
 ## 💸 Macros com custo (PM, PV, contadores) e temporários primeiro (`js/fichas/macros.js`, `js/fichas/contadores.js`)
 - **Custo na macro:** em **🎲 Macros → ✎ Editar** há o bloco **“Custo ao rolar”**: **Custo em PM**, **Custo em PV** e **Gasta contadores** (qualquer contador da ficha, com a quantidade). O card da macro mostra os custos em chips (azul = PM, laranja = PV, vermelho = contador).
 - **Ao rolar, o custo é descontado antes da rolagem — e sai dos PV/PM temporários primeiro**, só depois dos atuais. Ex.: 5 PM com 2 PM temp. e 8 PM atuais → ficam 0 temp. e 5 atuais. O texto do gasto (`−5 PM (2 temp.) · −1 Chi`) aparece no aviso e no detalhe da rolagem.

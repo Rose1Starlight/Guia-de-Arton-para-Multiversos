@@ -134,14 +134,14 @@ function fbOpcoes(f,p){let h='';
   h+=`<details class="fb-det" ${fbD('mel',FB.mel.length>0)}><summary>✨ Melhorias <span class="mut2">(${FB.mel.length} marcada${FB.mel.length==1?'':'s'} · +5 na CD cada)</span></summary><div class="mellist">${ML.map(m=>{const on=FB.mel.includes(m.n),bl=fbBloqMel(m.n);
    return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-fb="mel" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n)}</b>${bl?` <small>— ${esc(bl)}</small>`:''}</label>
    ${on&&m.n=='Material Especial'?(mats.length?`<div class="tg" style="margin:4px 0">${mats.map(x=>`<label><input type="checkbox" data-fb="mat" data-n="${esc(x.n)}"${FB.mats.includes(x.n)?' checked':''}> ${esc(matBase(x))} (+${T(x.p)})</label>`).join('')}</div>`:'<small class="dica">Sem material para este item</small>'):''}
-   <small class="dica">${esc(melResumo(m.txt)).slice(0,200)}</small></div>`}).join('')||'<p class="dica">Nenhuma melhoria serve a este item.</p>'}</div><p class="dica">“Aprimorado” (bônus em perícia) você aplica depois, pelo ✨ do inventário.</p></details>`;
+   <small class="dica">${esc(melResumo(m.txt)).slice(0,200)}</small></div>`}).join('')||'<p class="dica">Nenhuma melhoria serve a este item.</p>'}</div></details>`;
   if(arma)h+=`<details class="fb-det" ${fbD('enc',FB.enc.length>0)}><summary>🔮 Encantos <span class="mut2">(${FB.enc.length} marcado${FB.enc.length==1?'':'s'} · Tabela 8-7)</span></summary><div class="mellist">${encLista(it).map(m=>{const on=FB.enc.includes(m.n),bl=fbBloqEnc(m);
    return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-fb="enc" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n.replace(/\s*\(encanto opcional\)/,' (opcional)'))}</b>${encSlots(m)>1?' <small>(conta como 2)</small>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label><small class="dica">${esc(melResumo(m.txt)).replace(/\s*Pré-requisito:.*$/,'').slice(0,200)}</small></div>`}).join('')}</div></details>`}
  if(FB.modo=='mag'){const m=CAT().mag.find(x=>x.n==FB.mag),ap=m?fbAps(m):{pm:0,L:[]};
   h+=`<div class="fgrid fb-g"><label class="fld">Tipo<select data-fb="tipo"><option value="pocao"${FB.tipo=='pocao'?' selected':''}>🧪 Poção</option><option value="perg"${FB.tipo=='perg'?' selected':''}>📜 Pergaminho</option></select></label>
   <label class="fld">Ajuste de PM (negativo reduz)<input type="number" step="1" data-fb="pmx" value="${FB.pmx||0}" placeholder="ex.: −1, +2"></label></div>`;
   if(m&&m.ap&&m.ap.length)h+=`<details class="fb-det" ${fbD('apr',ap.L.length>0)}><summary>✨ Aprimoramentos da magia <span class="mut2">(${ap.L.reduce((a,x)=>a+x.n,0)} aplicado${ap.L.reduce((a,x)=>a+x.n,0)==1?'':'s'} · ${ap.pm>=0?'+':'−'}${Math.abs(ap.pm)} PM)</span></summary><div class="mjaps">${m.ap.map((a,i)=>{const pa=apParse(a),n=Math.max(0,Math.round(num(FB.apc[i])));
-   return `<div class="mjap${n?' on':''}"><div class="mjapc"><button data-fb="apdn" data-i="${i}" aria-label="Menos um">−</button><b>${n}</b><button data-fb="apup" data-i="${i}" aria-label="Mais um">＋</button></div><div class="mjapt"><b class="pc">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)} PM</b> ${esc(pa.txt)}</div></div>`}).join('')}</div><p class="dica">Cada aprimoramento soma (ou reduz) PM, como na janela de lançar. Eles ficam registrados na descrição do item fabricado.</p></details>`}
+   return `<div class="mjap${n?' on':''}"><div class="mjapc"><button data-fb="apdn" data-i="${i}" aria-label="Menos um">−</button><b>${n}</b><button data-fb="apup" data-i="${i}" aria-label="Mais um">＋</button></div><div class="mjapt"><b class="pc">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)} PM</b> ${esc(pa.txt)}</div></div>`}).join('')}</div></details>`}
  return h}
 
 /* ---- a mesa de teste: tudo que modifica a rolagem ---- */
@@ -201,7 +201,7 @@ function fbResumo(f,D,p){
  const teste=fbTesteHTML(f,D,{k:sk,cd:cdF,extra:dois,res:FB.res});
  const acoes=proj?`<div class="acoes"><button class="pri" data-fb="pfim" ${pode?'':'disabled'} title="${!temPo?'Falta cumprir o tempo de trabalho':!ok?'Role ou digite um resultado igual ou maior que a CD':''}">✅ Concluir projeto</button><button data-fb="pdesc" data-id="${p.proj}">🗑 Cancelar projeto</button><button data-fb="pvolta">← Voltar</button></div>${!temPo?`<p class="dica">Faltam ${p.dias-p.feitos} dia(s) de trabalho antes do teste final.</p>`:''}`
   :`<div class="acoes"><button class="pri" data-fb="fazer" ${ok?'':'disabled'} title="${ok?'':'Role ou digite um resultado igual ou maior que a CD'}">⚡ Fabricar agora</button><button data-fb="iniciar" title="Paga a matéria-prima e guarda em ⏳ Projetos para marcar o tempo de trabalho">⏳ Iniciar projeto</button><button data-fb="receita">⭐ Salvar receita</button><button data-fb="limpar">↶ Limpar</button></div>
-  <p class="dica">“Fabricar agora” ignora o tempo (${p.tempo}); “Iniciar projeto” paga a matéria-prima e deixa o tempo correr em ⏳ Projetos.</p>`;
+  `;
  return {s:fbSk(f,D,sk),cdF,mat,n,ok,html:head+teste+acoes+'</div>'}}
 
 function fbProjetos(f,D){const F=fbF(f);
@@ -209,7 +209,7 @@ function fbProjetos(f,D){const F=fbF(f);
  return `<div class="card"><h3>⏳ Projetos em andamento <span class="acc mut2">${F.proj.length}</span></h3>${F.proj.length?F.proj.map(P=>{const pr=Math.min(100,Math.round(P.feitos/P.dias*100));
   return `<div class="fb-proj"><div class="fb-pn"><b>${esc(P.nome)}</b><small>${esc(P.resumo||'')} · CD ${P.cd} · ${P.tempo}${P.mult>1?' · '+(P.itens.length*P.mult)+' un.':''} · matéria-prima paga: ${fbT(P.pago)}</small>
    <div class="fb-prog"><i style="width:${pr}%"></i><span>${P.feitos}/${P.dias} dia${P.dias>1?'s':''}</span></div></div>
-   <div class="fb-pa"><button class="mini" data-fb="ptempo" data-id="${P.id}" data-v="1">+1 dia</button><button class="mini" data-fb="ptempo" data-id="${P.id}" data-v="7">+1 sem.</button><button class="pri" data-fb="pabrir" data-id="${P.id}">${P.feitos>=P.dias?'🎲 Teste final':'Abrir'}</button></div></div>`}).join(''):'<p class="dica">Nenhum projeto. Escolha um item e use “⏳ Iniciar projeto”: a matéria-prima é paga na hora e o tempo de trabalho (1 dia, 1 semana ou 1 mês) passa em dias que você marca aqui.</p>'}</div>`}
+   <div class="fb-pa"><button class="mini" data-fb="ptempo" data-id="${P.id}" data-v="1">+1 dia</button><button class="mini" data-fb="ptempo" data-id="${P.id}" data-v="7">+1 sem.</button><button class="pri" data-fb="pabrir" data-id="${P.id}">${P.feitos>=P.dias?'🎲 Teste final':'Abrir'}</button></div></div>`}).join(''):'<p class="dica">Nenhum projeto.</p>'}</div>`}
 
 function fbReceitas(f){const F=fbF(f);if(!F.rec.length)return '';
  return `<details class="fb-det" ${fbD('rec',false)}><summary>⭐ Receitas salvas <span class="mut2">(${F.rec.length})</span></summary><div class="fb-rec">${F.rec.map(r=>`<div class="fb-mod"><button class="fb-r" data-fb="rload" data-id="${r.id}"><b>${esc(r.n)}</b><small>${esc(({item:'Item',mag:'Poção/pergaminho',esp:'Mágico específico'})[r.c.modo]||'')}</small></button><button class="mini" data-fb="rdel" data-id="${r.id}" title="Apagar">✕</button></div>`).join('')}</div></details>`}
@@ -248,7 +248,7 @@ function fabHTML(f,D){
  }else if(FB.modo=='proj')corpo=fbProjetos(f,D);
  else corpo=fbSimples(f,D);
  return `<div class="card"><h3>🔨 Fabricação <span class="acc mut2">regras de Ofício · Jogo do Ano</span></h3>${modos}
-  <p class="dica">Fabrique itens e deixe a ficha cuidar das contas: preço, matéria-prima (⅓), CD, tempo e PM. Na <b>mesa de teste</b> entram vantagem/desvantagem, kh/kl, bônus e penalidades, poderes, macros e macros de chat. Ao concluir, o item vai para o inventário (cada unidade separada) e a matéria-prima sai da bolsa.</p></div>${corpo}`}
+  </div>${corpo}`}
 
 /* ---------- eventos ---------- */
 /* contexto: a mesma tela serve a aba da ficha (#v-fichas) e a aba 🔨 da mini-ficha do VTT (#vtmf) */

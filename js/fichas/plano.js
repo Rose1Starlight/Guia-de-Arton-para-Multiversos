@@ -32,7 +32,7 @@ function plDesc(f,e){
   if(!e.cat)sub.push('personalizado')}
  else if(e.tipo=='atr'){const a=ATRN[e.k];tit=`${a?a[1]:e.k} ${e.v>=0?'+':'−'}${Math.abs(e.v)}`;sub.push('no valor base')}
  else if(e.tipo=='per'){const s=skillList(f).find(x=>x.k==e.k);tit='Treinar '+(s?s.l:e.k)}
- else if(e.tipo=='ef'){const al=(EFALVO.find(x=>x[0]==e.alvo)||[,e.alvo])[1];tit=(e.n||'Efeito')+` (${al} ${e.v>=0?'+':'−'}${Math.abs(e.v)})`}
+ else if(e.tipo=='ef'){const al=alvoRot(cur(),e.alvo);tit=(e.n||'Efeito')+` (${al} ${e.v>=0?'+':'−'}${Math.abs(e.v)})`}
  else{tit=e.n||'Lembrete'}
  if(e.d&&e.tipo!='pod'&&e.tipo!='mag')sub.push(e.d);
  return {tit,sub:sub.join(' · ')}}
@@ -96,11 +96,11 @@ function planoHTML(f,D){
     ${e.ok?`<button class="mini" data-pl="undo" data-id="${e.id}" title="Tira da ficha o que o plano colocou e volta a entrada para pendente">↩</button>`:`<button class="mini" data-pl="now" data-id="${e.id}" title="Aplicar agora, sem esperar o nível">▶</button>`}
     <button class="mini" data-pl="del" data-id="${e.id}" title="Apagar do plano (não mexe no que já está na ficha)" aria-label="Apagar do plano">✕</button></div></div>`};
  return `<div class="card plano"><h3>🗺️ Plano de evolução <span class="acc mut2">nível <b>${niv}</b> <button class="pri mini" data-pl="novo">＋ Planejar</button></span></h3>
-  <p class="dica" style="margin-top:0">Escolha agora o que a ficha ganha em cada nível — poder, magia, atributo, perícia, efeito ou lembrete. Quando você subir de nível (botão <b>+</b> da classe), tudo o que ficou ao alcance é <b>adicionado sozinho</b>.</p>
+  
   <div class="plopt"><label><input type="checkbox" id="plrev" ${f.plRev!==false?'checked':''}> Desfazer sozinho se eu diminuir o nível</label>
    ${L.some(e=>e.ok)?`<button class="mini" data-pl="limpa" title="Tira da lista as entradas já aplicadas (o que está na ficha continua lá)">🧹 Limpar aplicadas</button>`:''}</div>
-  ${grupos.map(g=>`<div class="plg"><div class="gh">Nível ${g.n}<span class="plgs">${niv>=g.n?'alcançado':`faltam ${g.n-niv}`}</span></div>${g.L.map(linha).join('')}</div>`).join('')||`<p class="dica">Nada planejado ainda. Clique em <b>＋ Planejar</b>, escolha o nível e o que entra nele.</p>`}
-  ${clsNomes.length>1?`<p class="dica">Multiclasse: ao planejar, dá para amarrar a entrada ao nível de uma classe específica.</p>`:''}</div>`}
+  ${grupos.map(g=>`<div class="plg"><div class="gh">Nível ${g.n}<span class="plgs">${niv>=g.n?'alcançado':`faltam ${g.n-niv}`}</span></div>${g.L.map(linha).join('')}</div>`).join('')||`<p class="dica">Nada planejado ainda.</p>`}
+  ${clsNomes.length>1?``:''}</div>`}
 
 /* ---------- janela “＋ Planejar” ---------- */
 const PLS={niv:2,cl:'',tipo:'pod',q:'',fl:'',k:'for',v:1,per:'',alvo:'pv',n:'',d:'',c:0,ci:1,vs:0};
@@ -133,16 +133,16 @@ function plModal(f){
  else if(t=='atr'){corpo=`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
    <label class="fld">Atributo<select data-plf="k">${optsOf(ATR.map(a=>[a[0],a[1]]),PLS.k)}</select></label>
    <label class="fld">Aumento<input type="number" data-plf="v" value="${PLS.v}"></label></div>
-   <p class="dica">Em Tormenta20 o atributo sobe +1 nos níveis 4, 8, 12 e 16 (e 20). Soma no valor <b>base</b> da ficha.</p>
+   
    <button class="pri" data-pl="addcus">＋ Planejar para o nível ${PLS.niv}</button>`}
  else if(t=='per'){const sk=skillList(f),sel=PLS.per||(sk[0]&&sk[0].k);corpo=`<label class="fld">Perícia<select data-plf="per">${optsOf(sk.map(s=>[s.k,s.l]),sel)}</select></label>
-   <p class="dica">Marca a perícia como treinada ao chegar no nível (o bônus de treino já acompanha o nível).</p>
+   
    <button class="pri" data-pl="addcus">＋ Planejar para o nível ${PLS.niv}</button>`}
  else if(t=='ef'){corpo=`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
    <label class="fld" style="grid-column:1/-1">Nome do efeito<input data-plf="n" value="${esc(PLS.n)}" placeholder="Ex.: Robustez"></label>
-   <label class="fld">Alvo<select data-plf="alvo">${optsOf(EFALVO,PLS.alvo)}</select></label>
+   <label class="fld">Alvo<select data-plf="alvo">${optsOf(alvosDe(cur(),PLS.alvo),PLS.alvo)}</select></label>
    <label class="fld">Valor<input type="number" data-plf="v" value="${PLS.v}"></label></div>
-   <p class="dica">Vai para a aba 🧪 Efeitos, ligado. Bom para “+1 PV/PM”, “+1 Defesa”, “+2 em Fortitude”…</p>
+   
    <button class="pri" data-pl="addcus">＋ Planejar para o nível ${PLS.niv}</button>`}
  else{corpo=`<label class="fld">Lembrete<input data-plf="n" value="${esc(PLS.n)}" placeholder="Ex.: Escolher nova divindade"></label>
    <label class="fld">Detalhes (opcional)<textarea data-plf="d" rows="3">${esc(PLS.d)}</textarea></label>

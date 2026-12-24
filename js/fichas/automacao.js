@@ -97,6 +97,8 @@ function efVal(f,v,B){if(typeof v=='number')return isFinite(v)?v:0;let s=String(
  s=s.replace(/(\d+(?:[.,]\d+)?)\s*(?:por|\/)\s*patamar/gi,'($1)*@patamar');s=s.replace(/,/g,'.').replace(/[−–]/g,'-').replace(/@([a-z]+)/gi,(m,k)=>'('+(B[k.toLowerCase()]??0)+')');
  if(!/^[\d+\-*\/().\s]+$/.test(s))return 0;try{const r=Function('"use strict";return ('+s+')')();return isFinite(r)?(r<0?Math.ceil(r):Math.floor(r)):0}catch(e){return 0}}
 const AU_L=Object.fromEntries(EFALVO);
+/* atalhos “＋ Efeito…”: os fixos + um para cada CD extra da ficha */
+const auPre=f=>[...AU_PRE,...cdLista(f).map(c=>['CD extra: '+cdNome(c),'cd:'+c.id,'1'])];
 const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['PV fixo','pv','5'],['PM fixo','pm','3'],['Defesa','def','2'],['Defesa = meio nível','def','@meio'],['RD','rd','2'],['Deslocamento (m)','desl','3'],['Testes de ataque','atk','1'],['Dano das armas','dano','2'],
  ['Margem de ameaça +1 (19 → 18)','crit','1'],['Multiplicador de crítico +1','critm','1'],['Passo de dano +1 (1d8 → 1d10)','passo','1'],
  ['CD de habilidades e magias','cd','1'],['Limite de PM por magia +1','limpm','1'],['Limite de PM por magia +2','limpm','2'],...ATR.map(a=>['Limite de PM por magia + '+a[1],'limpm','@'+a[0]]),['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
@@ -141,7 +143,7 @@ function autEfHTML(t,o,e,i,B,f){
   <span class="auv" title="${nm?(jaTem?'A ficha já tinha este poder; nada foi duplicado':'O poder aparece na aba Poderes'):'Informe o nome do poder'}">${!nm?'':jaTem?'já tem':'✓'}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
   <div class="aue2"><label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="opcional: aparece junto de “via ${esc(fNome(o))}”" aria-label="Origem do efeito" maxlength="80"></label></div>
   ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
- return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(EFALVO,e.alvo)}</select>
+ return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(alvosDe(f,e.alvo),e.alvo)}</select>
  <input type="text" data-au="v" ${dat} value="${esc(e.v)}" placeholder="1 ou @nivel" aria-label="Valor ou fórmula" title="Número ou fórmula: @nivel, @meio, @treino, @patamar (0 Iniciante, 1 Veterano, 2 Campeão, 3 Lenda), @for…@car${t=='parc'?', @pn (nível do parceiro)':''}">
  <span class="auv" title="Valor calculado agora">= ${sgn(efVal(f,e.v,B2))}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
  <div class="aue2">${escL}${modoL}<label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="ex.: Poção do Mago, Bênção de Lena, item da missão…" aria-label="Origem do efeito" maxlength="80"></label></div>
@@ -150,22 +152,22 @@ function autFonteHTML(t,o,B,f){const eqb=t=='inv',ativo=o.on!==false,ak=t+':'+o.
  return `<div class="au${ativo?'':' off'}${min?' min':''}" data-aid="${o.id}" data-ak="${esc(ak)}"><div class="auh"><button type="button" class="mini autg" data-autg="1" aria-expanded="${!min}" title="Minimizar / expandir esta automação" aria-label="Minimizar ou expandir">${min?'▸':'▾'}</button><label class="aut" title="Ligar/desligar todos os efeitos desta fonte"><input type="checkbox" data-au="on" data-t="${t}" data-id="${o.id}" ${ativo?'checked':''}> <b>${esc(fNome(o))}</b></label>
   <small>${AU_TIPO[t]}${eqb?' · '+(o.eq?'✓ '+efModoRot(o):'fora de uso'):''}</small><small class="aucnt">${nef} efeito${nef==1?'':'s'}</small>
   ${eqb?`<button class="mini${o.eq?' on':''}" data-a="ieq" data-id="${o.id}" title="${o.eq?'Tirar de uso':'Colocar em uso'}">${o.eq?'Tirar':'Usar'}</button>`:''}<span class="grow"></span>
-  <select data-au="preset" data-t="${t}" data-id="${o.id}" aria-label="Adicionar efeito"><option value="">＋ Efeito…</option>${AU_PRE.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('')}</select></div>
+  <select data-au="preset" data-t="${t}" data-id="${o.id}" aria-label="Adicionar efeito"><option value="">＋ Efeito…</option>${auPre(f).map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('')}</select></div>
   <div class="auc">${(o.au||[]).map((e,i)=>autEfHTML(t,o,e,i,B,f)).join('')||'<p class="dica" style="margin:4px 0 0">Sem efeitos. Use “＋ Efeito…”.</p>'}</div></div>`}
 function autArmasHTML(D){
  const L=D.atq.filter(w=>w.mods.length||w.passos||w.critA!=w.critA0||w.critM!=w.critM0);
  return `<div class="card"><h3>Armas com a automação aplicada</h3><table class="ct"><tbody>${D.atq.map(w=>`<tr><th>${esc(w.n)}<small>${w.mods.length?w.mods.map(esc).join(' · '):'sem alterações'}</small></th><td><b>${esc(w.danoF||'—')}</b> · crít. ${w.critA<20?w.critA+'/':''}x${w.critM}<br><small>ataque ${sgn(w.bAtq)}</small></td></tr>`).join('')}</tbody></table>
- <p class="dica">${L.length?'Só armas empunhadas aparecem aqui (mais o Desarmado). ':'Nenhuma arma alterada. '}Efeitos de margem de ameaça, multiplicador e passos de dano usam o escopo escolhido em cada efeito.</p></div>`}
+ </div>`}
 function autHTML(f,D){const B=efBase(f,efAtrBonus(f)),R=autResumo(f),F=fontes(f).filter(x=>x.t!='pz'&&x.t!='dm'),q=norm(UI.auq||''),todos=!!UI.auall||!!q;
  const match=x=>!q||norm(fNome(x.o)).includes(q),com=F.filter(x=>(x.o.au||[]).length&&match(x)),sem=F.filter(x=>!(x.o.au||[]).length&&match(x)).sort((a,b)=>AZ(fNome(a.o),fNome(b.o)));
- const ord=k=>EFALVO.findIndex(x=>x[0]==k.split('|')[0]),ordem=Object.keys(R).sort((a,b)=>ord(a)-ord(b)||(a<b?-1:1));
+ const AL=alvosDe(f),ord=k=>AL.findIndex(x=>x[0]==k.split('|')[0]),ordem=Object.keys(R).sort((a,b)=>ord(a)-ord(b)||(a<b?-1:1));
  return `<div class="main2"><div class="col"><div class="card"><h3>Automação de poderes, magias, itens e parceiros</h3>
   <p class="dica">Dê efeitos a qualquer poder, magia, item ou parceiro da ficha: eles somam sozinhos em PV, PM, atributos, Defesa, RD, perícias, ataque, dano etc. Os alvos <b>Margem de ameaça</b>, <b>Multiplicador de crítico</b> e <b>Passo de dano</b> alteram as armas — escolha em <i>Aplica-se a</i> se vale para <b>todas</b> as armas ou só para <b>uma</b>. Em itens, <i>Ativo quando</i> define se o efeito vale <b>sempre</b> (passivo) ou só com o item <b>empunhado/vestido</b>. Fórmulas: <code>@nivel</code>, <code>@meio</code>, <code>@car</code>, <code>@nivel/2</code>${F.some(x=>x.t=='parc')?', <code>@pn</code> (nível do parceiro)':''}.</p>
   <datalist id="dl-grant">${[...new Set((CAT().pod||[]).map(p=>p.n))].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="row aubar"><input type="search" id="auq" placeholder="Buscar poder, magia, item ou parceiro…" value="${esc(UI.auq||'')}" aria-label="Buscar fonte"><label class="chk"><input type="checkbox" id="auall" ${UI.auall?'checked':''}>mostrar também os sem automação</label><span class="grow"></span><button type="button" class="mini" data-autg="all" title="Abrir todas as automações da lista">▾ Expandir tudo</button><button type="button" class="mini" data-autg="none" title="Recolher todas as automações da lista">▸ Minimizar tudo</button></div>
   ${com.map(x=>autFonteHTML(x.t,x.o,B,f)).join('')||`<p class="dica">${F.length?'Nenhuma fonte com automação'+(q?' para essa busca':' ainda')+'. Marque “mostrar também os sem automação” ou busque pelo nome.':'Adicione poderes, magias, itens ou parceiros à ficha primeiro.'}</p>`}
   ${todos&&sem.length?`<div class="gh">Sem automação${sem.length>40?' (40 primeiros)':''}</div>${sem.slice(0,40).map(x=>autFonteHTML(x.t,x.o,B,f)).join('')}`:''}</div></div>
- <div class="col"><div class="card"><h3>Total automático por alvo</h3>${ordem.length?`<table class="ct"><tbody>${ordem.map(k=>{const L=R[k],tot=L.reduce((a,x)=>a+x.v,0),[alvo,esc_]=k.split('|'),er=escRot(f,esc_);return `<tr><th>${esc(AU_L[alvo]||alvo)}${er?` <em class="aesc">só ${esc(er)}</em>`:''}<small>${L.map(x=>esc(x.n)+' '+sgn(x.v)).join(' · ')}</small></th><td><b>${sgn(tot)}</b></td></tr>`}).join('')}</tbody></table>
+ <div class="col"><div class="card"><h3>Total automático por alvo</h3>${ordem.length?`<table class="ct"><tbody>${ordem.map(k=>{const L=R[k],tot=L.reduce((a,x)=>a+x.v,0),[alvo,esc_]=k.split('|'),er=escRot(f,esc_);return `<tr><th>${esc(alvoRot(f,alvo))}${er?` <em class="aesc">só ${esc(er)}</em>`:''}<small>${L.map(x=>esc(x.n)+' '+sgn(x.v)).join(' · ')}</small></th><td><b>${sgn(tot)}</b></td></tr>`}).join('')}</tbody></table>
   <p class="dica">Deslocamento total: <b>${num(f.desl)+(D.E.desl||0)} m</b> · RD total: <b>${D.rd}</b> · PV máx.: <b>${D.pvMax}</b> · PM máx.: <b>${D.pmMax}</b></p>`:'<p class="dica">Nada ativo. Os efeitos ligados aparecem aqui, já somados.</p>'}</div>
   ${autArmasHTML(D)}</div></div>`}
 
@@ -197,7 +199,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d)retu
  if(el.id=='auall'){UI.auall=el.checked;autRender(!!el.closest('#vtmf'));return}
  if(!d.au)return;const {mini,f}=autCtx(el);if(!f)return;const o=autFonte(f,d.t,d.id);if(!o)return;
  if(d.au=='on'){o.on=el.checked;if(el.checked)delete o.on}
- else if(d.au=='preset'){const p=AU_PRE[+el.value];if(!p)return;const ne={alvo:p[1],v:p[2]};if(AU_ARMA.has(p[1])&&d.t=='inv'&&o.tipo=='arma')ne.esc='self';(o.au=o.au||[]).push(ne)}
+ else if(d.au=='preset'){const p=auPre(f)[+el.value];if(!p)return;const ne={alvo:p[1],v:p[2]};if(AU_ARMA.has(p[1])&&d.t=='inv'&&o.tipo=='arma')ne.esc='self';(o.au=o.au||[]).push(ne)}
  else if(d.au=='alvo'){const ef=o.au[+d.i];ef.alvo=el.value;if(!AU_ARMA.has(el.value))delete ef.esc}
  else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}

@@ -182,7 +182,7 @@ function rxCcHTML(f){const R=f.rx,d=RXCC;if(!d)return '';
  <label class="fld">Descrição<textarea data-ccf="t" rows="3" maxlength="600" placeholder="O que a complicação faz na mesa">${esc(d.t)}</textarea></label>
  <label class="chk"><input type="checkbox" data-ccf="dag" ${d.dag?'checked':''}> † Comportamental (violar = perde todos os PM até o próximo dia)</label>
  <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><select id="cc-k" aria-label="Efeito numérico">${opts}</select><input id="cc-v" type="number" step="1" value="-1" style="width:70px" aria-label="Valor (negativo = penalidade)"><button type="button" data-cc="add">＋ Penalidade/bônus</button></div>
- <p class="dica">Penalidades usam número negativo (ex.: −2). Entram sozinhas na ficha e no total automático.</p>
+ 
  <ul class="ap">${lin||'<li class="mut">Sem efeito numérico ainda.</li>'}</ul>
  <div class="row"><button type="button" class="pri" data-cc="save">Salvar complicação</button><button type="button" data-cc="cancel">Cancelar</button></div></div>`}
 function rxAtivos(f){const L=[],R=f.rx;
@@ -248,7 +248,7 @@ function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0]));
  let h='';
  if(!ativas.length)return `<div class="card"><h3>⚖️ Regras opcionais</h3><p class="dica">Nenhuma regra opcional ligada. Abra a aba <b>⚖️ Regras</b> no topo do site para ativar (complicações, idades, objetivos, papéis, lesões…).</p><button class="pri" data-rx="irregras">Ir para as regras da mesa</button></div>`;
  const ef=rxAtivos(f);
- h+=sec('Efeitos automáticos das regras',ef.length||rxOn('defepica')||R.les?`<ul class="ap">${ef.map(x=>`<li><b>${esc(x.n)}</b> — ${Object.entries(x.fx||{}).map(([k,v])=>rxFxTxt(k,v)).join(', ')||'<i>sem efeito numérico</i>'}</li>`).join('')}${rxOn('defepica')&&!f.aj.meioDef?`<li><b>Defesa Épica</b> — Defesa +${D.meio}</li>`:''}${R.les&&(rxOn('lesoes')||rxOn('morte'))?`<li><b>Lesões</b> — −${2*R.les} em todas as perícias</li>`:''}</ul><p class="dica">Já somados à ficha. Efeitos sem número (condições, rolagens) aparecem na descrição de cada item abaixo.</p>`:'<p class="dica">Nada aplicado ainda.</p>');
+ h+=sec('Efeitos automáticos das regras',ef.length||rxOn('defepica')||R.les?`<ul class="ap">${ef.map(x=>`<li><b>${esc(x.n)}</b> — ${Object.entries(x.fx||{}).map(([k,v])=>rxFxTxt(k,v)).join(', ')||'<i>sem efeito numérico</i>'}</li>`).join('')}${rxOn('defepica')&&!f.aj.meioDef?`<li><b>Defesa Épica</b> — Defesa +${D.meio}</li>`:''}${R.les&&(rxOn('lesoes')||rxOn('morte'))?`<li><b>Lesões</b> — −${2*R.les} em todas as perícias</li>`:''}</ul>`:'<p class="dica">Nada aplicado ainda.</p>');
  if(rxOn('idade')){const F=FAIXAS[R.idade]||FAIXAS.jovem,mx=rxMult(f.raca),n=F.k,opts=COMPI.map(c=>[c[0],c[0]]);
   h+=sec('Idade',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${sel('idade','Faixa etária',Object.entries(FAIXAS).map(([k,v])=>[k,`${v.n} (${rxFaixa(f,k)})`]),R.idade)}</div>
   <label class="chk"><input type="checkbox" data-rx="chk" data-id="rejuv" ${R.rejuv?'checked':''}> ✨ Rejuvenescer: remove penalidades e complicações de idade, mantém os bônus</label>

@@ -121,7 +121,7 @@ function pzResultado(m,onde){
  const gen=m.sexo=='m'?pen:m.sexo=='i'?pen+'<br>'+vag('gen2'):vag('gen');
  const sel=i=>`<select data-pze="c${i}" data-onde="${onde}" aria-label="Medida de ${PZ_AREAS[i]}">${t.medidas.map((x,j)=>`<option value="${j+1}"${Math.min(m.corpo[i],t.medidas.length)==j+1?' selected':''}>${j+1}) ${x[0]}</option>`).join('')}</select>`;
  return `<div class="rxo">${gen}<br>Ânus: ${num('anus',m.anus)} cm (circunferência ${q(m.anus/3)} cm)<div class="rxt"><table><tr><th>Área</th><th>Medida</th><th>Efeito</th></tr>${PZ_AREAS.map((a,i)=>`<tr><td>${a}</td><td>${sel(i)}</td><td>${esc(t.medidas[Math.min(m.corpo[i],t.medidas.length)-1][1][i])}</td></tr>`).join('')}</table></div>
- <p class="dica">Cada medida pode ser trocada à mão; sortear de novo refaz todas.</p>${pzEfeitosHTML(m,onde)}</div>`}
+ ${pzEfeitosHTML(m,onde)}</div>`}
 function pzSorteioHTML(m,onde){
  const s=(k,l,o)=>fld(l,`<select data-pzm="${k}" data-onde="${onde}">${optsOf(o,m[k])}</select>`);
  return `<div class="pz-calc">${s('sexo','Sexo',[['f','Feminino'],['m','Masculino'],['i','Intersexo (ambos os sexos)']])}${s('porte','Tamanho',Object.entries(PZ_PORTE))}${s('mod','Modificador de raça',[['','Nenhum'],...pzT().racas.map((r,i)=>[String(i),r[0]+' ('+r[1]+')'])])}${s('dens','Densidade corporal',[['baixa','Baixa'],['media','Média'],['alta','Alta']])}<button class="pri" data-pzr="${onde}">🎲 Sortear medidas</button>${m.corpo?'':`<button data-pzman="${onde}" title="Escolher cada medida sem sortear">✍️ Definir à mão</button>`}</div>${pzResultado(m,onde)}`}
@@ -145,7 +145,7 @@ function pzFichaHTML(f){
  const m=f.pz||{};
  const ok=`<label class="rxr"><input type="checkbox" data-pzm="adulto" data-onde="ficha" ${m.adulto?'checked':''}> Este personagem é adulto (18 anos ou mais)</label>`;
  if(!m.adulto)return card(ok);
- return card(ok+pzSorteioHTML(Object.assign({sexo:'f',porte:['min','gra','eno','col'].includes(f.tam)?f.tam:'normal',mod:pzModRaca(f.raca),dens:'media'},m),'ficha')+'<p class="dica">As medidas ficam salvas na ficha. Os efeitos só são somados se você marcar “Somar os efeitos na ficha”.</p>')}
+ return card(ok+pzSorteioHTML(Object.assign({sexo:'f',porte:['min','gra','eno','col'].includes(f.tam)?f.tam:'normal',mod:pzModRaca(f.raca),dens:'media'},m),'ficha')+'')}
 const pzRxOriginal=rxFichaHTML;
 rxFichaHTML=(f,D)=>pzRxOriginal(f,D)+pzFichaHTML(f);
 

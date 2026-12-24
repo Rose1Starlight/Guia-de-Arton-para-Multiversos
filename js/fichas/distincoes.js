@@ -24,7 +24,7 @@ function distHTML(f){
 
 function distBioHTML(f){
  const ids=dstIds(f),op=UI.distOpen||(UI.distOpen={}),fil=UI.distF||'todos';
- if(!ids.length)return `<div class="card dst-card"><h3>Distinção</h3><p class="dica">Nenhuma distinção escolhida. Escolha no cabeçalho da ficha (campo “Distinção”) para ver aqui a admissão, a marca e os poderes.</p></div>`;
+ if(!ids.length)return `<div class="card dst-card"><h3>Distinção</h3><p class="dica">Nenhuma distinção escolhida.</p></div>`;
  const niv=dstNivel(f);
  const bar=`<div class="dst-bar"><div class="seg" role="group" aria-label="Filtrar poderes">${[['todos','Todos'],['ficha','Na ficha'],['livres','Disponíveis']].map(([k,l])=>`<button class="mini${fil==k?' pri':''}" data-a="distfil" data-id="${k}">${l}</button>`).join('')}</div><span class="grow"></span><button class="mini" data-a="distexp" title="Abrir o texto de todos os poderes">▾ Expandir poderes</button><button class="mini" data-a="distmin" title="Fechar o texto de todos os poderes">▸ Minimizar</button></div>`;
  return (niv<5?`<div class="dst-warn">⚠️ Só personagens de patamar veterano (5º nível ou mais) podem obter poderes de distinção.</div>`:'')+bar+ids.map((id,ix)=>{const d=dstGet(id),n=dstCont(f,d),mk=d.marca,tmk=dstTem(f,d,mk.n,true),ok=!!(f.distOk||{})[id];

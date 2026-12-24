@@ -209,7 +209,7 @@ function derive(f){
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
   return {bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
- return {E,nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
+ return {E,cds:typeof cdsCalc=='function'?cdsCalc(f,E):{},nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];

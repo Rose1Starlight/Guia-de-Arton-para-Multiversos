@@ -56,7 +56,7 @@ function encModal(f,it){const S=UI.enc;if(!S||S.id!=it.id)return;
   return ''};
  const custo=encCusto(usados),base=('pb' in it)?it.pb:it.p;
  modal(`<div class="topo"><h2>🔮 Encantos — ${esc(it.n)}</h2><button data-fechar>✕</button></div>
- <p class="dica">Marque <b>quantos encantos quiser</b> (sem limite por item; alguns contam como dois). Os marcados com ⚙️ ligam os efeitos <b>automaticamente</b> na aba Automação do item. Os demais (dano extra de elemento, custo em PM, condições) ficam só como descrição.</p>
+ 
  <div class="mellist">${L.map(m=>{const on=has(m.n),bl=bloqueio(m),au=!!ENC_REGRAS[m.n];
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-enc="chk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n.replace(/\s*\(encanto opcional\)/,' (opcional)'))}</b>${encSlots(m)>1?' <small>(conta como 2)</small>':''}${au?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label><small class="dica">${esc(melResumo(m.txt)).replace(/\s*Pré-requisito:.*$/,'').slice(0,260)}</small></div>`}).join('')||'<p class="dica">Só armas, armaduras e escudos recebem encantos. Mude o tipo do item em ✎ Editar.</p>'}</div>
  <p class="dica" style="margin-top:8px">Preço base ${base==null?'—':T(base)}${num(it.pm)?' + melhorias '+T(it.pm):''} + encantos ${T(custo)} · ${usados} encanto${usados==1?'':'s'}${usados?' · CD de Ofício +'+encCD(usados):''}</p>

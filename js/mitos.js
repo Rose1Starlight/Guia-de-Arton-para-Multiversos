@@ -80,7 +80,7 @@ function mtCardHTML(){
  <div class="rxo mt-msg ${st}">${msg}</div>
  <details class="mt-det"><summary>Onde está o arquivo?</summary>
   <div class="row"><input type="text" id="mt-url" value="${esc(MT.url)}" spellcheck="false" aria-label="Endereço do arquivo do Mitos"><button class="mini" data-mt="url">Salvar e recarregar</button><button class="mini" data-mt="padrao">Padrão</button></div>
-  <p class="dica">Padrão: <code>${MT_URL_PADRAO}</code> (pasta ao lado do <code>index.html</code>). Se publicar o Mitos num repositório à parte, cole aqui o endereço do arquivo vindo de um servidor que entregue JavaScript (GitHub Pages ou jsDelivr — o link “raw.githubusercontent.com” não funciona como script).</p></details></div>`}
+  </details></div>`}
 
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.mt=='tog'){el.checked?mtLigar():mtDesligar()}});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-mt]');if(!el||el.tagName=='INPUT')return;

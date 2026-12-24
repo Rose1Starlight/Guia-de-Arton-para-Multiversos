@@ -61,7 +61,7 @@ function simHTML(f){const S=f.calc.sim;
  return `<details class="card simc${S.on?' on':''}" data-cwd="sim"${cwAberto('sim')}><summary><b>🧪 Simular nível e atributos</b>${S.on?' <span class="ptag">simulação ligada</span>':''}</summary>
  <label class="chk" style="margin:8px 0"><input type="checkbox" data-c="sim.on" data-cs="1" ${S.on?'checked':''}> Usar os valores de teste abaixo (a ficha não é alterada)</label>
  <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))">${cfld('Nível (vazio = o da ficha)',cn('sim.niv',S.niv,'data-blank="1" min="1" max="20" placeholder="ficha"'))}${ATR.map(a=>cfld(a[1]+' (±)',cn('sim.atr.'+a[0],S.atr[a[0]]||0))).join('')}</div>
- <p class="dica">Os números somam ao atributo da ficha (ex.: +2 em Força). Serve para ver “e se eu estivesse no 10º nível, com Força 5?”. Vale para as duas calculadoras.</p>
+ 
  <div class="row"><button class="mini" data-ca="simzero">Zerar simulação</button></div></details>`}
 
 /* =====================================================================
@@ -170,7 +170,7 @@ function cwSelHTML(f,M){const W=f.calc.w,inv=f.inv.filter(i=>i.tipo=='arma').sor
 
 /* melhorias e encantos de teste (mesmas regras das janelas ✨ e 🔮 do inventário) */
 function cwMelHTML(f,M){const W=f.calc.w,it=M.it;
- if(!it)return `<div class="card"><h3>✨ Melhorias · 🔮 Encantos · material</h3><p class="dica">Escolha uma arma da ficha ou do catálogo para testar melhorias, encantos e materiais especiais nela. Nada muda no inventário até você pedir.</p></div>`;
+ if(!it)return `<div class="card"><h3>✨ Melhorias · 🔮 Encantos · material</h3></div>`;
  const sm=W.mel||[],se=W.enc||[],has=n=>sm.some(x=>x.n==n),hasE=n=>se.includes(n);
  const encDe=n=>ITEMS.find(m=>m.n==n&&/^Encantos/.test(m.c))||{},usados=se.reduce((a,n)=>a+encSlots(encDe(n)),0);
  const bM=m=>{if(has(m.n))return '';const pr=MEL_REQ[m.n];if(pr&&!pr.every(p=>has(p)))return 'exige '+pr.map(melNome).join(', ');
@@ -183,7 +183,7 @@ function cwMelHTML(f,M){const W=f.calc.w,it=M.it;
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-cw="melchk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n)}</b>${au?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label>${ex}<small class="dica">${esc(melResumo(m.txt)).slice(0,200)}</small></div>`}).join('');
  const eRows=encLista(it).map(m=>{const on=hasE(m.n),bl=bE(m);
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-cw="encchk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n.replace(/\s*\(encanto opcional\)/,' (opcional)'))}</b>${encSlots(m)>1?' <small>(conta como 2)</small>':''}${ENC_REGRAS[m.n]?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label><small class="dica">${esc(melResumo(m.txt)).replace(/\s*Pré-requisito:.*$/,'').slice(0,200)}</small></div>`}).join('');
- const efs=(it.au||[]).filter(e=>e.alvo!='grant').map(e=>`${esc(AU_L[e.alvo]||e.alvo)} ${sgn(efVal(f,e.v))}`);
+ const efs=(it.au||[]).filter(e=>e.alvo!='grant').map(e=>`${esc(alvoRot(f,e.alvo))} ${sgn(efVal(f,e.v))}`);
  const dono=!String(W.src).startsWith('cat:');
  return `<div class="card"><h3>✨ Melhorias · 🔮 Encantos · material <span class="acc mut2">${esc(it.n)}</span></h3>
  <p class="dica">Testa na arma escolhida (cópia). Efeitos marcados com ⚙️ entram no cálculo sozinhos${efs.length?': <b>'+efs.join(' · ')+'</b>':''}. ${it.p!=null?'Preço do item: <b>'+T(it.p)+'</b>.':''}</p>
@@ -196,14 +196,14 @@ function armaUI(f,D){const W=f.calc.w,M=armaModel(f,D),custom=M.sid=='custom';
  return `${simHTML(f)}<div class="main2"><div class="col">
  <div class="card"><h3>⚔️ Arma</h3>${cfld('Arma (da ficha ou do catálogo)',cwSelHTML(f,M))}
  ${custom?`<div class="fgrid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${cfld('Dano (ex.: 1d8)',ctx('w.dano',W.dano))}${cfld('Ameaça (19, 18…)',cn('w.critA',W.critA,'min="2" max="20"'))}${cfld('Multiplicador',cn('w.critM',W.critM,'min="2" max="6"'))}${cfld('Perícia de ataque',csel('w.atq',[['luta','Luta'],['pont','Pontaria']],W.atq))}${cfld('Atributo no dano',csel('w.datr',[['','(nenhum)'],...ATR.map(a=>[a[0],a[2]])],W.datr))}${cfld('Bônus de ataque',cn('w.ba',W.ba))}${cfld('Bônus de dano',cn('w.bd',W.bd))}</div>`
-  :`<p class="dica">${String(W.src).startsWith('cat:')?'Arma do catálogo, <b>fora da ficha</b>: usa seus atributos, perícias e efeitos ativos como se ela estivesse empunhada.':'Usa os valores da ficha (perícia, atributo, bônus da arma e efeitos ativos).'} Escolha “personalizada” para montar uma arma do zero.</p>`}</div>
+  :``}</div>
  ${cwMelHTML(f,M)}
  <div class="card"><h3>Bônus e modificadores <span class="acc">${cMacSel(f,'w')} <button class="mini" data-ca="wfx" title="Escrever uma macro (fórmula) direto aqui">✍️ Escrever</button>${W.mods.length?' <button class="mini" data-ca="wclr" title="Remover todos os bônus e modificadores">🗑 Limpar todos</button>':''} <select data-cadd="w" aria-label="Adicionar modificador"><option value="">＋ Adicionar…</option>${WPRE.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('')}</select></span></h3>
  <input type="text" list="cw-pods" data-cpod="w" placeholder="＋ Poder do catálogo (anota o texto; preencha os números)…" aria-label="Poder do catálogo" style="width:100%;margin-bottom:8px">${podDL()}
- ${mods||'<p class="dica">Nenhum. Adicione poderes e situações (Ataque Poderoso, Furtivo, flanquear, passo de dano…). Os valores são editáveis — ajuste ao seu nível.</p>'}</div>
+ ${mods||'<p class="dica">Nenhum modificador.</p>'}</div>
  <div class="card"><h3>Alvo e rodada</h3><div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${cfld('Defesa do alvo',cn('w.def',W.def))}${cfld('Redução de dano (RD)',cn('w.rd',W.rd,'min="0"'))}${cfld('Dano sofrido',csel('w.mult',[[0,'Imune (×0)'],[0.5,'Metade (×½)'],[1,'Normal (×1)'],[1.5,'Vulnerável (×1,5)'],[2,'Dobro (×2)']],W.mult))}${cfld('Ataques na rodada',cn('w.n',W.n,'min="1"'))}</div>
  <div class="fgrid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${cfld('🎲 Rolar vários d20 (ataque)',csel('w.pool',CW_POOL,W.pool||'','data-cs="1" aria-label="Rolar vários d20 no ataque"'),'Rola mais de um d20 no teste de ataque e fica com o melhor, o pior, ou descarta o menor/maior')}${W.pool?cfld('Quantos d20',cn('w.pn',W.pn||2,'min="2" max="10"')):''}</div>
- ${W.pool?`<p class="dica">Vale para o botão <b>⚔️ Atacar</b> e para a chance de acerto. Descartar o menor/maior soma os d20 que sobram (com 2 dados, fica um só).</p>`:''}</div>
+ ${W.pool?``:''}</div>
  </div><div class="col"><div class="card"><h3>Resultado — ${esc(M.b.n)}</h3><div id="cw-out">${armaOutHTML(f,D)}</div></div>
  ${rollsCard()}</div></div>`}
 
@@ -294,14 +294,14 @@ function magUI(f,D){const M=f.calc.m,p=magSel(f),mm=magModel(f,D);
  <div class="card"><h3>✨ Magia</h3><input type="search" id="cmq" placeholder="Filtrar o catálogo por nome…" value="${esc(UI.mq2||'')}" aria-label="Filtrar catálogo" style="width:100%;margin-bottom:6px">${cfld('Magia (da ficha ou do catálogo)',`<select data-c="m.src" data-cs="1"><option value="">— Magia manual —</option>${gr}</select>`)}
  <div class="fgrid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${cfld('Círculo',csel('m.ci',[1,2,3,4,5].map(c=>[c,`${c}º — ${CIRC_CUSTO[c]} PM`]),mm.ci,'data-cs="1"'),'O custo base depende do círculo: 1º=1, 2º=3, 3º=6, 4º=10, 5º=15 PM')}${cfld('Custo base (PM)',cn('m.base',M.base,`data-blank="1" min="0" placeholder="auto: ${mm.base}"`),'Deixe vazio para usar o custo do círculo')}
  ${p?(mm.sust?cfld('Rodadas sustentadas',cn('m.rodadas',M.rodadas,'min="0"'),'Manutenção: 1 PM por rodada'):''):cfld('Nome',ctx('m.nome',M.nome))+cfld('Dano (ex.: 6d6 fogo)',ctx('m.dano',M.dano))}</div>
- ${p&&String(M.src).startsWith('c:')?`<div class="row" style="margin-top:6px"><button class="mini" data-ca="mlearn">＋ Aprender na ficha</button><small class="mut2">magia do catálogo, ainda fora da ficha</small></div>`:''}${p?`<p class="dica">${esc(MTIPO[p.t]||'')} · ${ESC[p.es]?esc(ESC[p.es])+' · ':''}${esc(EXEC[p.e]||'')} · CD ${mm.cd}${p.rs?' · '+esc(p.rs):''}</p>`:`<p class="dica">Escolha uma magia da ficha (aba Magias → “Do catálogo”) para carregar aprimoramentos e dano, ou preencha manualmente.</p>`}</div>
+ ${p&&String(M.src).startsWith('c:')?`<div class="row" style="margin-top:6px"><button class="mini" data-ca="mlearn">＋ Aprender na ficha</button><small class="mut2">magia do catálogo, ainda fora da ficha</small></div>`:''}${p?`<p class="dica">${esc(MTIPO[p.t]||'')} · ${ESC[p.es]?esc(ESC[p.es])+' · ':''}${esc(EXEC[p.e]||'')} · CD ${mm.cd}${p.rs?' · '+esc(p.rs):''}</p>`:``}</div>
  ${p?`<div class="card"><h3>Aprimoramentos <span class="acc mut2">use +/− (vale repetir quando a regra permitir)</span></h3>${aps}</div>`:''}
  <div class="card"><h3>Modificadores de custo e dano <span class="acc">${cMacSel(f,'m')} <button class="mini" data-ca="mfx" title="Escrever uma macro (fórmula) direto aqui">✍️ Escrever</button>${M.mods.length?' <button class="mini" data-ca="mclr" title="Remover todos os modificadores">🗑 Limpar todos</button>':''} <select data-cadd="m" aria-label="Adicionar modificador"><option value="">＋ Adicionar…</option>${(()=>{let i=0;return MPRE.map(g=>`<optgroup label="${g[0]}">${g[1].map(x=>`<option value="${i++}">${x[0]}</option>`).join('')}</optgroup>`).join('')})()}</select></span></h3>
- ${mods||'<p class="dica">Metamagias, reduções de custo (Foco em Magia, racial…) e aprimoramentos manuais. Valores negativos reduzem o custo; a coluna “Dano extra” soma dados ao dano.</p>'}
+ ${mods||''}
  <div class="cfg" style="margin-top:10px"><label><input type="checkbox" data-c="m.half" ${M.half?'checked':''}>Custo pela metade (Alta Arcana / Artista Completo)</label><label><input type="checkbox" data-c="m.ritual" data-cs="1" ${M.ritual?'checked':''}>Celebrar Ritual (dobra o limite de PM)</label></div>
  <div class="fgrid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${cfld('Bônus no limite de PM',cn('m.limExtra',M.limExtra),'Ex.: Magia Ilimitada soma o atributo-chave')}${cfld('Dano fixo extra',cn('m.flat',M.flat),'Somado ao dano da magia')}${cfld('Dados extras (ex.: 1d6)',ctx('m.extra',M.extra))}</div>
  <input type="text" list="cw-pods" data-cpod="m" placeholder="＋ Poder do catálogo (anota o texto; preencha PM/dano/CD)…" aria-label="Poder do catálogo" style="width:100%;margin-top:8px">${podDL()}
- <p class="dica">Ordem do custo: base + aprimoramentos + aumentos → reduções → pela metade; mínimo de 1 PM.</p></div>
+ </div>
  </div><div class="col">
  <div class="card"><h3>🔷 Gasto de PM — ${esc(mm.nome)}</h3><div id="cm-pm">${magPMHTML(f,D)}</div></div>
  <div class="card"><h3>💥 Dano / efeito</h3><div id="cm-dmg">${magDmgHTML(f,D)}</div></div>
@@ -431,7 +431,7 @@ function mxUI(f){const M=mxEst(f),D=derive(f),V=mcVars(f,D),sk=skillList(f),L=f.
   <div class="acoes"><button class="pri" data-ca="mxroll">🎲 Rolar</button><button data-ca="mxsave" title="Guarda esta fórmula na aba Macros, com nome, grupo e custo">💾 Salvar como macro</button></div>
   <div class="mxrow mxh" id="cx-hist">${mxHistHTML(f)}</div></div></div>
  <div class="col"><div class="card"><h3>Macros salvas <span class="acc"><select id="mc-ex" aria-label="Adicionar exemplo"><option value="">＋ Exemplo…</option>${MC_EX.map((x,i)=>`<option value="${i}">${esc(x[0])}</option>`).join('')}</select> <button class="pri mini" data-a="mcnew">＋ Nova macro</button></span></h3>
-  <div class="mxlist">${L.length?grupos.map(g=>`<div class="mcg"><div class="gh">${g?esc(g):'Sem grupo'}</div>${L.filter(m=>(m.g||'').trim()==g).map(m=>mcCard(m,V,f)).join('')}</div>`).join(''):'<p class="dica">Nenhuma macro salva. Crie uma, escolha um exemplo ou digite uma fórmula ao lado e use “Salvar como macro”.</p>'}</div></div>
+  <div class="mxlist">${L.length?grupos.map(g=>`<div class="mcg"><div class="gh">${g?esc(g):'Sem grupo'}</div>${L.filter(m=>(m.g||'').trim()==g).map(m=>mcCard(m,V,f)).join('')}</div>`).join(''):'<p class="dica">Nenhuma macro salva.</p>'}</div></div>
   ${rollsCard()}</div></div>`}
 
 function mxInserir(txt){const t=$('cx-x');if(!t)return;let a=t.value.length,b=a;

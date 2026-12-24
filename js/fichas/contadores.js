@@ -42,8 +42,8 @@ function contHTML(f){const L=contLista(f);
   <div class="big"><input type="number" min="0" data-p="cont.${i}.v" value="${c.v}" aria-label="${esc(contNome(c))}: valor atual"><span class="mx">/</span><input type="number" min="0" data-p="cont.${i}.max" value="${c.max}" aria-label="${esc(contNome(c))}: valor máximo"></div>
   <div class="acao"><button data-ct="menos" data-id="${c.id}" aria-label="Menos um">−</button><button data-ct="mais" data-id="${c.id}" aria-label="Mais um">＋</button><button data-ct="encher" data-id="${c.id}" title="Volta ao máximo">↺ Encher</button><button data-ct="zerar" data-id="${c.id}">Zerar</button><button class="mini" data-ct="del" data-id="${c.id}" title="Remover este contador" aria-label="Remover contador">✕</button></div></div>`;
  return `<div class="card"><h3>Contadores <span class="acc"><button class="pri mini" data-ct="novo">＋ Contador</button></span></h3>
- ${L.length?`<div class="res ctg">${L.map(box).join('')}</div>`:'<p class="dica">Nenhum contador. Crie um para controlar cargas de chi, cargas marciais, arcanas… com o nome e os valores que quiser.</p>'}
- <p class="dica">Em ✎ Editar de um poder, magia ou item, escolha em “Gasta contadores” quais deles e quanto gastar: o botão Usar/Lançar desconta na hora.</p></div>`}
+ ${L.length?`<div class="res ctg">${L.map(box).join('')}</div>`:'<p class="dica">Nenhum contador.</p>'}
+ </div>`}
 
 /* faixa compacta (abas Poderes e Magias) */
 const contBarIn=f=>contLista(f).map(c=>`<span class="ctchip"><b>${esc(contNome(c))}</b><button data-ct="menos" data-id="${c.id}" aria-label="Menos um">−</button><span class="ctv">${c.v}${c.max?'/'+c.max:''}</span><button data-ct="mais" data-id="${c.id}" aria-label="Mais um">＋</button></span>`).join('');
@@ -59,7 +59,7 @@ function gcRowHTML(f,g){const L=contLista(f);let ops=`<option value="">— conta
  if(g.c&&!L.some(c=>c.id==g.c))ops+=`<option value="${esc(g.c)}" selected>(removido)</option>`;
  return `<div class="gcrow"><select class="gcs" aria-label="Contador gasto">${ops}</select><input class="gcq" type="number" min="1" step="1" value="${Math.max(1,+g.q||1)}" aria-label="Quantidade gasta"><button type="button" class="mini" data-ct="gcdel" aria-label="Tirar este gasto">✕</button></div>`}
 function gcEditHTML(f,gc){if(!f)return '';
- return `<div class="gcw"><div class="gh">Gasta contadores (opcional)</div>${contLista(f).length?`<div class="gcl">${(gc||[]).map(g=>gcRowHTML(f,g)).join('')}</div><button type="button" class="mini" data-ct="gcadd">＋ Gasto</button> <small class="mut2">Descontado junto com os PM ao usar.</small>`:'<p class="dica">Crie um contador na aba Principal (card “Contadores”) para poder gastá-lo aqui.</p>'}</div>`}
+ return `<div class="gcw"><div class="gh">Gasta contadores (opcional)</div>${contLista(f).length?`<div class="gcl">${(gc||[]).map(g=>gcRowHTML(f,g)).join('')}</div><button type="button" class="mini" data-ct="gcadd">＋ Gasto</button> <small class="mut2">Descontado junto com os PM ao usar.</small>`:'<p class="dica">Nenhum contador criado.</p>'}</div>`}
 function lerGC(){if(!document.querySelector('#modal .gcl'))return null;
  return [...document.querySelectorAll('#modal .gcrow')].map(r=>({c:r.querySelector('.gcs').value,q:Math.max(1,Math.round(num(r.querySelector('.gcq').value))||1)})).filter(g=>g.c)}
 

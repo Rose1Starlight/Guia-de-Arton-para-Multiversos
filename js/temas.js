@@ -133,7 +133,7 @@ function temasModal(){
  <div class="skins" role="group" aria-label="Temas dos deuses">${SKINS.filter(x=>ehDeus(x[0])).map(btnSkin).join('')}</div>
  <div class="mut2" style="margin-top:14px">Outros temas</div>
  <div class="skins" role="group" aria-label="Paleta">${SKINS.filter(x=>!ehDeus(x[0])).map(btnSkin).join('')}</div>
- <p class="dica">Todos os temas têm versão escura e clara. O botão ◐ Modo do topo alterna rapidamente entre elas.</p></div>`);$('modal').classList.add('dlg-temas')}
+ </div>`);$('modal').classList.add('dlg-temas')}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-tm]');if(!b)return;
