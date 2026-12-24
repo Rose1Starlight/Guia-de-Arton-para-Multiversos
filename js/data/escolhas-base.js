@@ -30,7 +30,7 @@
  grupo('Arcanista',{g:'arcanista-caminho',n:'Caminho do Arcanista',a:'Caminho do Arcanista',q:[[1,1]],nota:'Escolha permanente: bruxo, feiticeiro ou mago.'},
   ['Bruxo','Feiticeiro','Mago'].map(k=>({de:'Caminho do Arcanista: '+k})));
  grupo('Arcanista',{g:'arcanista-linhagem',n:'Linhagem (feiticeiro)',a:'Caminho do Arcanista: Feiticeiro',q:[[1,1]],rq:['Caminho do Arcanista: Feiticeiro'],nota:'Só para o caminho do feiticeiro. O texto da linhagem traz as heranças básica, aprimorada e superior.'},
-  ['Dracônica','Feérica','Rubra'].map(k=>({de:'Linhagem '+k})));
+  ['Dracônica','Feérica','Rubra'].map(k=>({de:'Linhagem '+k})).concat({n:'Linhagem Abençoada',f:'DdA p. 33',d:'• Básica: escolha um deus maior (não pode ser mudado). Você aprende uma magia divina de 1º círculo e pode aprender magias divinas de 1º círculo como magias de feiticeiro. No 2º nível, recebe um poder concedido do deus escolhido, aprovado pelo mestre, sem precisar ser devoto (mas pode ser devoto desse ou de outro deus). • Aprimorada: suas magias divinas de círculo igual ou menor que sua Sabedoria custam –1 PM e você pode aprender magias divinas de 2º e 3º círculos como magias de feiticeiro. • Superior: você recebe +1 em Sabedoria e aprende uma magia divina de cada círculo a que tenha acesso, limitado por sua Sabedoria; a cada dia, após descansar, pode trocá-las por outras dos mesmos círculos. Pode aprender magias divinas de 4º e 5º círculos como magias de feiticeiro. • Feiticeiros abençoados sempre podem ser devotos do deus da linhagem.'}));
  ['Dracônica','Feérica','Rubra'].forEach(k=>['Básica','Aprimorada','Superior'].forEach(t=>{const p=hab('Arcanista',`Linhagem ${k} ${t}`);if(p)p.na=true}));
  /* Paladino */
  grupo('Paladino',{g:'paladino-bencao',n:'Bênção da Justiça',a:'Bênção da Justiça',q:[[5,1]],nota:'Escolha permanente no 5º nível.'},
@@ -73,6 +73,8 @@
  const DANOS=['Ácido','Eletricidade','Fogo','Frio'];
  grupo('Arcanista',{g:'arcanista-dano',n:'Tipo de dano da linhagem',a:'Linhagem Dracônica',q:[[1,1]],rq:['Linhagem Dracônica'],nota:'Escolha um tipo de dano (ácido, eletricidade, fogo ou frio).'},
   DANOS.map(d=>({n:'Linhagem Dracônica: '+d,d:`Tipo de dano da sua linhagem dracônica: ${d.toLowerCase()}. Você recebe redução de dano 5 a esse tipo (herança básica).`})));
+ grupo('Arcanista',{g:'arcanista-deus',n:'Deus da linhagem abençoada',a:'Linhagem Abençoada',q:[[1,1]],rq:['Linhagem Abençoada'],nota:'Escolha um deus maior; não pode ser mudado.'},
+  MAIORES.map(d=>({n:'Linhagem Abençoada: '+d,f:'DdA p. 33',d:`Deus da sua linhagem abençoada: ${d}. No 2º nível, escolha com o mestre um poder concedido dele: ${conc(d).join(', ')||'—'}.`})));
  const energia=cn=>grupo(cn,{g:cn.toLowerCase()+'-energia',n:'Energia canalizada',a:'Devoto Fiel',q:[[1,1]],rq:[`Devoção (${cn}): Panteão`],nota:'Quem cultua o Panteão canaliza energia positiva ou negativa; uma vez feita, a escolha não pode ser mudada.'},
   ['Positiva','Negativa'].map(e=>({n:`Energia (${cn}): ${e}`,d:`Devoto do Panteão: você canaliza energia ${e.toLowerCase()}. Uma vez feita, essa escolha não pode ser mudada.`})));
  if(clsOf('Frade'))energia('Frade');
