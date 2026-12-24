@@ -97,12 +97,21 @@ function compraUI(c){
  $('saldo').className='saldo';$('aviso').textContent=msg;$('comprar').disabled=!ok;$('autoeq').checked=autoEquip;
 }
 
-/* adiciona o item direto no inventário da ficha escolhida (sem cobrar, sem passar pelo carrinho) */
+/* adiciona o item direto no inventário (sem cobrar, sem passar pelo carrinho); com mais de uma ficha, pergunta qual */
+const fichasEditaveis=()=>FX.fichas.filter(f=>!ehNuvem(f)||NVMETA[f.id].edit);
 function adicionarNaFicha(k){
  const i=byKey[k];if(!i)return;
- const fs=FX.fichas.filter(f=>!ehNuvem(f)||NVMETA[f.id].edit);
- const f=fs.find(f=>f.id==buyerId)||fs.find(f=>f.id==FX.ativa)||fs[0];
- if(!f)return toast('Crie uma ficha para receber o item');
+ const fs=fichasEditaveis();
+ if(!fs.length)return toast('Crie uma ficha para receber o item');
+ if(fs.length==1)return enviarParaFicha(k,fs[0].id);
+ let dl=$('escficha');
+ if(!dl){dl=document.createElement('dialog');dl.id='escficha';dl.style.cssText='width:min(420px,calc(100% - 24px));max-height:85vh;overflow:auto;border-radius:16px';document.body.append(dl)}
+ const atual=(fs.find(f=>f.id==buyerId)||fs.find(f=>f.id==FX.ativa)||fs[0]).id;
+ dl.innerHTML=`<div class="topo"><h3>Enviar ${esc(i.n)} para…</h3><button data-fechar>✕</button></div><div style="display:grid;gap:8px;margin-top:10px">${fs.map(f=>`<button${f.id==atual?' class="pri" autofocus':''} data-para="${esc(String(f.id))}" data-item="${esc(k)}">${esc(f.nome||'Ficha sem nome')}</button>`).join('')}</div>`;
+ dl.showModal()}
+function enviarParaFicha(k,id){
+ const i=byKey[k],f=fichasEditaveis().find(f=>f.id==id);
+ if(!i||!f)return toast('Essa ficha não está mais disponível');
  const novos=addInv(f,i,1);if(autoEquip)autoEquipar(f,novos);
  save();if(view=='fichas')renderFichas();
  toast(`${i.n} adicionado a ${f.nome||'a ficha'}`)}
@@ -111,6 +120,7 @@ function adicionarNaFicha(k){
 document.addEventListener('click',e=>{const el=e.target.closest('button')||e.target,d=el.dataset;
  if(d.add){const k=d.add;cart[k]??={q:0,a:{u:'-%',v:''}};cart[k].q++;drawCart();toast(byKey[k].n+' no carrinho')}
  if(d.addf)adicionarNaFicha(d.addf);
+ if(d.para){el.closest('dialog').close();enviarParaFicha(d.item,d.para)}
  if(d.rm){delete cart[d.rm];drawCart()}
  if(d.q){cart[d.q].q=Math.max(1,cart[d.q].q+ +d.v);drawCart()}
  if(d.ler)fichaItem(d.ler);
