@@ -71,6 +71,12 @@ function rmMacHTML(f,ml){if(!ml.length)return '';
   a=ml.filter(x=>!x.m.chat),c=ml.filter(x=>x.m.chat);
  return `<details class="rmmac"><summary>➕ Adicionar macro (soma na rolagem)</summary>${a.length?`<div class="rmmg">Macros da ficha</div>${a.map(it).join('')}`:''}${c.length?`<div class="rmmg">Macros de chat <small>(atalhos /def)</small></div>${c.map(it).join('')}`:''}<small class="mut">Entram só os bônus e dados extras da macro (partes com d20 ficam de fora).</small></details>`}
 
+/* refaz a tabela (escolha de perícia) sem perder o que já está marcado */
+function rmRefazTab(){const antes=new Map((RMS.tl||[]).map((l,i)=>{const c=document.querySelector('#rolmod [data-tabp="'+i+'"]');return [l.id,c&&c.checked]}));
+ if(typeof save=='function')save();
+ RMS.tl=TABP.linhas(RMS.f,RMS.cfg.tab).filter(l=>!(RMS.cfg.tab.sem||[]).includes(l.n));RMS.tl.forEach(l=>{if(antes.has(l.id))l.on=antes.get(l.id)});
+ document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl);rmPrev()}
+
 function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  d=document.createElement('dialog');d.id='rolmod';document.body.append(d);
  d.addEventListener('click',e=>{
@@ -86,6 +92,10 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
    else f.tabm=f.tabm.filter(x=>x.id!=del.dataset.tabx);
    save();RMS.tl=TABP.linhas(f,q);RMS.tl.forEach(l=>{if(antes.has(l.id))l.on=antes.get(l.id)});
    document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl);rmPrev();return}
+  const red=e.target.closest('[data-tabred]');
+  if(red){delete (RMS.f.tabesc||{})[red.dataset.tabred];rmRefazTab();return}
+  const tr=e.target.closest('#rm-tab tr');   /* clicar em qualquer ponto da linha marca/desmarca */
+  if(tr&&!e.target.closest('input,select,button,label')){const c=tr.querySelector('[data-tabp]');if(c)c.click();return}
   const ch=e.target.closest('[data-rmchip]'),md=e.target.closest('[data-rmm]'),ok=e.target.closest('[data-rm="ok"]');
   if(ch){const inp=document.getElementById('rm-b');inp.value=ch.dataset.rmchip=='x'?'':inp.value+ch.dataset.rmchip;inp.focus();rmPrev()}
   else if(md){RMS.modo=md.dataset.rmm;d.querySelectorAll('[data-rmm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmm==RMS.modo));rmPrev()}
@@ -93,6 +103,7 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  const live=e=>{if(e.target.id=='rm-b'||e.target.id=='rm-d'||e.target.id=='rm-mx'||e.target.dataset.rml!==undefined)rmPrev()};
  d.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.tabc;if(c===undefined)return;const l=RMS.tl[c];TABP.conta(l,e.target.value);
   d.querySelector('[data-tabp="'+c+'"]').checked=l.n2>0;const td=e.target.closest('td');td.childNodes.forEach(x=>{if(x.nodeType==3&&x.textContent.includes('='))x.textContent=' = '+(TABP.efeito(l)||'+0')+' '})});
+ d.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.tabesc;if(s===undefined)return;const T=RMS.f.tabesc||(RMS.f.tabesc={}),p=T[s]||(T[s]=[]);p[+e.target.dataset.j]=e.target.value;for(let j=0;j<p.length;j++)p[j]=p[j]||'';rmRefazTab()});
  d.addEventListener('input',live);d.addEventListener('change',live);
  d.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();if(e.target.id.startsWith('tm-'))return d.querySelector('[data-taba]').click();rmOk()}});
  return d}
@@ -170,22 +181,26 @@ function rmPedir(cfg){
  RMS.tl=cfg.tab&&!cfg.semCusto?TABP.linhas(RMS.f,cfg.tab).filter(l=>!(cfg.tab.sem||[]).includes(l.n)):[];
  const d=rmDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}   /* o aviso pode ter sido movido para dentro da janela: não deixar o innerHTML apagá-lo */
  const pq=(id,v,mx)=>`<input id="${id}" data-rml type="number" min="2" max="${mx||10}" value="${v}" inputmode="numeric" aria-label="Quantidade">`;
- d.innerHTML=`<div class="topo"><h2>🎲 ${esc(cfg.titulo)}</h2><button data-fechar aria-label="Fechar">✕</button></div>
- <p class="rmbase">Base: <code>${esc(cfg.base)}</code></p>
- ${cfg.d20?`<div class="rmseg" role="group" aria-label="Modo do d20">${[['n','Normal'],['v','Vantagem'],['d','Desvantagem']].map(([k,l])=>`<button data-rmm="${k}" aria-pressed="${RMS.modo==k}">${l}</button>`).join('')}</div>
- <div class="rmpool"><label>🎲 Rolar vários d20<select id="rm-pr" data-rml><option value="">Só 1d20 (usa o modo acima)</option><option value="kh1">Pegar o melhor</option><option value="kl1">Pegar o pior</option><option value="dl1">Descartar o menor</option><option value="dh1">Descartar o maior</option></select></label><label>Qtd.${pq('rm-pn',2)}</label></div>`:''}
- <label class="fld">${cfg.dano?'Bônus de dano (número, dado ou @atributo)':cfg.dbase!=null?'Bônus no ataque (número, dado ou @atributo)':'Bônus / penalidade (número, dado ou @atributo)'}<input id="rm-b" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, −1, +1d4"></label>
- <div class="rmchips">${RMOD_CHIPS.map(c=>`<button data-rmchip="${c}">${c}</button>`).join('')}<button data-rmchip="x" title="Limpar">limpar</button></div>
- ${cfg.dbase!=null?`<label class="fld">Bônus de dano (opcional — número, dado ou @atributo)<input id="rm-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6"></label>`:''}
- ${cfg.dano?`<label class="rmck"><input type="checkbox" id="rm-c" ${cfg.crit?'checked':''}> Dano crítico (dados da arma ×${cfg.critM})</label>
- <div class="rmpool"><label>🔁 Rolar o dano várias vezes<select id="rm-rr" data-rml><option value="">Uma vez só</option><option value="maior">Ficar com o maior total</option><option value="menor">Ficar com o menor total</option></select></label><label>Vezes${pq('rm-rn',2)}</label></div>`:''}
+ /* cabeçalho e botões ficam fixos; só o meio rola. O que se usa pouco vai em “Mais opções” */
+ d.innerHTML=`<div class="topo"><h2>🎲 ${esc(cfg.titulo)}</h2><code class="rmbase" title="Base da rolagem">${esc(cfg.base)}</code><button data-fechar aria-label="Fechar">✕</button></div>
+ <div class="rmcorpo">
+ ${cfg.d20?`<div class="rmseg" role="group" aria-label="Modo do d20">${[['n','Normal'],['v','Vantagem'],['d','Desvantagem']].map(([k,l])=>`<button data-rmm="${k}" aria-pressed="${RMS.modo==k}">${l}</button>`).join('')}</div>`:''}
+ <label class="fld">${cfg.dano?'Bônus de dano':cfg.dbase!=null?'Bônus no ataque':'Bônus / penalidade'}<input id="rm-b" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="número, dado ou @atributo"></label>
+ <div class="rmchips">${RMOD_CHIPS.map(c=>`<button data-rmchip="${c}">${c}</button>`).join('')}<button data-rmchip="x" title="Limpar" aria-label="Limpar">⌫</button></div>
+ ${cfg.dbase!=null?`<label class="fld">Bônus de dano<input id="rm-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6"></label>`:''}
+ ${cfg.dano?`<label class="rmck"><input type="checkbox" id="rm-c" ${cfg.crit?'checked':''}> Dano crítico (dados da arma ×${cfg.critM})</label>`:''}
  <div id="rm-tab">${TABP.html(RMS.tl)}</div>
+ <details class="rmmac rmmais"><summary>⚙️ Mais opções</summary>
+ ${cfg.d20?`<div class="rmpool"><label>🎲 Rolar vários d20<select id="rm-pr" data-rml><option value="">Só 1d20 (usa o modo acima)</option><option value="kh1">Pegar o melhor</option><option value="kl1">Pegar o pior</option><option value="dl1">Descartar o menor</option><option value="dh1">Descartar o maior</option></select></label><label>Qtd.${pq('rm-pn',2)}</label></div>`:''}
+ ${cfg.dano?`<div class="rmpool"><label>🔁 Rolar o dano várias vezes<select id="rm-rr" data-rml><option value="">Uma vez só</option><option value="maior">Ficar com o maior total</option><option value="menor">Ficar com o menor total</option></select></label><label>Vezes${pq('rm-rn',2)}</label></div>`:''}
+ <label class="rmck"><input type="checkbox" id="rm-mx" data-rml> 🎯 Valor máximo (${cfg.d20?'d20 = 20 e ':''}todos os dados)</label>
+ <label class="fld">Observação<input id="rm-o" type="text" autocomplete="off" placeholder="aparece no detalhe da rolagem"></label>
  ${cfg.tab&&RMS.f&&!cfg.semTabela?TABP.form(cfg.tab.tipo=='atqdano'?{tipo:'atq',chave:cfg.tab.chave}:cfg.tab):''}
  ${rmMacHTML(RMS.f,RMS.ml)}
- <label class="rmck"><input type="checkbox" id="rm-mx" data-rml> 🎯 Rolar o valor máximo possível (${cfg.d20?'d20 = 20 e ':''}todos os dados no máximo)</label>
- <label class="fld">Observação (opcional — aparece no detalhe da rolagem)<input id="rm-o" type="text" autocomplete="off" placeholder="ex.: Bênção, flanqueando, mira"></label>
- <p class="rmprev" id="rm-p"></p>
- <div class="acoes"><button class="pri" data-rm="ok">🎲 Rolar</button><button data-fechar>Cancelar</button></div>`;
+ </details>
+ </div>
+ <div class="rmpe"><p class="rmprev" id="rm-p" aria-live="polite"></p>
+ <div class="acoes"><button data-fechar>Cancelar</button><button class="pri" data-rm="ok">🎲 Rolar</button></div></div>`;
  rmPrev();
  if(!d.open)d.showModal();
  if(matchMedia('(pointer:fine)').matches)setTimeout(()=>{const i=document.getElementById('rm-b');if(i)i.focus()},30)}

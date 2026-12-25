@@ -28,3 +28,39 @@
 
 .rmmg{margin:10px 0 0;font:700 11px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .rmmg small{text-transform:none;letter-spacing:0;font-weight:500}
+
+/* ===== layout compacto: topo e botões fixos, meio rolável ===== */
+#rolmod{width:min(420px,calc(100% - 16px));max-height:min(86vh,640px);padding:0;overflow:hidden;border-radius:16px}
+#rolmod[open]{display:flex;flex-direction:column}
+#rolmod .topo{margin:0;padding:10px 10px 10px 14px;gap:8px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 14%,transparent),transparent)}
+#rolmod h2{font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+#rolmod .rmbase{margin:0;padding:3px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));color:var(--ac);font:700 13px var(--fm)}
+#rolmod .topo button{padding:4px 9px}
+#rolmod .rmcorpo{flex:1;min-height:0;overflow:auto;padding:10px 14px}
+#rolmod .rmseg{margin:0 0 8px;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#rolmod .rmseg button{border:0;border-radius:0;padding:6px 4px;font-size:12px}
+#rolmod .fld{margin:0 0 6px}
+#rolmod .fld input{padding:6px 10px}
+#rolmod .rmchips{margin:0 0 8px;gap:4px;flex-wrap:nowrap}
+#rolmod .rmchips button{flex:1;min-width:0;padding:4px 0;font-size:11.5px;border-radius:7px}
+#rolmod .rmck{margin:0 0 8px;font-size:12.5px}
+.rmtab{width:100%;border-collapse:separate;border-spacing:0 3px;margin:0 0 6px;text-align:left;font-size:13px;line-height:1.3}
+.rmtab td{padding:5px 6px;background:var(--bg2);border-block:1px solid var(--line);vertical-align:middle}
+.rmtab td:first-child{width:30px;text-align:center;border-left:1px solid var(--line);border-radius:8px 0 0 8px}
+.rmtab td:last-child{width:1%;max-width:80px;text-align:right;color:var(--mut);border-right:1px solid var(--line);border-radius:0 8px 8px 0;line-height:1.15}
+.rmtab td:last-child small{font-size:10.5px}
+.rmtab td small{color:var(--mut)}
+.rmtab tr:not(.rmgr){cursor:pointer}
+.rmtab tr:has([data-tabp]:checked) td{background:color-mix(in srgb,var(--ac) 13%,var(--bg2));border-color:color-mix(in srgb,var(--ac) 50%,var(--line))}
+.rmtab input[type=checkbox]{accent-color:var(--ac);width:16px;height:16px}
+.rmtab button[data-tabred]{padding:0 6px;font-size:11px;border-radius:6px}
+.rmtab select{max-width:100%;padding:3px 6px;font-size:12px}
+.rmtab .rmgr th{padding:6px 2px 0;font:700 10.5px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+#rolmod .rmmais{margin:0}
+#rolmod .rmmais>summary{color:var(--mut)}
+#rolmod .rmmais[open]>summary{margin-bottom:8px}
+#rolmod .rmpool{margin:0 0 8px}
+#rolmod .rmpe{padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--bg)}
+#rolmod .rmprev{margin:0 0 8px;padding:5px 9px;max-height:4.4em;overflow:auto;font-size:12px}
+#rolmod .acoes{margin:0;flex-wrap:nowrap}
+#rolmod .acoes .pri{flex:1}
