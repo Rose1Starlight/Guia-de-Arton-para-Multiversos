@@ -252,7 +252,7 @@ function rbSaltoCalc(v){
  const _lay=vtLayout;
  vtLayout=function(){const r=_lay.apply(this,arguments),l=$('vtfl-left');
   if(l&&!$('vtrubb')){const b=document.createElement('button');b.id='vtrubb';b.type='button';b.dataset.vtrub='abrir';b.setAttribute('aria-pressed','false');
-   b.title='Coração de Rubi: Escudo do Mestre da campanha (aventuras, cenas, CDs, tabelas, itens e NPCs) — só o mestre';b.innerHTML='❤️‍🔥<span class="vtl"> Rubi</span>';
+   b.title='Coração de Rubi: Escudo do Mestre da campanha (aventuras, cenas, CDs, tabelas, itens e NPCs) — só o mestre';b.innerHTML='❤️‍🔥<span class="vtl"> CdR</span>';
    l.insertBefore(b,$('vtpb')||null);b.hidden=!gm()}
   return r};
  const _pn=vtPainel;

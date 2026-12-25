@@ -159,7 +159,7 @@ function guBusca(){
  const _lay=vtLayout;
  vtLayout=function(){const r=_lay.apply(this,arguments),l=$('vtfl-left');
   if(l&&!$('vtguerb')){const b=document.createElement('button');b.id='vtguerb';b.type='button';b.dataset.vtgue='abrir';b.setAttribute('aria-pressed','false');
-   b.title='Guerra Artoniana: Escudo do Mestre com o texto completo do livro (arcos, aventuras, cenas, apêndices e fichas) — só o mestre';b.innerHTML='⚔️<span class="vtl"> Guerra</span>';
+   b.title='Guerra Artoniana: Escudo do Mestre com o texto completo do livro (arcos, aventuras, cenas, apêndices e fichas) — só o mestre';b.innerHTML='⚔️<span class="vtl"> GA</span>';
    l.insertBefore(b,$('vtpb')||null);b.hidden=!gm()}
   return r};
  const _pn=vtPainel;

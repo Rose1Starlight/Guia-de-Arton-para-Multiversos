@@ -28,7 +28,7 @@
    {k:'zoom',solo:true,fixo:true,itens:['b:zmenos','b:zcentro','b:zmais']}]},
   l:{id:'vtfl-left',lado:'l',ic:'📚',chave:'rl',grupos:[
    {k:'bib',ic:'📚',n:'Biblioteca',d:'cenas, mapas e fichas',itens:['#vtcenb','#vtmapbb','#vtbandb']},
-   {k:'ref',ic:'🛡️',n:'Referência',d:'escudo do mestre, Coração de Rubi, Guerra Artoniana e Vectora',itens:['#vtescb','#vtrubb','#vtguerb','#vtvecb','#vnqb']},
+   {k:'ref',ic:'🛡️',n:'Referência',d:'escudo do mestre, Libertação de Valkaria (LdV), Coração de Rubi (CdR), Guerra Artoniana (GA) e Vectora',itens:['#vtescb','#vtldvb','#vtrubb','#vtguerb','#vtvecb','#vnqb']},
    {k:'scr',solo:true,itens:['b:scriptorium']},
    {k:'painel',solo:true,itens:['#vtpb']}]}};
  const OUTROS={k:'outros',ic:'⋯',n:'Outros',itens:[]};
