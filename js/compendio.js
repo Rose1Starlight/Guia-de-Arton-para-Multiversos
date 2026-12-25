@@ -122,7 +122,7 @@ function cpBusca(){
 const jaNaFicha=(f,cat,n)=>f&&(cat=='pod'?f.pod:f.mag).some(p=>p.n==n);
 function acoesPW(x,cat){
  const f=cur(),tem=jaNaFicha(f,cat,x.o.n);
- return `<div class="row cpacoes">${tem?`<span class="badge">✓ já na ficha ${esc(f.nome||'')}</span>`:`<button class="pri" data-cp="add" data-i="${x.i}">＋ ${f?'Adicionar a '+esc((f.nome||'ficha').slice(0,22)):'Adicionar à ficha'}</button>`}<button data-cp="copy" data-i="${x.i}">⧉ Copiar texto</button></div>`}
+ return `<div class="row cpacoes">${tem?`<span class="badge">✓ já na ficha ${esc(f.nome||'')}</span>`:`<button class="pri" data-cp="add" data-i="${x.i}">＋ ${f?'Adicionar a '+esc((f.nome||'ficha').slice(0,22)):'Adicionar à ficha'}</button>`}<button data-cp="copy" data-i="${x.i}">⧉ Copiar texto</button><button data-cpchat="${cat}" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div>`}
 function podRow(x){
  const o=x.o,rx=CPRX,corpo=[PTIPO[o.t]||'',o.s,EXEC[o.e]||'',typeof chRotulo=='function'?chRotulo(o):''].filter(Boolean);
  return `<details class="cpi" data-g="pod"><summary><span class="cph"><b class="cpn">${hl(o.n,rx)}</b>${o.c?`<span class="cost">${o.c} PM</span>`:''}</span>
@@ -142,26 +142,26 @@ function clsCard(x){
  return `<article class="cpc"><div class="cpch"><b>${hl(o.n,rx)}</b><span class="badge">${o.v?'Variante de '+esc(o.v):'Classe base'}</span>${o.f?`<span class="badge">${esc(o.f)}</span>`:''}</div>
   ${o.pv?`<div class="cpstats"><span><b>${o.pv}</b> PV/nível</span><span><b>${o.pm}</b> PM/nível</span><span><b>${o.np}</b> perícias à escolha</span></div>`:''}
   <p><b>Perícias.</b> ${hl(o.in,rx)}</p>${o.nv&&o.nv.length?`<details class="cpq"><summary>Tabela de níveis</summary><table class="cpt"><tr><th>Nível</th><th>Habilidades de classe</th></tr>${o.nv.map(r=>`<tr><td>${r[0]}º</td><td>${hl(r[1],rx)}</td></tr>`).join('')}</table></details>`:''}${o.d?`<details class="cpq"><summary>História da classe</summary><p class="mut2">${hl(o.d,rx)}</p></details>`:''}${o.ch&&o.ch.length&&typeof chResumo=='function'?`<details class="cpq"><summary>Escolhas da classe (${o.ch.length})</summary>${chResumo(o)}</details>`:''}${o.x&&o.x.length?`<details class="cpq"><summary>Quadros da classe (${o.x.length})</summary>${o.x.map(x=>`<p class="mut2"><b>${esc(x[0])}.</b> ${hl(x[1],rx)}</p>`).join('')}</details>`:''}
-  <div class="row cplinks">${ab?atalho(`Habilidades de classe (${ab})`,{cat:'pod',f:{t:'ability',s:o.n}}):''}${pc?atalho(`Poderes de classe (${pc})`,{cat:'pod',f:{t:'classe',s:o.n}}):''}${ec?atalho(`Escolhas da classe (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div></article>`}
+  <div class="row cplinks">${ab?atalho(`Habilidades de classe (${ab})`,{cat:'pod',f:{t:'ability',s:o.n}}):''}${pc?atalho(`Poderes de classe (${pc})`,{cat:'pod',f:{t:'classe',s:o.n}}):''}${ec?atalho(`Escolhas da classe (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div><div class="row cpacoes"><button data-cpchat="cls" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div></article>`}
 function racCard(x){
  const o=x.o,rx=CPRX,at=ATR.filter(a=>o.a[a[0]]),pr=podConta('racial',o.n),ec=podConta('escolha',o.n);
  return `<article class="cpc"><div class="cpch"><b>${hl(o.n,rx)}</b>${o.tam=='gra'?'<span class="badge">Grande</span>':''}</div>
   <div class="cpattrs">${at.length?at.map(a=>`<span class="${o.a[a[0]]>0?'pos2':'neg2'}">${sgn(o.a[a[0]])} ${a[2]}</span>`).join(''):'<span class="mut2">Bônus de atributo especiais (veja as habilidades)</span>'}</div>
   ${o.d?`<p>${hl(o.d,rx)}</p>`:''}${(o.x||[]).map(x=>`<p class="mut2"><b>${esc(x[0])}.</b> ${hl(x[1],rx)}</p>`).join('')}${o.ch&&o.ch.length&&typeof chResumo=='function'?`<details class="cpq"><summary>Escolhas da raça (${o.ch.length})</summary>${chResumo(o,true)}</details>`:''}${o.f?`<small class="mut2">${esc(o.f)}</small>`:''}
-  <div class="row cplinks">${pr?atalho(`Poderes raciais (${pr})`,{cat:'pod',f:{t:'racial',s:o.n}}):''}${ec?atalho(`Escolhas da raça (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div></article>`}
+  <div class="row cplinks">${pr?atalho(`Poderes raciais (${pr})`,{cat:'pod',f:{t:'racial',s:o.n}}):''}${ec?atalho(`Escolhas da raça (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div><div class="row cpacoes"><button data-cpchat="rac" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div></article>`}
 function oriCard(x){
  const o=x.o,rx=CPRX,po=podConta('origem',o.n);
  return `<article class="cpc"><div class="cpch"><b>${hl(o.n,rx)}</b>${o.f?`<span class="badge">${esc(o.f)}</span>`:''}</div>
   ${o.r?`<div class="row"><span class="badge s">📍 ${hl(o.r,rx)}</span></div>`:''}${o.d?`<p class="mut2"><i>${hl(o.d,rx)}</i></p>`:''}
   <p><b>Benefício.</b> ${hl(o.b,rx)}</p><p><b>Itens.</b> ${hl(o.i,rx)}</p>${o.x?`<p class="mut2"><b>${esc(o.x[0])}.</b> ${hl(o.x[1],rx)}</p>`:''}
-  <div class="row cplinks">${po?atalho(`Poder de origem`,{cat:'pod',f:{t:'origem',s:o.n}}):''}</div></article>`}
+  <div class="row cplinks">${po?atalho(`Poder de origem`,{cat:'pod',f:{t:'origem',s:o.n}}):''}</div><div class="row cpacoes"><button data-cpchat="ori" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div></article>`}
 function parCard(x){
  const o=x.o,rx=CPRX,f=cur(),n=f?(f.parc||[]).filter(p=>p.n==o.n).length:0;
  return `<article class="cpc cpar" data-t="${esc(o.t)}"><div class="cpch"><b>${hl(o.n,rx)}</b><span class="badge s">${esc(PTIPOS.find(t=>t[0]==o.t)?.[1]||o.t)}</span></div>
   <div class="row"><span class="badge">${hl(o.rot,rx)}</span>${o.pg?`<small class="mut2">${esc(o.f||'')}</small>`:''}</div>
   <div class="cpb">${PNIVEIS.map(([k,l])=>o[k]?`<div class="plv on"><b>${l}</b><span>${hl(o[k],rx)}</span></div>`:'').join('')}</div>
   ${o.fm?`<p><b>Como familiar.</b> ${hl(o.fm,rx)}</p>`:''}${o.nt?`<p class="mut2">${hl(o.nt,rx)}</p>`:''}
-  <div class="row cpacoes">${n?`<span class="badge">✓ já na ficha${n>1?' ×'+n:''}</span>`:''}<button class="pri" data-cp="addpar" data-i="${x.i}">＋ ${n?'Adicionar outro':(f?'Adicionar a '+esc((f.nome||'ficha').slice(0,22)):'Adicionar à ficha')}</button><button data-cp="copypar" data-i="${x.i}">⧉ Copiar texto</button></div></article>`}
+  <div class="row cpacoes">${n?`<span class="badge">✓ já na ficha${n>1?' ×'+n:''}</span>`:''}<button class="pri" data-cp="addpar" data-i="${x.i}">＋ ${n?'Adicionar outro':(f?'Adicionar a '+esc((f.nome||'ficha').slice(0,22)):'Adicionar à ficha')}</button><button data-cp="copypar" data-i="${x.i}">⧉ Copiar texto</button><button data-cpchat="par" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div></article>`}
 const CPROW={pod:podRow,mag:magRow,cls:clsCard,rac:racCard,ori:oriCard,par:parCard};
 
 /* ---------- esqueleto, filtros e lista ---------- */

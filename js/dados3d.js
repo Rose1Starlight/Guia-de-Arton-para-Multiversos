@@ -436,7 +436,7 @@ function play(partes,op){
 const pend=new Set();
 function chat(m,add){
  try{
-  if(!m||m.html||m.erro||!m.partes||!m.partes.length||!ligado())return add(m);
+  if(!m||m.html||m.erro||!m.partes||!m.partes.length||m.partes[0].txt||!ligado())return add(m);
   if(m.id&&pend.has(m.id))return true;
   const meu=m.local||(typeof NV!='undefined'&&NV.user&&m.user_id==NV.user.id);
   if(!meu){if(!outros())return add(m);const idade=Date.now()-Date.parse(m.created_at);if(!(idade>=-5000&&idade<20000))return add(m)}

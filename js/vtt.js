@@ -531,21 +531,22 @@ const vtOb=s=>String(s||'').replace(/[:;#]/g,'').trim().slice(0,80);
 /* clique em atributo/perícia/ataque da mini-ficha → (janela de modificadores, se ligada) → chat da mesa.
    Bônus de teste/ataque entra na conta do d20; bônus de dano vai na linha “dano:”; vantagem/desvantagem vira o modo do d20;
    a observação vira comentário da rolagem. Sem a janela, Shift/Alt+clique e o modo da barra de rolagem continuam valendo. */
-function vtRola(t,f,tipo,k){if(tipo=='atq'&&window.VX&&VX.furt&&VX.furt.miniAtaque(t,k))return;let d;try{d=derive(f)}catch(e){return}const n=vtLb(t.hNome?'???':(t.nome||f.nome));let lab,mod,w=null;
+function vtRola(t,f,tipo,k,ad){ad=ad===true?'atq':(!ad||ad===false)?'ambos':ad;if(tipo=='atq'&&window.VX&&VX.furt&&VX.furt.miniAtaque(t,k))return;let d;try{d=derive(f)}catch(e){return}const n=vtLb(t.hNome?'???':(t.nome||f.nome));let lab,mod,w=null;
  if(tipo=='atr'){lab=ATRN[k][1];mod=d.atr[k]}
  else if(tipo=='per'){if(!d.sk[k])return;const p=PER.find(x=>x[0]==k);lab=vtLb(p?p[1]:k);mod=d.sk[k].tot}
  else{w=d.atq[k];if(!w)return;if(window.VX&&VX.efxArma)w=VX.efxArma(t,f,w);if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}lab=vtLb(w.n);mod=w.bAtq}
  const cm=window.VX&&VX.condMod?VX.condMod(t,tipo,k,d,w):{v:0,n:[]},em=window.VX&&VX.efxMod?VX.efxMod(t,f,tipo,k,d,w):{v:0,dano:0,n:[]};mod+=cm.v+em.v;   // penalidades das condições do token
- const go=o=>{o=o||{};if(w)w=rmAjusta(w,o);const ob=[vtOb(o.obs),o.max?'valor máximo':'',cm.n.length?vtOb('condições: '+cm.n.join(', ')):'',em.n.length?vtOb('efeitos: '+em.n.join(', ')):''].filter(Boolean).join(', '),md=o.modo||rmodo();
-  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF?' ; '+rmDanoVTT(w.danoF,o.dbonus,em.dano?(em.dano>0?'+':'')+em.dano:''):'');
+ const go=o=>{o=o||{};const ad2=o.ad||ad;if(w)w=rmAjusta(w,o);const ob=[vtOb(o.obs),o.max?'valor máximo':'',cm.n.length?vtOb('condições: '+cm.n.join(', ')):'',em.n.length?vtOb('efeitos: '+em.n.join(', ')):''].filter(Boolean).join(', '),md=o.modo||rmodo();
+  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF&&ad2!='atq'?' ; '+rmDanoVTT(w.danoF,o.dbonus,em.dano?(em.dano>0?'+':'')+em.dano:''):'');
+  if(ad2=='dano'&&w&&w.danoF)tx=`${n} — ${lab} (dano): ${w.danoF}${o.dbonus||''}${em.dano?(em.dano>0?'+':'')+em.dano:''}`+(ob?` # ${ob}`:'');
   if(o.max)tx=rmMaxTxt(tx);   /* 🎯 valor máximo: cada dado vira seu maior resultado */
   if(typeof chRodar=='function'){chRodar(tx,undefined,undefined,{modo:md=='v'||md=='d'?md:'n'});toast('🎲 Rolagem enviada ao chat (botão “Mesa”)')}};
- rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),tab:w?{tipo:'atqdano',w,chave:'atq:'+w.id,chaveD:'dano:'+w.id}:{tipo:'teste',sk:tipo=='per'?k:'',chave:tipo=='per'?k:'Teste de '+lab,nome:lab},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
+ rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,adSeg:tipo=='atq'&&!!w&&!!w.danoF,ad:ad,run:go,f,semCusto:!vtFichaEd(f),tab:w?{tipo:'atqdano',w,chave:'atq:'+w.id,chaveD:'dano:'+w.id}:{tipo:'teste',sk:tipo=='per'?k:'',chave:tipo=='per'?k:'Teste de '+lab,nome:lab},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
 const VT_TABS=[['res','🎯 Resumo'],['tok','🎭 Token'],['pod','💠 Poderes'],['mag','✨ Magias'],['mac','🎲 Macros'],['inv','🎒 Itens'],['fab','🔨 Fabricar'],['aut','⚙️ Auto']];
 const vtAz=(a,b)=>String(a).localeCompare(String(b),'pt'),vtTx=(s,n)=>{s=String(s||'');return esc(s.length>n?s.slice(0,n)+'…':s)};
 /* “pasta” dentro da mini-ficha: grupo recolhível (lembra aberto/fechado) */
 const vtPst=(k,nome,n,corpo)=>`<details class="vtpst" data-vtpk="${esc(k)}"${VT.ui.ab[k]===false?'':' open'}><summary>📁 ${esc(nome)} <small>${n}</small></summary>${corpo}</details>`;
-const vtIt=(k,nome,sub,btn,corpo)=>`<details class="vtit" data-vtk="${esc(k)}" data-nm="${esc(norm(nome+' '+sub))}"${VT.abIt.has(k)?' open':''}><summary><span class="vtitn"><b>${esc(nome)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${btn||''}</summary>${corpo?`<div class="vtcorpo">${corpo}</div>`:''}</details>`;
+const vtIt=(k,nome,sub,btn,corpo)=>`<details class="vtit" data-vtk="${esc(k)}" data-nm="${esc(norm(nome+' '+sub))}"${VT.abIt.has(k)?' open':''}><summary><span class="vtitn"><b>${esc(nome)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${btn||''}${/^(pod|mag|inv):/.test(k)?`<button class="vtusa vtchat" data-vtb="mf-chat" data-k="${esc(k)}" title="Enviar o texto ao chat, em letra pequena">💬</button>`:''}</summary>${corpo?`<div class="vtcorpo">${corpo}</div>`:''}</details>`;
 const vtVazio=t=>`<p class="mut vtvz">${t}</p>`;
 function vtLPod(f,ed){const gr=Object.keys(PTIPO).map(k=>[PTIPO[k],(f.pod||[]).filter(p=>(p.t||'custom')==k).sort((a,b)=>vtAz(a.n,b.n))]).filter(g=>g[1].length);
  return gr.map(([n,L])=>vtPst('pod:'+n,n,L.length,L.map(p=>vtIt('pod:'+p.id,p.n,[p.s,EXEC[p.e],p.or&&'↳ '+p.or].filter(Boolean).join(' · '),pdTem(p)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="pod:${p.id}" title="Usar e rolar o dano (opções na janela)">💥 ${esc(custoRot(f,p)||'Dano')}</button>`:`<span class="vtcost">${esc(custoRot(f,p)||'dano')}</span>`):temCusto(p)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="pod:${p.id}" title="Usar (gasta ${esc(custoRot(f,p))})">${esc(custoRot(f,p))}</button>`:`<span class="vtcost">${esc(custoRot(f,p))}</span>`):'',vtTx(p.d,800)+(p.f?`<small class="mut"> ${esc(p.f)}</small>`:''))).join(''))).join('')||vtVazio('Nenhum poder nesta ficha.')}
@@ -755,6 +756,7 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
  if(a=='mf-min'){VT.ui.mfMin=!VT.ui.mfMin;VT.mfH='';vtMF();vtUiSalva();return}
  if(a=='mf-tab'){VT.ui.mfTab=id;VT.mfQ='';VT.mfH='';vtMF();const c=$('vtmfc');if(c)c.scrollTop=0;vtUiSalva();return}
  if(a=='mf-fs+'||a=='mf-fs-'){VT.ui.mfFs=Math.min(22,Math.max(8,(+VT.ui.mfFs||11)+(a=='mf-fs+'?.5:-.5)));vtUiAplica();vtUiSalva();return}
+ if(a=='mf-chat'){vtChatMF(id);return}
  if(a=='mf-usar'){vtUsar(id);return}
  if(a=='mf-ct+'||a=='mf-ct-'){vtCtMais(id,a=='mf-ct+'?1:-1);return}
  if(a=='mf-mac'){const tk=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(tk),m=f&&(f.macros||[]).find(x=>x.id==id);if(m){

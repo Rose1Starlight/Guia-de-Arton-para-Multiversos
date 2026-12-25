@@ -44,3 +44,6 @@
 #vtmacoes{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:max(140px,calc(var(--vt-b,12px) + 58px));z-index:13;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #ffffff40;background:#14121ff2;color:#fff;font:700 15px/1 sans-serif;box-shadow:0 6px 18px #0008;touch-action:manipulation;white-space:nowrap}
 #vtmacoes.on{background:#c0392b;border-color:#fff}
 @media(pointer:coarse),(max-width:760px){#vtmacoes{display:block}}
+
+/* a linha do ataque e a barra não selecionam texto ao arrastar */
+#vtmf .vtat>div,#vtfd-hot button{-webkit-user-select:none;user-select:none}

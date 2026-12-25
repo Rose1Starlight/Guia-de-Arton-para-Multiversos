@@ -108,12 +108,16 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  d.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();if(e.target.id.startsWith('tm-'))return d.querySelector('[data-taba]').click();rmOk()}});
  return d}
 
+/* com o seletor Ataque+dano / Só ataque / Só dano, a tabela mostra só as linhas que valem para o que será rolado */
+const rmVis=l=>!(RMS.cfg&&RMS.cfg.adSeg)?true:RMS.ad=='dano'?!!(l.soDano||l.leva||l.levaTipo||l.opsD):RMS.ad=='atq'?!l.soDano:true;
+function rmFiltraTab(){(RMS.tl||[]).forEach((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');const tr=e&&e.closest('tr');if(tr)tr.hidden=!rmVis(l)})}
+
 /* lê o formulário: bônus (digitado + macros marcadas), vários d20, repetir dano */
 function rmLe(){const c=RMS.cfg;
  const b=rmNorm(rmV('rm-b'));if(!b.ok)return {err:'⚠️ Use número ou dado, ex.: +2, −1, +1d4',foco:'rm-b'};
  const dn=c.dbase!=null?rmNorm(rmV('rm-d')):{ok:true,v:''};if(!dn.ok)return {err:'⚠️ Bônus de dano: use número ou dado, ex.: +2, +1d6',foco:'rm-d'};
  const ms=RMS.ml.filter(x=>{const i=document.querySelector('#rolmod [data-rmmac="'+x.m.id+'"]');return i&&i.checked});
- const tl=(RMS.tl||[]).filter((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');return e&&e.checked});
+ const tl=(RMS.tl||[]).filter((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');return e&&e.checked&&rmVis(l)});
  const el=(a,i)=>document.querySelector('#rolmod ['+a+'="'+i+'"]');
  tl.forEach(l=>{const i=RMS.tl.indexOf(l);
   if(l.cont){const e=el('data-tabc',i);TABP.conta(l,e&&e.value);if(l.atq&&l.ids.length>1)l.dbonus=l.bonus}
@@ -130,6 +134,7 @@ function rmLe(){const c=RMS.cfg;
 function rmPrev(){const c=RMS.cfg,p=document.getElementById('rm-p');if(!c||!p)return;
  const L=rmLe();
  if(L.err){p.innerHTML='<span class="rmerr">'+L.err+'</span>';return}
+ if(c.adSeg&&RMS.ad=='dano'){p.innerHTML='Vai rolar só o dano: <code>'+esc(c.dbase+(L.dbonus?L.dbonus.replace(/-/g,'−'):''))+'</code>';return}
  const crit=c.dano&&document.getElementById('rm-c').checked;
  let t=c.base+(L.bonus?L.bonus.replace(/-/g,'−'):'');
  if(L.pool)t=t.replace(/^1d20/,L.pool.n+'d20'+L.pool.r);
@@ -137,13 +142,13 @@ function rmPrev(){const c=RMS.cfg,p=document.getElementById('rm-p');if(!c||!p)re
  if(crit)t+=` · crítico: dados da arma ×${c.critM}`;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)t+=' · 🎯 valor máximo';
  if(L.rep)t+=` · rola ${L.rep.n}× e fica com o ${L.rep.r}`;
- if(c.dbase!=null)t+=' ; dano: '+c.dbase+(L.dbonus?L.dbonus.replace(/-/g,'−'):'');
+ if(c.dbase!=null&&!(c.adSeg&&RMS.ad=='atq'))t+=' ; dano: '+c.dbase+(L.dbonus?L.dbonus.replace(/-/g,'−'):'');
  p.innerHTML='Vai rolar: <code>'+esc(t)+'</code>'}
 
 function rmOk(){const c=RMS.cfg;if(!c)return;
  const L=rmLe();
  if(L.err){rmPrev();const i=document.getElementById(L.foco);if(i)i.focus();return}
- const o={bonus:L.bonus,obs:document.getElementById('rm-o').value.trim()};
+ const o={bonus:L.bonus,obs:document.getElementById('rm-o').value.trim()};if(c.adSeg)o.ad=RMS.ad;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)o.max=true;
  if(c.dbase!=null)o.dbonus=L.dbonus;
  if(c.d20){o.modo=RMS.modo;if(L.pool){o.pool=L.pool;o.modo='n'}}
@@ -153,7 +158,7 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
   if(pm){if(pm+pmM>recDisp(RMS.f.pm))return toast('PM insuficientes');
    const g=mcCusto(RMS.f,{n:'Tabela',cpm:pm});if(g===false)return;o.pmTab=g;if(c.depois)c.depois()}
   const m=RMS.f.tabp||(RMS.f.tabp={}),N=RMS.f.tabn||(RMS.f.tabn={});
-  RMS.tl.forEach(l=>{const on=L.tl.includes(l),ids=l.ids||[l.id];
+  RMS.tl.forEach(l=>{if(!rmVis(l))return;const on=L.tl.includes(l),ids=l.ids||[l.id];
    if(l.cont){const e=document.querySelector('#rolmod [data-tabc="'+RMS.tl.indexOf(l)+'"]');TABP.conta(l,e&&e.value);
     const g0=N[l.n]||{};N[l.n]={n:l.n2,pago:!!(l.n2&&!l.uso&&(g0.pago||on&&l.custo))};ids.forEach(id=>m[id]=on);return}
    ids.forEach(id=>{if(!l.cena){m[id]=on;return}
@@ -176,7 +181,7 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
    Com a janela desligada, rola direto (Shift/Alt+clique seguem valendo). */
 function rmPedir(cfg){
  if(!RMOD.on)return cfg.run({});
- RMS.cfg=cfg;RMS.modo=rmodo();             /* já vem marcado o modo da barra, ou Shift/Alt do clique */
+ RMS.cfg=cfg;RMS.modo=rmodo();RMS.ad=cfg.adSeg?(cfg.ad||'ambos'):undefined;             /* já vem marcado o modo da barra, ou Shift/Alt do clique */
  RMS.f=cfg.f||(typeof cur=='function'?cur():null);RMS.ml=rmMacroLista(RMS.f,cfg);
  RMS.tl=cfg.tab&&!cfg.semCusto?TABP.linhas(RMS.f,cfg.tab).filter(l=>!(cfg.tab.sem||[]).includes(l.n)):[];
  const d=rmDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}   /* o aviso pode ter sido movido para dentro da janela: não deixar o innerHTML apagá-lo */
@@ -184,6 +189,7 @@ function rmPedir(cfg){
  /* cabeçalho e botões ficam fixos; só o meio rola. O que se usa pouco vai em “Mais opções” */
  d.innerHTML=`<div class="topo"><h2>🎲 ${esc(cfg.titulo)}</h2><code class="rmbase" title="Base da rolagem">${esc(cfg.base)}</code><button data-fechar aria-label="Fechar">✕</button></div>
  <div class="rmcorpo">
+ ${cfg.adSeg?`<div class="rmseg rmad" role="group" aria-label="O que rolar">${[['ambos','Ataque + dano'],['atq','Só ataque'],['dano','Só dano']].map(([k,l])=>`<button type="button" data-rmad="${k}" aria-pressed="${RMS.ad==k}">${l}</button>`).join('')}</div>`:''}
  ${cfg.d20?`<div class="rmseg" role="group" aria-label="Modo do d20">${[['n','Normal'],['v','Vantagem'],['d','Desvantagem']].map(([k,l])=>`<button data-rmm="${k}" aria-pressed="${RMS.modo==k}">${l}</button>`).join('')}</div>`:''}
  <label class="fld">${cfg.dano?'Bônus de dano':cfg.dbase!=null?'Bônus no ataque':'Bônus / penalidade'}<input id="rm-b" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="número, dado ou @atributo"></label>
  <div class="rmchips">${RMOD_CHIPS.map(c=>`<button data-rmchip="${c}">${c}</button>`).join('')}<button data-rmchip="x" title="Limpar" aria-label="Limpar">⌫</button></div>
@@ -201,6 +207,8 @@ function rmPedir(cfg){
  </div>
  <div class="rmpe"><p class="rmprev" id="rm-p" aria-live="polite"></p>
  <div class="acoes"><button data-fechar>Cancelar</button><button class="pri" data-rm="ok">🎲 Rolar</button></div></div>`;
+ if(cfg.adSeg)d.querySelectorAll('[data-rmad]').forEach(b=>b.onclick=()=>{RMS.ad=b.dataset.rmad;d.querySelectorAll('[data-rmad]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.rmad==RMS.ad));rmFiltraTab();rmPrev()});
+ rmFiltraTab();
  rmPrev();
  if(!d.open)d.showModal();
  if(matchMedia('(pointer:fine)').matches)setTimeout(()=>{const i=document.getElementById('rm-b');if(i)i.focus()},30)}
