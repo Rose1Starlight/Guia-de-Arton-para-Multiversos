@@ -264,7 +264,7 @@ function chMsgHTML(m){
  let corpo='';
  if(m.html)corpo=`<div class="chhelp">${m.html}</div>`;
  else if(m.partes&&m.partes[0]&&m.partes[0].txt)corpo=`<details class="cmtxt" open><summary>${esc(m.partes[0].titulo||'Texto')}</summary><div class="cmtxtc">${esc(m.partes[0].corpo||'')}</div></details>`;
- else if(m.kind=='roll'||(m.partes&&m.partes.length))corpo=(m.partes||[]).map((p,pi)=>{const rb=typeof vtmRollBtns=='function'?vtmRollBtns(p,m,pi):'';return `<div class="cp ${esc(p.cls||'')}${rb?' cprb':''}"><span class="ct">${esc(String(p.titulo||'Rolagem').split(' · ')[0])}</span><span class="cr">${esc(p.total)}</span><small>${rolLinhas(p.formula,p.detalhe,String(p.titulo||'').split(' · ').slice(1).join(' · '))}</small>${p.ac&&typeof vtmChatBtns=='function'?vtmChatBtns(p.ac,m,pi):''}${rb}</div>`}).join('');
+ else if(m.kind=='roll'||(m.partes&&m.partes.length))corpo=(m.partes||[]).map((p,pi)=>{const rb=typeof vtmRollBtns=='function'?vtmRollBtns(p,m,pi):'';return `<div class="cp ${esc(p.cls||'')}${rb?' cprb':''}"><span class="ct">${esc(String(p.titulo||'Rolagem').split(' · ')[0])}</span><span class="cr">${esc(p.total)}</span><small>${rolLinhas(p.formula,p.detalhe,String(p.titulo||'').split(' · ').slice(1).join(' · '))}</small>${window.EMG?EMG.chip(p):''}${p.ac&&typeof vtmChatBtns=='function'?vtmChatBtns(p.ac,m,pi):''}${rb}</div>`}).join('');
  else corpo=`<div class="ctx${m.erro?' erro':''}">${esc(m.texto||'')}</div>`;
  return `<div class="cm${mine?' eu':''}${m.oculto?' oc':''}${m.local&&!m.html&&!m.erro?' lc':''}"><div class="chm">${meta}</div>${corpo}</div>`}
 function chRender(){const l=$('chlista');if(!l)return;

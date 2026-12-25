@@ -3,6 +3,7 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **🎯 Mais poderes automáticos (v139) (`js/fichas/tabela-poderes.js`, `js/fichas/rolmod.js`):** **Exterminar Presa** marca a Marca da Presa como ×crítico; **Talho Tenebroso** multiplica o próprio dado; **Lança da Princesa** e **Lança da Justiça** (2d12 no lugar do 1d8, ×crítico contra mortos-vivos) entraram na tabela.
 - **💬 Rolagens em linhas (v138) (`js/chat.js`, `js/fichas/base.js`, `js/fichas/rolmod.js`, `js/vtt.js`, `css/chat.css`, `css/fichas.css`):** fórmula, dados e cada modificador aparecem um embaixo do outro, com letra menor que acompanha a largura do chat.
 - **🔎 Arrastar da Consulta para a ficha (v137) (`js/vtt-busca.js`, `js/vtt-multi.js`, `css/vtt-busca.css`):** arraste um resultado até a mini-ficha ou um token (ou toque em **＋**) para adicionar item, poder, magia, parceiro, raça, origem ou classe.
 - **🎯 Automação: dados que multiplicam no crítico (v136) (`js/fichas/automacao.js`, `js/fichas/tabela-poderes.js`):** em **＋ Efeito… → Dados multiplicam no crítico**, escolha o poder (ou linha da tabela) cujos dados multiplicam, a que armas vale e, se quiser, uma condição em **Só quando**. Se o poder escolhido não tiver linha com dados, ela é criada sozinha (dados lidos da descrição ou do campo **Dados**).

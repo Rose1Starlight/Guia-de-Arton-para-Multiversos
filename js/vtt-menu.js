@@ -196,6 +196,7 @@
   let acerto=null;
   if(def>0)acerto=nat20||(!falhaC&&tot>=def);
   if(F&&F.falha)acerto=false;
+  if(acerto===false&&window.EMG)EMG.errou(T);
   const alvoT=nomeT(T);
   if(acerto===true)atq.titulo+=` → ACERTOU${def&&!T.hDef?` (Defesa ${def})`:''}`;
   else if(acerto===false){atq.titulo+=` → ERROU${T.hDef?'':` (Defesa ${def})`}`;if(atq.cls=='crit')atq.cls='';ps=[atq]}

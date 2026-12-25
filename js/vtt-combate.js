@@ -135,7 +135,7 @@ VX.condDesl=(t,b)=>{if(!t||!t.cond||!t.cond.length)return b;const s=efCond(t);le
 
 function abreCond(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!T.length){toast('Selecione um token primeiro.');return}
  const w=VX.janela('vxw-cond',`🩹 Condições — ${T.length>1?T.length+' tokens':esc2(nomeT(T[0]))}`,'',360);
- const corpo=()=>{const dur=w.querySelector('#vxdur')?w.querySelector('#vxdur').value:'';
+ const corpo=()=>{if(window.EMG)T.forEach(EMG.faxina);const dur=w.querySelector('#vxdur')?w.querySelector('#vxdur').value:'';
   const chip=c=>{const n=T.filter(t=>temC(t,c.id)).length,on=n==T.length,par=n>0&&!on,x=T.length==1&&temC(T[0],c.id),rr=x&&x.r!=null?` <small>${x.r}r</small>`:'';
    return `<button type="button" class="vxchip${on?' on':par?' par':''}" data-vxcd="${c.id}" title="${esc2(c.d)}">${c.ic} ${esc2(c.n)}${rr}</button>`};
   const cust=new Map();T.forEach(t=>(t.cond||[]).forEach(c=>{if(!CPOR[c.id])cust.set(c.id,c)}));
@@ -145,6 +145,7 @@ function abreCond(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!
    <div class="vxrow"><input id="vxcn" placeholder="Condição própria…" maxlength="24" style="flex:1"><input id="vxce" placeholder="😀" maxlength="4" style="width:46px"><button type="button" data-vxcc="1">＋</button></div>
    <details class="vxdet"><summary>✨ Magia sustentada (gasta PM no início do turno)</summary>${sus}
     <div class="vxrow"><input id="vxsn" placeholder="Nome da magia" maxlength="30" style="flex:1"><input id="vxsp" type="number" min="1" value="1" style="width:56px" title="PM por rodada"><button type="button" data-vxsa="1">＋</button></div></details>
+   ${T.flatMap((t,i)=>(t.emg||[]).map(x=>`<div class="vxrow"><span class="emg">✨ ${esc2(x.n)}${T.length>1?' — '+esc2(nomeT(t)):''}</span><button type="button" data-emgx="${i}" data-n="${esc2(x.n)}">✕</button></div>`)).join('')}
    <div class="vxrow"><button type="button" data-vxlc="1">🧹 Limpar condições</button></div><small class="mut">Resumos das regras — confira o livro. Passe o mouse para ver a descrição.<br>⚙️ Automático: penalidades em testes e ataques (mini-ficha e iniciativa), Defesa e deslocamento do token, e dano de Em chamas/Sangrando no início do turno.</small>`};
  corpo();
  w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -153,9 +154,10 @@ function abreCond(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!
    sinc();const c=defC({id});VX.chat(`${c.ic} ${T.length>1?T.length+' tokens':nomeT(T[0])} ${todos?'deixou de estar':'ficou'} ${c.n.toLowerCase()}${!todos&&r?' ('+r+' rodada'+(r>1?'s':'')+')':''}`);corpo();redesenha();return}
   if(d.vxcc){const n=w.querySelector('#vxcn').value.trim(),ic=w.querySelector('#vxce').value.trim()||'🏷️';if(!n)return;const id='x:'+n.slice(0,24),dr=parseInt(w.querySelector('#vxdur').value,10);
    T.forEach(t=>{if(!vtPode(t))return;poeC(t,id,dr>0?dr:null,{n,ic});salvaT(t)});sinc();corpo();redesenha();return}
-  if(d.vxlc){T.forEach(t=>{if(!vtPode(t))return;delete t.cond;salvaT(t)});sinc();corpo();redesenha();return}
+  if(d.emgx!==undefined){EMG.tira(T[+d.emgx],d.n);sinc();corpo();redesenha();return}
+  if(d.vxlc){T.forEach(t=>{if(!vtPode(t))return;if(window.EMG)EMG.limpa(t);delete t.cond;salvaT(t)});sinc();corpo();redesenha();return}
   if(d.vxsa){const n=w.querySelector('#vxsn').value.trim()||'Magia',pm=Math.max(1,parseInt(w.querySelector('#vxsp').value,10)||1);if(vtPode(T[0])){(T[0].sus=T[0].sus||[]).push({n,pm});salvaT(T[0])}corpo();return}
-  if(d.vxsx!==undefined){const t=T[0];if(vtPode(t)){t.sus.splice(+d.vxsx,1);if(!t.sus.length)delete t.sus;salvaT(t)}corpo();return}}}
+  if(d.vxsx!==undefined){const t=T[0];if(vtPode(t)){const [sx]=t.sus.splice(+d.vxsx,1);if(window.EMG&&sx)EMG.solta(sx.n);if(!t.sus.length)delete t.sus;salvaT(t)}corpo();return}}}
 
 VX.abreCond=abreCond;   // usado pelo menu de botão direito do token (mestre e dono do token)
 /* =====================================================================
@@ -225,6 +227,7 @@ function abreEfx(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!T
 VX.abreEfx=abreEfx;
 /* fim da cena: encerra os efeitos “até o fim da cena” (auto = ao desligar a iniciativa) */
 function fimCena(auto){if(!gmI())return;let n=0;
+ if(window.EMG)vtToks().forEach(t=>{if(t.emg){n+=t.emg.length;EMG.fim(t)}});
  vtToks().forEach(t=>{if(t.sfRod!=null||t.assas){delete t.sfRod;delete t.assas;salvaT(t)}});
  vtToks().forEach(t=>{if(!(t.efx&&t.efx.length))return;const k=t.efx.filter(e=>!e.c),x=t.efx.length-k.length;if(!x)return;n+=x;if(k.length)t.efx=k;else delete t.efx;salvaT(t)});
  if(n){VX.chat(`🏁 Fim da cena: ${n} efeito${n>1?'s':''} temporário${n>1?'s':''} encerrado${n>1?'s':''}`);sinc();vtToks().forEach(clampMx);redesenha()}else if(!auto)toast('Nenhum efeito “até o fim da cena” ativo.')}
@@ -232,6 +235,7 @@ VX.fimCena=fimCena;
 
 /* ---------- tick de rodada e início de turno ---------- */
 function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
+ if(window.EMG&&n>0)vtToks().forEach(t=>EMG.tick(t,n));
  vtToks().forEach(t=>{if(!(t.cond&&t.cond.length))return;let mud=false;t.cond.forEach(c=>{if(c.r!=null){c.r-=n;mud=true;if(c.r<=0)exp.push([t,c])}});
   if(mud){t.cond=t.cond.filter(c=>c.r==null||c.r>0);if(!t.cond.length)delete t.cond;salvaT(t)}});
  const expE=[];vtToks().forEach(t=>{if(!(t.efx&&t.efx.length))return;let mud=false;t.efx.forEach(e=>{if(e.r!=null){e.r-=n;mud=true;if(e.r<=0)expE.push([t,e])}});
@@ -248,7 +252,7 @@ function inicioTurno(t){if(!t||!gmI())return;
  if(ids.has('confuso')){const r=dR(6),tx=r==1?'move-se em direção aleatória':r<=3?'não pode fazer ações':r<=5?'ataca o ser mais próximo':'age normalmente';VX.chat(`🌀 ${nm} está confuso: ${tx}`,'1d6 = '+r+' (confira a tabela no livro)',String(r))}
  const SEM=['atordoado','inconsciente','pasmo','paralisado','petrificado','surpreendido','fascinado'].filter(x=>ids.has(x));
  if(SEM.length)VX.chat(`⛔ ${nm} não pode fazer ações (${SEM.map(x=>CPOR[x].n.toLowerCase()).join(', ')})`,'','','fail');
- (t.sus||[]).forEach(s=>{const pm=num(t.pm,0);if(t.pmm>0||pm>0){const n=Math.max(0,pm-s.pm);vtAplica('pm',n,t.id);VX.chat(`✨ ${nomeT(t)} sustenta ${s.n}: −${s.pm} PM`,`PM ${pm} → ${n}`,'−'+s.pm)}else VX.chat(`✨ ${nomeT(t)} deve gastar ${s.pm} PM para sustentar ${s.n}`)})}
+ (t.sus||[]).slice().forEach(s=>{const pm=num(t.pm,0);if(window.EMG&&t.pmm>0&&pm<s.pm){t.sus=t.sus.filter(y=>y!=s);EMG.solta(s.n);salvaT(t);VX.chat(`✨ ${nomeT(t)} ficou sem PM: ${s.n} acabou`);return}if(t.pmm>0||pm>0){const n=Math.max(0,pm-s.pm);vtAplica('pm',n,t.id);VX.chat(`✨ ${nomeT(t)} sustenta ${s.n}: −${s.pm} PM`,`PM ${pm} → ${n}`,'−'+s.pm)}else VX.chat(`✨ ${nomeT(t)} deve gastar ${s.pm} PM para sustentar ${s.n}`)})}
 {const o=window.vtAcao;if(typeof o=='function')window.vtAcao=function(a){const I=a=='ini-abrir'?vtIni():null,on0=!!(I&&I.on),r=o.apply(this,arguments);try{if(I&&on0&&!I.on)fimCena(true)}catch(err){}return r}}
 ['vtIniTurno','vtIniRodada'].forEach(nm=>{const o=window[nm];if(typeof o!='function')return;
  window[nm]=function(){const I=vtIni(),r0=I.r,x=o.apply(this,arguments);try{if(I.r>r0)tickRodada(I.r-r0);if(arguments[0]>0)inicioTurno(tokPor(I.t))}catch(e){}return x}});

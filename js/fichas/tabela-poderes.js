@@ -214,7 +214,7 @@ const TABP=(()=>{
  g('Fúria Elemental','dano','1d12','em fúria');
  g('Último Sangue','dano',dado,'contra criatura sangrando');
  g('Enigma do Aço','atq',5,'com arma mundana'); g('Enigma do Aço','dano',w=>{const d=dado(w);return d?'2'+d.slice(1):''},'com arma mundana');
- g('Talho Tenebroso','dano','1d8','arma de corte',corpo,PM(1));
+ g('Talho Tenebroso','dano','1d8','arma de corte',corpo,{pm:1,mx:'Talho Tenebroso'});
  g('Investida Sagrada','dano','1d8','em investida montada',null,PM(1));
  g('Inexpugnável',res,2,'com armadura pesada'); g('Herói do Povo',res,2);
  g('Armas da Cavalaria','atq dano',2,'',/espada longa|bastarda|montada|justa|maça|alabarda/i);
@@ -373,6 +373,15 @@ const TABP=(()=>{
 
  /* ---- 3ª leva: Mitos, distinções e outros pacotes ---- */
  const pat=D=>D.nivel>=17?3:D.nivel>=11?2:D.nivel>=5?1:0;                     /* patamar acima de iniciante */
+ /* magias na ficha e poderes novos */
+ if(window.EMG)Object.entries(EMG.E).forEach(([n,d])=>{const nome=d.de||n;(d.m||[]).forEach(([a,v,c])=>g(nome,a,v,c||(d.de?'como inimigo afetado':'magia ativa'),null))});
+ g('Escola de Duelo','dano',2,'Escola Clássica: outra mão vazia',corpo); g('Escola de Duelo','refl',2,'Escola Ambidestra: duas armas');
+ g('Meditação Autoafirmativa','atq',1,'“Eu sei lutar.”'); g('Piqueiro','dano',w=>{const m=String(w.dano||'').match(/d(\d+)/);return m?'2d'+m[1]:''},'alvo fez investida',corpo);
+ g('Magia Ofídica','dano','1d8','investida montada'); g('Empunhadura Poderosa','atq',-2,'arma de tamanho maior');
+ g('Língua de Prata','ades atua dipl enga inti joga',(w,D)=>Math.floor(D.nivel/2),'',null,PM(2));
+ g('Aura Sagrada','fort refl vont',attr('car',1),'aura ativa'); g('Marquês','fort refl vont',attr('car'),'Caminho do Governante');
+ g('Exaltação do Rejeitado','fort refl vont',0,'após magia divina',null,OP(()=>seq(5,k=>({pm:0,v:k,rot:'+'+k}))));
+ g('Ataque Furtivo','ame',1,'com Diagrama anatômico');
  const dePoder=(f,s,fora)=>(f.pod||[]).filter(p=>p.s==s&&!/^Distinção/.test(p.n)&&p.n!=fora).length;
  const meus=(s,base,fora)=>(w,D,f)=>base+Math.floor(dePoder(f,s,fora)/2);
  /* poderes que pedem perícia: a escolha é feita na própria tabela e fica salva em f.tabesc[nome] */
@@ -437,6 +446,12 @@ const TABP=(()=>{
  g('Tiro de Abate','dano',0,'após mirar',dist,{mx:'Marca da Presa'});
  g('Flagelo Elemental','dano',0,'',corpo,{mx:'Combate Elemental'});
  g('Flagelo Elemental','mult',1,'lançou magia de 4º/5º círculo do seu elemento neste turno',corpo);
+ g('Exterminar Presa','dano',0,'',null,{mx:'Marca da Presa'});
+ g('Lança da Princesa','atq dano',2,'pairando ou voando',/lança/i);
+ g('Lança da Princesa','dano','1d8','dano de luz · dura a cena',/lança/i,CENA(2));
+ /* sub: os dados desta linha substituem os da outra */
+ g('Lança da Justiça','dano','2d12','troca o +1d8 da Lança da Princesa · dura a cena',/lança/i,{pm:5,cena:true,sub:'Lança da Princesa'});
+ g('Lança da Justiça','dano',0,'alvo morto-vivo',/lança/i,{mx:'Lança da Justiça'});
  /* passos de dano */
  g('Abençoar Arma','passo',1,'arma da divindade',null,CENA(3));
  g('Abusar dos Fracos','passo',1,'alvo sob efeito de medo');
@@ -575,6 +590,10 @@ const TABP=(()=>{
  man('Tan-korak','luta',2,'derrubar ou desarmar'); man('Tetsubo','luta',2,'derrubar ou empurrar'); man('Tridente','luta',2,'derrubar');
  man('Neko-te','atle',2,'escalar'); man('Adaga','ladi',5,'para ocultar a adaga');
 
+ uso('Flechas pesadas (20)','atq',-2,'usando estas flechas'); uso('Virotes pesados (20)','atq',-2,'usando estes virotes');
+ vest('Rondel','atq',-2); vest('Elmo leve','inic perc',-2); vest('Elmo pesado','inic perc',-5,'sem proficiência em armadura pesada'); vest('Elmo pesado','inic perc',-2,'com proficiência em armadura pesada');
+ uso('Algravia',CAR,1,'por dose'); uso('Arpéu','atle',5,'subir muro com corda'); uso('Cerimônia religiosa','reli vont',1,'assistiu à cerimônia'); uso('Caldeirão da Vida',RES,2,'se comeu hoje');
+ arm('Espada de execução','atq',-5,'sem preparar'); arm('Clava-grão','dano',2,'já aplica Sabedoria no dano'); arm('Alfange Dourado','atq',-2,'sem sacrifício');
  const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  function daItem(f,q){
   const out=[],marc=f.tabp||{};
@@ -631,9 +650,10 @@ const TABP=(()=>{
   const out=[],visto=new Set();
   if(!f||!q)return out;
   const lista=typeof fontes=='function'?fontes(f).map(x=>x.o):(f.pod||[]);
+  const vivos=window.EMG?EMG.ativos(f):[];if(window.EMG)out.push(...EMG.linhas(f,q));
   for(const o of lista){
    const n=o&&o.n;
-   if(!T[n]||visto.has(n)||o.on===false||auCalcula(o))continue;   /* já calculado pela automação da ficha */
+   if(!T[n]||vivos.some(v=>v==n||(EMG.E[v]||{}).de==n)||visto.has(n)||o.on===false||auCalcula(o))continue;   /* já calculado pela automação da ficha */
    visto.add(n);
    let D=null,k=0;
    for(const [alvos,v,cond,arma,x] of T[n]){
@@ -668,7 +688,7 @@ const TABP=(()=>{
     if(!bonus&&!ame&&!mult&&!passo&&!mx)continue;
     const cena=!!(x&&x.cena),pm=x?x.pm:0;
     const id=cena?'cena|'+n:q.chave+'|'+n+'|'+i,m=marc[id];
-    out.push({...base,id,mx,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
+    out.push({...base,id,mx,sub:x&&x.sub,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
      on:cena?!!m:pm?false:m!==undefined?m:!cond});
    }
   }
@@ -697,7 +717,7 @@ const TABP=(()=>{
   for(const d of Dn){
    const j=livre.findIndex(l=>l.n==d.n&&!!l.pm==!!d.pm&&(d.fonte!='Item'||l.cond==d.cond));
    if(j<0){out.push({...d,soDano:true,ids:[d.id]});continue}
-   const l=livre.splice(j,1)[0];l.ids.push(d.id);if(d.mx)l.mx=d.mx;l.mult+=d.mult;l.passo+=d.passo;l.ame=Math.max(l.ame,d.ame);
+   const l=livre.splice(j,1)[0];l.ids.push(d.id);if(d.mx)l.mx=d.mx;if(d.sub)l.sub=d.sub;l.mult+=d.mult;l.passo+=d.passo;l.ame=Math.max(l.ame,d.ame);
    l.cond=[...new Set([l.cond,d.cond].filter(Boolean))].join(' · ');
    if(!l.levaTipo){if(d.ops){l.opsD=d.ops}else l.dbonus=d.bonus}
    l.pm=Math.max(l.pm,d.pm);l.on=l.on&&d.on;

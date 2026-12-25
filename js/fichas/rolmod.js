@@ -135,7 +135,8 @@ function rmLe(){const c=RMS.cfg;
  /* separa o que vai no d20 do que vai no dano (no VTT os dois saem juntos) */
  let xd='';   /* dados que multiplicam no crítico, fora do bônus comum */
  const tx=v=>typeof v=='string'?v:v?(v>0?'+':'')+v:'';
- const sx=(l,v)=>{if(!rmXde(l,tl))return tx(v);const p=rmSeparaDados(v);xd+=p.dados;return p.resto};
+ const sx=(l,v)=>{if(tl.some(y=>y.sub==l.n))v=rmSeparaDados(v).resto;   /* dados trocados por outra linha */
+  if(!rmXde(l,tl))return tx(v);const p=rmSeparaDados(v);xd+=p.dados;return p.resto};
  const dano2=l=>l.soDano?l.bonus:l.atq?(l.levaTipo?l.leva:l.cont||l.ids.length>1?(l.dbonus!==undefined?l.dbonus:''):''):'';
  const tb=tl.filter(l=>!l.soDano).map(l=>c.dano?sx(l,l.bonus):tx(l.bonus)).join(''),td=tl.map(l=>sx(l,dano2(l))).join('');
  const bonus=rmNorm(b.v+tb+ms.map(x=>x.b).join('')).v||'',dbonus=rmNorm(dn.v+td+ms.map(x=>x.d).join('')).v||'';

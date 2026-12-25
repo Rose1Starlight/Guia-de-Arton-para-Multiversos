@@ -229,7 +229,9 @@ function vtLigaCanvas(cv){
  cv.addEventListener('pointerup',fim);cv.addEventListener('pointercancel',fim);
  cv.addEventListener('dblclick',e=>{const t=vtHit(vtPt(e));if(t&&vtFicha(t)){VT.sel=t.id;VT.mf=t.id;vtPainel();vtMF()}});
  cv.addEventListener('dragover',e=>{if(VT.gm||!VT.cid){e.preventDefault();cv.classList.add('vtdrop')}});cv.addEventListener('dragleave',()=>cv.classList.remove('vtdrop'));
- cv.addEventListener('drop',e=>{cv.classList.remove('vtdrop');if(!(VT.gm||!VT.cid))return;e.preventDefault();const s=e.dataTransfer.getData('text/plain')||'',fl=e.dataTransfer.files&&e.dataTransfer.files[0];
+ cv.addEventListener('drop',e=>{cv.classList.remove('vtdrop');const g=e.dataTransfer.getData('text/plain')||'';
+  if(g.startsWith('emg:')){e.preventDefault();const t=vtHit(vtPt(e));if(t)EMG.escolher([t],g.slice(4));else toast('Solte o efeito em cima de um token.');return}
+  if(!(VT.gm||!VT.cid))return;e.preventDefault();const s=e.dataTransfer.getData('text/plain')||'',fl=e.dataTransfer.files&&e.dataTransfer.files[0];
   if(s.startsWith('vtbib:')){const b=VT.mesa.bib.find(x=>x.id==s.slice(6));if(b)vtCamAdd(b,vtPt(e))}else if(fl&&/^image\//.test(fl.type)){VT.arq='bg';vtArq(fl)}});
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,S0=vtS(),wx=(mx-VT.px)/S0,wy=(my-VT.py)/S0;
   VT.zoom=Math.min(4,Math.max(.2,VT.zoom*(e.deltaY<0?1.12:1/1.12)));const S1=vtS();VT.px=mx-wx*S1;VT.py=my-wy*S1;vtDraw()},{passive:false})}
