@@ -67,7 +67,7 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .rl{padding:6px 0;border-bottom:1px dashed var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px}
 .rl b{color:var(--ink);font-family:var(--fd)}.rl .r{font:800 20px var(--fm);color:var(--ac);grid-row:span 2;align-self:center}
 .rl.crit .r{color:#ffd24d;text-shadow:0 0 12px #ffd24d}.rl.fail .r{color:#ff4d6d}
-.rl small{color:var(--mut)}
+.rl small{color:var(--mut)}.rl small .rln{display:block}
 /* inventário */
 .bolsa{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .coin{display:flex;flex-direction:column;font:700 11px var(--fm);gap:2px;color:var(--mut)}.coin input{width:86px;padding:6px 8px;text-align:right;font:700 15px var(--fm);color:var(--ink)}

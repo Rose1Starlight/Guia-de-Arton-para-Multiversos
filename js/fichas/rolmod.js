@@ -178,7 +178,7 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
    ids.forEach(id=>{if(!l.cena){m[id]=on;return}
     if(!on)delete m[id];else m[id]=l.ops?l.sel:l.fixo!==undefined?l.fixo:true})});
   o.passo=L.tl.reduce((a,l)=>a+(l.passo||0),0);o.ame=L.tl.reduce((a,l)=>a+l.ame,0);o.mult=L.tl.reduce((a,l)=>a+l.mult,0);
-  if(L.tl.length)o.obs=[o.obs,L.tl.map(l=>l.n+' '+TABP.efeito(l)).join(', '),o.pmTab?'gasto: '+o.pmTab:''].filter(Boolean).join(' · ');
+  if(L.tl.length)o.obs=[o.obs,L.tl.map(l=>l.n+' '+TABP.efeito(l)).join(' · '),o.pmTab?'gasto: '+o.pmTab:''].filter(Boolean).join(' · ');
   if(typeof save=='function')save()}
  if(RMS.f&&c.tab&&c.tab.w){const P=RMS.f.tabpend||(RMS.f.tabpend={}),w=c.tab.w.id;   /* bônus de dano pago no ataque */
   delete P[w];L.tl.forEach(l=>{if(c.tab.tipo=='atq'&&l.leva&&!l.atq)(P[w]||(P[w]={}))[l.n]=l.leva});if(typeof save=='function')save()}

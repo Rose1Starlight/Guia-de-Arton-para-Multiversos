@@ -19,11 +19,12 @@
 .chm time{margin-left:auto;font-family:var(--fm)}
 .chlock,.chav{font:700 11px var(--fm);padding:1px 7px;border-radius:99px;border:1px solid var(--ac2);color:var(--ac2)}
 .chav{border-color:var(--line);color:var(--mut)}
-.cp{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
+.cp{container-type:inline-size;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
 .cp:first-of-type{border-top:0}
 .cp .ct{font-weight:700;font-size:14px;overflow-wrap:anywhere}
 .cp .cr{font:800 22px/1 var(--fm);color:var(--ac)}
-.cp small{grid-column:1/-1;color:var(--mut);font:12px var(--fm);overflow-wrap:anywhere}
+.cp small{grid-column:1/-1;color:var(--mut);font:11px/1.35 var(--fm);font-size:clamp(9px,4.2cqw,11.5px);overflow-wrap:anywhere}
+.cp small .rln{display:block;padding-left:.9em;text-indent:-.9em}   /* uma informação por linha; a continuação recua */
 .cp.crit .cr,.cp.crit .ct{color:#ffd24a}.cp.crit{background:linear-gradient(90deg,#ffd24a14,transparent)}
 .cp.fail .cr,.cp.fail .ct{color:#ff5d73}
 .ctx{font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.ctx.erro{color:#ff8a8a}

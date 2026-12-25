@@ -10,7 +10,7 @@
    ===================================================================== */
 (function(){
  if(typeof vtMF!='function'||typeof VT=='undefined')return;
- const orig=window.vtMF,MAX=5,EX=[],UIK=['mfW','mfH','mfFs','mfMin','mfTab'],EVT=['pointerdown','click','dblclick','input','change','toggle','wheel','focusin','keydown'];
+ const orig=window.vtMF,MAX=5,EX=[],UIK=['mfW','mfH','mfFs','mfMin','mfTab'],EVT=['pointerdown','click','dblclick','input','change','toggle','wheel','focusin','keydown','drop'];
  let cur=null,Pst=null,stash=[],tmr=0,last=null,z=20;
  const prim=()=>document.querySelector('#vtmf:not(.vtmfx)');
  const uiGet=()=>{const o={};UIK.forEach(k=>o[k]=VT.ui[k]);return o};

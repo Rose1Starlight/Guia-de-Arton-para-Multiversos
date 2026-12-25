@@ -224,7 +224,9 @@ function chGrupo(fn){const g=CHHOOK.grp=[];try{fn()}finally{CHHOOK.grp=null}if(g
 function logRoll(titulo,formula,detalhe,total,cls){ROLLS.unshift({titulo,formula,detalhe,total,cls,h:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});ROLLS.length=Math.min(ROLLS.length,40);
  {const p={titulo:String(titulo),formula:String(formula),detalhe:String(detalhe),total:String(total),cls:cls||''};if(CHHOOK.grp)CHHOOK.grp.push(p);else if(window.chPublicaGrupo)window.chPublicaGrupo([p])}
  const r=$('rolls');if(r)r.innerHTML=rollsHTML();toast(`${titulo}: ${total}`)}
-const rollsHTML=()=>ROLLS.map(r=>`<div class="rl ${r.cls||''}"><b>${esc(r.titulo)}</b><span class="r">${r.total}</span><small>${esc(r.formula)} · ${esc(r.detalhe)} · ${r.h}</small></div>`).join('')||'<p class="dica">Clique num atributo, perícia ou ataque para rolar.</p>';
+/* detalhe da rolagem em linhas: fórmula, dados e cada modificador (separados por “ · ”) um embaixo do outro */
+const rolLinhas=(...p)=>p.filter(Boolean).join(' · ').split(' · ').filter(Boolean).map(l=>`<span class="rln">${esc(l)}</span>`).join('');
+const rollsHTML=()=>ROLLS.map(r=>`<div class="rl ${r.cls||''}"><b>${esc(r.titulo)}</b><span class="r">${r.total}</span><small>${rolLinhas(r.formula,r.detalhe,r.h)}</small></div>`).join('')||'<p class="dica">Clique num atributo, perícia ou ataque para rolar.</p>';
 /* --- modo de rolagem: n=normal · v=vantagem (2d20, fica o maior) · d=desvantagem (2d20, fica o menor).
    Shift+clique força vantagem; Alt ou Ctrl+clique força desvantagem. --- */
 const RM={m:(()=>{try{localStorage.removeItem('arton_rmodo')}catch(e){}return 'n'})()};   /* sempre abre em Normal (o modo escolhido vale só até recarregar) */

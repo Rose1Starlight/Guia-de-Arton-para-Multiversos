@@ -527,7 +527,7 @@ function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGm
 
 /* ---------- mini-ficha ---------- */
 const vtLb=s=>String(s||'').replace(/[:;#]/g,'').slice(0,40);
-const vtOb=s=>String(s||'').replace(/[:;#]/g,'').trim().slice(0,80);
+const vtOb=s=>String(s||'').replace(/[:;#]/g,'').trim().slice(0,400);
 /* clique em atributo/perícia/ataque da mini-ficha → (janela de modificadores, se ligada) → chat da mesa.
    Bônus de teste/ataque entra na conta do d20; bônus de dano vai na linha “dano:”; vantagem/desvantagem vira o modo do d20;
    a observação vira comentário da rolagem. Sem a janela, Shift/Alt+clique e o modo da barra de rolagem continuam valendo. */
