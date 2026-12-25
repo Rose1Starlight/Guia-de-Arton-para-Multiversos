@@ -44,9 +44,10 @@
  document.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('#vtfd-hot [data-hb]');if(b){e.preventDefault();e.stopPropagation();edita(+b.dataset.hb)}},true);
  /* arrastar um macro da mini-ficha até a barra */
  const alvo=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest('#vtfd-hot [data-hb]')};
- document.addEventListener('pointerdown',e=>{engole=false;const b=e.target.closest&&e.target.closest('#vtmf [data-vtb="mf-mac"]');if(!b||e.button>0)return;
-  const f=vtFicha(VT.tokens.find(x=>x.id==VT.mf)),m=f&&(f.macros||[]).find(x=>x.id==b.dataset.id);
-  if(m)arr={x:e.clientX,y:e.clientY,f:f.id,m:m.id,n:m.nome||m.n||b.textContent.trim().slice(0,30),g:null}},true);
+ document.addEventListener('pointerdown',e=>{engole=false;const b=e.target.closest&&e.target.closest('#vtmf details.vtit[data-vtk^="mac:"]>summary');if(!b||e.button>0)return;
+  const id=b.parentNode.dataset.vtk.slice(4),f=vtFicha(VT.tokens.find(x=>x.id==VT.mf)),m=f&&(f.macros||[]).find(x=>x.id==id);
+  if(m)arr={x:e.clientX,y:e.clientY,f:f.id,m:m.id,n:m.n||'Macro',g:null}},true);
+ document.addEventListener('dragstart',e=>{if(arr)e.preventDefault()},true);
  document.addEventListener('pointermove',e=>{if(!arr)return;if(!arr.g){if(Math.hypot(e.clientX-arr.x,e.clientY-arr.y)<8)return;arr.g=document.createElement('div');arr.g.className='hbghost';arr.g.textContent=arr.n;document.body.appendChild(arr.g)}
   arr.g.style.left=e.clientX+10+'px';arr.g.style.top=e.clientY+10+'px'});
  const solta=e=>{if(!arr)return;const a=arr;arr=null;if(!a.g)return;a.g.remove();engole=true;setTimeout(()=>engole=false,60);
