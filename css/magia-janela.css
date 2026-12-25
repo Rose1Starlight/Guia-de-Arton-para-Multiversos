@@ -57,3 +57,6 @@ html[data-theme=light] .mjt .mjpm{color:#1a5fc4}
 #magjan .mjmt th:nth-child(6),#magjan .mjmt td:nth-child(6){width:40px}
 #magjan .mjt .mjtx,#magjan .mjt .mjnum{box-sizing:border-box;max-width:100%}
 .mjsrc{display:block;margin-top:2px;font:600 10.5px var(--fm);color:var(--ac);opacity:.9}
+
+.mjnota{display:block;margin-top:2px;font:500 10.5px var(--fm);color:var(--mut)}
+.mjsits{display:grid;gap:6px;margin:0 0 12px}.mjsits small{color:var(--mut);font-weight:500}

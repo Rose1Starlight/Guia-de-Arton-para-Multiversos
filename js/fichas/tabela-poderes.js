@@ -183,7 +183,7 @@ const TABP=(()=>{
  const golpe=(f,D,q)=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=k+'d8',c=D.atr.car,pm=2+i;
    return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano`}:{pm,v:d,rot:`+${d} no dano`}});
  g('Golpe Divino','atq dano',0,'',corpo,OP(golpe));
- g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+'d6','alvo desprevenido ou flanqueado, 1/rodada');
+ g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6'),'alvo desprevenido ou flanqueado, 1/rodada');
  g('Fúria','atq dano',0,'',corpo,OP((f)=>seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
  g('Duelo','atq dano',0,'contra o oponente do duelo',null,OP((f)=>seq(1+mais(nv(f,'Cavaleiro'),5,2),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
  const MARCA=['1d4','1d8','1d12','2d8','2d10'];                                   /* tabela do caçador (livro básico) */
@@ -468,6 +468,158 @@ const TABP=(()=>{
  g('Presas de Sombras','dano',(w,D,f)=>['1d6','1d8','1d10','1d12','3d6','4d6'][Math.min(5,Math.floor(dePoder(f,'Andarilho do Ocaso','Presas de Sombras')/2))],'arma natural (trevas)',natural,CENA(1));
  g('Dínamo Vivo','dano',0,'cargas elétricas',null,AC(1,(f,D)=>dePoder(f,'Gêmeo do Trovão')+D.atr.con));
 
+ /* ---- 4ª leva ---- */
+ g('Crítico Brutal','mult',1,'corpo a corpo ou arremesso');
+ g('Presas Afiadas','ame',2,'arma natural',natural);
+ g('Investida Convicta','atq dano',attr('car'),'em investida',null,PM(1));
+ g('Mago Vermelho','atq dano',(w,D,f)=>{const n=nv(f,'Bardo');return 1+(n>=6)+(n>=10)+(n>=14)},'arma leve ou ágil',leve);
+ g('Bravata Imprudente','atq ame',2,'após vencer com a restrição');
+ g('Suporte de Tropas','atq',2,'flanqueando (soma aos +2 do flanqueio)',corpo);
+ g('Música: Marcha Vitoriosa','dano',0,'+1 a cada 10 em Atuação',null,AC(1,()=>10));
+ g('Exército de Um Grupo Só','atq',0,'aliados no bando',null,AC(2,()=>99));
+
+ /* ---- encantos e materiais da arma que a ficha não soma sozinha: [alvos, valor, condição, PM] ---- */
+ const ARMA={
+  'Flamejante':[['dano','1d6','fogo',0,true]],'Congelante':[['dano','1d6','frio',0,true]],'Corrosiva':[['dano','1d6','ácido',0,true]],'Elétrica':[['dano','1d6','eletricidade',0,true]],
+  'Tumular':[['dano','1d8','trevas',0,true],['dano','1d8','mais 1d8; você perde 1d8 PV',2]],
+  'Piedosa':[['dano','1d8','vira dano não letal',0,true]],
+  'Energética':[['atq',4,'']],
+  'Anticriatura':[['dano','4d8','contra o tipo da arma, 1/rodada',2]],
+  'Sagrada':[['dano','2d8','contra o mal ou devotos de energia negativa']],
+  'Profana':[['dano','2d8','contra o bem ou devotos de energia positiva']],
+  'Destruidora':[['atq',2,'contra construtos e objetos'],['dano','2d8','contra construtos e objetos']],
+  'Dilacerante':[['dano',10,'só em acerto crítico']],
+  'Lancinante':[['dano',10,'só em acerto crítico (não soma com Dilacerante)']],
+  'Esmagador':[['atq',2,''],['dano',2,''],['passo',1,'']],
+  'Matéria vermelha':[['dano','1d6','você perde 1 PV por acerto',0,true]],
+  'Prata':[['dano',2,'contra espíritos e mortos-vivos']]};
+ /* ---- itens do inventário: [nome, alvos, valor, condição, tipo] · tipo: 'eq' vestido/empunhado (marcado se equipado) ·
+    'uso' ferramenta ou consumível (sempre desmarcado) · 'arma' vale só atacando com o próprio item · 'man' manobra com a arma equipada ---- */
+ const CAR='ades atua dipl enga inti joga',RES='fort refl vont',SAB='ades cura intu perc reli sobr vont';
+ const I=[];
+ const it=(tipo,nome,alvos,v,cond,filtro)=>I.push({tipo,nome,alvos,v,cond:cond||'',filtro});
+ const vest=(...a)=>it('eq',...a),uso=(...a)=>it('uso',...a),arm=(...a)=>it('arma',...a),man=(...a)=>it('man',...a);
+ /* acessórios e itens mágicos */
+ vest('Anel da beleza ilusória','ades atua dipl enga joga',5);
+ vest('Botas do andarilho das sombras','furt',5,'ambiente urbano ou escuro');
+ vest('Braçadeiras do Arqueiro','dano',2,'',w=>w.sk=='pont');
+ vest('Caveira Maldita',RES,2,'na área, se você canaliza negativa');
+ vest('Cinto da leveza graciosa','acro',5);
+ vest('Cinturão do trobo','atle',5,'para erguer peso');
+ vest('Colar da perseverança','vont',5);
+ vest('Faixas do Pugilista','atq dano',2,'',w=>w.id=='des'||/desarmado/i.test(w.n));
+ vest('Manto da Aranha',RES,5,'contra venenos');
+ vest('Manto da Resistência',RES,2);
+ vest('Manto do Morcego','furt',5);
+ vest('Manto Élfico','furt',5,'com o capuz');
+ vest('Monóculo da franqueza','intu',10,'para perceber mentiras');
+ vest('Máscara do predador','inve sobr',5,'procurar ou rastrear');
+ vest('Ocarina da melodia distante','atua',2);
+ vest('Papiro das estrelas','sobr perc',5,'orientar-se, rastrear ou evitar surpresa');
+ vest('Robe do Arquimago',RES,4,'arcanista de 9º nível ou mais');
+ vest('Sandálias de Valkaria','acro atle',5,'terreno escorregadio ou escalar');
+ vest('Escudo da luz estelar','perc',5); vest('Escudo da natureza viva','fort',2);
+ vest('Escudo Impérvio',RES,5); vest('Rubis da Virtude',RES,1);
+ vest('Monóculo da Verdade','inic intu perc',10);
+ vest('Vestido Noturno','enga refl',2); vest('Tapeçaria da Guerra','guer',2);
+ vest('Colar de Presas','inti',2); vest('Colar de Presas','dipl',-2);
+ vest('Ossos Dracônicos','inti',4); vest('Ossos Dracônicos','dipl',-2);
+ vest('Instrumento da Alegria','atua',1); vest('Botas Inquietas','fort',5,'marcha forçada');
+ vest('Alabarda da Coragem','inic',5,'devoto de Khalmyr ou Lin-Wu');
+ /* armaduras e vestuário */
+ vest('Armadura acolchoada','fort',2); vest('Armadura de ossos','inti',1);
+ vest('Cota de moedas','dipl',2); vest('Veste de teia de aranha','furt',5);
+ vest('Armadura de justa',RES+' cava',5,'para não ser derrubado da montaria');
+ vest('Anel eclesiástico','dipl inti',1,'clérigo ou frade');
+ vest('Andrajos de aldeão','inve',2,'para interrogar'); vest('Bandana','inti',1); vest('Camisa bufante','atua',1);
+ vest('Capa esvoaçante','enga',1); vest('Capa pesada','fort',1); vest('Casaco longo','fort',5,'contra frio');
+ vest('Farrapos de ermitão','ades',2); vest('Farrapos de ermitão','dipl',-2);
+ vest('Gorro de ervas','vont',1); vest('Hábito monástico','vont',2,'contra efeitos mentais');
+ vest('Hábito sacerdotal',CAR,2,'com devotos do seu deus');
+ vest('Jaqueta de couro','inve',1,'para interrogar'); vest('Luva de falcoaria','ades',2,'com pássaros');
+ vest('Luva de pelica','ladi',1); vest('Manto camuflado','furt',2,'no terreno certo'); vest('Manto eclesiástico','reli',1);
+ vest('Robe místico','mist',1); vest('Roupão elegante','dipl',5,'na sua base ou domínio');
+ vest('Sapatos de camurça','acro',1); vest('Tabardo','dipl',1); vest('Traje selako','atle',2,'para nadar');
+ vest('Veste de seda','refl',1); vest('Óculos de aeronauta','pilo',1);
+ vest('Garras do predador primal','dano',1,'em forma selvagem, arma natural');
+ vest('Penas do predador primal','atle',2,'em forma selvagem');
+ vest('Símbolo sagrado',RES,1,'devoto, usando ou empunhando');
+ /* ferramentas e equipamento */
+ uso('Apito de caça','ades',1); uso('Baralho marcado','joga',2,'com cartas'); uso('Baralho do Caos','joga',10);
+ uso('Coleção de livros','conh guer mist nobr reli',1,'só no assunto da coleção'); uso('Luneta','perc',5,'observar ao longe');
+ uso('Barraca','sobr',2,'para acampar'); uso('Corda','atle',5,'subir ou descer'); uso('Mapa','sobr',5,'orientar-se na região');
+ uso('Mochila discreta','ladi',5,'para ocultar itens'); uso('Apanhador de sonhos',RES,2,'dormindo');
+ /* comida, bebida e preparados */
+ uso('Assado de entranhas','dano',1,'se comeu hoje, na cena ativada',w=>w.sk!='pont');
+ uso('Omelete monstruosa','dano',2,'se comeu hoje'); uso('Omelete monstruosa',SAB,-2,'se comeu hoje');
+ uso('Ouro de dragão','atq',1,'se comeu hoje, na cena ativada'); uso('Sashimi de kraken','dipl',2,'se comeu hoje');
+ uso('Cerveja deheoni',RES,1,'se bebeu'); uso('Hidromel uivante','dano',2,'se bebeu',w=>w.sk!='pont');
+ uso('Sidra ahleniense',CAR,2,'se bebeu'); uso('Cozido de pimenta','fort',1,'se comeu hoje');
+ uso('Cosmético',CAR,2,'se usou nesta cena');
+ /* armas: só com o próprio item */
+ arm('Espada Baronial','atq dano',1,''); arm('Espada Baronial','atq dano',1,'com código de conduta');
+ arm('Vingadora Sagrada','atq dano',5,'se você é paladino');
+ arm('Vingança de Khinlanas','atq dano',1,'elfo ou devoto de Glórienn'); arm('Vingança de Khinlanas','atq dano',1,'elfo e devoto (total +2)');
+ arm('Espadim','atq dano',1,'se treinado em Nobreza'); arm('Arco montado','dano',2,'montado, sem sofrer a penalidade');
+ arm('Katana da Determinação','dano',2,'após derrotar um lefeu');
+ arm('Lança da Dominação','atq dano',1,'devoto de Kallyadranoch'); arm('Lança da Dominação','dano','1d10','devoto de Kallyadranoch');
+ arm('Espada Sortuda',RES,2,'');
+ /* armas com bônus em manobra */
+ man('Chicote','luta',2,'derrubar ou desarmar'); man('Corrente de espinhos','luta',2,'derrubar ou desarmar');
+ man('Khopesh','luta',2,'derrubar'); man('Mordida do diabo','luta',2,'agarrar ou desarmar'); man('Bico de corvo','luta',2,'derrubar ou quebrar');
+ man('Desmontador','luta',2,'agarrar, derrubar ou empurrar'); man('Malho','luta',2,'derrubar ou empurrar'); man('Mangual','luta',2,'desarmar');
+ man('Tan-korak','luta',2,'derrubar ou desarmar'); man('Tetsubo','luta',2,'derrubar ou empurrar'); man('Tridente','luta',2,'derrubar');
+ man('Neko-te','atle',2,'escalar'); man('Adaga','ladi',5,'para ocultar a adaga');
+
+ const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ function daItem(f,q){
+  const out=[],marc=f.tabp||{};
+  I.forEach((r,i)=>{
+   const k=nz(r.nome),ach=(f.inv||[]).filter(x=>{const n=nz(x.n);return n==k||n.startsWith(k+' ')});
+   const o=ach.find(x=>x.eq)||ach[0];
+   if(!o||(o.au&&o.au.length))return;                     /* a automação da ficha já soma */
+   if((r.tipo=='arma'||r.tipo=='man')&&!ach.some(x=>x.eq))return;
+   const a=r.alvos.split(' ');let alvo;
+   if(q.tipo=='teste'){if(!a.includes(q.sk))return;alvo=q.sk}
+   else{alvo=q.tipo=='atq'?'atq':'dano';if(!a.includes(alvo))return;
+    if(r.tipo=='arma'&&!ach.some(x=>x.id==q.w.id))return;
+    if(r.filtro&&!r.filtro(q.w))return}
+   const cond=r.cond||(r.tipo=='eq'&&!o.eq?'se estiver usando':r.tipo=='uso'?'com o item':'');
+   const id=q.chave+'|i|'+r.nome+'|'+i,m=marc[id];
+   out.push({n:o.n,ame:0,mult:0,passo:0,bonus:typeof r.v=='string'?'+'+r.v:r.v,pm:0,cond,fonte:'Item',id,on:m!==undefined?m:!cond})});
+  return out;
+ }
+ const itemDe=(f,w)=>(f.inv||[]).find(i=>i.id==w.id);
+ /* nomes dos encantos e materiais do item, na forma base (“Flamejante”, “Prata”…) */
+ const extrasDe=it=>[...(it.enc||[]).map(n=>[String(n).replace(/\s*\(.*?\)\s*$/,''),'Encanto']),
+  ...(it.mel||[]).flatMap(m=>(Array.isArray(m.mats)?m.mats:m.mat?[m.mat]:[]).map(x=>[String(x).split(' — ')[0],'Material']))];
+ function daArma(f,q){
+  const out=[],marc=f.tabp||{};
+  const poe=(n,alvo,v,cond,pm,fonte,i,fixo)=>{
+   const id=q.chave+'|w|'+n+'|'+i,m=marc[id],l={n,ame:0,mult:0,passo:0,bonus:0,pm:pm||0,cond,fonte,id,on:pm?false:m!==undefined?m:!cond||!!fixo};
+   if(alvo=='passo')l.passo=v;else l.bonus=typeof v=='string'?'+'+v:v;
+   out.push(l)};
+  const sit=(n,v,cond,i)=>poe(n,'atq',v,cond,0,'Situação',i);
+  if(q.tipo=='atq'||q.tipo=='dano'){
+   const it=itemDe(f,q.w);
+   if(it)for(const [n,fonte] of extrasDe(it))(ARMA[n]||[]).forEach(([alvo,v,cond,pm,fixo],i)=>{
+    if(q.tipo=='atq'?alvo!='atq':alvo=='atq')return;
+    poe(n,alvo,v,cond,pm,fonte,i,fixo)});
+  }
+  if(q.tipo=='atq'){
+   const tem=n=>(f.pod||[]).some(p=>p.n==n&&p.on!==false);
+   if(corpo(q.w)){
+    if(!q.vtt)sit('Flanqueando',2,'aliado do lado oposto; no VTT já entra sozinho',0);
+    sit('Investida',2,'em investida',1);
+    sit('Atacando caído',-5,'você está caído',2)}
+   else if(!tem('Disparo Preciso'))sit('Alvo em corpo a corpo',-5,'atirando em quem está engajado',3);
+  }
+  /* manobra (teste de Luta) com arma Equilibrada */
+  if(q.tipo=='teste'&&q.sk=='luta'&&(f.inv||[]).some(i=>i.eq&&(i.mel||[]).some(m=>m.n=='Equilibrada')))
+   poe('Equilibrada','atq',2,'em manobra com a arma equilibrada',0,'Melhoria',0);
+  return [...out,...daItem(f,q)];
+ }
+
  /* valor de um contador (acumula) */
  function conta(l,n){l.n2=Math.max(0,Math.floor(+n||0));const v=Math.max(0,Math.min(l.n2*l.por,l.lim));l.bonus=v?(l.dado?'+'+v+l.dado:v):0}
  /* linhas que valem para esta rolagem */
@@ -519,10 +671,10 @@ const TABP=(()=>{
  }
  /* VTT: ataque e dano saem na mesma janela. Junta as duas listas (o mesmo poder vira uma linha só, com o PM cobrado uma vez) */
  function juntas(f,q){
-  const A=linhas(f,{tipo:'atq',w:q.w,chave:q.chave}),Dn=linhas({...f,tabpend:{}},{tipo:'dano',w:q.w,chave:q.chaveD});
+  const A=[...linhas(f,{tipo:'atq',w:q.w,chave:q.chave}),...daArma(f,{tipo:'atq',w:q.w,chave:q.chave,vtt:true})],Dn=[...linhas({...f,tabpend:{}},{tipo:'dano',w:q.w,chave:q.chaveD}),...daArma(f,{tipo:'dano',w:q.w,chave:q.chaveD})];
   const out=A.map(l=>({...l,atq:true,ids:[l.id]})),livre=out.slice();
   for(const d of Dn){
-   const j=livre.findIndex(l=>l.n==d.n);
+   const j=livre.findIndex(l=>l.n==d.n&&!!l.pm==!!d.pm&&(d.fonte!='Item'||l.cond==d.cond));
    if(j<0){out.push({...d,soDano:true,ids:[d.id]});continue}
    const l=livre.splice(j,1)[0];l.ids.push(d.id);l.mult+=d.mult;l.passo+=d.passo;l.ame=Math.max(l.ame,d.ame);
    l.cond=[...new Set([l.cond,d.cond].filter(Boolean))].join(' · ');
@@ -553,5 +705,5 @@ const TABP=(()=>{
  const html=L=>L.length?`<table class="rmtab">${GRUPOS.map((t,g)=>{const r=L.map((l,i)=>grupo(l)==g?linha(l,i):'').join('');
    return r?`<tr class="rmgr"><th colspan="3">${t}</th></tr>${r}`:''}).join('')}</table>`:'';
  const form=q=>`<details class="rmmac"><summary>➕ Adicionar linha à tabela</summary><label class="fld">Nome<input id="tm-n" type="text" maxlength="60"></label><label class="fld">Bônus (ex.: +2, +1d6, @car, @meio; vazio = só gasta PM)<input id="tm-b" type="text"></label><label class="fld">Custo em PM<input id="tm-pm" type="number" min="0" value="0"></label><label class="fld">Aparece em<select id="tm-e"><option value="${esc(q.chave)}">Só nesta rolagem</option><option value="${q.tipo}">${{atq:'Todos os ataques',dano:'Todo dano',teste:'Todos os testes'}[q.tipo]}</option></select></label><button data-taba>Salvar linha</button></details>`;
- return {linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:[...linhas(f,q),...manuais(f,q)],conta,html,form,efeito,nomes:Object.keys(T)};
+ return {linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:[...linhas(f,q),...(f&&q?daArma(f,q):[]),...manuais(f,q)],conta,html,form,efeito,nomes:Object.keys(T)};
 })();

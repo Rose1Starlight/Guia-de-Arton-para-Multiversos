@@ -41,7 +41,8 @@ function mjLancar(f,p,depois){
  if(!f||!p)return;
  if(typeof RMOD!='undefined'&&!RMOD.on)return mjDireto(f,p,depois);
  MJ.f=f;MJ.p=p;MJ.depois=depois||null;
- MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:mjNaFicha(f),half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
+ MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:[...mjNaFicha(f),...(window.MJX?MJX.lista(f,p):[])],half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
+ MJ.M.mods.forEach(m=>{if(m.n=='Cálice sagrado')m.pd=1});
  MJ.ml=rmMacroLista(f,{dano:true,semCusto:false});
  const d=mjDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}
  d.innerHTML=mjHTML();
@@ -71,7 +72,7 @@ function mjDlg(){let d=document.getElementById('magjan');if(d)return d;
 
 /* ---------- formulário ---------- */
 function mjModsHTML(){const M=MJ.M;
- return M.mods.map((m,i)=>`<tr class="mjmod" data-i="${i}"><td class="mjck"><input type="checkbox" data-mjm="on" ${m.on?'checked':''} aria-label="Ativo"></td><td><input type="text" class="mjtx" data-mjm="n" value="${esc(m.n)}" placeholder="Nome" aria-label="Nome">${m.auto?`<small class="mjsrc" title="Encontrado na ficha como ${m.origem}">${m.origem=='item'?'📦':m.origem=='magia'?'✨':'⭐'} ${m.origem} da ficha</small>`:''}</td><td><input type="number" class="mjnum" data-mjm="v" value="${num(m.v)}" step="1" aria-label="PM"></td><td><input type="text" class="mjtx" data-mjm="dice" value="${esc(m.dice||'')}" placeholder="+1d6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dano"></td><td><input type="number" class="mjnum" data-mjm="cd" value="${num(m.cd)}" step="1" aria-label="CD"></td><td class="mjdel"><button class="mini" data-mj="moddel" data-i="${i}" aria-label="Remover">✕</button></td></tr>`).join('')
+ return M.mods.map((m,i)=>`<tr class="mjmod" data-i="${i}"><td class="mjck"><input type="checkbox" data-mjm="on" ${m.on?'checked':''} aria-label="Ativo"></td><td><input type="text" class="mjtx" data-mjm="n" value="${esc(m.n)}" placeholder="Nome" aria-label="Nome">${m.auto?`<small class="mjsrc" title="Encontrado na ficha como ${m.origem}">${{item:'📦',magia:'✨',melhoria:'🔨',material:'💎'}[m.origem]||'⭐'} ${m.origem} da ficha</small>`:''}${m.nota?`<small class="mjnota">${esc(m.nota)}</small>`:''}</td><td><input type="number" class="mjnum" data-mjm="v" value="${num(m.v)}" step="1" aria-label="PM"></td><td><input type="text" class="mjtx" data-mjm="dice" value="${esc(m.dice||'')}" placeholder="+1d6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dano"></td><td><input type="number" class="mjnum" data-mjm="cd" value="${num(m.cd)}" step="1" aria-label="CD"></td><td class="mjdel"><button class="mini" data-mj="moddel" data-i="${i}" aria-label="Remover">✕</button></td></tr>`).join('')
   ||'<tr><td colspan="6" class="mjvazio">Nenhum modificador. Use “＋ Adicionar” para Foco em Magia, Ampliada, Acelerada…</td></tr>'}
 function mjMods(){const e=document.getElementById('mj-mods');if(e)e.innerHTML=mjModsHTML()}
 function mjHTML(){const f=MJ.f,p=MJ.p,meta=[MTIPO[p.t]||'',(p.ci||1)+'º círculo',EXEC[p.e]||'',p.al?ALC[p.al]||p.al:'',p.av,p.du?(DUR[p.du]||p.du):'',p.rs&&'Resist.: '+p.rs].filter(Boolean).join(' · ');
@@ -94,6 +95,7 @@ function mjHTML(){const f=MJ.f,p=MJ.p,meta=[MTIPO[p.t]||'',(p.ci||1)+'º círcul
   <label class="mjck2"><input type="checkbox" id="mj-mx" data-rml> 🎯 Valor máximo dos dados</label>
   <label class="mjck2"><input type="checkbox" id="mj-rd" data-rml ${(p.dm&&p.dm.length)?'checked':''}> Rolar o dano / efeito</label>
  </div>
+ ${window.MJX?MJX.sitHTML(p):''}
  ${rmMacHTML(f,MJ.ml)}
  <label class="fld">Observação <small>(aparece no detalhe da rolagem)</small><input id="mj-o" type="text" autocomplete="off" placeholder="ex.: Bênção, em área, a pedido do mestre"></label>
  <div class="rmprev mjresumo" id="mj-p"></div>
@@ -110,8 +112,17 @@ function mjLe(){
  return {aj,cd,ms,extra:extra.v||'',max:q('mj-mx'),rolar:q('mj-rd'),obs:mjV('mj-o').trim()}}
 function mjModelo(L){const f=MJ.f,p=MJ.p,D=derive(f),M=MJ.M;
  const mods=[...M.mods];if(L.aj||L.cd)mods.push({n:L.aj?'Ajuste de PM':'Bônus na CD',on:true,v:L.aj,cd:L.cd,dice:'',lim:0});
- const m2={...M,mods,extra:L.extra,flat:0};
+ const on=mods.filter(m=>m.on),ax=window.MJX?MJX.apx(p,M):0;
+ if(ax)mods.push({n:'PM só para aprimoramentos',on:true,v:-ax,cd:0,dice:'',lim:0});
+ const m2={...M,mods,extra:L.extra,flat:0,half:M.half||on.some(m=>m.half)};
  const mm=magModel({calc:{m:m2},mag:f.mag},D);
+ /* +N por dado (e “um dado a mais do mesmo tipo”) depois de somar aprimoramentos e extras */
+ const pd=on.reduce((a,m)=>a+(m.pd||0),0),md=on.some(m=>m.maisDado);
+ mm.L.forEach(l=>{if(md&&!l.cura&&l.dice[0])l.dice.push({...l.dice[0],n:1});
+  if(pd)l.flat+=pd*l.dice.reduce((a,d)=>a+d.n,0);
+  l.txt=dtxt(l.dice,l.flat);l.st=dstat(l.dice,l.flat)});
+ mm.caos=on.some(m=>m.caos);
+ if(ax)mm.exced=mm.bruto-ax>mm.lim;
  if(!num(p.c)&&mm.bruto<=0&&!M.half)mm.fin=0;              /* magia sem custo (personalizada): não cobra o mínimo de 1 PM */
  mm.maxi=!!(mm.maxi||L.max);
  const mc=L.ms.map(x=>x.m);
@@ -129,8 +140,9 @@ function mjPrev(){const e=document.getElementById('mj-p'),b=document.getElementB
  const dmgRows=mm.L.map(l=>{const s=l.st,v=mm.maxi?{mn:s.mx,av:s.mx,mx:s.mx}:s;return `<tr><th>${esc(l.txt)} <small>${esc(tdLabel(l.tipo)||(l.cura?'':'dano'))}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr>`}).join('');
  const gcTxt=[...gcMerge(f,MJ.p).map(g=>g.q+' '+contNome(g.c)),...(mm.pvMac?[mm.pvMac+' PV']:[]),...L.ms.flatMap(x=>gcMerge(f,x.m).map(g=>g.q+' '+contNome(g.c)))].join(' · ');
  e.innerHTML=`<table class="ct cost"><tbody>${rows.map((r,i)=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}</th><td>${cel(r,i)}</td></tr>`).join('')}${mm.M.half?`<tr class="neg"><th>Custo pela metade</th><td>${mm.halfBefore} → ${mm.fin}</td></tr>`:''}<tr class="tt"><th>Custo final</th><td><b>${mm.tot} PM</b></td></tr></tbody></table>
+ ${(()=>{const t=window.MJX?MJX.testes(MJ.p,mm.tot):[];return t.length?`<div class="lim bad">🎯 Teste antes de lançar: <b>${esc(t.join(' · '))}</b></div>`:''})()}
  <small class="mut2">${falta?'⚠️ PM insuficientes':`PM: ${f.pm.v}${pt?` + ${pt} temp.`:''} → depois de lançar: <b>${f.pm.v-Math.max(0,mm.tot-pt)}</b>`}${gcTxt?` · também gasta ${esc(gcTxt)}`:''}</small>
- <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> — custo bruto: <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite (você ainda pode lançar, o mestre decide)':' ✓'} · CD <b>${mm.cd}</b></div>
+ <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> — custo bruto: <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite (você ainda pode lançar, o mestre decide)':' ✓'} · CD <b>${mm.caos?'1d20 '+(mm.cd-10>=0?'+':'−')+Math.abs(mm.cd-10):mm.cd}</b></div>
  ${dmgRows?`<table class="ct"><thead><tr><th>Efeito${mm.maxi?' (máximo)':''}</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody>${dmgRows}</tbody></table>`:''}`;
  if(b){b.disabled=falta;b.textContent=`✨ Lançar (−${mm.tot} PM)`}}
 
@@ -149,6 +161,8 @@ function mjOk(){const f=MJ.f,p=MJ.p;if(!f||!p)return;
  if(L.cd)notas.push('CD '+(L.cd>0?'+':'−')+Math.abs(L.cd));
  if(L.ms.length)notas.push('macro: '+mc.map(m=>m.n).join(', '));
  if(mm.M.half)notas.push('custo pela metade');
+ const ts=window.MJX?MJX.testes(p,mm.tot):[];if(ts.length)notas.push('teste: '+ts.join(' e '));
+ if(mm.caos){const r=1+Math.floor(Math.random()*20);mm.cd+=r-10;notas.push('CD caótica: d20 = '+r)}
  if(mm.maxi)notas.push('valor máximo');
  if(L.obs)notas.push(L.obs);
  const form=`${g} · CD ${mm.cd}`;
