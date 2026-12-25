@@ -1,0 +1,57 @@
+/* Layout estilo Foundry do VTT — ver js/vtt-foundry.js. Só vale em telas largas. */
+#vtfd-side,#vtfd-abas,#vtfd-hot{display:none}
+@media(max-width:760px){#vtfd-btn{display:none}}
+@media(min-width:761px){
+html[data-vtfd] #vtt{--fd-w:320px;--vt-l:120px!important;--vt-bl:120px!important;--vt-r:376px!important;--vt-rp:376px!important;--vt-b:76px!important;--vt-t:72px!important}
+html[data-vtfd] #vtfd-side{display:block;position:fixed;z-index:8;top:0;right:0;bottom:0;width:var(--fd-w);background:var(--bg);border-left:1px solid var(--line)}
+html[data-vtfd] #vtfd-abas{display:flex;flex-direction:column;gap:4px;position:fixed;z-index:12;top:8px;right:calc(var(--fd-w) + 8px)}
+#vtfd-abas button{width:40px;height:38px;padding:0;border-radius:6px;font-size:18px}
+#vtfd-abas button[hidden]{display:none}
+#vtfd-abas [aria-selected=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 30%,var(--card))}
+html[data-vtfd] #vtfd-hot{display:flex;gap:4px;position:fixed;z-index:11;bottom:10px;left:calc((100% - var(--fd-w))/2);transform:translateX(-50%)}
+#vtfd-hot button{position:relative;width:48px;height:48px;padding:0;border-radius:6px;font:700 12px var(--fm)}
+#vtfd-hot small{position:absolute;top:2px;left:4px;font-size:9px;color:var(--mut)}
+
+/* menu único à esquerda */
+html[data-vtfd] #vtt #vtfd-rail{position:absolute;z-index:10;left:8px;top:72px;max-height:calc(100% - 84px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px;background:var(--fb,var(--bg));border:1px solid var(--line);border-radius:14px}
+html[data-vtfd] #vtt.vtfl #vtfd-rail>.vtflp{position:static;transform:none;width:auto;max-height:none;overflow:visible;flex:none;margin:0;padding:0;gap:3px;background:none;border:0;box-shadow:none;backdrop-filter:none}
+html[data-vtfd] #vtt #vtfd-rail .vtrh{display:none}
+html[data-vtfd] #vtt #vtfd-rail>#vtfl-left{border-top:1px solid var(--line);padding-top:4px}
+html[data-vtfd] #vtt #vtrfly{left:68px!important;right:auto!important}
+html[data-vtfd] #vtt{--vt-l:72px!important;--vt-bl:72px!important}
+html #vtt #vtfl-tl #vtfd-btn{width:auto;padding:0 12px;font-size:13px;white-space:nowrap}
+/* nomes das pastas sem ficar por baixo dos botões */
+html[data-vtfd] #vtt :is(#vtcen,#vtmapb,#vtband) .vtbgn{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;width:100%;max-width:none;font-size:13px}
+html[data-vtfd] #vtt :is(#vtcen,#vtmapb) .vtpa{position:static;display:flex;gap:3px;opacity:1}
+html[data-vtfd] #vtt :is(#vtcen,#vtmapb) .vtpt{flex:1;text-align:left;font-size:13px}
+html[data-vtfd] #vtt.vtfl #vtfl-top{right:calc(var(--fd-w) + 56px);max-width:calc(100% - var(--fd-w) - 56px - var(--vt-tlr,12px))}
+html[data-vtfd] #vtt #vxtb{left:72px;right:calc(var(--fd-w) + 56px);bottom:68px;margin:0 auto;transform:none;width:fit-content}
+html[data-vtfd] #vtt #vtpabre{display:none}
+
+/* conteúdo da aba ativa ocupa a lateral */
+html[data-vtfd] #vtt :is(#vtini,#vtcen,#vtmapb,#vtband,#vtpan){display:none!important}
+html[data-vtfd] #vtt[data-aba=ini] #vtini:not([hidden]),
+html[data-vtfd] #vtt[data-aba=cen] #vtcen:not([hidden]),
+html[data-vtfd] #vtt[data-aba=map] #vtmapb:not([hidden]),
+html[data-vtfd] #vtt[data-aba=fic] #vtband:not([hidden]),
+html[data-vtfd] #vtt[data-aba=pan] #vtpan:not(.vtmin){display:flex!important;flex-direction:column;position:fixed!important;z-index:9!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:var(--fd-w)!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;border-radius:0!important;box-shadow:none!important;overflow-y:auto}
+html[data-vtfd] #vtt :is(#vtcen,#vtmapb,#vtband) .vtbl{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:visible}
+html[data-vtfd] #vtt :is(#vtcen,#vtmapb,#vtband) .vtbg{flex-direction:column;align-items:stretch}
+html[data-vtfd] #vtt #vtini .vtic-lista{flex-direction:column;align-items:stretch;overflow-y:auto;flex:none}
+html[data-vtfd] #vtt #vtpan .vtrsz{display:none}
+.vtfd-comb{display:none;padding:10px;text-align:center}.vtfd-comb button{width:100%}
+#vtt[data-aba=ini]:has(#vtini[hidden]) .vtfd-comb{display:block}
+
+/* chat encaixado na lateral */
+html[data-vtfd][data-vtt] #chatbtn{display:none}
+html[data-vtfd][data-vtt] #chat{left:auto!important;top:0!important;right:0!important;bottom:0!important;width:320px!important;height:auto!important;max-height:none!important;border-radius:0;resize:none;box-shadow:none}
+html[data-vtfd][data-vtt]:not([data-vtfd-aba=chat]) #chat{display:none}
+}
+/* pastas de fichas: abrir/minimizar (vale nos dois layouts) */
+#vtt #vtband .vtbfold{background:none;border:0;padding:2px 0;box-shadow:none;cursor:pointer;text-align:left}
+#vtt #vtband .vtbg.fechada>.vtbc,#vtt #vtband .vtbg.fechada>.vtbgv{display:none}
+@media(min-width:761px){
+html[data-vtfd] #vtt #vtband .vtbc{flex-direction:row;width:100%;justify-content:flex-start;gap:8px;text-align:left}
+html[data-vtfd] #vtt #vtband .vtbc[hidden]{display:none}
+html[data-vtfd] #vtt #vtband .vtbc .vtbn{flex:1;min-width:0;max-width:none;text-align:left;align-items:flex-start;overflow:hidden}
+}

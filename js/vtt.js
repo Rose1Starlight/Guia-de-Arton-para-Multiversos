@@ -282,9 +282,9 @@ const vtDest=k=>{const r=k[0],pid=k.slice(2),p=r=='C'&&pid&&vtNvOk()?cpPasta(pid
 /* todos os destinos possíveis, na ordem em que aparecem (locais primeiro, depois da campanha) */
 function vtDestinos(){const out=[],cp=VT.cid,N=c=>c?c.split(' › ').length:0;
  const tag=cp?'💾 ':'';
- out.push({k:'L:',r:'L',c:'',nome:'Sem pasta',n:0,tag});
+ if(!cp){out.push({k:'L:',r:'L',c:'',nome:'Sem pasta',n:0,tag});
  FX.pastas.map(p=>({id:p.id,c:caminhoPasta(p.id)})).sort((a,b)=>a.c.localeCompare(b.c,'pt'))
-  .forEach(x=>out.push({k:'L:'+x.id,r:'L',c:x.c,nome:x.c.split(' › ').pop(),n:N(x.c),tag}));
+  .forEach(x=>out.push({k:'L:'+x.id,r:'L',c:x.c,nome:x.c.split(' › ').pop(),n:N(x.c),tag}))}
  if(cp){out.push({k:'C:',r:'C',s:'meus',c:'',nome:'Sem pasta',n:0,tag:'🏰 '});
   if(vtNvOk()){const ord=['meus','pcs','npc'];
    cpC().p.map(p=>({p,c:cpCaminho(p.id)})).sort((a,b)=>ord.indexOf(a.p.s)-ord.indexOf(b.p.s)||a.c.localeCompare(b.c,'pt'))
@@ -322,7 +322,7 @@ async function vtBandPor(id,k,copiar){
 
 /* ---------- bandeja de fichas (arraste para o mapa ou para uma pasta) ---------- */
 function vtBand(){const b=$('vtband');if(!b||VT.bd)return;const U=VT.ui;if(!U.band){b.hidden=true;return}b.hidden=false;
- const L=vtFichas().filter(f=>!VT.cid||VT.gm||vtFichaEd(f)),dests=vtDestinos(),porK=new Map(dests.map(d=>[d.k,[]]));
+ const L=vtFichas().filter(f=>!VT.cid||(ehNuvem(f)&&(VT.gm||vtFichaEd(f)))),dests=vtDestinos(),porK=new Map(dests.map(d=>[d.k,[]]));
  L.forEach(f=>{let k=vtChave(f);if(!porK.has(k)){k=ehNuvem(f)?'C:':'L:';if(!porK.has(k))porK.set(k,[])}porK.get(k).push(f)});
  let grupos=[...porK.keys()].map(k=>{const d=dests.find(x=>x.k==k)||{k,c:'',nome:'Sem pasta',tag:k[0]=='C'?'🏰 ':''};return Object.assign({},d,{fichas:porK.get(k)})});
  if(U.bandPasta&&!grupos.some(g=>g.k==U.bandPasta))U.bandPasta='';
@@ -336,7 +336,7 @@ function vtBand(){const b=$('vtband');if(!b||VT.bd)return;const U=VT.ui;if(!U.ba
  const h=`<div class="vtbh"><b>📜 Fichas — arraste para o mapa ou para uma pasta</b><select data-vtbp aria-label="Filtrar por pasta"><option value="">📁 Todas as pastas</option>${dests.filter(d=>porK.has(d.k)).map(d=>`<option value="${esc(d.k)}"${so==d.k?' selected':''}>${esc(rotulo(d))}</option>`).join('')}</select>
   <button data-vtb="band-pasta" title="Criar uma pasta (local ou da campanha)">📁＋ Pasta</button>
   <input type="search" data-vtbq placeholder="Buscar ficha…" value="${esc(VT.bq||'')}" aria-label="Buscar ficha"><span class="grow"></span><button data-vtb="band-min" title="${U.bandMin?'Mostrar':'Recolher'} a lista">${U.bandMin?'▾':'▴'}</button></div>
-  <div class="vtbl">${grupos.map(g=>`<div class="vtbg${g.fichas.length?'':' vz'}" data-pk="${esc(g.k)}">${mostra||g.c?`<span class="vtbgn">${esc(rotulo(g))}</span>`:''}${g.fichas.map(card).join('')||'<span class="vtbgv mut">vazia</span>'}</div>`).join('')||'<span class="mut vtbvz">Nenhuma ficha disponível'+(VT.cid?' (crie uma na aba 🏰 Campanhas ou na aba 📜 Fichas).':' — crie uma na aba Fichas.')+'</span>'}</div>`;
+  <div class="vtbl">${grupos.map(g=>`<div class="vtbg${g.fichas.length?'':' vz'}${(U.fcb||{})[g.k]&&(mostra||g.c)?' fechada':''}" data-pk="${esc(g.k)}">${mostra||g.c?`<button type="button" class="vtbgn vtbfold" data-vtb="band-fold" data-id="${esc(g.k)}" aria-expanded="${!(U.fcb||{})[g.k]}" title="Abrir ou minimizar a pasta">${(U.fcb||{})[g.k]?'▸':'▾'} ${esc(rotulo(g))} <small>${g.fichas.length}</small></button>`:''}${g.fichas.map(card).join('')||'<span class="vtbgv mut">vazia</span>'}</div>`).join('')||'<span class="mut vtbvz">Nenhuma ficha disponível'+(VT.cid?' (crie uma na aba 🏰 Campanhas ou na aba 📜 Fichas).':' — crie uma na aba Fichas.')+'</span>'}</div>`;
  if(h===VT.bandH)return;VT.bandH=h;const sc=b.querySelector('.vtbl'),x=sc?sc.scrollLeft:0;b.innerHTML=h;const n=b.querySelector('.vtbl');if(n)n.scrollLeft=x;if(VT.bq)vtBandFiltra()}
 function vtBandFiltra(){const q=norm(String(VT.bq||'').trim());document.querySelectorAll('#vtband .vtbc').forEach(c=>c.hidden=!!q&&!c.dataset.nm.includes(q));
  document.querySelectorAll('#vtband .vtbg').forEach(g=>g.hidden=!!q&&![...g.querySelectorAll('.vtbc')].some(c=>!c.hidden))}
@@ -361,17 +361,16 @@ function vtBandArrasta(e,card){if(e.button>0)return;const id=card.dataset.id,x0=
 /* ---------- diálogos: nova pasta · mover/duplicar ficha ---------- */
 function vtPaiOpts(r,s){const L=r=='C'?(vtNvOk()?cpC().p.filter(p=>p.s==s).map(p=>({id:p.id,c:cpCaminho(p.id)})):[]):FX.pastas.map(p=>({id:p.id,c:caminhoPasta(p.id)}));
  return '<option value="">— raiz (sem pasta-mãe) —</option>'+L.sort((a,b)=>a.c.localeCompare(b.c,'pt')).map(x=>`<option value="${x.id}">📁 ${esc(x.c)}</option>`).join('')}
-function vtPastaDlg(){const camp=vtNvOk(),gm=camp&&nvEhMestre();
+function vtPastaDlg(){if(VT.cid&&!vtNvOk()){toast('As pastas desta campanha ainda estão carregando. Tente de novo em instantes.');return}
+ const camp=!!VT.cid;
  modal(`<div class="topo"><h2>📁 Nova pasta</h2><button data-fechar aria-label="Fechar">✕</button></div>
  <label class="fld">Nome da pasta<input id="vtp-n" maxlength="60" value="Nova pasta" autocomplete="off"></label>
- ${camp?`<label class="fld">Onde criar<select id="vtp-r" data-vtp="r"><option value="L">💾 Local — só neste navegador</option><option value="C">🏰 Campanha — sua organização das fichas da campanha</option></select></label>
- <label class="fld" id="vtp-sw" hidden>Seção da campanha<select id="vtp-s" data-vtp="r"><option value="meus">${CP_SEC.meus}</option>${gm?`<option value="pcs">${CP_SEC.pcs}</option><option value="npc">${CP_SEC.npc}</option>`:''}</select></label>`:''}
- <label class="fld">Dentro de<select id="vtp-p">${vtPaiOpts('L','')}</select></label>
- <p class="mut" style="font-size:12px;margin:6px 0 0">${camp?'Pastas da campanha são só a sua organização (ficam salvas neste navegador; os outros participantes não veem nem são afetados). ':''}Depois é só arrastar as fichas da bandeja para dentro da pasta (Ctrl/Alt ao soltar = duplicar) ou usar o botão ⇄ do cartão.</p>
+ <label class="fld">Dentro de<select id="vtp-p">${vtPaiOpts(camp?'C':'L',camp?'meus':'')}</select></label>
+ <p class="mut" style="font-size:12px;margin:6px 0 0">${camp?'Pastas da campanha são só a sua organização (ficam salvas na sua conta; os outros participantes não veem nem são afetados). ':''}Depois é só arrastar as fichas da bandeja para dentro da pasta (Ctrl/Alt ao soltar = duplicar) ou usar o botão ⇄ do cartão.</p>
  <div class="acoes"><button class="pri" data-vtp="pasta-ok">Criar pasta</button><button data-fechar>Cancelar</button></div>`);
  const i=$('vtp-n');if(i){i.focus();i.select()}}
-function vtPastaOk(){const n=($('vtp-n').value||'').trim()||'Nova pasta',r=$('vtp-r')?$('vtp-r').value:'L',s=r=='C'?$('vtp-s').value:'',pai=$('vtp-p').value;
- if(r=='C'&&vtNvOk()){const c=cpC();c.p.push({id:uid(),n,p:pai||'',o:true,s});if(pai){const q=cpPasta(pai);if(q)q.o=true}cpSalvar();if(typeof cpRedesenha=='function')cpRedesenha()}
+function vtPastaOk(){const n=($('vtp-n').value||'').trim()||'Nova pasta',r=VT.cid?'C':'L',s=r=='C'?'meus':'',pai=$('vtp-p').value;
+ if(r=='C'){if(!vtNvOk())return;const c=cpC();c.p.push({id:uid(),n,p:pai||'',o:true,s});if(pai){const q=cpPasta(pai);if(q)q.o=true}cpSalvar();if(typeof cpRedesenha=='function')cpRedesenha()}
  else{FX.pastas.push({id:uid(),n,p:pai||'',o:true});if(pai){const q=pastaPor(pai);if(q)q.o=true}save();if(typeof fbarRender=='function')fbarRender()}
  $('modal').close();VT.bandH='';vtBand();toast('📁 Pasta criada: '+n)}
 function vtMvDlg(id){const f=FX.fichas.find(x=>x.id==id);if(!f)return;const ds=vtDestinos(),atual=vtChave(f);let ult='';
@@ -749,6 +748,7 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
  if(a=='tok-min'){VT.ui.tokMin=!VT.ui.tokMin;vtUiSalva();vtPainel();return}
  if(a=='dup'){const o=VT.tokens.find(x=>x.id==VT.sel);if(o)vtDup(o);return}
  if(a=='band-pasta'){vtPastaDlg();return}
+ if(a=='band-fold'){const fc=VT.ui.fcb||(VT.ui.fcb={});if(fc[id])delete fc[id];else fc[id]=true;VT.bandH='';vtBand();vtUiSalva();return}
  if(a=='band-mv'){vtMvDlg(id);return}
  if(a=='band-min'){VT.ui.bandMin=!VT.ui.bandMin;VT.bandH='';vtUiAplica();vtBand();vtUiSalva();return}
  if(a=='mf-rm'){RMOD.on=!RMOD.on;try{localStorage.setItem('arton_rmod',RMOD.on?'1':'0')}catch(_){}VT.mfH='';vtMF();toast(RMOD.on?'Janela de modificadores ligada':'Janela desligada: os cliques rolam direto');return}
