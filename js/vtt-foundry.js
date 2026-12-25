@@ -35,11 +35,13 @@
  function junta(){const d=$('vtt'),L=$('vtfl-left'),R=$('vtfl-right');if(!d||!L||!R)return;let c=$('vtfd-rail');
   if(on&&innerWidth>760){if(!c){c=document.createElement('div');c.id='vtfd-rail';d.appendChild(c)}if(R.parentNode!=c)c.append(R,L)}
   else if(c){d.append(L,R);c.remove()}}
- function aplica(){root.toggleAttribute('data-vtfd',on);junta();
-  const b=$('vtfd-btn');if(b){b.textContent=on?'↩ Layout padrão':'🎲 Layout Foundry';b.setAttribute('aria-pressed',on)}
+ function aplica(){const ok=on&&innerWidth>760;   /* no celular o layout não vale: não deixa a página meio ligada */
+  root.toggleAttribute('data-vtfd',ok);junta();
+  const b=$('vtfd-btn');if(b){b.textContent=ok?'↩ Layout padrão':'🎲 Layout Foundry';b.setAttribute('aria-pressed',ok)}
   /* as abas de mestre somem para os jogadores */
   ABAS.forEach(a=>{const t=document.querySelector(`#vtfd-abas [data-vtfd="${a[0]}"]`),o=a[3]&&$(a[3]);if(t&&(a[0]=='cen'||a[0]=='map'))t.hidden=!!(o&&o.hidden)});
   if(on&&innerWidth>760)setTimeout(mostra,0)}
+ addEventListener('resize',()=>{if(typeof VT!='undefined'&&VT.open)aplica()});
 
  addEventListener('resize',junta);
  let ocupado=false;

@@ -1,26 +1,59 @@
-/* ===== Janela de lançar magia (js/fichas/magia-janela.js) — reaproveita o visual da janela de modificadores ===== */
-#magjan{width:min(560px,calc(100% - 24px));border-radius:18px;max-height:92vh;overflow:auto}
-#magjan h2{margin:0;font-size:18px}
+/* ===== Janela de lançar magia (js/fichas/magia-janela.js) — versão compacta em tabelas ===== */
+#magjan{width:min(640px,calc(100% - 24px));border-radius:18px;max-height:92vh;overflow:auto;padding:0}
+#magjan .topo{position:sticky;top:0;z-index:2;background:var(--card);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+#magjan h2{margin:0;font-size:19px}
+#magjan .rmbase{margin:4px 0 0;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+#magjan>*:not(.topo){margin-left:16px;margin-right:16px}
 #magjan .fld{margin-bottom:6px}
-.mjsec{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font:700 12px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
-.mjsec small{text-transform:none;letter-spacing:0;font-weight:500}
+.mjsec{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font:800 11.5px var(--fm);color:var(--ac);text-transform:uppercase;letter-spacing:.06em}
+.mjsec small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)}
 .mjsec .acc{margin-left:auto}.mjsec select{max-width:230px;font:600 12.5px var(--fm)}
-.mjaps{display:grid;gap:6px;max-height:34vh;overflow:auto;padding-right:4px}
-.mjap{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
-.mjap.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
-.mjapc{display:flex;gap:4px;align-items:center;flex:none}
-.mjapc b{min-width:18px;text-align:center;font:800 14px var(--fm)}
-.mjapc button{padding:2px 9px;border-radius:8px;font:700 14px var(--fm)}
-.mjapt{font-size:13px;min-width:0;overflow-wrap:anywhere}
-.mjapt .pc{color:#4da3ff;font:800 12px var(--fm);margin-right:4px}
-html[data-theme=light] .mjapt .pc{color:#1a5fc4}
-.mjmod{display:grid;grid-template-columns:auto minmax(90px,1.6fr) repeat(3,minmax(54px,1fr)) auto;gap:6px;align-items:end;margin-bottom:6px}
-.mjmod label{display:flex;flex-direction:column;gap:2px;font:600 10.5px var(--fm);color:var(--mut)}
-.mjmod input[type=text],.mjmod input[type=number]{width:100%;padding:5px 7px;font-size:12.5px}
-.mjmod input[type=checkbox]{accent-color:var(--ac);align-self:center}
-@media(max-width:520px){.mjmod{grid-template-columns:auto 1fr auto}.mjmod label{grid-column:span 1}}
-.mjhalf{justify-content:flex-end}.mjhalf span{display:flex;gap:6px;align-items:center;padding-bottom:7px;font:600 12.5px var(--fm)}
-#magjan .rmprev{margin-top:14px}
-#magjan .rmprev .ct{width:100%;margin:6px 0}
+/* tabelas */
+.mjt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mjt th{font:700 10.5px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:7px 8px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.mjt td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}
+.mjt tr:hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+.mjt .mjpm{font:800 13px var(--fm);color:#4da3ff;white-space:nowrap;text-align:right;width:64px}
+html[data-theme=light] .mjt .mjpm{color:#1a5fc4}
+.mjt .mjef{overflow-wrap:anywhere}
+.mjqt{width:112px;white-space:nowrap}
+.mjqt button{padding:2px 9px;border-radius:8px;font:700 14px var(--fm)}
+.mjqt b{display:inline-block;min-width:26px;text-align:center;font:800 14px var(--fm)}
+.mjap.on td{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.mjmt .mjtx{width:100%;min-width:70px;padding:5px 7px;font-size:12.5px}
+.mjmt .mjnum{width:62px;padding:5px 6px;font-size:12.5px}
+.mjmt .mjck{width:34px;text-align:center}.mjmt .mjck input{accent-color:var(--ac)}
+.mjmt .mjdel{width:36px;text-align:right}
+.mjvazio{color:var(--mut);font-size:12.5px;text-align:center;padding:12px!important}
+/* ajustes */
+.mjgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.mjcampo{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.mjcampo .fld{margin:0}
+.mjcampo small{color:var(--mut)}
+.mjchecks{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 4px}
+.mjck2{display:flex;gap:6px;align-items:center;font:600 12.5px var(--fm);cursor:pointer}
+.mjck2 input{accent-color:var(--ac)}
+#magjan .rmchips{margin-top:6px}
+#magjan .rmchips button{border-radius:99px}
+/* resumo do custo e dano */
+#magjan .rmprev{margin-top:14px;border-radius:14px;border:1px solid var(--ac);padding:10px 12px;background:color-mix(in srgb,var(--ac) 7%,transparent)}
+#magjan .rmprev .ct{width:100%;margin:6px 0;font-size:12.5px}
+#magjan .rmprev .ct th{font-weight:600}
 #magjan .lim{margin:6px 0;font-size:12.5px}
-#magjan .rmpool input[type=text]{width:100%;padding:7px 8px;border-radius:9px;font:600 13px var(--fm)}
+#magjan .acoes{position:sticky;bottom:0;background:var(--card);padding:10px 0 14px;margin:0 0 0 0}
+#magjan .mjacoes button.pri{font-size:15px;padding:10px 18px}
+.mjhalf{justify-content:flex-end}
+@media(max-width:520px){.mjt .mjqt{width:92px}.mjmt .mjdel{width:28px}}
+/* ajuste de largura: as tabelas cabem dentro da janela, sem cortar colunas */
+#magjan>*:not(.topo){box-sizing:border-box;max-width:calc(100% - 32px)}
+#magjan .mjt{table-layout:fixed}
+#magjan .mjt th:first-child,#magjan .mjt td:first-child{width:auto}
+#magjan table.mjt:not(.mjmt) th:first-child{width:112px}
+#magjan table.mjt:not(.mjmt) th:last-child,#magjan table.mjt:not(.mjmt) td:last-child{width:72px}
+#magjan .mjmt th:nth-child(1),#magjan .mjmt td:nth-child(1){width:34px}
+#magjan .mjmt th:nth-child(3),#magjan .mjmt td:nth-child(3){width:70px}
+#magjan .mjmt th:nth-child(4),#magjan .mjmt td:nth-child(4){width:auto}
+#magjan .mjmt th:nth-child(5),#magjan .mjmt td:nth-child(5){width:70px}
+#magjan .mjmt th:nth-child(6),#magjan .mjmt td:nth-child(6){width:40px}
+#magjan .mjt .mjtx,#magjan .mjt .mjnum{box-sizing:border-box;max-width:100%}
+.mjsrc{display:block;margin-top:2px;font:600 10.5px var(--fm);color:var(--ac);opacity:.9}

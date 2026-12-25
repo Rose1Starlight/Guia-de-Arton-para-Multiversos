@@ -13,6 +13,14 @@
    Usa o modelo de custo/dano da calculadora (magModel em js/fichas/calc.js).
    ===================================================================== */
 const MJ={f:null,p:null,M:null,ml:[],depois:null};
+/* modificadores do catálogo (MPRE) que a ficha já tem como poder, magia ou item: entram na tabela desmarcados */
+function mjNaFicha(f){const nomes=[...(f.pod||[]).map(x=>({n:x.n,o:'poder'})),...(f.inv||[]).map(x=>({n:x.n,o:'item'})),...(f.mag||[]).map(x=>({n:x.n,o:'magia'}))];
+ const out=[],vistos=new Set();
+ MPRE_F.forEach(([lbl,m])=>{const nm=norm(m.n);if(vistos.has(nm))return;
+  const hit=nomes.find(x=>{const k=norm(String(x.n||''));return k==nm||(nm.length>=6&&k.includes(nm))});
+  if(!hit)return;vistos.add(nm);
+  out.push({n:m.n,on:false,v:m.v||0,dice:'',cd:m.cd||0,lim:m.lim||0,key:m.key,auto:true,origem:hit.o})});
+ return out}
 const mjV=id=>{const e=document.getElementById(id);return e?e.value:''};
 const mjInt=v=>{let t=String(v||'').replace(/[−–—]/g,'-').replace(',','.');
  if(t.includes('@')&&typeof rmResolve=='function'){const r=rmResolve(t);t=r.txt.replace(/\+-/g,'-')}
@@ -33,7 +41,7 @@ function mjLancar(f,p,depois){
  if(!f||!p)return;
  if(typeof RMOD!='undefined'&&!RMOD.on)return mjDireto(f,p,depois);
  MJ.f=f;MJ.p=p;MJ.depois=depois||null;
- MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:[],half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
+ MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:mjNaFicha(f),half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
  MJ.ml=rmMacroLista(f,{dano:true,semCusto:false});
  const d=mjDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}
  d.innerHTML=mjHTML();
@@ -63,31 +71,33 @@ function mjDlg(){let d=document.getElementById('magjan');if(d)return d;
 
 /* ---------- formulário ---------- */
 function mjModsHTML(){const M=MJ.M;
- return M.mods.map((m,i)=>`<div class="mjmod" data-i="${i}"><input type="checkbox" data-mjm="on" ${m.on?'checked':''} aria-label="Ativo"><input type="text" data-mjm="n" value="${esc(m.n)}" placeholder="Nome" aria-label="Nome"><label>PM<input type="number" data-mjm="v" value="${num(m.v)}" step="1"></label><label>Dano<input type="text" data-mjm="dice" value="${esc(m.dice||'')}" placeholder="+1d6" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>CD<input type="number" data-mjm="cd" value="${num(m.cd)}" step="1"></label><button class="mini" data-mj="moddel" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')
-  ||'<p class="dica">Nenhum. Adicione Foco em Magia, Magia Ampliada, Acelerada, Maximizar efeitos…</p>'}
+ return M.mods.map((m,i)=>`<tr class="mjmod" data-i="${i}"><td class="mjck"><input type="checkbox" data-mjm="on" ${m.on?'checked':''} aria-label="Ativo"></td><td><input type="text" class="mjtx" data-mjm="n" value="${esc(m.n)}" placeholder="Nome" aria-label="Nome">${m.auto?`<small class="mjsrc" title="Encontrado na ficha como ${m.origem}">${m.origem=='item'?'📦':m.origem=='magia'?'✨':'⭐'} ${m.origem} da ficha</small>`:''}</td><td><input type="number" class="mjnum" data-mjm="v" value="${num(m.v)}" step="1" aria-label="PM"></td><td><input type="text" class="mjtx" data-mjm="dice" value="${esc(m.dice||'')}" placeholder="+1d6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dano"></td><td><input type="number" class="mjnum" data-mjm="cd" value="${num(m.cd)}" step="1" aria-label="CD"></td><td class="mjdel"><button class="mini" data-mj="moddel" data-i="${i}" aria-label="Remover">✕</button></td></tr>`).join('')
+  ||'<tr><td colspan="6" class="mjvazio">Nenhum modificador. Use “＋ Adicionar” para Foco em Magia, Ampliada, Acelerada…</td></tr>'}
 function mjMods(){const e=document.getElementById('mj-mods');if(e)e.innerHTML=mjModsHTML()}
 function mjHTML(){const f=MJ.f,p=MJ.p,meta=[MTIPO[p.t]||'',(p.ci||1)+'º círculo',EXEC[p.e]||'',p.al?ALC[p.al]||p.al:'',p.av,p.du?(DUR[p.du]||p.du):'',p.rs&&'Resist.: '+p.rs].filter(Boolean).join(' · ');
- const aps=(p.ap||[]).map((a,i)=>{const pa=apParse(a);
-  return `<div class="mjap" data-i="${i}"><div class="mjapc"><button data-mj="apdn" data-i="${i}" aria-label="Menos um">−</button><b id="mj-apn-${i}">0</b><button data-mj="apup" data-i="${i}" aria-label="Mais um">＋</button></div><div class="mjapt"><b class="pc">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)} PM</b> ${esc(pa.txt)}${pa.dano.length?` <i class="ptag" title="Detectado automaticamente — confira o texto">+${pa.dano.map(d=>esc(d.expr+(d.tipo?' '+tdLabel(d.tipo):''))).join(', ')}</i>`:''}</div></div>`}).join('');
- const chips=['+1','+2','+5','−1','−2','+1d4','+1d6'];
- return `<div class="topo"><h2>✨ Lançar: ${esc(p.n)}</h2><button data-fechar aria-label="Fechar">✕</button></div>
- <p class="rmbase">${esc(meta)}${p.dm&&p.dm.length?` · Dano: <code>${esc(p.dm.join(' + '))}</code>`:''}</p>
- ${aps?`<div class="mjsec">Aprimoramentos <small>(marque quantas vezes quiser aplicar)</small></div><div class="mjaps">${aps}</div>`:'<p class="dica">Esta magia não tem aprimoramentos cadastrados — use os modificadores abaixo.</p>'}
- <div class="mjsec">Custo em PM</div>
- <div class="rmpool"><label>Ajuste de PM (número ou @atributo, negativo reduz)<input id="mj-aj" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: −1, +2, +@int" data-rml></label><label class="mjhalf"><span><input type="checkbox" id="mj-half"> Custo pela metade</span></label></div>
- <div class="rmchips">${['−2','−1','+1','+2'].map(c=>`<button data-mj="chipaj" data-v="${c}">${c} PM</button>`).join('')}</div>
+ const aps=(p.ap||[]).map((a,i)=>{const pa=apParse(a),n=Math.max(0,Math.round(num(MJ.M.ap[i])));
+  return `<tr class="mjap${n>0?' on':''}" data-i="${i}"><td class="mjqt"><button data-mj="apdn" data-i="${i}" aria-label="Menos um">−</button><b id="mj-apn-${i}">${n}</b><button data-mj="apup" data-i="${i}" aria-label="Mais um">＋</button></td><td class="mjef">${esc(pa.txt)}${pa.dano.length?` <i class="ptag" title="Detectado automaticamente — confira o texto">+${pa.dano.map(d=>esc(d.expr+(d.tipo?' '+tdLabel(d.tipo):''))).join(', ')}</i>`:''}</td><td class="mjpm">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)}</td></tr>`}).join('');
+ const chipsPM=['−2','−1','+1','+2'],chipsDano=['+1','+2','+5','−1','−2','+1d4','+1d6'];
+ return `<div class="topo mjtopo"><div><h2>✨ ${esc(p.n)}</h2><p class="rmbase">${esc(meta)}${p.dm&&p.dm.length?` · Dano: <code>${esc(p.dm.join(' + '))}</code>`:''}</p></div><button data-fechar aria-label="Fechar">✕</button></div>
+ <div class="mjsec">Aprimoramentos <small>marque quantas vezes quiser</small></div>
+ ${aps?`<table class="mjt"><thead><tr><th>Qtd</th><th>Efeito</th><th>PM</th></tr></thead><tbody>${aps}</tbody></table>`:'<p class="dica">Esta magia não tem aprimoramentos cadastrados. Use os modificadores abaixo.</p>'}
  <div class="mjsec">Modificadores <span class="acc"><select id="mj-add" aria-label="Adicionar modificador"><option value="">＋ Adicionar…</option>${(()=>{let i=0;return MPRE.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(x=>`<option value="${i++}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('')})()}</select></span></div>
- <div id="mj-mods">${mjModsHTML()}</div>
- <div class="mjsec">Dano e CD</div>
- <label class="fld">Bônus / penalidade no dano (número, dado ou @atributo)<input id="mj-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, −1, +1d6, +@int" data-rml></label>
- <div class="rmchips">${chips.map(c=>`<button data-mj="chip" data-v="${c}">${c}</button>`).join('')}<button data-mj="chipx">limpar</button></div>
- <label class="fld">Bônus / penalidade na CD<input id="mj-cd" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: +1, −2, +@int" data-rml></label>
- <label class="rmck"><input type="checkbox" id="mj-mx" data-rml> 🎯 Rolar o valor máximo possível (todos os dados do dano no máximo)</label>
- <label class="rmck"><input type="checkbox" id="mj-rd" data-rml ${(p.dm&&p.dm.length)?'checked':''}> Rolar o dano / efeito ao lançar</label>
+ <table class="mjt mjmt"><thead><tr><th></th><th>Nome</th><th>PM</th><th>Dano</th><th>CD</th><th></th></tr></thead><tbody id="mj-mods">${mjModsHTML()}</tbody></table>
+ <div class="mjsec">Ajustes</div>
+ <div class="mjgrid">
+  <div class="mjcampo"><label class="fld">Ajuste de PM <small>(negativo reduz)</small><input id="mj-aj" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: −1, +2, +@int" data-rml></label><div class="rmchips">${chipsPM.map(c=>`<button data-mj="chipaj" data-v="${c}">${c} PM</button>`).join('')}</div></div>
+  <div class="mjcampo"><label class="fld">Bônus no dano <small>(número, dado ou @atributo)</small><input id="mj-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6, +@int" data-rml></label><div class="rmchips">${chipsDano.map(c=>`<button data-mj="chip" data-v="${c}">${c}</button>`).join('')}<button data-mj="chipx">limpar</button></div></div>
+  <div class="mjcampo"><label class="fld">Bônus na CD<input id="mj-cd" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: +1, −2, +@int" data-rml></label></div>
+ </div>
+ <div class="mjchecks">
+  <label class="mjck2"><input type="checkbox" id="mj-half" data-rml-half> Custo pela metade</label>
+  <label class="mjck2"><input type="checkbox" id="mj-mx" data-rml> 🎯 Valor máximo dos dados</label>
+  <label class="mjck2"><input type="checkbox" id="mj-rd" data-rml ${(p.dm&&p.dm.length)?'checked':''}> Rolar o dano / efeito</label>
+ </div>
  ${rmMacHTML(f,MJ.ml)}
- <label class="fld">Observação (opcional — aparece no detalhe da rolagem)<input id="mj-o" type="text" autocomplete="off" placeholder="ex.: Bênção, em área, a pedido do mestre"></label>
- <div class="rmprev" id="mj-p"></div>
- <div class="acoes"><button class="pri" data-mj="ok" id="mj-ok">✨ Lançar</button><button data-fechar>Cancelar</button></div>`}
+ <label class="fld">Observação <small>(aparece no detalhe da rolagem)</small><input id="mj-o" type="text" autocomplete="off" placeholder="ex.: Bênção, em área, a pedido do mestre"></label>
+ <div class="rmprev mjresumo" id="mj-p"></div>
+ <div class="acoes mjacoes"><button data-fechar>Cancelar</button><button class="pri" data-mj="ok" id="mj-ok">✨ Lançar</button></div>`}
 
 /* ---------- leitura + modelo ---------- */
 function mjLe(){

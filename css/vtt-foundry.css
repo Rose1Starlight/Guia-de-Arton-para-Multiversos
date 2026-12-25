@@ -1,6 +1,6 @@
 /* Layout estilo Foundry do VTT — ver js/vtt-foundry.js. Só vale em telas largas. */
 #vtfd-side,#vtfd-abas,#vtfd-hot{display:none}
-@media(max-width:760px){#vtfd-btn{display:none}}
+@media(max-width:760px){#vtfd-btn,#vtt #vtfd-btn{display:none!important}}
 @media(min-width:761px){
 html[data-vtfd] #vtt{--fd-w:320px;--vt-l:120px!important;--vt-bl:120px!important;--vt-r:376px!important;--vt-rp:376px!important;--vt-b:76px!important;--vt-t:72px!important}
 html[data-vtfd] #vtfd-side{display:block;position:fixed;z-index:8;top:0;right:0;bottom:0;width:var(--fd-w);background:var(--bg);border-left:1px solid var(--line)}
