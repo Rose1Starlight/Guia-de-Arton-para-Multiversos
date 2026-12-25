@@ -1,0 +1,60 @@
+/* Barra numerada do layout Foundry: 5 fileiras de 10, salvas por mesa (e na conta, via camp_pastas 'hot:<campanha>').
+   Arraste um macro da mini-ficha para um espaço, ou clique num vazio para criar. */
+(function(){
+ const DADOS=['d20','d20 vant','d20 desv','d4','d6','d8','d10','d12','2d6','d%'];
+ const novo=()=>[DADOS.map(v=>({n:v.replace('d20 ',''),cmd:v})),...[1,2,3,4].map(()=>Array(10).fill(null))];
+ let chave=null,H={pags:novo(),dirty:false},pag=0,arr=null,engole=false;
+ const bar=()=>$('vtfd-hot'),nuvem=()=>chave!='local'&&typeof NV!='undefined'&&NV.sb&&NV.user;
+ const guarda=()=>{try{localStorage.setItem('arton_hot:'+chave,JSON.stringify(H))}catch(e){}};
+ async function envia(){if(!nuvem())return;const c=chave,d=H;
+  try{const r=await NV.sb.from('camp_pastas').upsert({owner:NV.user.id,campaign_id:'hot:'+c,data:{pags:d.pags}},{onConflict:'owner,campaign_id'});
+   if(r.error)throw r.error;if(chave==c&&H===d){H.dirty=false;guarda()}}catch(e){console.warn('barra na nuvem:',e)}}
+ const salva=()=>{H={pags:H.pags,dirty:true};guarda();desenha();envia()};
+ let baixado='';
+ async function troca(){if(typeof VT=='undefined'||!VT.open)return;const c=VT.cid||'local';
+  if(c!=chave){chave=c;pag=0;H={pags:novo(),dirty:false};try{const j=JSON.parse(localStorage.getItem('arton_hot:'+c));if(j&&j.pags)H=j}catch(e){}desenha()}
+  else if(bar()&&!bar().firstChild)desenha();
+  if(!nuvem()||baixado==c)return;baixado=c;
+  if(H.dirty)return envia();
+  const r=await NV.sb.from('camp_pastas').select('data').eq('owner',NV.user.id).eq('campaign_id','hot:'+c).maybeSingle();
+  if(!r.error&&r.data&&chave==c&&!H.dirty){H={pags:r.data.data.pags,dirty:false};guarda();desenha()}}
+ function desenha(){const h=bar();if(!h)return;
+  h.innerHTML=H.pags[pag].map((s,i)=>`<button type="button" data-hb="${i}" title="${s?esc(s.n)+' (botão direito: editar)':'Vazio: clique para criar ou arraste um macro'}"><small>${(i+1)%10}</small><span>${s?esc(s.n):''}</span></button>`).join('')+
+   `<div class="hbp"><button type="button" data-hbp="-1" aria-label="Fileira anterior"${pag?'':' disabled'}>▲</button><b>${pag+1}</b><button type="button" data-hbp="1" aria-label="Próxima fileira"${pag<4?'':' disabled'}>▼</button></div>`}
+ function usa(i){const s=H.pags[pag][i];if(!s)return edita(i);
+  const t=document.querySelector('#vtfd-abas [data-vtfd="chat"]');if(t)t.click();
+  if(s.cmd){if(typeof chComando=='function')chComando(s.cmd);return}
+  const f=FX.fichas.find(x=>x.id==s.f),m=f&&(f.macros||[]).find(x=>x.id==s.m);
+  if(!m){toast('Esse macro não está disponível (ficha não carregada ou macro apagado).');return}
+  if(mcTemCusto(m)&&!vtFichaEd(f)){toast('Somente leitura: este macro gasta recursos da ficha.');return}
+  try{mcRodar(f,derive(f),m)}catch(e){toast('Não consegui rolar esta macro.')}
+  if(mcTemCusto(m))vtSync()}
+ function edita(i){const p=pag,s=H.pags[p][i],daFicha=s&&!s.cmd;
+  modal(`<div class="topo"><h2>Espaço ${(i+1)%10}, fileira ${p+1}</h2><button data-fechar aria-label="Fechar">✕</button></div>
+  <label class="fld">Nome<input id="hb-n" maxlength="30" value="${esc(s?s.n:'')}"></label>
+  ${daFicha?'<p class="mut">Macro da ficha. Para mudar o que ele faz, edite na ficha.</p>':`<label class="fld">Rolagem<input id="hb-c" maxlength="200" placeholder="1d20+5 ; dano: 1d8+3" value="${esc(s?s.cmd:'')}"></label>`}
+  <div class="acoes"><button class="pri" id="hb-ok">Salvar</button>${s?'<button id="hb-del">Remover da barra</button>':''}<button data-fechar>Cancelar</button></div>`);
+  $('hb-ok').onclick=()=>{const cmd=daFicha?'':$('hb-c').value.trim(),n=$('hb-n').value.trim()||cmd;
+   if(!daFicha&&!cmd){$('hb-c').focus();return}
+   H.pags[p][i]=daFicha?{n:n||s.n,f:s.f,m:s.m}:{n,cmd};salva();$('modal').close()};
+  if(s)$('hb-del').onclick=()=>{H.pags[p][i]=null;salva();$('modal').close()}}
+ document.addEventListener('click',e=>{if(engole){engole=false;e.stopPropagation();e.preventDefault();return}
+  const b=e.target.closest&&e.target.closest('#vtfd-hot button');if(!b)return;e.stopPropagation();
+  if(b.dataset.hbp){pag=Math.min(4,Math.max(0,pag+ +b.dataset.hbp));desenha()}else usa(+b.dataset.hb)},true);
+ document.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('#vtfd-hot [data-hb]');if(b){e.preventDefault();e.stopPropagation();edita(+b.dataset.hb)}},true);
+ /* arrastar um macro da mini-ficha até a barra */
+ const alvo=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest('#vtfd-hot [data-hb]')};
+ document.addEventListener('pointerdown',e=>{engole=false;const b=e.target.closest&&e.target.closest('#vtmf [data-vtb="mf-mac"]');if(!b||e.button>0)return;
+  const f=vtFicha(VT.tokens.find(x=>x.id==VT.mf)),m=f&&(f.macros||[]).find(x=>x.id==b.dataset.id);
+  if(m)arr={x:e.clientX,y:e.clientY,f:f.id,m:m.id,n:m.nome||m.n||b.textContent.trim().slice(0,30),g:null}},true);
+ document.addEventListener('pointermove',e=>{if(!arr)return;if(!arr.g){if(Math.hypot(e.clientX-arr.x,e.clientY-arr.y)<8)return;arr.g=document.createElement('div');arr.g.className='hbghost';arr.g.textContent=arr.n;document.body.appendChild(arr.g)}
+  arr.g.style.left=e.clientX+10+'px';arr.g.style.top=e.clientY+10+'px'});
+ const solta=e=>{if(!arr)return;const a=arr;arr=null;if(!a.g)return;a.g.remove();engole=true;setTimeout(()=>engole=false,60);
+  const s=e.type=='pointerup'&&alvo(e);if(s){H.pags[pag][+s.dataset.hb]={n:a.n,f:a.f,m:a.m};salva()}};
+ document.addEventListener('pointerup',solta,true);document.addEventListener('pointercancel',solta,true);
+ /* teclas 1–0 */
+ document.addEventListener('keydown',e=>{if(typeof VT=='undefined'||!VT.open||!/^[0-9]$/.test(e.key)||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+  if(e.target.matches('input,select,textarea')||document.querySelector('dialog[open]')||!bar()||!bar().offsetParent&&!bar().getClientRects().length)return;
+  e.preventDefault();usa((+e.key+9)%10)});
+ setInterval(()=>troca().catch(e=>console.warn(e)),800);
+})();

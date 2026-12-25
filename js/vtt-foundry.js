@@ -6,7 +6,6 @@
  let on=false;try{on=localStorage.getItem(K)=='1'}catch(e){}
  let aba='chat';
  const ABAS=[['chat','💬','Chat'],['ini','⚔️','Combate'],['cen','🎬','Cenas','vtcenb','vtcen'],['map','🖼️','Mapas','vtmapbb','vtmapb'],['fic','📜','Fichas','vtbandb','vtband'],['pan','⚙️','Painel','vtpb','vtpan']];
- const DADOS=['d20','d20 vant','d20 desv','d4','d6','d8','d10','d12','2d6','d%'];
  const chat=v=>{if(typeof chAbrir=='function'&&$('chat')&&$('chat').hidden==v)chAbrir(v)};
 
  function mostra(){const d=$('vtt');if(!d||d.hidden)return;
@@ -25,12 +24,10 @@
    const n=document.createElement('nav');n.id='vtfd-abas';n.setAttribute('role','tablist');n.setAttribute('aria-label','Abas da mesa');
    n.innerHTML=ABAS.map(a=>`<button type="button" role="tab" data-vtfd="${a[0]}" title="${a[2]}" aria-label="${a[2]}">${a[1]}</button>`).join('')+'<button type="button" data-vtfdx="jukebox" title="Jukebox" aria-label="Jukebox">🎵</button><button type="button" data-vtfdx="scriptorium" title="Scriptorium" aria-label="Scriptorium">📖</button>';
    const h=document.createElement('div');h.id='vtfd-hot';
-   h.innerHTML=DADOS.map((v,i)=>`<button type="button" data-vtfdd="${v}" title="Rolar ${v}"><small>${(i+1)%10}</small>${v.replace('d20 ','')}</button>`).join('');
    d.append(s,n,h);
    n.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
     if(b.dataset.vtfdx){const o=d.querySelector(`[data-vtb="${b.dataset.vtfdx}"]:not([data-vtfdx])`);if(o)o.click();return}
     aba=b.dataset.vtfd;mostra()};
-   h.onclick=e=>{const b=e.target.closest('[data-vtfdd]');if(!b||typeof chComando!='function')return;e.stopPropagation();aba='chat';mostra();chComando(b.dataset.vtfdd)};
    s.onclick=e=>{if(e.target.closest('[data-vtfdc]')){e.stopPropagation();const b=$('vtinib');if(b)b.click()}}}
   aplica()}
 

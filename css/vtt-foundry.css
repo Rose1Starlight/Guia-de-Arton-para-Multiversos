@@ -55,3 +55,9 @@ html[data-vtfd] #vtt #vtband .vtbc{flex-direction:row;width:100%;justify-content
 html[data-vtfd] #vtt #vtband .vtbc[hidden]{display:none}
 html[data-vtfd] #vtt #vtband .vtbc .vtbn{flex:1;min-width:0;max-width:none;text-align:left;align-items:flex-start;overflow:hidden}
 }
+#vtfd-hot button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;font-size:11px}
+#vtfd-hot .hbp{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:48px}
+#vtfd-hot .hbp button{width:24px;height:17px;font-size:9px}
+#vtfd-hot .hbp b{font:700 11px/1 var(--fm)}
+#vtmf [data-vtb="mf-mac"]{touch-action:none}
+.hbghost{position:fixed;z-index:9600;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--ac);font-size:12px}

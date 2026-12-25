@@ -23,7 +23,7 @@
    const sujo=Object.keys(CPD).some(c=>base[c]===undefined?!vazio(CPD[c]):norma(CPD[c])!=base[c]);
    if(sujo||Date.now()-puxou>20000){
     const r=await tabela().select('campaign_id,data').eq('owner',dono);if(r.error)throw r.error;
-    remoto=Object.fromEntries((r.data||[]).map(x=>[x.campaign_id,x.data]));puxou=Date.now();
+    remoto=Object.fromEntries((r.data||[]).filter(x=>!x.campaign_id.startsWith('hot:')).map(x=>[x.campaign_id,x.data]));puxou=Date.now();
     for(const cid of new Set([...Object.keys(CPD),...Object.keys(remoto)])){
      const l=CPD[cid]||{p:[],m:{}},s=remoto[cid],b=base[cid],ln=norma(l);
      const mudouL=b===undefined?!vazio(l):ln!=b,mudouR=!!s&&norma(s)!=b;
