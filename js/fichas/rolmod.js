@@ -75,7 +75,7 @@ function rmMacHTML(f,ml){if(!ml.length)return '';
 function rmRefazTab(){const antes=new Map((RMS.tl||[]).map((l,i)=>{const c=document.querySelector('#rolmod [data-tabp="'+i+'"]');return [l.id,c&&c.checked]}));
  if(typeof save=='function')save();
  RMS.tl=TABP.linhas(RMS.f,RMS.cfg.tab).filter(l=>!(RMS.cfg.tab.sem||[]).includes(l.n));RMS.tl.forEach(l=>{if(antes.has(l.id))l.on=antes.get(l.id)});
- document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl);rmPrev()}
+ document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl,RMS.cfg.dano);rmPrev()}
 
 function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  d=document.createElement('dialog');d.id='rolmod';document.body.append(d);
@@ -92,7 +92,7 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
     (f.tabm||(f.tabm=[])).push({id:uid(),n,b:rmV('tm-b').trim(),p,pm,esc});['tm-n','tm-b'].forEach(i=>document.getElementById(i).value='');add.closest('details').open=false}
    else f.tabm=f.tabm.filter(x=>x.id!=del.dataset.tabx);
    save();RMS.tl=TABP.linhas(f,q);RMS.tl.forEach(l=>{if(antes.has(l.id))l.on=antes.get(l.id)});
-   document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl);rmPrev();return}
+   document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl,RMS.cfg.dano);rmPrev();return}
   const red=e.target.closest('[data-tabred]');
   if(red){delete (RMS.f.tabesc||{})[red.dataset.tabred];rmRefazTab();return}
   const tr=e.target.closest('#rm-tab tr');   /* clicar em qualquer ponto da linha marca/desmarca */
@@ -105,13 +105,21 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  d.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.tabc;if(c===undefined)return;const l=RMS.tl[c];TABP.conta(l,e.target.value);
   d.querySelector('[data-tabp="'+c+'"]').checked=l.n2>0;const td=e.target.closest('td');td.childNodes.forEach(x=>{if(x.nodeType==3&&x.textContent.includes('='))x.textContent=' = '+(TABP.efeito(l)||'+0')+' '})});
  d.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.tabesc;if(s===undefined)return;const T=RMS.f.tabesc||(RMS.f.tabesc={}),p=T[s]||(T[s]=[]);p[+e.target.dataset.j]=e.target.value;for(let j=0;j<p.length;j++)p[j]=p[j]||'';rmRefazTab()});
- d.addEventListener('input',live);d.addEventListener('change',live);
+ d.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.tmx;if(i===undefined||!RMS.f)return;const l=RMS.tl[i],S=RMS.f.tabmx||(RMS.f.tabmx={});
+  if(e.target.checked==rmXAuto(l,rmMarcadas()))delete S[l.id];else S[l.id]=e.target.checked;if(typeof save=='function')save()});
+ d.addEventListener('input',e=>{if(e.target.dataset.tmx===undefined)live(e)});d.addEventListener('change',live);
  d.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();if(e.target.id.startsWith('tm-'))return d.querySelector('[data-taba]').click();rmOk()}});
  return d}
 
 /* com o seletor Ataque+dano / Só ataque / Só dano, a tabela mostra só as linhas que valem para o que será rolado */
 const rmVis=l=>!(RMS.cfg&&RMS.cfg.adSeg)?true:RMS.ad=='dano'?!!(l.soDano||l.leva||l.levaTipo||l.opsD):RMS.ad=='atq'?!l.soDano:true;
 function rmFiltraTab(){(RMS.tl||[]).forEach((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');const tr=e&&e.closest('tr');if(tr)tr.hidden=!rmVis(l)})}
+
+/* dados que multiplicam no crítico: vale a escolha salva na ficha; sem escolha, o que um poder marcado mandar (mx) */
+const rmXAuto=(l,tl)=>tl.some(y=>y.mx&&norm(y.mx)==norm(l.n));
+const rmXde=(l,tl)=>{const s=((RMS.f&&RMS.f.tabmx)||{})[l.id];return s!==undefined?s:rmXAuto(l,tl)};
+const rmMarcadas=()=>(RMS.tl||[]).filter((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');return e&&e.checked&&rmVis(l)});
+function rmSeparaDados(v){const dados=[],resto=String(typeof v=='number'?(v>0?'+':'')+(v||''):v||'').replace(/[+-]?\d*d\d+/gi,m=>{dados.push(/^[+-]/.test(m)?m:'+'+m);return ''});return {dados:dados.join(''),resto}}
 
 /* lê o formulário: bônus (digitado + macros marcadas), vários d20, repetir dano */
 function rmLe(){const c=RMS.cfg;
@@ -125,32 +133,36 @@ function rmLe(){const c=RMS.cfg;
   if(!l.ops)return;const e=el('data-tabo',i);l.sel=e?+e.value:0;const o=l.ops[l.sel];l.bonus=o.v;l.pm=o.pm;l.leva=o.dano;
   if(l.opsD)l.dbonus=l.opsD[Math.min(l.sel,l.opsD.length-1)].v});
  /* separa o que vai no d20 do que vai no dano (no VTT os dois saem juntos) */
+ let xd='';   /* dados que multiplicam no crítico, fora do bônus comum */
  const tx=v=>typeof v=='string'?v:v?(v>0?'+':'')+v:'';
+ const sx=(l,v)=>{if(!rmXde(l,tl))return tx(v);const p=rmSeparaDados(v);xd+=p.dados;return p.resto};
  const dano2=l=>l.soDano?l.bonus:l.atq?(l.levaTipo?l.leva:l.cont||l.ids.length>1?(l.dbonus!==undefined?l.dbonus:''):''):'';
- const tb=tl.filter(l=>!l.soDano).map(l=>tx(l.bonus)).join(''),td=tl.map(l=>tx(dano2(l))).join('');
+ const tb=tl.filter(l=>!l.soDano).map(l=>c.dano?sx(l,l.bonus):tx(l.bonus)).join(''),td=tl.map(l=>sx(l,dano2(l))).join('');
  const bonus=rmNorm(b.v+tb+ms.map(x=>x.b).join('')).v||'',dbonus=rmNorm(dn.v+td+ms.map(x=>x.d).join('')).v||'';
  const qt=id=>Math.max(2,Math.min(10,Math.round(+rmV(id))||2)),pr=rmV('rm-pr'),rr=rmV('rm-rr');
- return {bonus,dbonus,ms,tl,pool:c.d20&&pr?{n:qt('rm-pn'),r:pr}:null,rep:c.dano&&rr?{n:qt('rm-rn'),r:rr}:null}}
+ return {bonus,dbonus,xd:c.adSeg&&RMS.ad=='atq'?'':xd,ms,tl,pool:c.d20&&pr?{n:qt('rm-pn'),r:pr}:null,rep:c.dano&&rr?{n:qt('rm-rn'),r:rr}:null}}
 
 function rmPrev(){const c=RMS.cfg,p=document.getElementById('rm-p');if(!c||!p)return;
+ {const m=rmMarcadas();(RMS.tl||[]).forEach((l,i)=>{const e=document.querySelector('#rolmod [data-tmx="'+i+'"]');if(e)e.checked=rmXde(l,m)})}
  const L=rmLe();
  if(L.err){p.innerHTML='<span class="rmerr">'+L.err+'</span>';return}
- if(c.adSeg&&RMS.ad=='dano'){p.innerHTML='Vai rolar só o dano: <code>'+esc(pas(c.dbase)+(L.dbonus?L.dbonus.replace(/-/g,'−'):''))+'</code>';return}
+ if(c.adSeg&&RMS.ad=='dano'){p.innerHTML='Vai rolar só o dano: <code>'+esc(pas(c.dbase)+(L.dbonus?L.dbonus.replace(/-/g,'−'):'')+L.xd)+'</code>'+(L.xd?' · multiplica no crítico: <code>'+esc(L.xd)+'</code>':'');return}
  const crit=c.dano&&document.getElementById('rm-c').checked;
  const ps=L.tl.reduce((a,l)=>a+(l.passo||0),0),pas=s=>ps&&typeof passoDano=='function'?passoDano(s,ps):s;   /* mostra o dado já com os passos */
- let t=(c.dano?pas(c.base):c.base)+(L.bonus?L.bonus.replace(/-/g,'−'):'');
+ let t=(c.dano?pas(c.base):c.base)+(L.bonus?L.bonus.replace(/-/g,'−'):'')+(c.dano?L.xd:'');
  if(L.pool)t=t.replace(/^1d20/,L.pool.n+'d20'+L.pool.r);
  else if(c.d20&&RMS.modo!='n')t+=' · '+RMODO_L[RMS.modo];
  if(crit)t+=` · crítico: dados da arma ×${c.critM}`;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)t+=' · 🎯 valor máximo';
  if(L.rep)t+=` · rola ${L.rep.n}× e fica com o ${L.rep.r}`;
  if(c.dbase!=null&&!(c.adSeg&&RMS.ad=='atq'))t+=' ; dano: '+pas(c.dbase)+(L.dbonus?L.dbonus.replace(/-/g,'−'):'');
- p.innerHTML='Vai rolar: <code>'+esc(t)+'</code>'}
+ if(L.xd&&!c.dano&&c.dbase!=null)t+=L.xd;
+ p.innerHTML='Vai rolar: <code>'+esc(t)+'</code>'+(L.xd?' · multiplica no crítico: <code>'+esc(L.xd)+'</code>':'')}
 
 function rmOk(){const c=RMS.cfg;if(!c)return;
  const L=rmLe();
  if(L.err){rmPrev();const i=document.getElementById(L.foco);if(i)i.focus();return}
- const o={bonus:L.bonus,obs:document.getElementById('rm-o').value.trim()};if(c.adSeg)o.ad=RMS.ad;
+ const o={bonus:L.bonus,xd:L.xd,obs:document.getElementById('rm-o').value.trim()};if(c.adSeg)o.ad=RMS.ad;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)o.max=true;
  if(c.dbase!=null)o.dbonus=L.dbonus;
  if(c.d20){o.modo=RMS.modo;if(L.pool){o.pool=L.pool;o.modo='n'}}
@@ -197,7 +209,7 @@ function rmPedir(cfg){
  <div class="rmchips">${RMOD_CHIPS.map(c=>`<button data-rmchip="${c}">${c}</button>`).join('')}<button data-rmchip="x" title="Limpar" aria-label="Limpar">⌫</button></div>
  ${cfg.dbase!=null?`<label class="fld">Bônus de dano<input id="rm-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6"></label>`:''}
  ${cfg.dano?`<label class="rmck"><input type="checkbox" id="rm-c" ${cfg.crit?'checked':''}> Dano crítico (dados da arma ×${cfg.critM})</label>`:''}
- <div id="rm-tab">${TABP.html(RMS.tl)}</div>
+ <div id="rm-tab">${TABP.html(RMS.tl,RMS.cfg.dano)}</div>
  <details class="rmmac rmmais"><summary>⚙️ Mais opções</summary>
  ${cfg.d20?`<div class="rmpool"><label>🎲 Rolar vários d20<select id="rm-pr" data-rml><option value="">Só 1d20 (usa o modo acima)</option><option value="kh1">Pegar o melhor</option><option value="kl1">Pegar o pior</option><option value="dl1">Descartar o menor</option><option value="dh1">Descartar o maior</option></select></label><label>Qtd.${pq('rm-pn',2)}</label></div>`:''}
  ${cfg.dano?`<div class="rmpool"><label>🔁 Rolar o dano várias vezes<select id="rm-rr" data-rml><option value="">Uma vez só</option><option value="maior">Ficar com o maior total</option><option value="menor">Ficar com o menor total</option></select></label><label>Vezes${pq('rm-rn',2)}</label></div>`:''}
@@ -222,8 +234,9 @@ function rmTeste(titulo,mod,extra){
 /* ajusta margem de ameaça / multiplicador da arma só nesta rolagem */
 const rmArma=(D,id,o)=>({...D,atq:D.atq.map(x=>x.id==id?rmAjusta(x,o):x)});
 /* VTT: dados extras vão numa parte “extra:” à parte, que o crítico não multiplica (mesma regra da ficha) */
-function rmDanoVTT(base,dbonus,fixo){const dados=[],flat=String(dbonus||'').replace(/[+-]\d*d\d+/gi,m=>{dados.push(m);return ''});
- return `dano: ${base}${flat}${fixo||''}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}`:'')}
+function rmDanoVTT(base,dbonus,fixo,xd){   /* xd: dados que o crítico multiplica, vão dentro da própria linha “dano:” */
+ const dados=[],flat=String(dbonus||'').replace(/[+-]\d*d\d+/gi,m=>{dados.push(m);return ''});
+ return `dano: ${base}${flat}${fixo||''}${xd||''}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}`:'')}
 const rmAjusta=(x,o)=>({...x,critA:x.critA-(o.ame||0),critM:x.critM+(o.mult||0),...(o.passo&&typeof passoDano=='function'?{danoF:passoDano(x.danoF,o.passo)}:{})});
 function rmAtacar(f,D,id){const w=D.atq.find(x=>x.id==id);if(!w)return;
  rmPedir({titulo:'Ataque: '+w.n,base:'1d20'+sgn(w.bAtq),d20:true,f,tab:{tipo:'atq',w,chave:'atq:'+id},run:o=>atacar(f,rmArma(D,id,o),id,o)})}

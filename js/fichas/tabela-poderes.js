@@ -433,6 +433,10 @@ const TABP=(()=>{
  g('Sacrário da Resiliência',res,0,'dentro do sacrário',null,OP(()=>seq(4,(k,i)=>({pm:2*i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
  'Aquático|Ártico|Colina|Deserto|Floresta|Montanha|Pântano|Planície|Subterrâneo'.split('|').forEach(t=>g('Terreno associado: '+t,'furt perc mist reli sobr',attr('sab',1),'no terreno '+t));
 
+ /* dados que multiplicam no crítico: mx = nome da linha cujos dados passam a multiplicar */
+ g('Tiro de Abate','dano',0,'após mirar',dist,{mx:'Marca da Presa'});
+ g('Flagelo Elemental','dano',0,'',corpo,{mx:'Combate Elemental'});
+ g('Flagelo Elemental','mult',1,'lançou magia de 4º/5º círculo do seu elemento neste turno',corpo);
  /* passos de dano */
  g('Abençoar Arma','passo',1,'arma da divindade',null,CENA(3));
  g('Abusar dos Fracos','passo',1,'alvo sob efeito de medo');
@@ -577,7 +581,7 @@ const TABP=(()=>{
   I.forEach((r,i)=>{
    const k=nz(r.nome),ach=(f.inv||[]).filter(x=>{const n=nz(x.n);return n==k||n.startsWith(k+' ')});
    const o=ach.find(x=>x.eq)||ach[0];
-   if(!o||(o.au&&o.au.length))return;                     /* a automação da ficha já soma */
+   if(!o||auCalcula(o))return;                     /* a automação da ficha já soma */
    if((r.tipo=='arma'||r.tipo=='man')&&!ach.some(x=>x.eq))return;
    const a=r.alvos.split(' ');let alvo;
    if(q.tipo=='teste'){if(!a.includes(q.sk))return;alvo=q.sk}
@@ -629,7 +633,7 @@ const TABP=(()=>{
   const lista=typeof fontes=='function'?fontes(f).map(x=>x.o):(f.pod||[]);
   for(const o of lista){
    const n=o&&o.n;
-   if(!T[n]||visto.has(n)||o.on===false||(o.au&&o.au.length))continue;   /* já calculado pela automação da ficha */
+   if(!T[n]||visto.has(n)||o.on===false||auCalcula(o))continue;   /* já calculado pela automação da ficha */
    visto.add(n);
    let D=null,k=0;
    for(const [alvos,v,cond,arma,x] of T[n]){
@@ -660,23 +664,40 @@ const TABP=(()=>{
     const val=typeof v=='function'?v(q.w,D||(D=derive(f)),f,q):v;
     const soma=alvo.some(y=>y!='ame'&&y!='mult'&&y!='passo'),bonus=soma?(typeof val=='string'&&val?'+'+val:val):0;
     const ame=alvo.includes('ame')?val:0,mult=alvo.includes('mult')?val:0,passo=alvo.includes('passo')?val:0;
-    if(!bonus&&!ame&&!mult&&!passo)continue;
+    const mx=alvo.includes('dano')&&x&&x.mx||'';
+    if(!bonus&&!ame&&!mult&&!passo&&!mx)continue;
     const cena=!!(x&&x.cena),pm=x?x.pm:0;
     const id=cena?'cena|'+n:q.chave+'|'+n+'|'+i,m=marc[id];
-    out.push({...base,id,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
+    out.push({...base,id,mx,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
      on:cena?!!m:pm?false:m!==undefined?m:!cond});
    }
   }
   return out;
  }
+ /* efeitos “Dados multiplicam no crítico” da aba Automação: viram linhas na janela de dano */
+ function daAuto(f,q,ja){
+  const out=[],temDados=n=>[...(ja||[]),...out].some(l=>norm(l.n)==norm(n)&&[l.bonus,...(l.ops||[]).map(o=>o.v)].some(v=>/\d*d\d+/.test(String(v||''))));if(!f||!q||q.tipo!='dano'||!q.w||typeof fontes!='function')return out;
+  for(const {t,o} of fontes(f))(o.au||[]).forEach((e,i)=>{
+   const mx=String(e.gn||'').trim();if(e.alvo!=AU_MX||!mx||o.on===false||!autAtivoEf(t,o,e))return;
+   const escopo=e.esc=='self'?(t=='inv'?'i:'+o.id:'all'):e.esc||'all';if(!efEscCasa(escopo,q.w,q.w.sk))return;
+   const id=q.chave+'|x|'+o.id+'|'+i,m=(f.tabp||{})[id],cond=e.cnd||'';
+   out.push({n:fNome(o),mx,ame:0,mult:0,passo:0,bonus:0,pm:0,cond,fonte:'Automação',id,on:m!==undefined?m:!cond});
+   /* o poder escolhido ainda não tem linha com dados: cria uma sozinha */
+   if(temDados(mx))return;
+   const alvo=auMxAlvo(f,mx),dd=e.dd?(e.dd[0]=='+'?e.dd:'+'+e.dd):alvo&&alvo.dados;if(!dd)return;
+   const pm=num(alvo&&alvo.o.c),idL=q.chave+'|xl|'+norm(mx),mL=(f.tabp||{})[idL],cL=e.dd?cond:'confira os dados lidos da descrição';
+   out.push({n:alvo?fNome(alvo.o):mx,ame:0,mult:0,passo:0,bonus:dd,pm,cond:cL,fonte:'Automação',id:idL,on:pm?false:mL!==undefined?mL:!cL})});
+  return out;
+ }
  /* VTT: ataque e dano saem na mesma janela. Junta as duas listas (o mesmo poder vira uma linha só, com o PM cobrado uma vez) */
  function juntas(f,q){
   const A=[...linhas(f,{tipo:'atq',w:q.w,chave:q.chave}),...daArma(f,{tipo:'atq',w:q.w,chave:q.chave,vtt:true})],Dn=[...linhas({...f,tabpend:{}},{tipo:'dano',w:q.w,chave:q.chaveD}),...daArma(f,{tipo:'dano',w:q.w,chave:q.chaveD})];
+  Dn.push(...daAuto(f,{tipo:'dano',w:q.w,chave:q.chaveD},[...Dn,...manuais(f,{tipo:'dano',chave:q.chaveD})]));
   const out=A.map(l=>({...l,atq:true,ids:[l.id]})),livre=out.slice();
   for(const d of Dn){
    const j=livre.findIndex(l=>l.n==d.n&&!!l.pm==!!d.pm&&(d.fonte!='Item'||l.cond==d.cond));
    if(j<0){out.push({...d,soDano:true,ids:[d.id]});continue}
-   const l=livre.splice(j,1)[0];l.ids.push(d.id);l.mult+=d.mult;l.passo+=d.passo;l.ame=Math.max(l.ame,d.ame);
+   const l=livre.splice(j,1)[0];l.ids.push(d.id);if(d.mx)l.mx=d.mx;l.mult+=d.mult;l.passo+=d.passo;l.ame=Math.max(l.ame,d.ame);
    l.cond=[...new Set([l.cond,d.cond].filter(Boolean))].join(' · ');
    if(!l.levaTipo){if(d.ops){l.opsD=d.ops}else l.dbonus=d.bonus}
    l.pm=Math.max(l.pm,d.pm);l.on=l.on&&d.on;
@@ -687,13 +708,14 @@ const TABP=(()=>{
  function manuais(f,q){
   return ((f&&q&&f.tabm)||[]).filter(x=>x.esc==q.chave||x.esc==q.tipo).map(x=>{const id=q.chave+'|m|'+x.id,m=(f.tabp||{})[id];
    return {id,mid:x.id,n:x.n,bonus:rmNorm(x.b).v||'',ame:0,mult:0,passo:x.p||0,pm:x.pm,cond:'',on:x.pm?false:m!==undefined?m:true,fonte:'Manual'}})}   /* com custo em PM nunca vem marcada */
+ function comAuto(f,q){const L=[...linhas(f,q),...(f&&q?daArma(f,q):[])],M=manuais(f,q);return [...L,...daAuto(f,q,[...L,...M]),...M]}
  const sinal=x=>typeof x=='string'?x.replace(/-/g,'−'):x?(x>0?'+':'−')+Math.abs(x):'';
  const efeito=l=>{if(l.escolher)return '';
   if(l.ops)return l.ops[l.sel].rot+', '+l.ops[l.sel].pm+' PM';
   let b=sinal(l.bonus);
   if(l.atq){const d=l.levaTipo?l.leva:l.dbonus;b=[b&&b+' no ataque',d?sinal(d)+' no dano':''].filter(Boolean).join(', ')}
   else if(l.soDano&&b)b+=' no dano';
-  return [b,l.ame?'ameaça +'+l.ame:'',l.mult?'mult. +'+l.mult:'',l.passo?'dano '+sinal(l.passo)+(Math.abs(l.passo)>1?' passos':' passo'):'',l.pm?l.pm+' PM':''].filter(Boolean).join(', ')};
+  return [b,l.mx?l.mx+' multiplica no crítico':'',l.ame?'ameaça +'+l.ame:'',l.mult?'mult. +'+l.mult:'',l.passo?'dano '+sinal(l.passo)+(Math.abs(l.passo)>1?' passos':' passo'):'',l.pm?l.pm+' PM':''].filter(Boolean).join(', ')};
  const nomeSk=k=>(typeof PER!='undefined'&&(PER.find(x=>x[0]==k)||[])[1])||k;
  const escolha=l=>Array.from({length:l.escolher.n},(_,j)=>`<select data-tabesc="${esc(l.n)}" data-j="${j}" aria-label="Perícia ${j+1} de ${esc(l.n)}"><option value="">escolha a perícia…</option>${l.escolher.opts.map(k=>`<option value="${k}" ${l.picks[j]==k?'selected':''} ${l.picks.includes(k)&&l.picks[j]!=k?'disabled':''}>${esc(nomeSk(k))}</option>`).join('')}</select>`).join(' ');
  const celula=(l,i)=>l.escolher?escolha(l):l.ops?`<select data-tabo="${i}" data-rml aria-label="Quanto gastar em ${esc(l.n)}">${l.ops.map((o,j)=>`<option value="${j}" ${j==l.sel?'selected':''}>${o.pm} PM: ${esc(o.rot)}</option>`).join('')}</select>`
@@ -701,9 +723,12 @@ const TABP=(()=>{
  /* a tabela separa as linhas em grupos; o índice i (data-tabp) continua sendo a posição em L */
  const GRUPOS=['✅ Sempre valem','🎯 Dependem da situação','💧 Gastam PM, PV ou carga'];
  const grupo=l=>l.escolher?1:l.ops||l.pm||l.custo||l.cena?2:l.cond||l.cont?1:0;
- const linha=(l,i)=>`<tr><td><input type="checkbox" data-rml data-tabp="${i}" ${l.on?'checked':''} ${l.escolher?'disabled':''} aria-label="Aplicar ${esc(l.n)}"></td><td><b>${esc(l.n)}</b>: ${celula(l,i)}${l.cond?` <small>(${esc(l.cond)})</small>`:''}${l.troca?` <button data-tabred="${esc(l.n)}" title="Trocar a perícia" aria-label="Trocar a perícia de ${esc(l.n)}">✎</button>`:''}</td><td><small>${esc(l.fonte)}</small>${l.mid?` <button data-tabx="${esc(l.mid)}" aria-label="Excluir ${esc(l.n)}">✕</button>`:''}</td></tr>`;
- const html=L=>L.length?`<table class="rmtab">${GRUPOS.map((t,g)=>{const r=L.map((l,i)=>grupo(l)==g?linha(l,i):'').join('');
+ /* a linha soma dados no dano? (noDano = janela só de dano) */
+ const temDado=(l,noDano)=>[...(l.soDano||noDano?[l.bonus,...(l.ops||[]).map(o=>o.v)]:l.atq?[l.dbonus,l.leva,...(l.opsD||[]).map(o=>o.v),...(l.ops||[]).map(o=>o.dano)]:[])].some(v=>/\d*d\d+/.test(String(v||'')));
+ const caixaX=(l,i,noDano)=>temDado(l,noDano)?` <label class="rmx" style="white-space:nowrap" title="Os dados desta linha são multiplicados no acerto crítico"><input type="checkbox" data-rml data-tmx="${i}"> ×crítico</label>`:'';
+ const linha=(l,i,noDano)=>`<tr><td><input type="checkbox" data-rml data-tabp="${i}" ${l.on?'checked':''} ${l.escolher?'disabled':''} aria-label="Aplicar ${esc(l.n)}"></td><td><b>${esc(l.n)}</b>: ${celula(l,i)}${l.cond?` <small>(${esc(l.cond)})</small>`:''}${caixaX(l,i,noDano)}${l.troca?` <button data-tabred="${esc(l.n)}" title="Trocar a perícia" aria-label="Trocar a perícia de ${esc(l.n)}">✎</button>`:''}</td><td><small>${esc(l.fonte)}</small>${l.mid?` <button data-tabx="${esc(l.mid)}" aria-label="Excluir ${esc(l.n)}">✕</button>`:''}</td></tr>`;
+ const html=(L,noDano)=>L.length?`<table class="rmtab">${GRUPOS.map((t,g)=>{const r=L.map((l,i)=>grupo(l)==g?linha(l,i,noDano):'').join('');
    return r?`<tr class="rmgr"><th colspan="3">${t}</th></tr>${r}`:''}).join('')}</table>`:'';
  const form=q=>`<details class="rmmac"><summary>➕ Adicionar linha à tabela</summary><label class="fld">Nome<input id="tm-n" type="text" maxlength="60"></label><label class="fld">Bônus (ex.: +2, +1d6, @car, @meio; vazio = só gasta PM)<input id="tm-b" type="text"></label>${q.tipo=='dano'||q.tipo=='atqdano'?`<label class="fld">Passos de dano${q.tipo=='atqdano'?' (com passos, a linha toda vale no dano)':''}<select id="tm-p">${[-2,-1,0,1,2,3].map(n=>`<option value="${n}" ${n?'':'selected'}>${n>0?'+'+n:n<0?'−'+-n:'nenhum'}</option>`).join('')}</select></label>`:''}<label class="fld">Custo em PM<input id="tm-pm" type="number" min="0" value="0"></label><label class="fld">Aparece em<select id="tm-e"><option value="${esc(q.chave)}">Só nesta rolagem</option><option value="${q.tipo=='atqdano'?'atq':q.tipo}">${{atq:'Todos os ataques',atqdano:'Todos os ataques',dano:'Todo dano',teste:'Todos os testes'}[q.tipo]}</option></select></label><button data-taba>Salvar linha</button></details>`;
- return {linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:[...linhas(f,q),...(f&&q?daArma(f,q):[]),...manuais(f,q)],conta,html,form,efeito,nomes:Object.keys(T)};
+ return {linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:comAuto(f,q),conta,html,form,efeito,nomes:Object.keys(T)};
 })();

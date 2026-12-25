@@ -183,7 +183,7 @@
   if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}
   const n=cur(A.hNome?'???':(A.nome||f.nome),11),mod=w.bAtq,lab=cur(w.n,13),alvoN=cur(nomeT(T),10);
   const go=o=>{o=o||{};w=rmAjusta(w,o);const ob=[vtOb(o.obs),o.max?'valor máximo':''].filter(Boolean).join(', '),md=o.modo||rmodo();
-   let tx=`${n} — ${lab} → ${alvoN}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${sg(mod)}${o.bonus||''} ca${w.critA} x${w.critM}`+(ob?` # ${ob}`:'')+(w.danoF?' ; '+rmDanoVTT(w.danoF,o.dbonus):'');
+   let tx=`${n} — ${lab} → ${alvoN}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${sg(mod)}${o.bonus||''} ca${w.critA} x${w.critM}`+(ob?` # ${ob}`:'')+(w.danoF?' ; '+rmDanoVTT(w.danoF,o.dbonus,'',o.xd):'');
    if(o.max&&typeof rmMaxTxt=='function')tx=rmMaxTxt(tx);
    executaAtaque(tx,md,A,T,w,o.max)};
   rmPedir({titulo:'Ataque: '+w.n+' → '+nomeT(T),base:'1d20'+sg(mod),d20:true,dbase:w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),tab:{tipo:'atqdano',w,chave:'atq:'+w.id,chaveD:'dano:'+w.id,sem:['Ataque Furtivo']},depois:()=>{vtSync();VT.mfH='';vtMF()}})}

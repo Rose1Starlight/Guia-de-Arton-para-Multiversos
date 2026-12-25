@@ -32,7 +32,15 @@ const AU_LISTA={pod:f=>f.pod,mag:f=>f.mag,inv:f=>f.inv,parc:f=>f.parc||[]};
 const fontes=f=>Object.keys(AU_LISTA).flatMap(t=>AU_LISTA[t](f).map(o=>({t,o})));
 const fNome=o=>o.nome||o.n||'(sem nome)';
 const AU_EQ=['arma','armadura','escudo'];
-const AU_ARMA=new Set(['atk','dano','crit','critm','passo']);
+const AU_ARMA=new Set(['atk','dano','crit','critm','passo','mxcrit']);
+/* “Dados multiplicam no crítico”: não soma número; gn = poder/linha cujos dados multiplicam, cnd = condição (vazia = sempre) */
+const AU_MX='mxcrit';
+/* dados de um poder/magia/item da ficha, lidos da descrição (“+1d4 …” ou “2d6 pontos de dano”). Só o dado base: não acompanha o nível */
+function auMxAlvo(f,nome){const k=norm(String(nome||'').trim());if(!k)return null;const x=fontes(f).find(y=>norm(fNome(y.o))==k);if(!x)return null;
+ const d=String(x.o.d||''),m=d.match(/\+(\d+d\d+)/)||d.match(/(\d+d\d+)\s+(?:pontos?\s+de\s+)?dano/i);
+ return {o:x.o,dados:m?'+'+m[1]:''}}
+/* a fonte já tem a conta feita pela automação? (só marcar dados no crítico não conta) */
+const auCalcula=o=>!!(o.au&&o.au.some(e=>e.alvo!=AU_MX));
 /* PASSOS DE DANO — Tabela 3-2: Dano de Armas (livro). Cada linha: [formas do dado “Normal”, [−2, −1, Normal, +1, +2, +3 passos]].
    O dado da arma é procurado na coluna Normal (1d12, 2d6 e 3d4 estão na mesma linha; 1d8 e 2d4 também). Um dado que só
    aparece em outras colunas (1d2, 3d6, 4d8…) anda a partir de onde aparece. Vários passos = um passo de cada vez. Máximo 4d12, mínimo 1. */
@@ -102,12 +110,12 @@ const auPre=f=>[...AU_PRE,...cdLista(f).map(c=>['CD extra: '+cdNome(c),'cd:'+c.i
 const AU_PRE=[['PV por nível','pv','@nivel'],['PM por nível','pm','@nivel'],['PV fixo','pv','5'],['PM fixo','pm','3'],['Defesa','def','2'],['Defesa = meio nível','def','@meio'],['RD','rd','2'],['Deslocamento (m)','desl','3'],['Testes de ataque','atk','1'],['Dano das armas','dano','2'],
  ['Margem de ameaça +1 (19 → 18)','crit','1'],['Multiplicador de crítico +1','critm','1'],['Passo de dano +1 (1d8 → 1d10)','passo','1'],
  ['CD de habilidades e magias','cd','1'],['Limite de PM por magia +1','limpm','1'],['Limite de PM por magia +2','limpm','2'],...ATR.map(a=>['Limite de PM por magia + '+a[1],'limpm','@'+a[0]]),['Todas as perícias','per','1'],['Resistências','res','2'],['Limite de carga','carga','5'],
- ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),...ATR.map(a=>['Perícias de '+a[1]+' +1','satr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1'],['Concede um poder','grant','']];
+ ...ATR.map(a=>['Atributo '+a[1]+' +1','atr:'+a[0],'1']),...ATR.map(a=>['Perícias de '+a[1]+' +1','satr:'+a[0],'1']),['Personalizado (escolha o alvo)','per','1'],['Concede um poder','grant',''],['Dados multiplicam no crítico','mxcrit','']];
 
 /* efeitos ligados agora, já calculados: [{alvo,v,esc,n,t,o,e}] — esc já resolvido ('self' vira 'i:<id>') */
 function efAtivos(f){const B0=efBase(f),B=efBase(f,efAtrBonus(f)),L=[];
  fontes(f).forEach(({t,o})=>{if(o.on===false||!(o.au&&o.au.length))return;
-  o.au.forEach(e=>{if(e.alvo==AU_GR||!autAtivoEf(t,o,e))return;
+  o.au.forEach(e=>{if(e.alvo==AU_GR||e.alvo==AU_MX||!autAtivoEf(t,o,e))return;
    const Bx=efAtrDe(e.alvo)?B0:B,B2=t=='parc'?{...Bx,pn:clamp(+o.niv||1,1,3)}:Bx;
    let esc=e.esc||'all';if(esc=='self')esc=t=='inv'?'i:'+o.id:'all';
    if(!AU_ARMA.has(e.alvo))esc='all';
@@ -142,6 +150,13 @@ function autEfHTML(t,o,e,i,B,f){
   <input type="text" data-au="gn" ${dat} value="${esc(e.gn||'')}" list="dl-grant" placeholder="Nome do poder (catálogo ou livre)" aria-label="Poder concedido" maxlength="80">
   <span class="auv" title="${nm?(jaTem?'A ficha já tinha este poder; nada foi duplicado':'O poder aparece na aba Poderes'):'Informe o nome do poder'}">${!nm?'':jaTem?'já tem':'✓'}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
   <div class="aue2"><label class="aef2 aorg">Origem do efeito<input type="text" data-au="org" ${dat} value="${esc(e.org||'')}" placeholder="opcional: aparece junto de “via ${esc(fNome(o))}”" aria-label="Origem do efeito" maxlength="80"></label></div>
+  ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
+ if(e.alvo==AU_MX){const nomes=[...new Set([...(f.pod||[]).map(p=>p.n),...(typeof TABP!='undefined'?TABP.nomes:[]),...(f.tabm||[]).map(x=>x.n)])].sort((x,y)=>x.localeCompare(y,'pt'));
+  const nm=String(e.gn||'').trim();
+  return `<div class="aef${at?'':' off'}"><div class="aue"><b class="aegr" title="Os dados deste poder são multiplicados no acerto crítico">🎯 Dados no crítico</b>
+  <input type="text" data-au="gn" ${dat} value="${esc(e.gn||'')}" list="dl-mx-${o.id}-${i}" placeholder="Nome do poder ou da linha da tabela" aria-label="Poder cujos dados multiplicam" maxlength="80"><datalist id="dl-mx-${o.id}-${i}">${nomes.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <span class="auv">${nm?'✓':''}</span><button class="mini" data-a="audel" ${dat} aria-label="Remover efeito">✕</button></div>
+  <div class="aue2">${escL}${modoL}<label class="aef2 aorg">Dados<input type="text" data-au="dd" ${dat} value="${esc(e.dd||'')}" placeholder="${esc((auMxAlvo(f,nm)||{}).dados||'ex.: 1d6')} · só se a tabela não tiver a linha" aria-label="Dados da linha criada" maxlength="30"></label><label class="aef2 aorg">Só quando<input type="text" data-au="cnd" ${dat} value="${esc(e.cnd||'')}" placeholder="vazio = sempre · ex.: após mirar" aria-label="Condição" maxlength="80"></label></div>
   ${!at&&o.on!==false?`<small class="aoff">⏸ inativo: ${esc(o.n)} não está ${efModoRot(o)}</small>`:''}</div>`}
  return `<div class="aef${at?'':' off'}"><div class="aue"><select data-au="alvo" ${dat} aria-label="Alvo">${optsOf(alvosDe(f,e.alvo),e.alvo)}</select>
  <input type="text" data-au="v" ${dat} value="${esc(e.v)}" placeholder="1 ou @nivel" aria-label="Valor ou fórmula" title="Número ou fórmula: @nivel, @meio, @treino, @patamar (0 Iniciante, 1 Veterano, 2 Campeão, 3 Lenda), @for…@car${t=='parc'?', @pn (nível do parceiro)':''}">
@@ -204,6 +219,8 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d)retu
  else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
  else if(d.au=='gn'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.gn=t;else delete ef.gn}
+ else if(d.au=='dd'){const ef=o.au[+d.i],t=el.value.replace(/\s+/g,'').toLowerCase();if(!t)delete ef.dd;else if(/^\+?\d*d\d+(\+\d*d\d+)*$/.test(t))ef.dd=t;else toast('Dados: use algo como 1d6 ou 2d8')}
+ else if(d.au=='cnd'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.cnd=t;else delete ef.cnd}
  else if(d.au=='org'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.org=t;else delete ef.org}
  else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}
  auGrantSync(f);save();autRender(mini)});

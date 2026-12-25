@@ -259,7 +259,9 @@ function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)retu
  let x=rolar(w.danoF,crit?w.critM:1,o&&o.max),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
  if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max));   /* rolar o dano várias vezes e ficar com o maior / menor total */
   x=L.reduce((a,b)=>(mx?b.tot>a.tot:b.tot<a.tot)?b:a);rp=` · ${mx?'maior':'menor'} de ${L.length} rolagens: ${L.map(y=>y.tot).join(', ')}`}
- logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+(e?e.tot:0)),crit?'crit':'')}
+ const X=(String((o&&o.xd)||'').match(/[+-]\d*d\d+/gi)||[]).map(t=>({neg:t[0]=='-',r:rolar(t.slice(1),crit?w.critM:1,o&&o.max)}));   /* dados marcados “×crítico” */
+ const xt=X.reduce((a,y)=>a+(y.neg?-1:1)*y.r.tot,0),xdet=X.map(y=>(y.neg?' − ':' + ')+y.r.det).join('');
+ logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+((o&&o.xd)||'')+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+xdet+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+xt+(e?e.tot:0)),crit?'crit':'')}
 
 
 /* Ataque desarmado: padrão do livro + o que a ficha tiver editado (f.desarm) */
