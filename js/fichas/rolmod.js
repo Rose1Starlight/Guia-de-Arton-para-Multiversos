@@ -86,9 +86,10 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
   if(add||del){const f=RMS.f,q=RMS.cfg.tab;
    (RMS.tl||[]).forEach((l,i)=>{const c=d.querySelector('[data-tabp="'+i+'"]');l.marc=c&&c.checked});
    const antes=new Map(RMS.tl.map(l=>[l.id,l.marc]));
-   if(add){const n=rmV('tm-n').trim(),b=rmNorm(rmV('tm-b')),pm=Math.max(0,Math.round(num(rmV('tm-pm'))));
+   if(add){const n=rmV('tm-n').trim(),b=rmNorm(rmV('tm-b')),pm=Math.max(0,Math.round(num(rmV('tm-pm')))),p=Math.trunc(num(rmV('tm-p')));
+    let esc=rmV('tm-e');if(p&&q.tipo=='atqdano')esc=esc=='atq'?'dano':q.chaveD;   /* passo mexe no dado: a linha é de dano */
     if(!n)return toast('Dê um nome à linha');if(!b.ok)return toast('Bônus: use número ou dado, ex.: +2, +1d6');
-    (f.tabm||(f.tabm=[])).push({id:uid(),n,b:rmV('tm-b').trim(),pm,esc:rmV('tm-e')});['tm-n','tm-b'].forEach(i=>document.getElementById(i).value='');add.closest('details').open=false}
+    (f.tabm||(f.tabm=[])).push({id:uid(),n,b:rmV('tm-b').trim(),p,pm,esc});['tm-n','tm-b'].forEach(i=>document.getElementById(i).value='');add.closest('details').open=false}
    else f.tabm=f.tabm.filter(x=>x.id!=del.dataset.tabx);
    save();RMS.tl=TABP.linhas(f,q);RMS.tl.forEach(l=>{if(antes.has(l.id))l.on=antes.get(l.id)});
    document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl);rmPrev();return}
@@ -134,15 +135,16 @@ function rmLe(){const c=RMS.cfg;
 function rmPrev(){const c=RMS.cfg,p=document.getElementById('rm-p');if(!c||!p)return;
  const L=rmLe();
  if(L.err){p.innerHTML='<span class="rmerr">'+L.err+'</span>';return}
- if(c.adSeg&&RMS.ad=='dano'){p.innerHTML='Vai rolar só o dano: <code>'+esc(c.dbase+(L.dbonus?L.dbonus.replace(/-/g,'−'):''))+'</code>';return}
+ if(c.adSeg&&RMS.ad=='dano'){p.innerHTML='Vai rolar só o dano: <code>'+esc(pas(c.dbase)+(L.dbonus?L.dbonus.replace(/-/g,'−'):''))+'</code>';return}
  const crit=c.dano&&document.getElementById('rm-c').checked;
- let t=c.base+(L.bonus?L.bonus.replace(/-/g,'−'):'');
+ const ps=L.tl.reduce((a,l)=>a+(l.passo||0),0),pas=s=>ps&&typeof passoDano=='function'?passoDano(s,ps):s;   /* mostra o dado já com os passos */
+ let t=(c.dano?pas(c.base):c.base)+(L.bonus?L.bonus.replace(/-/g,'−'):'');
  if(L.pool)t=t.replace(/^1d20/,L.pool.n+'d20'+L.pool.r);
  else if(c.d20&&RMS.modo!='n')t+=' · '+RMODO_L[RMS.modo];
  if(crit)t+=` · crítico: dados da arma ×${c.critM}`;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)t+=' · 🎯 valor máximo';
  if(L.rep)t+=` · rola ${L.rep.n}× e fica com o ${L.rep.r}`;
- if(c.dbase!=null&&!(c.adSeg&&RMS.ad=='atq'))t+=' ; dano: '+c.dbase+(L.dbonus?L.dbonus.replace(/-/g,'−'):'');
+ if(c.dbase!=null&&!(c.adSeg&&RMS.ad=='atq'))t+=' ; dano: '+pas(c.dbase)+(L.dbonus?L.dbonus.replace(/-/g,'−'):'');
  p.innerHTML='Vai rolar: <code>'+esc(t)+'</code>'}
 
 function rmOk(){const c=RMS.cfg;if(!c)return;
@@ -201,7 +203,7 @@ function rmPedir(cfg){
  ${cfg.dano?`<div class="rmpool"><label>🔁 Rolar o dano várias vezes<select id="rm-rr" data-rml><option value="">Uma vez só</option><option value="maior">Ficar com o maior total</option><option value="menor">Ficar com o menor total</option></select></label><label>Vezes${pq('rm-rn',2)}</label></div>`:''}
  <label class="rmck"><input type="checkbox" id="rm-mx" data-rml> 🎯 Valor máximo (${cfg.d20?'d20 = 20 e ':''}todos os dados)</label>
  <label class="fld">Observação<input id="rm-o" type="text" autocomplete="off" placeholder="aparece no detalhe da rolagem"></label>
- ${cfg.tab&&RMS.f&&!cfg.semTabela?TABP.form(cfg.tab.tipo=='atqdano'?{tipo:'atq',chave:cfg.tab.chave}:cfg.tab):''}
+ ${cfg.tab&&RMS.f&&!cfg.semTabela?TABP.form(cfg.tab):''}
  ${rmMacHTML(RMS.f,RMS.ml)}
  </details>
  </div>
@@ -222,7 +224,7 @@ const rmArma=(D,id,o)=>({...D,atq:D.atq.map(x=>x.id==id?rmAjusta(x,o):x)});
 /* VTT: dados extras vão numa parte “extra:” à parte, que o crítico não multiplica (mesma regra da ficha) */
 function rmDanoVTT(base,dbonus,fixo){const dados=[],flat=String(dbonus||'').replace(/[+-]\d*d\d+/gi,m=>{dados.push(m);return ''});
  return `dano: ${base}${flat}${fixo||''}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}`:'')}
-const rmAjusta=(x,o)=>({...x,critA:x.critA-(o.ame||0),critM:x.critM+(o.mult||0),...(o.passo&&typeof passoDano=='function'?{danoF:passoDano(x.dano,o.passo)+(x.flat?(x.flat>0?'+':'')+x.flat:'')}:{})});
+const rmAjusta=(x,o)=>({...x,critA:x.critA-(o.ame||0),critM:x.critM+(o.mult||0),...(o.passo&&typeof passoDano=='function'?{danoF:passoDano(x.danoF,o.passo)}:{})});
 function rmAtacar(f,D,id){const w=D.atq.find(x=>x.id==id);if(!w)return;
  rmPedir({titulo:'Ataque: '+w.n,base:'1d20'+sgn(w.bAtq),d20:true,f,tab:{tipo:'atq',w,chave:'atq:'+id},run:o=>atacar(f,rmArma(D,id,o),id,o)})}
 function rmDano(f,D,id,crit){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)return toast('Esta arma não tem dano definido');

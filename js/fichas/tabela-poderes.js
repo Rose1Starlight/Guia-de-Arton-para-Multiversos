@@ -686,14 +686,14 @@ const TABP=(()=>{
  /* linhas criadas à mão (f.tabm): valem para uma rolagem específica (chave) ou para todo ataque / dano / teste */
  function manuais(f,q){
   return ((f&&q&&f.tabm)||[]).filter(x=>x.esc==q.chave||x.esc==q.tipo).map(x=>{const id=q.chave+'|m|'+x.id,m=(f.tabp||{})[id];
-   return {id,mid:x.id,n:x.n,bonus:rmNorm(x.b).v||'',ame:0,mult:0,pm:x.pm,cond:'',on:x.pm?false:m!==undefined?m:true,fonte:'Manual'}})}   /* com custo em PM nunca vem marcada */
+   return {id,mid:x.id,n:x.n,bonus:rmNorm(x.b).v||'',ame:0,mult:0,passo:x.p||0,pm:x.pm,cond:'',on:x.pm?false:m!==undefined?m:true,fonte:'Manual'}})}   /* com custo em PM nunca vem marcada */
  const sinal=x=>typeof x=='string'?x.replace(/-/g,'−'):x?(x>0?'+':'−')+Math.abs(x):'';
  const efeito=l=>{if(l.escolher)return '';
   if(l.ops)return l.ops[l.sel].rot+', '+l.ops[l.sel].pm+' PM';
   let b=sinal(l.bonus);
   if(l.atq){const d=l.levaTipo?l.leva:l.dbonus;b=[b&&b+' no ataque',d?sinal(d)+' no dano':''].filter(Boolean).join(', ')}
   else if(l.soDano&&b)b+=' no dano';
-  return [b,l.ame?'ameaça +'+l.ame:'',l.mult?'mult. +'+l.mult:'',l.passo?'dano +'+l.passo+' passo':'',l.pm?l.pm+' PM':''].filter(Boolean).join(', ')};
+  return [b,l.ame?'ameaça +'+l.ame:'',l.mult?'mult. +'+l.mult:'',l.passo?'dano '+sinal(l.passo)+(Math.abs(l.passo)>1?' passos':' passo'):'',l.pm?l.pm+' PM':''].filter(Boolean).join(', ')};
  const nomeSk=k=>(typeof PER!='undefined'&&(PER.find(x=>x[0]==k)||[])[1])||k;
  const escolha=l=>Array.from({length:l.escolher.n},(_,j)=>`<select data-tabesc="${esc(l.n)}" data-j="${j}" aria-label="Perícia ${j+1} de ${esc(l.n)}"><option value="">escolha a perícia…</option>${l.escolher.opts.map(k=>`<option value="${k}" ${l.picks[j]==k?'selected':''} ${l.picks.includes(k)&&l.picks[j]!=k?'disabled':''}>${esc(nomeSk(k))}</option>`).join('')}</select>`).join(' ');
  const celula=(l,i)=>l.escolher?escolha(l):l.ops?`<select data-tabo="${i}" data-rml aria-label="Quanto gastar em ${esc(l.n)}">${l.ops.map((o,j)=>`<option value="${j}" ${j==l.sel?'selected':''}>${o.pm} PM: ${esc(o.rot)}</option>`).join('')}</select>`
@@ -704,6 +704,6 @@ const TABP=(()=>{
  const linha=(l,i)=>`<tr><td><input type="checkbox" data-rml data-tabp="${i}" ${l.on?'checked':''} ${l.escolher?'disabled':''} aria-label="Aplicar ${esc(l.n)}"></td><td><b>${esc(l.n)}</b>: ${celula(l,i)}${l.cond?` <small>(${esc(l.cond)})</small>`:''}${l.troca?` <button data-tabred="${esc(l.n)}" title="Trocar a perícia" aria-label="Trocar a perícia de ${esc(l.n)}">✎</button>`:''}</td><td><small>${esc(l.fonte)}</small>${l.mid?` <button data-tabx="${esc(l.mid)}" aria-label="Excluir ${esc(l.n)}">✕</button>`:''}</td></tr>`;
  const html=L=>L.length?`<table class="rmtab">${GRUPOS.map((t,g)=>{const r=L.map((l,i)=>grupo(l)==g?linha(l,i):'').join('');
    return r?`<tr class="rmgr"><th colspan="3">${t}</th></tr>${r}`:''}).join('')}</table>`:'';
- const form=q=>`<details class="rmmac"><summary>➕ Adicionar linha à tabela</summary><label class="fld">Nome<input id="tm-n" type="text" maxlength="60"></label><label class="fld">Bônus (ex.: +2, +1d6, @car, @meio; vazio = só gasta PM)<input id="tm-b" type="text"></label><label class="fld">Custo em PM<input id="tm-pm" type="number" min="0" value="0"></label><label class="fld">Aparece em<select id="tm-e"><option value="${esc(q.chave)}">Só nesta rolagem</option><option value="${q.tipo}">${{atq:'Todos os ataques',dano:'Todo dano',teste:'Todos os testes'}[q.tipo]}</option></select></label><button data-taba>Salvar linha</button></details>`;
+ const form=q=>`<details class="rmmac"><summary>➕ Adicionar linha à tabela</summary><label class="fld">Nome<input id="tm-n" type="text" maxlength="60"></label><label class="fld">Bônus (ex.: +2, +1d6, @car, @meio; vazio = só gasta PM)<input id="tm-b" type="text"></label>${q.tipo=='dano'||q.tipo=='atqdano'?`<label class="fld">Passos de dano${q.tipo=='atqdano'?' (com passos, a linha toda vale no dano)':''}<select id="tm-p">${[-2,-1,0,1,2,3].map(n=>`<option value="${n}" ${n?'':'selected'}>${n>0?'+'+n:n<0?'−'+-n:'nenhum'}</option>`).join('')}</select></label>`:''}<label class="fld">Custo em PM<input id="tm-pm" type="number" min="0" value="0"></label><label class="fld">Aparece em<select id="tm-e"><option value="${esc(q.chave)}">Só nesta rolagem</option><option value="${q.tipo=='atqdano'?'atq':q.tipo}">${{atq:'Todos os ataques',atqdano:'Todos os ataques',dano:'Todo dano',teste:'Todos os testes'}[q.tipo]}</option></select></label><button data-taba>Salvar linha</button></details>`;
  return {linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:[...linhas(f,q),...(f&&q?daArma(f,q):[]),...manuais(f,q)],conta,html,form,efeito,nomes:Object.keys(T)};
 })();
