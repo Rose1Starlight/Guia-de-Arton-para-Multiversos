@@ -24,7 +24,7 @@ function skaxModal(f,k){const s=skillList(f).find(x=>x.k==k);if(!s)return;const 
 
 /* ---------- variáveis e fórmulas ---------- */
 const slug=s=>norm(String(s)).replace(/[^a-z0-9_]/g,'');
-function mcVars(f,D){const V={nivel:D.nivel,meio:D.meio,treino:D.treino,cd:D.cd,def:D.def,rd:D.rd,pv:num(f.pv.v),pm:num(f.pm.v),pvmax:D.pvMax,pmmax:D.pmMax};
+function mcVars(f,D){const V={nivel:D.nivel,meio:D.meio,treino:D.treino,patamar:D.nivel>=17?3:D.nivel>=11?2:D.nivel>=5?1:0,cd:D.cd,def:D.def,rd:D.rd,pv:num(f.pv.v),pm:num(f.pm.v),pvmax:D.pvMax,pmmax:D.pmMax};
  ATR.forEach(([k,n])=>{V[k]=D.atr[k];V[slug(n)]=D.atr[k]});
  skillList(f).forEach(s=>{const t=D.sk[s.k].tot;V[s.k]=t;V[slug(s.l)]=t});return V}
 /* troca @var pelo valor (com sinal); devolve o texto resolvido e as variáveis desconhecidas */

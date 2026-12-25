@@ -537,11 +537,11 @@ function vtRola(t,f,tipo,k){if(tipo=='atq'&&window.VX&&VX.furt&&VX.furt.miniAtaq
  else if(tipo=='per'){if(!d.sk[k])return;const p=PER.find(x=>x[0]==k);lab=vtLb(p?p[1]:k);mod=d.sk[k].tot}
  else{w=d.atq[k];if(!w)return;if(window.VX&&VX.efxArma)w=VX.efxArma(t,f,w);if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}lab=vtLb(w.n);mod=w.bAtq}
  const cm=window.VX&&VX.condMod?VX.condMod(t,tipo,k,d,w):{v:0,n:[]},em=window.VX&&VX.efxMod?VX.efxMod(t,f,tipo,k,d,w):{v:0,dano:0,n:[]};mod+=cm.v+em.v;   // penalidades das condições do token
- const go=o=>{o=o||{};const ob=[vtOb(o.obs),o.max?'valor máximo':'',cm.n.length?vtOb('condições: '+cm.n.join(', ')):'',em.n.length?vtOb('efeitos: '+em.n.join(', ')):''].filter(Boolean).join(', '),md=o.modo||rmodo();
-  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF?` ; dano: ${w.danoF}${o.dbonus||''}${em.dano?(em.dano>0?'+':'')+em.dano:''}`:'');
+ const go=o=>{o=o||{};if(w)w=rmAjusta(w,o);const ob=[vtOb(o.obs),o.max?'valor máximo':'',cm.n.length?vtOb('condições: '+cm.n.join(', ')):'',em.n.length?vtOb('efeitos: '+em.n.join(', ')):''].filter(Boolean).join(', '),md=o.modo||rmodo();
+  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF?' ; '+rmDanoVTT(w.danoF,o.dbonus,em.dano?(em.dano>0?'+':'')+em.dano:''):'');
   if(o.max)tx=rmMaxTxt(tx);   /* 🎯 valor máximo: cada dado vira seu maior resultado */
   if(typeof chRodar=='function'){chRodar(tx,undefined,undefined,{modo:md=='v'||md=='d'?md:'n'});toast('🎲 Rolagem enviada ao chat (botão “Mesa”)')}};
- rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),depois:()=>{vtSync();VT.mfH='';vtMF()}})}
+ rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),tab:w?{tipo:'atqdano',w,chave:'atq:'+w.id,chaveD:'dano:'+w.id}:{tipo:'teste',sk:tipo=='per'?k:'',chave:tipo=='per'?k:'Teste de '+lab,nome:lab},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
 const VT_TABS=[['res','🎯 Resumo'],['tok','🎭 Token'],['pod','💠 Poderes'],['mag','✨ Magias'],['mac','🎲 Macros'],['inv','🎒 Itens'],['fab','🔨 Fabricar'],['aut','⚙️ Auto']];
 const vtAz=(a,b)=>String(a).localeCompare(String(b),'pt'),vtTx=(s,n)=>{s=String(s||'');return esc(s.length>n?s.slice(0,n)+'…':s)};
 /* “pasta” dentro da mini-ficha: grupo recolhível (lembra aberto/fechado) */

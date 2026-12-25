@@ -74,13 +74,27 @@ function rmMacHTML(f,ml){if(!ml.length)return '';
 function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  d=document.createElement('dialog');d.id='rolmod';document.body.append(d);
  d.addEventListener('click',e=>{
+  const mm=e.target.closest('[data-tabm]');
+  if(mm){const inp=d.querySelector('[data-tabc="'+mm.dataset.tabm+'"]');inp.value=Math.max(0,(+inp.value||0)+ +mm.dataset.d);inp.dispatchEvent(new Event('input',{bubbles:true}));return}
+  const add=e.target.closest('[data-taba]'),del=e.target.closest('[data-tabx]');
+  if(add||del){const f=RMS.f,q=RMS.cfg.tab;
+   (RMS.tl||[]).forEach((l,i)=>{const c=d.querySelector('[data-tabp="'+i+'"]');l.marc=c&&c.checked});
+   const antes=new Map(RMS.tl.map(l=>[l.id,l.marc]));
+   if(add){const n=rmV('tm-n').trim(),b=rmNorm(rmV('tm-b')),pm=Math.max(0,Math.round(num(rmV('tm-pm'))));
+    if(!n)return toast('Dê um nome à linha');if(!b.ok)return toast('Bônus: use número ou dado, ex.: +2, +1d6');
+    (f.tabm||(f.tabm=[])).push({id:uid(),n,b:rmV('tm-b').trim(),pm,esc:rmV('tm-e')});['tm-n','tm-b'].forEach(i=>document.getElementById(i).value='');add.closest('details').open=false}
+   else f.tabm=f.tabm.filter(x=>x.id!=del.dataset.tabx);
+   save();RMS.tl=TABP.linhas(f,q);RMS.tl.forEach(l=>{if(antes.has(l.id))l.on=antes.get(l.id)});
+   document.getElementById('rm-tab').innerHTML=TABP.html(RMS.tl);rmPrev();return}
   const ch=e.target.closest('[data-rmchip]'),md=e.target.closest('[data-rmm]'),ok=e.target.closest('[data-rm="ok"]');
   if(ch){const inp=document.getElementById('rm-b');inp.value=ch.dataset.rmchip=='x'?'':inp.value+ch.dataset.rmchip;inp.focus();rmPrev()}
   else if(md){RMS.modo=md.dataset.rmm;d.querySelectorAll('[data-rmm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmm==RMS.modo));rmPrev()}
   else if(ok)rmOk()});
  const live=e=>{if(e.target.id=='rm-b'||e.target.id=='rm-d'||e.target.id=='rm-mx'||e.target.dataset.rml!==undefined)rmPrev()};
+ d.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.tabc;if(c===undefined)return;const l=RMS.tl[c];TABP.conta(l,e.target.value);
+  d.querySelector('[data-tabp="'+c+'"]').checked=l.n2>0;const td=e.target.closest('td');td.childNodes.forEach(x=>{if(x.nodeType==3&&x.textContent.includes('='))x.textContent=' = '+(TABP.efeito(l)||'+0')+' '})});
  d.addEventListener('input',live);d.addEventListener('change',live);
- d.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();rmOk()}});
+ d.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();if(e.target.id.startsWith('tm-'))return d.querySelector('[data-taba]').click();rmOk()}});
  return d}
 
 /* lê o formulário: bônus (digitado + macros marcadas), vários d20, repetir dano */
@@ -88,9 +102,19 @@ function rmLe(){const c=RMS.cfg;
  const b=rmNorm(rmV('rm-b'));if(!b.ok)return {err:'⚠️ Use número ou dado, ex.: +2, −1, +1d4',foco:'rm-b'};
  const dn=c.dbase!=null?rmNorm(rmV('rm-d')):{ok:true,v:''};if(!dn.ok)return {err:'⚠️ Bônus de dano: use número ou dado, ex.: +2, +1d6',foco:'rm-d'};
  const ms=RMS.ml.filter(x=>{const i=document.querySelector('#rolmod [data-rmmac="'+x.m.id+'"]');return i&&i.checked});
- const bonus=rmNorm(b.v+ms.map(x=>x.b).join('')).v||'',dbonus=rmNorm(dn.v+ms.map(x=>x.d).join('')).v||'';
+ const tl=(RMS.tl||[]).filter((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');return e&&e.checked});
+ const el=(a,i)=>document.querySelector('#rolmod ['+a+'="'+i+'"]');
+ tl.forEach(l=>{const i=RMS.tl.indexOf(l);
+  if(l.cont){const e=el('data-tabc',i);TABP.conta(l,e&&e.value);if(l.atq&&l.ids.length>1)l.dbonus=l.bonus}
+  if(!l.ops)return;const e=el('data-tabo',i);l.sel=e?+e.value:0;const o=l.ops[l.sel];l.bonus=o.v;l.pm=o.pm;l.leva=o.dano;
+  if(l.opsD)l.dbonus=l.opsD[Math.min(l.sel,l.opsD.length-1)].v});
+ /* separa o que vai no d20 do que vai no dano (no VTT os dois saem juntos) */
+ const tx=v=>typeof v=='string'?v:v?(v>0?'+':'')+v:'';
+ const dano2=l=>l.soDano?l.bonus:l.atq?(l.levaTipo?l.leva:l.cont||l.ids.length>1?(l.dbonus!==undefined?l.dbonus:''):''):'';
+ const tb=tl.filter(l=>!l.soDano).map(l=>tx(l.bonus)).join(''),td=tl.map(l=>tx(dano2(l))).join('');
+ const bonus=rmNorm(b.v+tb+ms.map(x=>x.b).join('')).v||'',dbonus=rmNorm(dn.v+td+ms.map(x=>x.d).join('')).v||'';
  const qt=id=>Math.max(2,Math.min(10,Math.round(+rmV(id))||2)),pr=rmV('rm-pr'),rr=rmV('rm-rr');
- return {bonus,dbonus,ms,pool:c.d20&&pr?{n:qt('rm-pn'),r:pr}:null,rep:c.dano&&rr?{n:qt('rm-rn'),r:rr}:null}}
+ return {bonus,dbonus,ms,tl,pool:c.d20&&pr?{n:qt('rm-pn'),r:pr}:null,rep:c.dano&&rr?{n:qt('rm-rn'),r:rr}:null}}
 
 function rmPrev(){const c=RMS.cfg,p=document.getElementById('rm-p');if(!c||!p)return;
  const L=rmLe();
@@ -113,6 +137,21 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
  if(c.dbase!=null)o.dbonus=L.dbonus;
  if(c.d20){o.modo=RMS.modo;if(L.pool){o.pool=L.pool;o.modo='n'}}
  if(c.dano){o.crit=document.getElementById('rm-c').checked;if(L.rep)o.rep=L.rep}
+ if((RMS.tl||[]).length&&RMS.f){
+  const pm=L.tl.reduce((a,l)=>a+(l.cont&&!l.n2?0:l.pm||0),0),pmM=L.ms.reduce((a,x)=>a+num(x.m.cpm),0);
+  if(pm){if(pm+pmM>recDisp(RMS.f.pm))return toast('PM insuficientes');
+   const g=mcCusto(RMS.f,{n:'Tabela',cpm:pm});if(g===false)return;o.pmTab=g;if(c.depois)c.depois()}
+  const m=RMS.f.tabp||(RMS.f.tabp={}),N=RMS.f.tabn||(RMS.f.tabn={});
+  RMS.tl.forEach(l=>{const on=L.tl.includes(l),ids=l.ids||[l.id];
+   if(l.cont){const e=document.querySelector('#rolmod [data-tabc="'+RMS.tl.indexOf(l)+'"]');TABP.conta(l,e&&e.value);
+    const g0=N[l.n]||{};N[l.n]={n:l.n2,pago:!!(l.n2&&!l.uso&&(g0.pago||on&&l.custo))};ids.forEach(id=>m[id]=on);return}
+   ids.forEach(id=>{if(!l.cena){m[id]=on;return}
+    if(!on)delete m[id];else m[id]=l.ops?l.sel:l.fixo!==undefined?l.fixo:true})});
+  o.passo=L.tl.reduce((a,l)=>a+(l.passo||0),0);o.ame=L.tl.reduce((a,l)=>a+l.ame,0);o.mult=L.tl.reduce((a,l)=>a+l.mult,0);
+  if(L.tl.length)o.obs=[o.obs,L.tl.map(l=>l.n+' '+TABP.efeito(l)).join(', '),o.pmTab?'gasto: '+o.pmTab:''].filter(Boolean).join(' · ');
+  if(typeof save=='function')save()}
+ if(RMS.f&&c.tab&&c.tab.w){const P=RMS.f.tabpend||(RMS.f.tabpend={}),w=c.tab.w.id;   /* bônus de dano pago no ataque */
+  delete P[w];L.tl.forEach(l=>{if(c.tab.tipo=='atq'&&l.leva&&!l.atq)(P[w]||(P[w]={}))[l.n]=l.leva});if(typeof save=='function')save()}
  if(L.ms.length&&RMS.f){const nomes=[];                              /* macros marcadas: gasta o custo delas (PM/PV/contadores) antes de rolar */
   for(const x of L.ms){const g=mcTemCusto(x.m)?mcCusto(RMS.f,x.m):'';if(g===false)return;nomes.push(x.m.n+(g?' ('+g+')':''))}
   o.obs=[o.obs,'macro: '+nomes.join(', ')].filter(Boolean).join(' · ');
@@ -128,6 +167,7 @@ function rmPedir(cfg){
  if(!RMOD.on)return cfg.run({});
  RMS.cfg=cfg;RMS.modo=rmodo();             /* já vem marcado o modo da barra, ou Shift/Alt do clique */
  RMS.f=cfg.f||(typeof cur=='function'?cur():null);RMS.ml=rmMacroLista(RMS.f,cfg);
+ RMS.tl=cfg.tab&&!cfg.semCusto?TABP.linhas(RMS.f,cfg.tab).filter(l=>!(cfg.tab.sem||[]).includes(l.n)):[];
  const d=rmDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}   /* o aviso pode ter sido movido para dentro da janela: não deixar o innerHTML apagá-lo */
  const pq=(id,v,mx)=>`<input id="${id}" data-rml type="number" min="2" max="${mx||10}" value="${v}" inputmode="numeric" aria-label="Quantidade">`;
  d.innerHTML=`<div class="topo"><h2>🎲 ${esc(cfg.titulo)}</h2><button data-fechar aria-label="Fechar">✕</button></div>
@@ -139,6 +179,8 @@ function rmPedir(cfg){
  ${cfg.dbase!=null?`<label class="fld">Bônus de dano (opcional — número, dado ou @atributo)<input id="rm-d" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: +2, +1d6"></label>`:''}
  ${cfg.dano?`<label class="rmck"><input type="checkbox" id="rm-c" ${cfg.crit?'checked':''}> Dano crítico (dados da arma ×${cfg.critM})</label>
  <div class="rmpool"><label>🔁 Rolar o dano várias vezes<select id="rm-rr" data-rml><option value="">Uma vez só</option><option value="maior">Ficar com o maior total</option><option value="menor">Ficar com o menor total</option></select></label><label>Vezes${pq('rm-rn',2)}</label></div>`:''}
+ <div id="rm-tab">${TABP.html(RMS.tl)}</div>
+ ${cfg.tab&&RMS.f&&!cfg.semTabela?TABP.form(cfg.tab.tipo=='atqdano'?{tipo:'atq',chave:cfg.tab.chave}:cfg.tab):''}
  ${rmMacHTML(RMS.f,RMS.ml)}
  <label class="rmck"><input type="checkbox" id="rm-mx" data-rml> 🎯 Rolar o valor máximo possível (${cfg.d20?'d20 = 20 e ':''}todos os dados no máximo)</label>
  <label class="fld">Observação (opcional — aparece no detalhe da rolagem)<input id="rm-o" type="text" autocomplete="off" placeholder="ex.: Bênção, flanqueando, mira"></label>
@@ -150,9 +192,16 @@ function rmPedir(cfg){
 
 /* pontos de entrada usados pelos cliques da ficha (js/fichas/acoes.js) */
 function rmTeste(titulo,mod,extra){
- rmPedir({titulo,base:'1d20'+(mod?sgn(mod):''),d20:true,run:o=>teste(titulo,mod,extra,o)})}
+ const p=PER.find(x=>x[1]==titulo)||(typeof skillList=='function'&&cur()?skillList(cur()).map(x=>[x.k,x.l]).find(x=>x[1]==titulo):null);
+ rmPedir({titulo,base:'1d20'+(mod?sgn(mod):''),d20:true,tab:p?{tipo:'teste',sk:p[0],chave:p[0],nome:titulo}:{tipo:'teste',sk:'',chave:titulo,nome:titulo},run:o=>teste(titulo,mod,extra,o)})}
+/* ajusta margem de ameaça / multiplicador da arma só nesta rolagem */
+const rmArma=(D,id,o)=>({...D,atq:D.atq.map(x=>x.id==id?rmAjusta(x,o):x)});
+/* VTT: dados extras vão numa parte “extra:” à parte, que o crítico não multiplica (mesma regra da ficha) */
+function rmDanoVTT(base,dbonus,fixo){const dados=[],flat=String(dbonus||'').replace(/[+-]\d*d\d+/gi,m=>{dados.push(m);return ''});
+ return `dano: ${base}${flat}${fixo||''}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}`:'')}
+const rmAjusta=(x,o)=>({...x,critA:x.critA-(o.ame||0),critM:x.critM+(o.mult||0),...(o.passo&&typeof passoDano=='function'?{danoF:passoDano(x.dano,o.passo)+(x.flat?(x.flat>0?'+':'')+x.flat:'')}:{})});
 function rmAtacar(f,D,id){const w=D.atq.find(x=>x.id==id);if(!w)return;
- rmPedir({titulo:'Ataque: '+w.n,base:'1d20'+sgn(w.bAtq),d20:true,f,run:o=>atacar(f,D,id,o)})}
+ rmPedir({titulo:'Ataque: '+w.n,base:'1d20'+sgn(w.bAtq),d20:true,f,tab:{tipo:'atq',w,chave:'atq:'+id},run:o=>atacar(f,rmArma(D,id,o),id,o)})}
 function rmDano(f,D,id,crit){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)return toast('Esta arma não tem dano definido');
- rmPedir({titulo:(crit?'Dano crítico: ':'Dano: ')+w.n,base:w.danoF,dano:true,crit,critM:w.critM,f,
-  run:o=>dano(f,D,id,o.crit!=null?o.crit:crit,o)})}
+ rmPedir({titulo:(crit?'Dano crítico: ':'Dano: ')+w.n,base:w.danoF,dano:true,crit,critM:w.critM,f,tab:{tipo:'dano',w,chave:'dano:'+id},
+  run:o=>dano(f,rmArma(D,id,o),id,o.crit!=null?o.crit:crit,o)})}
