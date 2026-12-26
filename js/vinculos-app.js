@@ -83,7 +83,7 @@ window.VNQ_GRAFO=function(){
  const CAT=[['Companheiro','#c4ff3a'],['Rival','#1fb7ff'],['Mentor','#ffc42e'],['Confidente','#ff2e63'],['Enigma','#b45cff'],['Parente','#ff6b1f'],['Destino','#9a9aab']];
  const STS=[['mo','💀','Morto'],['de','❓','Desaparecido'],['fe','🩹','Ferido'],['pr','⛓️','Preso']];
  const KEY='arton_vinculos',UK='arton_vinc_ui';
- let L=[],PL=[],cid=null,dono=null,vista='quadro',ed=null,sel=null,el=null,canal=null,raf=0,rapida=false,ui={som:true,x:null,y:null},fil='';
+ let L=[],PL=[],cid=null,dono=null,vista='blocos',ed=null,sel=null,el=null,canal=null,raf=0,rapida=false,ui={som:true,x:null,y:null},fil='';
  const T={};
  try{Object.assign(ui,JSON.parse(localStorage.getItem(UK)||'{}'))}catch(e){}
  const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -212,17 +212,34 @@ window.VNQ_GRAFO=function(){
   ed=novo(b.d.tipo);Object.assign(ed.d,{de,n:b.d.n,img:b.d.img,cat:b.d.cat});agenda()}
 
  /* ---------- pastas: d.pasta, gravada junto do vínculo (sem mudar o banco) ---------- */
- let grafo=null,todos=false,arrasta=null;
+ let grafo=null,todos=false,arrasta=null,selm=false,loteCat=0,loteEsc='g';const marc=new Set();
+ const novas=()=>((ui.novas=ui.novas||{})[cid||'local']=ui.novas[cid||'local']||[]);
  const pastaDe=k=>{const g=L.filter(r=>visivel(r)&&chave(r.d)==k),r=g.find(x=>x.d.de==dono&&x.d.pasta!=null)||g.find(x=>x.d.pasta!=null);return r&&r.d.pasta||''};
- const pastas=()=>[...new Set(L.filter(visivel).map(r=>pastaDe(chave(r.d))).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+ const pastas=()=>[...new Set([...L.filter(visivel).map(r=>pastaDe(chave(r.d))),...novas()].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
  function move(k,p){const g=L.filter(r=>chave(r.d)==k&&pode(r));if(!g.length)return toast('Você não pode mover este vínculo.');g.forEach(r=>{r.d.pasta=p;grava(r)});agenda()}
  const nomePasta=v=>(prompt('Nome da pasta:',v||'')||'').trim().slice(0,30);
  const seletor=k=>{if(!L.some(r=>chave(r.d)==k&&pode(r)))return '';const a=pastaDe(k);
   return `<select class="vn-mv" data-mv="${h(k)}" aria-label="Mover para pasta"><option value="">📂 Sem pasta</option>${pastas().map(p=>`<option value="=${h(p)}"${p==a?' selected':''}>📁 ${h(p)}</option>`).join('')}<option value="+">＋ Nova pasta…</option></select>`};
  function emPastas(itens,cls){const M=new Map(pastas().map(p=>[p,[]]));M.set('',[]);
   itens.forEach(([k,html])=>M.get(pastaDe(k)).push(html));
-  if(M.size==1)return `<div class="${cls}">${M.get('').join('')}</div>`;
-  return `<div class="vn-pastas">${[...M].filter(([p,a])=>a.length||(!p&&!fil)).map(([p,a])=>`<details class="vn-pasta" data-p="${h(p)}"${(ui.fechadas||[]).includes(p)&&!fil?'':' open'}><summary>${p?'📁 '+h(p):'📂 Sem pasta'} <small>${a.length}</small>${p&&gm()?` <button data-a="renP" data-p="${h(p)}" aria-label="Renomear pasta">✎</button>`:''}</summary><div class="${cls}">${a.join('')}</div></details>`).join('')}</div>`}
+  if(M.size==1&&itens.length)return `<div class="${cls}">${M.get('').join('')}</div>`;
+  return `<div class="vn-pastas">${[...M].filter(([p,a])=>a.length||(p?!fil&&novas().includes(p):!fil)).map(([p,a])=>`<details class="vn-pasta" data-p="${h(p)}"${(ui.fechadas||[]).includes(p)&&!fil?'':' open'}><summary>${p?'📁 '+h(p):'📂 Sem pasta'} <small>${a.length}</small>${p&&gm()?` <button data-a="renP" data-p="${h(p)}" aria-label="Renomear pasta">✎</button>`:''}${gm()?` <button data-a="novoEm" data-p="${h(p)}" title="Criar criatura nesta pasta">＋ Criatura</button>`:''}</summary><div class="${cls}">${a.join('')}</div></details>`).join('')}</div>`}
+
+ /* ---------- blocos lado a lado + troca de tipo em lote ---------- */
+ function blocos(){const q=fil.trim().toLowerCase(),G=new Map();
+  L.filter(visivel).forEach(r=>{const k=chave(r.d);G.has(k)?G.get(k).push(r):G.set(k,[r])});
+  const it=[...G].filter(([k,g])=>(g[0].d.n||'').toLowerCase().includes(q)).sort((a,b)=>(a[1][0].d.n||'').localeCompare(b[1][0].d.n||'','pt')).map(([k,g])=>{
+   const meu=g.find(r=>r.d.de==dono),d=(meu||g[0]).d,u=imgOk((g.find(r=>imgOk(r.d.img))||g[0]).d.img),m=marc.has(k);
+   return [k,`<button class="vn-b${m?' on':''}" data-a="bl" data-k="${h(k)}" draggable="true"${selm?` aria-pressed="${m}"`:''} style="--cc:${corDe(d)}">${av(Object.assign({},d,{img:u}))}<b>${h(d.n||'Sem nome')}</b><small>${CAT[d.cat]?CAT[d.cat][0]:''}${g.some(r=>r.d.geral)?' 🌐':''}</small>${cora(meu?meu.d:{rk:0})}</button>`]});
+  const barra=!selm?'':`<div class="vn-bar vn-lote"><b>${marc.size} marcado${marc.size==1?'':'s'}</b><button data-a="marcaT">Marcar todos</button><select data-lc aria-label="Tipo de vínculo">${CAT.map((c,i)=>`<option value="${i}"${i==loteCat?' selected':''}>${c[0]}</option>`).join('')}</select><select data-le aria-label="Vale para"><option value="g"${loteEsc=='g'?' selected':''}>🌐 Geral (todos)</option><option value="i"${loteEsc=='i'?' selected':''}>Só o personagem escolhido</option></select><button class="pri" data-a="lote"${marc.size?'':' disabled'}>Mudar tipo</button></div>`;
+  return barra+(it.length||novas().length?emPastas(it,'vn-bl'):'<p class="vn-vz">Nenhum vínculo ainda.</p>')}
+ function lote(){let n=0;const P=pcs();
+  marc.forEach(k=>{const g=L.filter(r=>chave(r.d)==k&&pode(r));
+   if(loteEsc=='g')g.forEach(r=>{r.d.cat=loteCat;r.d.geral=1;grava(r);n++});
+   else{let r=g.find(x=>x.d.de==dono);const b=L.find(x=>visivel(x)&&chave(x.d)==k);
+    if(!r&&b&&gm()&&dono){r=novo(b.d.tipo);r.oculto=b.oculto;Object.assign(r.d,{n:b.d.n,img:b.d.img,den:(P.find(p=>p[0]==dono)||[])[1]});L.push(r)}
+    if(r){g.forEach(x=>{if(x.d.geral){x.d.geral=0;grava(x)}});r.d.cat=loteCat;r.d.geral=0;grava(r);n++}}});
+  toast(n?'Tipo alterado para '+CAT[loteCat][0]+'.':'Nada que você possa alterar.');marc.clear();selm=false;agenda()}
 
  /* ---------- visões ---------- */
  const av=(d,cls)=>{const u=imgOk(d.img),mo=(d.sts||[]).includes('mo');
@@ -265,6 +282,7 @@ window.VNQ_GRAFO=function(){
   <label>Pasta<input name="pasta" list="vn-lp" maxlength="30" placeholder="Ex.: Valkaria, Inimigos, Guilda…" value="${h(d.pasta!=null?d.pasta:pastaDe(chave(d)))}"${ro}></label><datalist id="vn-lp">${pastas().map(p=>`<option value="${h(p)}">`).join('')}</datalist>
   <div class="vn-2"><label>Categoria<select name="cat"${ro}>${opts(CAT,d.cat)}</select></label>
    <label>Polaridade<select name="neg"${ro}><option value="0"${d.neg?'':' selected'}>Positivo</option><option value="1"${d.neg?' selected':''}>Negativo (rivalidade)</option></select></label></div>
+  <label class="vn-ck"><input type="checkbox" name="geral"${d.geral?' checked':''}${ro}> 🌐 Tipo geral: vale para todos os personagens</label>
   <div class="vn-2"><label>Rank (0–${d.mx})<input name="rk" type="number" min="0" max="${d.mx}" value="${d.rk}"${ro}></label>
    <label>Rank máximo<input name="mx" type="number" min="1" max="20" value="${d.mx}"${ro}></label></div>
   <label>Imagem (link)<input name="img" value="${/^data:/.test(d.img)?'':h(d.img)}" placeholder="${/^data:/.test(d.img)?'(imagem do aparelho em uso)':'https://…'}"${ro}></label>
@@ -281,7 +299,8 @@ window.VNQ_GRAFO=function(){
  function le(){if(!ed||!el)return;const d=ed.d;
   el.querySelectorAll('.vn-ed [name]').forEach(e=>{if(e.disabled)return;const k=e.name;
    if(k=='sts'){return}
-   if(k=='oculto')ed.oculto=e.checked;
+   if(k=='geral')d.geral=e.checked?1:0;
+   else if(k=='oculto')ed.oculto=e.checked;
    else if(k=='cat')d.cat=num(e.value,0,CAT.length-1,0);
    else if(k=='neg')d.neg=e.value=='1'?1:0;
    else if(k=='n'||k=='bio'||k=='pasta')d[k]=e.value;
@@ -297,10 +316,11 @@ window.VNQ_GRAFO=function(){
   if(ed)return editor();
   return `<div class="vn-bar"><select data-dono aria-label="Personagem">${fs.map(f=>`<option value="${h(f.id)}"${f.id==dono?' selected':''}>${h(f.nome||'Sem nome')}</option>`).join('')}</select>
    ${gm()?'<button data-a="novoP">＋ Pessoa</button><button data-a="novoO">＋ Organização</button>':''}</div>
-   <div class="vn-bar"><div class="vn-tabs"><button data-a="v" data-v="quadro" aria-pressed="${vista=='quadro'}">▦ Quadro</button><button data-a="v" data-v="lista" aria-pressed="${vista=='lista'}">☰ Lista</button><button data-a="v" data-v="mapa" aria-pressed="${vista=='mapa'}">✦ Mapa</button></div>
+   <div class="vn-bar"><div class="vn-tabs"><button data-a="v" data-v="blocos" aria-pressed="${vista=='blocos'}">▤ Blocos</button><button data-a="v" data-v="quadro" aria-pressed="${vista=='quadro'}">▦ Quadro</button><button data-a="v" data-v="lista" aria-pressed="${vista=='lista'}">☰ Lista</button><button data-a="v" data-v="mapa" aria-pressed="${vista=='mapa'}">✦ Mapa</button></div>
    <input type="search" data-fil placeholder="${vista=='mapa'?'Procurar no mapa…':'Filtrar…'}" value="${h(fil)}" aria-label="Filtrar vínculos"></div>
    ${vista=='quadro'&&gm()?`<button data-a="rapida" aria-pressed="${rapida}">${rapida?'✓ Concluir edição':'✎ Editar várias afinidades'}</button>`:''}
-   <div class="vn-cx">${vista=='quadro'?quadro():vista=='lista'?lista():mapa()}</div>`}
+   ${vista=='blocos'?`<div class="vn-bar"><button data-a="selm" aria-pressed="${selm}">${selm?'✕ Cancelar seleção':'☑ Selecionar vários'}</button>${gm()?'<button data-a="novaP">＋ Pasta</button>':''}</div>`:''}
+   <div class="vn-cx">${vista=='blocos'?blocos():vista=='quadro'?quadro():vista=='lista'?lista():mapa()}</div>`}
  function desenha(){raf=0;if(!el)return;
   const foco=document.activeElement,fn=foco&&foco.matches&&foco.matches('[data-fil]'),pos=fn?foco.selectionStart:0,sc=el.querySelector('.vn-cx'),y=sc?sc.scrollTop:0;
   /* editor aberto: guarda o que foi digitado ANTES de redesenhar (senão atualizações em tempo real apagam os textos) */
@@ -341,7 +361,9 @@ window.VNQ_GRAFO=function(){
    addEventListener('pointermove',mv);addEventListener('pointerup',up)});
   el.addEventListener('input',e=>{if(e.target.matches('[data-fil]')){fil=e.target.value;agenda()}});
   el.addEventListener('change',async e=>{const t=e.target;
-   if(t.matches('[data-mv]')){const v=t.value,p=v=='+'?nomePasta():v.slice(1);if(v!='+'||p)move(t.dataset.mv,p);else agenda()}
+   if(t.matches('[data-lc]'))loteCat=+t.value;
+   else if(t.matches('[data-le]'))loteEsc=t.value;
+   else if(t.matches('[data-mv]')){const v=t.value,p=v=='+'?nomePasta():v.slice(1);if(v!='+'||p)move(t.dataset.mv,p);else agenda()}
    else if(t.matches('[data-dono]')){dono=ui.dono=t.value;salvaUi();agenda()}
    else if(t.matches('[data-f]')&&t.files[0]){le();const u=URL.createObjectURL(t.files[0]);ed.d.img=await reduz(u,300)||'';URL.revokeObjectURL(u);agenda()}
    else if(t.matches('[data-pre]')&&t.value){le();const v=t.value;let n='',im='';
@@ -353,10 +375,17 @@ window.VNQ_GRAFO=function(){
    if(!b){if(c&&!ed&&c.matches('.vn-no')){sel=c.dataset.id;abre(sel)}return}
    const a=b.dataset.a,card=b.closest('[data-id]'),r=card&&L.find(x=>x.id==card.dataset.id);
    if(a=='fecha')return fecha();
+   if(a=='bl'){const k=b.dataset.k;if(selm){marc.has(k)?marc.delete(k):marc.add(k);return agenda()}
+    const r=L.find(x=>visivel(x)&&chave(x.d)==k&&x.d.de==dono)||(!gm()&&L.find(x=>visivel(x)&&chave(x.d)==k));return r?abre(r.id):par(k,String(dono))}
+   if(a=='selm'){selm=!selm;marc.clear();return agenda()}
+   if(a=='marcaT'){el.querySelectorAll('.vn-b').forEach(x=>marc.add(x.dataset.k));return agenda()}
+   if(a=='lote')return lote();
+   if(a=='novaP'){const p=nomePasta();if(p&&!pastas().includes(p)){novas().push(p);salvaUi();agenda()}return}
+   if(a=='novoEm'){e.preventDefault();if(!dono||!gm())return toast('Escolha um personagem primeiro.');ed=novo('p');ed.d.pasta=b.dataset.p;return agenda()}
    if(a=='todos'){todos=!todos;grafo.centra();return agenda()}
    if(a=='zm')return grafo.zoom(+b.dataset.f);
    if(a=='centra')return grafo.centra();
-   if(a=='renP'){e.preventDefault();const de=b.dataset.p,p=nomePasta(de);if(p&&gm())[...new Set(L.filter(r=>pastaDe(chave(r.d))==de).map(r=>chave(r.d)))].forEach(k=>move(k,p));return}
+   if(a=='renP'){e.preventDefault();const de=b.dataset.p,p=nomePasta(de);if(p&&gm()){const i=novas().indexOf(de);if(i>=0){novas()[i]=p;salvaUi()}agenda()}if(p&&gm())[...new Set(L.filter(r=>pastaDe(chave(r.d))==de).map(r=>chave(r.d)))].forEach(k=>move(k,p));return}
    if(a=='som'){ui.som=!ui.som;salvaUi();b.textContent=ui.som?'🔔':'🔕';return}
    if(a=='aj'){const {k,de,s}=b.dataset;(de=='*'?pcs().map(p=>p[0]):[de]).forEach(id=>ajusta(k,id,+s));return}
    if(a=='polq')return polq(b.dataset.k,b.dataset.de);
@@ -365,7 +394,7 @@ window.VNQ_GRAFO=function(){
    if(a=='delq'){if(!gm())return;const k=b.dataset.k,g=L.filter(x=>chave(x.d)==k);if(g.length&&confirm('Apagar “'+(g[0].d.n||'?')+'” de TODOS os personagens ('+g.length+' vínculo'+(g.length>1?'s':'')+')?'))g.forEach(apaga);return}
    if(a=='rapida'){rapida=!rapida;return agenda()}
    if(a=='par')return par(b.dataset.k,b.dataset.de);
-   if(a=='v'){vista=b.dataset.v;return agenda()}
+   if(a=='v'){vista=b.dataset.v;selm=false;marc.clear();return agenda()}
    if(a=='+'||a=='-'){if(r&&pode(r))muda(r,a=='+'?1:-1);return}
    if(a=='abre'){if(r)abre(r.id);return}
    if(a=='novoP'||a=='novoO'){if(!dono||!gm())return;ed=novo(a=='novoO'?'o':'p');return agenda()}
@@ -377,7 +406,7 @@ window.VNQ_GRAFO=function(){
    else if(a=='apaga'){if(confirm('Apagar o vínculo com “'+(ed.d.n||'?')+'”?')){const r0=ed;ed=null;apaga(r0);return}}
    else if(a=='salva'){if(!ed.d.n.trim())return toast('Dê um nome ao vínculo.');
     const i=L.findIndex(x=>x.id==ed.id),r0=ed;
-    if(i>=0){const k=chave(L[i].d);L.forEach(x=>{if(x.id!=r0.id&&chave(x.d)==k&&pode(x)){x.d.n=r0.d.n;x.d.img=r0.d.img;x.d.pasta=r0.d.pasta=(r0.d.pasta||'').trim();grava(x)}})}
+    if(i>=0){const k=chave(L[i].d);L.forEach(x=>{if(x.id!=r0.id&&chave(x.d)==k&&pode(x)){x.d.n=r0.d.n;x.d.img=r0.d.img;x.d.pasta=r0.d.pasta=(r0.d.pasta||'').trim();if(r0.d.geral){x.d.cat=r0.d.cat;x.d.geral=1}else x.d.geral=0;grava(x)}})}
     const f=donos().find(x=>String(x.id)==String(r0.d.de))||fichaDe(r0.d.de);if(f)r0.d.den=f.nome;
     i<0?L.push(r0):L[i]=r0;grava(r0);sel=r0.id;ed=null}
    agenda()});

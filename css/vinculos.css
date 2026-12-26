@@ -166,3 +166,12 @@
 #vnq .vn-cv{border-color:var(--fio);border-radius:16px;background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 60%),radial-gradient(color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 1.5px);background-size:100% 100%,22px 22px}
 #vnq .vn-ctl button{background:color-mix(in srgb,var(--card) 82%,transparent);border-color:var(--fio)}
 @media(prefers-reduced-motion:reduce){#vnq *{transition:none!important}}
+
+/* blocos lado a lado */
+#vnq .vn-bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#vnq .vn-b{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:10px 4px 8px;border:1px solid var(--fio);border-radius:14px;cursor:pointer;color:var(--ink);background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 18%,var(--card)),var(--card) 60%);box-shadow:inset 0 2px 0 var(--cc)}
+#vnq .vn-b:hover,#vnq .vn-b.on{border-color:var(--cc)}#vnq .vn-b.on{outline:2px solid var(--cc)}
+#vnq .vn-b .vn-av{width:52px;height:52px}
+#vnq .vn-b b{font:700 14px/1.15 var(--serif);max-width:100%;overflow-wrap:anywhere;text-align:center}
+#vnq .vn-b small{font-size:11px;color:var(--mut)}#vnq .vn-b .vn-cor svg{width:11px;height:11px}
+#vnq .vn-pasta summary button[data-a=novoEm]{font:12px sans-serif;border:1px solid var(--fio);padding:2px 8px}
