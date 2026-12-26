@@ -178,6 +178,7 @@ function derive(f){
  if(A.pmAtr!==false){const ks=new Set(),CH={bardo:'car',clerigo:'sab',druida:'sab',usurpador:'car',paladino:'car',ventanista:'car'};
   f.classes.forEach(c=>{if(!(+c.niv>0))return;const n=norm(c.n||'').trim();if(CH[n])ks.add(CH[n]);
    if(n=='arcanista'){const cam=(f.pod||[]).map(p=>norm(p.n||'')).find(x=>/^(mago|bruxo|feiticeiro)\b/.test(x));ks.add(cam?(cam.startsWith('feiticeiro')?'car':'int'):(A.cdAtr||'int'))}});
+  (A.pmAtrX||[]).forEach(k=>ks.add(k));   /* atributos marcados na ficha importada do Foundry */
   ks.forEach(k=>pm+=atr[k]||0)}
  const pvMax=A.manual?num(f.pv.max):Math.floor(pv+num(A.pvBonus)+(E.pv||0)),pmMax=A.manual?num(f.pm.max):Math.floor(pm+num(A.pmBonus)+(E.pm||0));
  const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),escAll=f.inv.filter(i=>i.eq&&i.tipo=='escudo'),esc=escAll[0],escs=A.multEsc?escAll:(esc?[esc]:[]);   // aj.multEsc: vários escudos equipados somam Defesa e penalidade

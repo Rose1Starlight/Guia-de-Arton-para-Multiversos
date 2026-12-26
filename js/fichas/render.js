@@ -12,7 +12,7 @@ function renderFichas(){
  const f=cur(),root=$('fx'),sy=scrollY;{const n=FX.fichas.filter(x=>!ehNuvem(x)).length;$('cont').textContent=n+' ficha'+(n==1?'':'s')}
  const warn=FXERR?'<div class="warnbar">⚠️ O navegador não está salvando dados locais (modo privado ou bloqueado). Use <b>Exportar</b> para guardar suas fichas.</div>':'';
  const moldura=corpo=>`<div class="fl${UI.side===false?' min':''}"><aside class="fside" id="fbar" aria-label="Fichas e pastas">${FBAR_H=fbarHTML()}</aside><div class="fmain"><button class="mini sidebtn" data-pa="side" title="Mostrar a lista de fichas">☰ Fichas${f?`<b>· ${esc(f.nome||'Sem nome')}</b>`:''}</button>${warn}${corpo}</div></div>`;
- if(!f){root.innerHTML=moldura(`<div class="card vazio"><h2>📜 Nenhuma ficha ainda</h2><p class="mut">Crie um personagem para guardar atributos, perícias, inventário e tudo o que comprar no mercado.</p><button class="pri" data-a="nova">＋ Criar primeira ficha</button> <button data-a="imp">⇪ Importar ficha</button></div>`);return}
+ if(!f){root.innerHTML=moldura(`<div class="card vazio"><h2>📜 Nenhuma ficha ainda</h2><p class="mut">Crie um personagem para guardar atributos, perícias, inventário e tudo o que comprar no mercado.</p><button class="pri" data-a="nova">＋ Criar primeira ficha</button> <button data-a="imp" title="Ficha do site ou do Foundry VTT (.json)">⇪ Importar ficha (site ou Foundry)</button></div>`);return}
  const D=derive(f);
  root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+(typeof escPendHTML=='function'?escPendHTML(f):'')+chBanner(f)+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
   ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,dmn:(typeof dmFichaHTML=='function'?dmFichaHTML:()=>''),mag:magHTML,plano:planoHTML,parc:parcHTML,calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
@@ -203,7 +203,7 @@ function cfgHTML(f){const A=f.aj,ck=(p,l,r)=>`<label><input type="checkbox" data
  <div class="gh">PV / PM automáticos</div><div class="cfg">${fld('PV extra por nível',nn('aj.pvNivel',A.pvNivel))}${fld('PM extra por nível',nn('aj.pmNivel',A.pmNivel))}${fld('PV extra total',nn('aj.pvBonus',A.pvBonus))}${fld('PM extra total',nn('aj.pmBonus',A.pmBonus))}${fld('Carga base',nn('aj.cargaBase',A.cargaBase))}</div>
  
  <div class="gh">Abas</div><div class="row"><button data-abas="reset">↺ Voltar à ordem padrão</button></div>
- <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp">⇪ Importar</button></div><div class="row"><button data-fc="gerar" title="Gera um código de 6 caracteres (vale 15 min) para outra pessoa importar uma cópia">🔢 Gerar código</button><button data-fc="importar">🔢 Importar por código</button></div></div>`}
+ <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp" title="Ficha do site ou do Foundry VTT (.json)">⇪ Importar (site ou Foundry)</button></div><div class="row"><button data-fc="gerar" title="Gera um código de 6 caracteres (vale 15 min) para outra pessoa importar uma cópia">🔢 Gerar código</button><button data-fc="importar">🔢 Importar por código</button></div></div>`}
 
 /* ---------- atualização leve (sem recriar inputs → foco e Tab preservados) ---------- */
 function refresh(){const f=cur();if(!f)return;const D=derive(f),O={nivel:D.nivel,meio:D.meio,treino:'+'+D.treino,pvMax:D.pvMax,pmMax:D.pmMax,def:D.def,pda:D.pda,cd:D.cd,desl:(num(f.desl)+num(D.E&&D.E.desl))+' m',wallet:T(D.wallet/10),xpN:D.nivel>=20?'máx.':D.xpN,

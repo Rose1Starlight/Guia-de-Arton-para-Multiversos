@@ -167,11 +167,18 @@ document.addEventListener('input',e=>{const el=e.target,d=el.dataset;
  else if(d.p=='nome'){const f=cur();if(f){f.nome=el.value;save();fbarRender()}}});
 
 /* ----- importar ----- */
-$('impf').onchange=ev=>{const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const arr=Array.isArray(j.fichas)?j.fichas:[j];let n=0;
- const mapa={};(Array.isArray(j.pastas)?j.pastas:[]).forEach(p=>{if(p&&p.id&&typeof p.n=='string')mapa[p.id]={id:uid(),n:p.n,p:p.p||'',o:p.o!==false}});
- Object.values(mapa).forEach(p=>{p.p=mapa[p.p]?mapa[p.p].id:''});FX.pastas.push(...Object.values(mapa));
- arr.forEach(x=>{if(!x||typeof x!='object'||!x.attr)return;x.pasta=mapa[x.pasta]?mapa[x.pasta].id:'';delete x.vinc;x.id=uid();fill(x,blank());FX.fichas.push(x);FX.ativa=x.id;n++});
- if(!n)throw 0;save();renderFichas();toast(n+' ficha'+(n>1?'s':'')+' importada'+(n>1?'s':''))}catch(e){toast('Arquivo inválido')}};r.readAsText(file);ev.target.value=''};
+$('impf').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';if(!files.length)return;
+ let n=0,ruins=0;const fv=[];
+ for(const file of files){try{const j=JSON.parse(await file.text());
+  if(typeof fvEhFoundry=='function'&&fvEhFoundry(j)){const r=fvImportar(j);FX.fichas.push(r.f);FX.ativa=r.f.id;fv.push(r);n++;continue}
+  const arr=Array.isArray(j.fichas)?j.fichas:[j];let ok=0;
+  const mapa={};(Array.isArray(j.pastas)?j.pastas:[]).forEach(p=>{if(p&&p.id&&typeof p.n=='string')mapa[p.id]={id:uid(),n:p.n,p:p.p||'',o:p.o!==false}});
+  Object.values(mapa).forEach(p=>{p.p=mapa[p.p]?mapa[p.p].id:''});FX.pastas.push(...Object.values(mapa));
+  arr.forEach(x=>{if(!x||typeof x!='object'||!x.attr)return;x.pasta=mapa[x.pasta]?mapa[x.pasta].id:'';delete x.vinc;x.id=uid();fill(x,blank());FX.fichas.push(x);FX.ativa=x.id;ok++});
+  if(!ok)throw 0;n+=ok}catch(e){console.warn('Importar:',file.name,e);ruins++}}
+ if(!n)return toast('Arquivo inválido');
+ save();renderFichas();toast(n+' ficha'+(n>1?'s':'')+' importada'+(n>1?'s':'')+(ruins?` · ${ruins} arquivo${ruins>1?'s':''} inválido${ruins>1?'s':''}`:''));
+ if(fv.length)fvResumo(fv)};
 
 /* arrastar pela alça ⠿ até um item igual para empilhar (mouse e toque) */
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-arr]');if(!h||e.button>0)return;
