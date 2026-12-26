@@ -285,7 +285,7 @@ window.VNQ_GRAFO=function(){
   <label class="vn-ck"><input type="checkbox" name="geral"${d.geral?' checked':''}${ro}> 🌐 Tipo geral: vale para todos os personagens</label>
   <div class="vn-2"><label>Rank (0–${d.mx})<input name="rk" type="number" min="0" max="${d.mx}" value="${d.rk}"${ro}></label>
    <label>Rank máximo<input name="mx" type="number" min="1" max="20" value="${d.mx}"${ro}></label></div>
-  <label>Imagem (link)<input name="img" value="${/^data:/.test(d.img)?'':h(d.img)}" placeholder="${/^data:/.test(d.img)?'(imagem do aparelho em uso)':'https://…'}"${ro}></label>
+  <label>Imagem (link, ou cole com Ctrl+V)<input name="img" value="${/^data:/.test(d.img)?'':h(d.img)}" placeholder="${/^data:/.test(d.img)?'(imagem do aparelho em uso)':'https://…'}"${ro}></label>
   ${pd?`<div class="vn-2"><label>Do aparelho<input type="file" accept="image/*" data-f></label>
    <label>Preencher de…<select data-pre><option value="">—</option>${tk.length?`<optgroup label="Tokens do mapa">${tk.map((t,i)=>`<option value="t${i}">${h(t.nome)}</option>`).join('')}</optgroup>`:''}${fs.length?`<optgroup label="Fichas">${fs.map(f=>`<option value="f${h(f.id)}">${h(f.nome||'Ficha')}</option>`).join('')}</optgroup>`:''}</select></label></div>`:''}
   ${(()=>{if(gm())return '';const t=descGrupo(chave(d));return t&&t!==(d.bio||'').trim()?`<div class="vn-gmd"><b>📜 Descrição do mestre</b><p>${h(t)}</p></div>`:''})()}
@@ -308,6 +308,22 @@ window.VNQ_GRAFO=function(){
    else d[k]=+e.value});
   const cs=[...el.querySelectorAll('.vn-ed [name=sts]')];if(cs.length&&!cs[0].disabled)d.sts=cs.filter(c=>c.checked).map(c=>c.value);
   d.mx=num(d.mx,1,20,20);d.stp=1;d.rk=num(d.rk,0,d.mx,0);d.pg=0}
+
+ /* ---------- imagem no vínculo aberto: arquivo, preenchimento ou Ctrl+V ---------- */
+ function poeImg(src){if(!ed||!el)return;le();ed.d.img=src;
+  const i=el.querySelector('.vn-ed [name=img]');if(i)i.value=/^data:/.test(src)?'':src;   /* senão o link antigo volta no redesenho */
+  agenda()}
+ async function cola(e){const c=el&&ed&&el.querySelector('.vn-ed [name=img]');if(!c||c.disabled||!e.clipboardData)return;
+  const a=document.activeElement,campo=a&&a.matches&&a.matches('input,textarea,[contenteditable]');
+  if(campo&&!el.contains(a))return;   /* digitando fora da janela (chat etc.) */
+  const it=[...e.clipboardData.items].find(x=>x.kind=='file'&&x.type.startsWith('image/')),tx=e.clipboardData.getData('text/plain').trim();
+  if(!it&&(campo||!/^(https?:\/\/|data:image\/)\S+$/.test(tx)))return;
+  e.preventDefault();e.stopImmediatePropagation();const alvo=ed;
+  const u=it?URL.createObjectURL(it.getAsFile()):'';
+  const img=u||/^data:/.test(tx)?await reduz(u||tx,300):tx;if(u)URL.revokeObjectURL(u);
+  if(ed!==alvo)return;
+  if(!img)return toast('Não consegui ler essa imagem.');
+  poeImg(img);toast('Imagem colada. Toque em Salvar para guardar.')}
 
  /* ---------- janela ---------- */
  function corpo(){
@@ -340,6 +356,7 @@ window.VNQ_GRAFO=function(){
   el=document.createElement('section');el.id='vnq';el.setAttribute('role','dialog');el.setAttribute('aria-label','Vínculos');
   el.innerHTML='<header class="vn-cab"><b>💞 Vínculos</b><span class="grow"></span><button data-a="som" title="Som ao subir/descer de rank">🔔</button><button data-a="fecha" aria-label="Fechar">✕</button></header><div class="vn-corpo"></div><div class="vn-rz" title="Arraste para mudar o tamanho (duplo clique volta ao automático)" aria-label="Redimensionar"></div>';
   (document.getElementById('vtt')||document.body).appendChild(el);
+  addEventListener('paste',cola,true);
   if(ui.x!=null&&innerWidth>700){el.style.left=Math.min(ui.x,innerWidth-120)+'px';el.style.top=Math.min(Math.max(ui.y,0),innerHeight-80)+'px'}
   const tam=(w,h)=>{el.style.width=w+'px';el.style.height=h+'px';el.style.maxHeight='none';el.classList.add('vn-fixo')};
   if(ui.w&&ui.h&&innerWidth>700)tam(Math.min(ui.w,innerWidth-10),Math.min(ui.h,innerHeight-10));
@@ -365,11 +382,11 @@ window.VNQ_GRAFO=function(){
    else if(t.matches('[data-le]'))loteEsc=t.value;
    else if(t.matches('[data-mv]')){const v=t.value,p=v=='+'?nomePasta():v.slice(1);if(v!='+'||p)move(t.dataset.mv,p);else agenda()}
    else if(t.matches('[data-dono]')){dono=ui.dono=t.value;salvaUi();agenda()}
-   else if(t.matches('[data-f]')&&t.files[0]){le();const u=URL.createObjectURL(t.files[0]);ed.d.img=await reduz(u,300)||'';URL.revokeObjectURL(u);agenda()}
+   else if(t.matches('[data-f]')&&t.files[0]){le();const u=URL.createObjectURL(t.files[0]);const img=await reduz(u,300)||'';URL.revokeObjectURL(u);poeImg(img)}
    else if(t.matches('[data-pre]')&&t.value){le();const v=t.value;let n='',im='';
     if(v[0]=='t'){const k=(VT.tokens||[]).filter(x=>x.nome)[+v.slice(1)];if(k){n=k.nome;im=k.img||''}}
     else{const f=fichaDe(v.slice(1));if(f){n=f.nome;im=f.img||''}}
-    if(n&&!ed.d.n)ed.d.n=n;if(im)ed.d.img=/^data:/.test(im)&&im.length>20000?await reduz(im,300):im;agenda()}
+    if(n&&!ed.d.n)ed.d.n=n;if(im)poeImg(/^data:/.test(im)&&im.length>20000?await reduz(im,300):im);else agenda()}
    else if(t.matches('.vn-ed select,.vn-ed input[type=checkbox]')){le();agenda()}});
   el.addEventListener('click',e=>{const b=e.target.closest('[data-a]'),c=e.target.closest('[data-id]');
    if(!b){if(c&&!ed&&c.matches('.vn-no')){sel=c.dataset.id;abre(sel)}return}
@@ -422,7 +439,7 @@ window.VNQ_GRAFO=function(){
  async function mostra(){
   if(el)return;cid=(typeof VT!='undefined'&&VT.cid)||null;L=[];PL=[];ed=null;monta();desenha();await carrega();
   if(cid&&NV.sb.channel&&el)canal=NV.sb.channel('vinc-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_vinculos',filter:'campaign_id=eq.'+cid},aplicaRemoto).subscribe()}
- function fecha(){if(!el)return;Object.values(P).forEach(envia);   /* o que estava na fila sai na hora */
+ function fecha(){if(!el)return;removeEventListener('paste',cola,true);Object.values(P).forEach(envia);   /* o que estava na fila sai na hora */
   if(canal){try{NV.sb.removeChannel(canal)}catch(e){}canal=null}
   cancelAnimationFrame(raf);raf=0;el.remove();el=null;ed=null}
  window.VNQ={alterna(){el?fecha():mostra()},fecha,abre:mostra};
