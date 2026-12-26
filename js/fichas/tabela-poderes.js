@@ -808,14 +808,17 @@ const TABP=(()=>{
   for(const o of [...lista,...extras]){
    const n=o&&o.n;
    const ef=window.EMG&&EMG.E[n];
-   if(!T[n]||(ef&&!ef.sit)||vivos.some(v=>!(EMG.E[v]||{}).sit&&(v==n||(EMG.E[v]||{}).de==n))||visto.has(n)||o.on===false||auCalcula(o))continue;   /* já calculado pela automação da ficha */
+   /* Mitos Antigo: as linhas vêm do próprio poder (p.tab), nunca da tabela por nome, e sempre desmarcadas */
+   const ant=!!o&&String(o.f||'').startsWith('Mitos de Arton (Antigo)');
+   const R=ant?(o.tab||[]).map(([a,v,cond,pm])=>[a,v,cond,null,pm?PM(pm):undefined]):T[n];
+   if(!R||!R.length||(ef&&!ef.sit)||vivos.some(v=>!(EMG.E[v]||{}).sit&&(v==n||(EMG.E[v]||{}).de==n))||visto.has(n)||o.on===false||auCalcula(o))continue;   /* já calculado pela automação da ficha */
    visto.add(n);
    let D=null,k=0;
-   const ativo=vivos.includes(n),umaSo=new Set(T[n].filter(r=>ehSit(r[2],r[4])).map(r=>r[2])).size==1;
-   for(const [alvos,v,cond,arma,x] of T[n]){
+   const ativo=vivos.includes(n),umaSo=new Set(R.filter(r=>ehSit(r[2],r[4])).map(r=>r[2])).size==1;
+   for(const [alvos,v,cond,arma,x] of R){
     const i=k++,a=alvos.split(' ');
     if(arma&&q.w&&!(arma instanceof RegExp?arma.test(q.w.n):arma(q.w)))continue;
-    const sit=ehSit(cond,x),rq=window.REQ?REQ(cond,f,q):null;
+    const sit=ehSit(cond,x),rq=window.REQ&&!ant?REQ(cond,f,q):null;
     if((rq===false&&!ativo)||(sit&&noMapa&&!ativo&&rq!==true))continue;
     const marcado=!cond||rq===true||(sit&&ativo&&umaSo);   /* acabou de aplicar: já vem marcado */
     if(x&&x.esc){

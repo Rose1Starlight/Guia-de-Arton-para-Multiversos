@@ -45,7 +45,12 @@ function mtAjustar(p){
  if(!Array.isArray(p.ajustes))return;
  for(const j of p.ajustes){
   const a=CATALOGO[j.cat]||[],o=a.find(x=>j.cat=='pod'?(x.t==j.t&&x.s==j.s&&x.n==j.n):x.n==j.n);
-  if(!o||!j.set)continue;
+  if(!o)continue;
+  /* opMais/grupo: acrescenta opções a uma escolha que já existe (ou um grupo novo) sem trocar as originais */
+  if(j.opMais||j.grupo){
+   const ch=(o.ch||[]).map(g=>j.opMais&&g.g==j.opMais.g?{...g,op:[...g.op,...j.opMais.ops]}:g);if(j.grupo)ch.push(j.grupo);
+   MTS.undo.push([o,'ch',Object.prototype.hasOwnProperty.call(o,'ch'),o.ch]);o.ch=ch}
+  if(!j.set)continue;
   for(const k in j.set){MTS.undo.push([o,k,Object.prototype.hasOwnProperty.call(o,k),o[k]]);o[k]=j.set[k]}}}
 function mtRemover(){
  for(const [o,k,tinha,v] of MTS.undo.splice(0).reverse()){if(tinha)o[k]=v;else delete o[k]}
