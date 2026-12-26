@@ -170,7 +170,7 @@ async function nvRecarga(){
  if(!NV.camp)return;const cid=NV.camp.id,sb=NV.sb;
  const [rc,rm,rl,rg,rp]=await Promise.all([
   sb.from('campaigns').select('*').eq('id',cid).maybeSingle(),
-  sb.from('members').select('user_id,joined_at').eq('campaign_id',cid),
+  sb.from('members').select('*').eq('campaign_id',cid),
   sb.from('characters').select(NV_LISTA).eq('campaign_id',cid).order('created_at'),
   sb.from('grants').select('character_id,user_id,can_view,can_edit').eq('campaign_id',cid),
   sb.rpc('my_char_perms',{p_camp:cid})]);
@@ -438,7 +438,7 @@ const nvFechar=()=>{NV.dlg=null;const d=$('nvdlg');if(d.open)d.close()};
 $('nvdlg').addEventListener('close',()=>{NV.dlg=null});
 function nvOptsDono(sel){return `<option value="">— sem dono —</option>`+[NV.camp.gm_id,...NV.membros.map(m=>m.user_id)].map(u=>`<option value="${u}"${u==sel?' selected':''}>${esc(nvNome(u))}${u==NV.camp.gm_id?' (mestre)':''}</option>`).join('')}
 function nvDlgNova(modo){
- const gm=nvEhMestre(),locais=FX.fichas.filter(f=>!ehNuvem(f));
+ const gm=nvEhMestre()||!!(window.papPode&&papPode(NV.camp.id,'editar_fichas')),locais=FX.fichas.filter(f=>!ehNuvem(f));
  if(modo=='local'&&!locais.length)return toast('Você não tem fichas locais para enviar.');
  nvDlg('nova:'+modo,modo=='local'?'Enviar ficha local para a campanha':'Nova ficha',`<div class="nvform" style="max-width:none">
   ${modo=='local'?`<label>Ficha<select id="nvn-loc">${locais.map(f=>`<option value="${f.id}">${esc(f.nome||'Sem nome')}</option>`).join('')}</select></label>`:`<label>Nome do personagem<input id="nvn-nome" maxlength="80" placeholder="Novo personagem"></label>`}
@@ -449,7 +449,7 @@ function nvDlgNova(modo){
   <button class="pri" data-nv="nova-ok" data-id="${modo}">${modo=='local'?'Enviar':'Criar e abrir'}</button></div>`);
  if(gm&&NV.novaPasta&&$('nvn-tipo'))$('nvn-tipo').value=NV.novaPasta.s=='npc'?'npc':'pc'}
 async function nvNovaOk(modo){
- const gm=nvEhMestre(),kind=gm?$('nvn-tipo').value:'pc',owner=gm?$('nvn-dono').value:NV.user.id;
+ const gm=nvEhMestre()||!!(window.papPode&&papPode(NV.camp.id,'editar_fichas')),kind=gm?$('nvn-tipo').value:'pc',owner=gm?$('nvn-dono').value:NV.user.id;
  let f,orig=null;
  if(modo=='local'){const o=FX.fichas.find(x=>x.id==$('nvn-loc').value);if(!o)return;orig=o;f=JSON.parse(JSON.stringify(o))}
  else{f=blank();f.nome=($('nvn-nome').value||'').trim()||'Novo personagem'}

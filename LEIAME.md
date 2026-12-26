@@ -3,6 +3,7 @@
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
 ## 🆕 Ajustes recentes
+- **🛡️ Assistente do mestre e permissões (`js/papeis.js`, `supabase/papeis.sql`):** o mestre promove jogadores e marca o que assistente e jogador podem fazer. **Rode o `supabase/papeis.sql` no SQL Editor do Supabase.** Jukebox continua só do mestre.
 - **💎 Gema de Força e 🐉 Coração de Dragão (`js/data/ameacas.js`):** item novo na loja (sem preço, pois não é fabricável) e poder geral novo (+2 PV e +2 PM automáticos), de Ameaças de Arton.
 - **💧 PM na tabela e janelas compactas (`js/chat.js`, `js/fichas/rolmod.js`, `js/fichas/tabela-poderes.js`, `css/rolmod.css`, `css/magia-janela.css`):** escolher o gasto na lista já marca a linha; efeitos que duram a cena (Marca da Presa etc.) continuam com a lista para manter de graça ou pagar outra opção; o “gasto: −X PM” anotado na rolagem não é mais cobrado de novo pela mini-ficha; janelas de rolagem e de magia menores.
 - **🎯 Requisitos conferidos pelo VTT (`js/fichas/tabela-requisitos.js`):** a tabela mostra (já marcadas) só as linhas cujo requisito está cumprido: tipo de arma e armas/escudo equipados, estado do alvo marcado (caído, desprevenido, vulnerável, flanqueado, maior, ferido), atirar em alvo em corpo a corpo, seus PV, rodada, iniciativa e Fúria ativa. Sem token ou alvo, vale a regra do efeito ✨. Corrigido: flanqueio no ataque pela mini-ficha e condições descontadas duas vezes na mini-ficha.

@@ -7,7 +7,7 @@
  const KEY='arton_missoes';
  let L=[],sel=null,filtro='todas',ed=null,dlg=null,canal=null,cid=null;
  const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const gm=()=>typeof vtGmI=='function'?vtGmI():true;
+ const gm=()=>window.VX&&VX.previa?false:typeof VT=='undefined'||!VT.cid||!!(window.papPode&&papPode(VT.cid,'missoes'));
  const eu=()=>cid&&NV.user?NV.user.id:'local';
  const aviso=e=>toast('Missões: '+(e&&e.message||e)+(/vtt_missoes|missao_assina/.test(e&&e.message)?' — rode supabase/missoes.sql':''));
  const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(L));return true}catch(e){aviso('sem espaço no navegador; use menos imagens');return false}};

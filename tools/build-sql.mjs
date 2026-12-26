@@ -5,7 +5,7 @@
    Uso: node tools/build-sql.mjs [--check]   (--check falha se 00-tudo.sql estiver desatualizado) */
 import fs from 'node:fs'; import path from 'node:path';
 const raiz = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), dir = path.join(raiz, 'supabase');
-const ORDEM = ['schema', 'mesa-rolagens', 'vtt', 'vtt-espectador', 'vtt-aliados', 'vinculos', 'entregas', 'missoes', 'scriptorium', 'fichas-conta', 'ficha-codigo', 'camp-pastas'];
+const ORDEM = ['schema', 'mesa-rolagens', 'vtt', 'vtt-espectador', 'vtt-aliados', 'vinculos', 'entregas', 'missoes', 'scriptorium', 'fichas-conta', 'ficha-codigo', 'camp-pastas', 'papeis'];
 const todos = fs.readdirSync(dir).filter(f => f.endsWith('.sql') && f !== '00-tudo.sql').map(f => f.replace(/\.sql$/, ''));
 const fora = todos.filter(f => !ORDEM.includes(f) && !/^jukebox/.test(f));
 if (fora.length) { console.error('SQL novo fora da lista em tools/build-sql.mjs (ORDEM): ' + fora.join(', ')); process.exit(2); }

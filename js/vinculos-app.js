@@ -18,7 +18,7 @@
  try{Object.assign(ui,JSON.parse(localStorage.getItem(UK)||'{}'))}catch(e){}
  const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const num=(v,a,b,d)=>{v=Math.floor(+v);return isFinite(v)?Math.min(b,Math.max(a,v)):d};
- const gm=()=>typeof vtGmI=='function'?vtGmI():true;
+ const gm=()=>window.VX&&VX.previa?false:!cid||!!(window.papPode&&papPode(cid,'vinculos'));
  const eu=()=>cid&&typeof NV!='undefined'&&NV.user?NV.user.id:'local';
  const aviso=e=>toast('Vínculos: '+(e&&e.message||e)+(/vtt_vinculos/.test(e&&e.message||'')?' — rode supabase/vinculos.sql':''));
  const salvaUi=()=>{try{localStorage.setItem(UK,JSON.stringify(ui))}catch(e){}};
