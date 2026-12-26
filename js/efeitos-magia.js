@@ -56,7 +56,7 @@ Object.assign(AP,{
 'Vestimenta da Fé':v=>({def:2+(v[2]||0),...(v[1]?{m:[[RES,2+(v[2]||0)]]}:{}),...(v[3]?{rd:5}:{})}),
 'Couraça de Allihanna':v=>({def:2+(v[1]||0),...(v[4]?{m:[[RES,2+(v[1]||0)]]}:{})}),
 'Transformação de Guerra':v=>({def:6+(v[1]||0),pvt:30,m:[['atq dano',6+(v[1]||0),'',C_A_C]]}),
-'Pele de Pedra':v=>({rd:v[3]?10:5}),'Campo de Força':v=>({pvt:v[3]?70:v[2]?50:30}),'Caminhos da Natureza':()=>({desl:3}),
+'Pele de Pedra':v=>({rd:v[3]?10:5}),'Campo de Força':v=>({pvt:v[3]?70:v[2]?50:30}),'Caminhos da Natureza':v=>({desl:3+3*(v[2]||0)}),
 'Heroísmo':v=>({pvt:40,m:[['atq dano',v[1]?6:4,'contra o inimigo de maior ND']]}),
 'Máquina de Combate':v=>({m:[['atle luta',5]],...(v[2]?{def:2+(v[3]||0)}:{})}),
 'Punho de Mitral':v=>({m:[['atq ame',v[1]?2:1,'ataque desarmado']]}),
@@ -64,6 +64,54 @@ Object.assign(AP,{
 'Proteção Contra Magia':v=>({m:[[RES,v[1]?10:5,'contra magia']]}),
 'Euforia de Valkaria':v=>({m:[['atq',1+(v[1]||0),'lutando em desvantagem']]}),
 'Toque de Megalokk':v=>({m:[['inti',5],['ades atua dipl enga joga',-5]],...(v[3]?{rd:5}:{})})});
+/* correções de 1º círculo: deslocamento e bônus que os aprimoramentos mudam */
+Object.assign(AP,{
+'Primor Atlético':v=>({desl:9,m:[['atle',10],...(v[1]?[['atle',20,'para saltar']]:[])]}),
+'Infortúnio de Sszzaas':v=>({m:[[RES,-2-(v[2]||0),'só na resistência originalmente mais baixa']]}),
+'Toque de Megalokk':v=>({m:[['inti',5],['ades atua dipl enga joga',-5],...(v[1]?[['ame',v[1],'arma natural']]:[]),...(v[2]?[['passo',v[2],'arma natural']]:[])],...(v[3]?{rd:5}:{})}),
+'Proteção Divina':v=>({m:[[RES,2+(v[1]||0)],...(v[2]?[[RES,5,'próximo teste (versão reação)']]:[])]}),
+'Euforia de Valkaria':v=>({m:v[2]?[['vont',5,'versão reação, 1 rodada']]:[['atq',1+(v[1]||0),'lutando em desvantagem']]}),
+'Voz da Razão':v=>({m:[['conh dipl inti',v[1]?10:5],...(v[2]?[['intu',5],['inve',5,'para interrogar']]:[])]}),
+'Paixão de Marah':v=>({m:[['ades atua dipl enga joga',2]],...(v[2]?{atr:[['car',1]]}:{})}),
+'Futuro Melhor':v=>({m:[[PER+' atq',v[2]?'1d4+2':2,'um teste já rolado']]})});
+/* aprimoramentos que mudam a condição ou a duração (1º círculo) */
+const cond=(k,f)=>{AP[k]=v=>({c:f(v)})};
+cond('Amedrontar · falhou',v=>[v[1]?'apavorado:d4+1':'apavorado:1']);
+cond('Sono · falhou em combate',v=>[v[1]?'exausto:d4+1':'exausto:1']);
+cond('Raio do Enfraquecimento · falhou',v=>[v[1]||v[2]?'exausto':'fatigado']);
+cond('Raio do Enfraquecimento · passou',v=>[v[1]||v[2]?'fatigado':'vulneravel']);
+cond('Leque Cromático · falhou',v=>['atordoado:1','ofuscado',...(v[1]?['vulneravel']:[])]);
+cond('Teia · falhou',v=>['enredado',...(v[1]?['imovel']:[])]);
+cond('Controlar Plantas · falhou',v=>['enredado',...(v[2]?['imovel']:[])]);
+cond('Flecha de Luz · atingido',v=>v[4]?['cego:1','ofuscado:2']:['ofuscado:1']);
+/* tapinhas (aprimoramento 3) substituem o efeito normal */
+cond('Bofetada de Nimb · falhou',v=>v[3]?[]:[v[4]?'desprevenido:d4+1':'desprevenido:1',v[1]?'vulneravel':'vulneravel:1']);
+cond('Bofetada de Nimb · passou',v=>v[3]?[]:['vulneravel:1']);
+AP['Distração Fugaz · falhou']=v=>({c:[v[3]?'atordoado:1':'desprevenido:1'],...(v[1]?{m:[['dipl inti',-5]]}:{})});
+/* ===== 2º círculo ===== */
+const novo=(k,x,f)=>{E[k]={de:k.split(' · ')[0],...x};if(f)AP[k]=f};
+AP['Campo de Força']=v=>{const n=v[3]?70:v[2]?50:30;return v[1]?{rd:n}:{pvt:n}};
+AP['Máquina de Combate']=v=>({m:[['atle luta',5],...(v[1]?[['dano','1d6','',C_A_C]]:[])],...(v[2]?{def:2+(v[3]||0)}:{})});
+AP['Couraça de Allihanna']=v=>{const m=[...(v[4]?[[RES,2+(v[1]||0)]]:[]),...(v[3]?[['furt',5]]:[])];return {def:2+(v[1]||0),...(m.length?{m}:{})}};
+AP['Círculo da Justiça']=v=>({m:[['acro enga furt ladi',v[2]?-20:-10,v[2]?'na área (passou: −10)':'na área (passou: −5)']]});
+for(const [k,r] of [['Desespero Esmagador · falhou',''],['Desespero Esmagador · passou',':1']])
+ AP[k]=v=>({c:[...(v[1]?['debilitado','esmorecido']:['fraco','frustrado']).map(c=>c+r),...(v[3]&&!r?['pasmo:1']:[])]});
+AP['Raio Solar · falhou']=v=>({c:['ofuscado',...(v[3]?['cego:d4']:[])]});
+novo('Controlar Madeira · escudo de madeira',{def:2});
+novo('Controlar Madeira · item retorcido',{neg:1,soToken:1,m:[[PER,-5,'usando o item retorcido']]});
+novo('Rogar Maldição · doença',{neg:1,c:['doente']});
+for(const [nm,c] of [['visão','cego'],['audição','surdo'],['tato','caido']])novo('Rogar Maldição · isolamento: '+nm,{neg:1,c:[c]});
+E['Crânio Voador de Vladislav · atingido'].sobe={abalado:'apavorado:d4'};
+novo('Aparência Perfeita',{atr:[['car',D=>D.atr.car>=5?2:5-D.atr.car]],m:[['dipl enga',5]]});
+novo('Metamorfose',{m:[['enga',20,'disfarce']]});
+novo('Miasma Mefítico · falhou',{neg:1,c:['enjoado:1']});
+novo('Tempestade Divina · vendaval',{neg:1,soToken:1,m:[['atq',-5,'à distância, na área',w=>w.sk=='pont']]});
+novo('Tempestade Divina · chuva, neve ou granizo',{neg:1,soToken:1,m:[['perc',-5,'na área']]},v=>({c:v[3]?['lento']:[]}));
+novo('Flecha Ácida · falhou',{neg:1},v=>({dot:{n:'Muco ácido',ic:'🧪',dd:[2+(v[3]||0),6],nv:2}}));
+novo('Aura de Morte · criatura na área',{neg:1},v=>({dot:{n:'Aura de Morte',ic:'💀',dd:[2+(v[1]||0),8]}}));
+novo('Aura de Morte · conjurador',{neg:1},()=>({dot:{n:'Aura de Morte (conjurador)',ic:'💀',dd:[1,6]}}));
+for(const c of 'abalado apavorado alquebrado atordoado cego confuso debilitado enjoado envenenado esmorecido exausto fascinado fatigado fraco frustrado lento ofuscado paralisado pasmo surdo'.split(' '))
+ novo('Purificação · '+c,{tira:[c]},v=>v[2]?{tira:'abalado apavorado alquebrado atordoado cego confuso debilitado enjoado envenenado esmorecido exausto fascinado fatigado fraco frustrado lento ofuscado paralisado pasmo surdo'.split(' ')}:{});
 /* atributos, energia, cópias, voo e PV temporários rolados */
 const op=(de,rot,x)=>{E[de+' · '+rot]={de,...x}};
 const ATR={for:'Força',des:'Destreza',con:'Constituição',int:'Inteligência',sab:'Sabedoria',car:'Carisma'};
@@ -77,14 +125,79 @@ AP['Potência Divina']=v=>({atr:[['for',4+(v[1]||0)]],rd:10+5*(v[2]||0)});
 AP['Imagem Espelhada']=v=>({def:6+2*(v[1]||0)});
 AP['Vitalidade Fantasma']=v=>({pvt:v[0]||0});
 AP['Dispersar as Trevas']=v=>({m:[[RES,4+(v[1]||0)]]});
+/* ===== 3º círculo ===== */
+novo('Anular a Luz',{},v=>({def:4+(v[1]||0)}));
+AP['Dispersar as Trevas']=v=>({m:[[RES,4+(v[1]||0)]],rd:{'rd:trevas':10}});
+AP['Transformação de Guerra']=v=>({def:6+(v[1]||0),pvt:30+10*(v[1]||0),...(v[2]?{rd:10}:{}),m:[['atq dano',6+(v[1]||0),'',C_A_C]]});
+/* estátua (aprimoramentos 4 e 5) substitui o efeito normal */
+AP['Pele de Pedra']=v=>v[4]||v[5]?{rd:8,c:['inconsciente']}:{rd:v[3]?10:5};
+for(const c of 'abalado atordoado apavorado alquebrado cego confuso debilitado enfeitiçado enjoado esmorecido exausto fascinado fatigado fraco frustrado lento paralisado pasmo surdo'.split(' '))
+ novo('Sopro da Salvação · '+c,{tira:[c]},v=>v[3]?{tira:'abalado atordoado apavorado alquebrado cego confuso debilitado enfeitiçado enjoado esmorecido exausto fascinado fatigado fraco frustrado lento paralisado pasmo surdo'.split(' ')}:{});
+novo('Lança Ígnea de Aleph · em chamas',{neg:1},v=>({dot:{n:'Em chamas (Lança Ígnea)',ic:'🔥',dd:[2+(v[1]||0),6]}}));
+AP['Ferver Sangue · falhou']=v=>({dot:{n:'Sangue fervendo',ic:'🩸',dd:[4+(v[1]||0),8]}});
+/* ===== 4º círculo ===== */
+E['Missão Divina'].persiste=1;   /* dura 1 semana: não sai no fim da cena */
+E['Manto do Cruzado'].rot='Manto de Luz';
+novo('Manto do Cruzado · Manto de Trevas (inimigo no alcance)',{neg:1},()=>({dot:{n:'Manto de Trevas',ic:'🌑',dd:[4,8]}}));
+for(const [id,nm] of [['acido','ácido'],['eletr','eletricidade'],['fogo','fogo'],['frio','frio'],['luz','luz'],['trevas','trevas']])
+ novo('Transformação em Dragão · '+nm,{},v=>({def:5+(v[2]||0),rd:{['rd:'+id]:30},atr:['for','con','int','car'].map(a=>[a,v[5]?4:2]),...(v[3]?{c:['x:Voando']}:{})}));
+novo('Visão da Verdade',{c:['x:Visão da Verdade']},v=>{const m=[...(v[2]?[['perc',10]]:[]),...(v[3]?[['intu',10]]:[])];return m.length?{m}:{}});
+novo('Libertação',{c:['x:Libertação'],livra:['agarrado','enredado','imovel','lento','paralisado']});
+novo('Forma Etérea',{c:['x:Etéreo']});
+novo('Controlar a Gravidade · reduzir (levitando)',{c:['x:Levitando'],m:[['atle',20,'para escalar ou saltar'],['atq',-2]]});
+novo('Assassino Fantasmagórico · colapso',{neg:1,c:['sangrando']});
+novo('Marionete · falhou',{neg:1,c:['x:Controlado']});
+novo('Mão Poderosa de Talude · agarrado',{neg:1,c:['agarrado']});
+novo('Muralha de Ossos · preso',{neg:1,c:['agarrado']});
+novo('Terremoto · atordoado',{neg:1,c:['atordoado:1']});
+novo('Terremoto · agarrado (soterrado)',{neg:1,c:['agarrado'],fixo:1},()=>({dot:{n:'Soterrado (Terremoto)',ic:'🪨',dd:[1,6]}}));
+novo('Sonho · pesadelo (falhou)',{neg:1,c:['fatigado']});
+novo('Conceder Milagre · conjurador (penalidade de PM)',{soToken:1,fixo:1,persiste:1},v=>({pm:v[1]?-6:-3}));
+/* ===== 5º círculo ===== */
+AP['Aura Divina · devoto do mesmo deus']=v=>({def:10+(v[1]||0),m:[[RES,10+(v[1]||0)]]});
+AP['Aura Divina · outro aliado']=v=>({def:5+(v[1]||0),m:[[RES,5+(v[1]||0)]]});
+novo('Aprisionamento · acorrentamento',{neg:1,c:['paralisado','x:Aprisionado'],fixo:1,persiste:1});
+novo('Aprisionamento · sono eterno',{neg:1,c:['inconsciente','x:Aprisionado'],fixo:1,persiste:1});
+novo('Aprisionamento · contenção, prisão ou sepultamento',{neg:1,c:['x:Aprisionado'],fixo:1,persiste:1});
+E['Buraco Negro · falhou'].fixo=1;   /* caído fica até se levantar */
+novo('Fúria do Panteão · siroco (falhou)',{neg:1,c:['sangrando']});
+novo('Fúria do Panteão · trovões (falhou)',{neg:1,c:['desprevenido:1']});
+{const mental=['abalado','alquebrado','apavorado','atordoado','confuso','esmorecido','fascinado','frustrado','pasmo'],fisica=['atordoado','cego','debilitado','enjoado','envenenado','exausto','fatigado','fraco','lento','ofuscado','paralisado','doente'];
+ novo('Invulnerabilidade · proteção mental',{c:['x:Invulnerável (mental)'],livra:mental});
+ novo('Invulnerabilidade · proteção física',{c:['x:Invulnerável (física)','imunecrit'],livra:fisica})}
+novo('Katana Celestial · falhou',{neg:1,c:['cego','surdo']});
+novo('Lágrimas de Wynna · falhou',{neg:1,c:['x:Sem magia arcana']});
+novo('Lágrimas de Wynna · passou',{neg:1,c:['x:Sem magia arcana:1']});
+novo('Lágrimas de Wynna · permanente (ritual)',{neg:1,c:['x:Sem magia arcana'],fixo:1,persiste:1});
+novo('Legião · falhou',{neg:1,c:['x:Dominado']});
+novo('Legião · passou',{neg:1,c:['abalado:1']});
+E['Palavra Primordial · atordoar'].c=['atordoado:d4+1'];
+E['Palavra Primordial · passou'].rot='atordoar: passou';
+novo('Palavra Primordial · cegar: falhou',{neg:1,c:['cego']});
+novo('Palavra Primordial · cegar: passou',{neg:1,c:['ofuscado:d4']});
+novo('Palavra Primordial · matar: passou',{neg:1,c:['sangrando']});
+novo('Possessão · criatura possuída',{neg:1,c:['x:Possuído']},v=>v[3]?{persiste:1}:{});
+novo('Possessão · corpo do conjurador',{c:['inconsciente']},v=>v[3]?{persiste:1}:{});
+novo('Reanimação Impura',{c:['x:Morto-vivo']});
+Object.assign(E['Réquiem'],{rot:'−5 (repetiu 1 vez)',unico:1});
+for(const n of [2,3,4])novo('Réquiem · −'+5*n,{neg:1,soToken:1,unico:1,rot:'−'+5*n+' (repetiu '+n+' vezes)',m:[[PER+' atq',-5*n,'repetindo as ações']]});
+novo('Segunda Chance',{tira:'abalado apavorado alquebrado atordoado cego confuso debilitado enjoado envenenado esmorecido exausto fascinado fatigado fraco frustrado lento ofuscado paralisado pasmo surdo'.split(' ')});
+novo('Semiplano · no labirinto',{neg:1,c:['x:No labirinto']});
 /* magias de poucas rodadas expiram sozinhas */
-const duracao=n=>{const m=typeof CATALOGO!='undefined'&&(CATALOGO.mag||[]).find(x=>x.n==n),r=m&&String(m.du||'').match(/^(\d*)(d?)(\d+) rodada|^(\d+) rodada/i);
- if(!r)return null;return r[4]?+r[4]:r[2]?dR(+r[3]):+(r[1]+r[3])};
+const duAp=(n,ap)=>{const m=typeof CATALOGO!='undefined'&&(CATALOGO.mag||[]).find(x=>x.n==n);if(!m)return '';
+ let du=String(m.du||'');
+ for(const i in ap||{}){const x=String((m.ap||[])[i-1]||'').match(/(?:duração para|com duração) (1 rodada|\d*d\d+ rodadas|cena|sustentada|um dia|1 dia|1 semana|1 ano|permanente|instantânea)/);if(x&&ap[i])du=x[1]}
+ return du};
+const duracao=(n,ap)=>{const du=duAp(n,ap);
+ if(/^(round|turn)$/.test(du))return 1;
+ const r=du.match(/^(\d*)(d?)(\d+) (?:rodada|turno)/i);
+ return !r?null:r[2]?dR(+r[3]):+(r[1]+r[3])};
 function tick(t,n){(t.emg||[]).filter(x=>x.r!=null).forEach(x=>{x.r-=n;if(x.r<=0)tira(t,x.n);else vtSalvaT(t,true)})}
 /* bônus em atributo: perícias, ataque e dano que usam o atributo */
 function atributos(f,q,vivos,out){let D;vivos.forEach(x=>(def(x).atr||[]).forEach(([a,v])=>{D=D||derive(f);
  const sk=q.tipo=='teste'?q.sk:q.w&&q.w.sk,usa=q.tipo=='dano'?a=='for'&&q.w.sk!='pont':D.sk&&D.sk[sk]&&D.sk[sk].at==a;
- if(usa)out.push({n:'✨ '+x.n,ame:0,mult:0,passo:0,bonus:'+'+v,pm:0,cond:'',fonte:'Efeito ativo',id:q.chave+'|atr|'+x.n+a,on:true})}))}
+ const vl=typeof v=='function'?v(D):v;
+ if(usa)out.push({n:'✨ '+x.n,ame:0,mult:0,passo:0,bonus:'+'+vl,pm:0,cond:'',fonte:'Efeito ativo',id:q.chave+'|atr|'+x.n+a,on:true})}))}
 /* janela de modificadores desligada: soma os efeitos ativos e as condições direto */
 addEventListener('load',()=>{if(typeof rmPedir!='function')return;const orig=rmPedir;
  window.rmPedir=function(cfg){const f=cfg.f||(typeof cur=='function'?cur():null);
@@ -95,8 +208,8 @@ addEventListener('load',()=>{if(typeof rmPedir!='function')return;const orig=rmP
   return cfg.run({bonus,passo:L.reduce((a,l)=>a+(l.passo||0),0),ame:L.reduce((a,l)=>a+(l.ame||0),0),obs:L.map(l=>l.n).join(' · ')})}});
 /* duração, sustentadas, Imagem Espelhada e variáveis de macro */
 const du=n=>{const m=typeof CATALOGO!='undefined'&&(CATALOGO.mag||[]).find(x=>x.n==n);return String(m&&m.du||'')};
-const longa=n=>/dia|semana|permanente|^day|^perm/i.test(du((E[n]||{}).de||n));
-const fim=t=>(t.emg||[]).slice().forEach(x=>{if(!longa(x.n))tira(t,x.n)});
+const longa=(n,ap)=>!!def({n,ap}).persiste||/dia|semana|\bano\b|permanente|^day|^perm/i.test(duAp((E[n]||{}).de||n,ap));
+const fim=t=>(t.emg||[]).slice().forEach(x=>{if(!longa(x.n,x.ap))tira(t,x.n)});
 /* quem parou de sustentar: tira o efeito de todos os tokens */
 const solta=n=>(typeof VT!='undefined'&&VT.tokens||[]).forEach(t=>(t.emg||[]).slice().forEach(x=>{if(((E[x.n]||{}).de||x.n)==n)tira(t,x.n)}));
 /* ataque que errou um alvo com Imagem Espelhada: uma cópia some (−2 na Defesa) */
@@ -149,33 +262,41 @@ function falhouRes(n){const p=typeof CATALOGO!='undefined'&&(CATALOGO.pod||[]).f
  const d=1+Math.floor(Math.random()*20),tot=d+ +x[1],passou=tot>=+x[2];
  toast(`${m[1]}: ${d} ${+x[1]<0?'−':'+'} ${Math.abs(+x[1])} = ${tot} vs CD ${x[2]} → ${passou?'passou':'falhou'}`);return !passou}
 /* solta/clica: uma opção aplica direto; várias abrem a escolha */
-function escolher(T,key){const {n,ap}=dec(key),L=nomes(n),vai=k=>{if(!falhouRes(n))return;T.forEach(t=>aplica(t,k,ap))};
+function escolher(T,key){const {n,ap}=dec(key),L=nomes(n).filter(k=>!k.endsWith('(aprimorado)')||(ap&&(ap[2]||ap[4]))),vai=k=>{if(!falhouRes(n))return;T.forEach(t=>aplica(t,k,ap))};
  if(L.length==1)return vai(L[0]);
  const d=document.createElement('dialog');d.className='emgesc';
- d.innerHTML=`<b>✨ ${n}</b>${L.map((k,i)=>`<button type="button" class="emg${E[k].neg?' neg':''}" data-i="${i}">${k==n?'aliado':k.startsWith(n+' · ')?k.slice(n.length+3):'inimigo'}</button>`).join('')}<button type="button">Cancelar</button>`;
+ d.innerHTML=`<b>✨ ${n}</b>${L.map((k,i)=>`<button type="button" class="emg${E[k].neg?' neg':''}" data-i="${i}">${E[k].rot||(k==n?'aliado':k.startsWith(n+' · ')?k.slice(n.length+3):'inimigo')}</button>`).join('')}<button type="button">Cancelar</button>`;
  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)vai(L[+b.dataset.i]);d.close()};
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
 /* tira da lista os efeitos de condição cujas rodadas já acabaram */
-function faxina(t){if(!t.emg)return;t.emg=t.emg.filter(x=>{const d=def(x);return d.m||d.def||d.atr||d.rd||d.pvt||d.desl||x.r>0||!(x.c||[]).length||x.c.some(id=>(t.cond||[]).some(c=>c.id==id))});if(!t.emg.length)delete t.emg}
-function aplica(t,n,ap){const x0={n,...(ap&&Object.keys(ap).length&&AP[n]?{ap}:{})},d=def(x0);if(!E[n]||!t)return;
+function faxina(t){if(!t.emg)return;t.emg=t.emg.filter(x=>{const d=def(x);return d.m||d.def||d.atr||d.rd||d.pvt||d.desl||d.pm||x.r>0||!(x.c||[]).length||x.c.some(id=>(t.cond||[]).some(c=>c.id==id))});if(!t.emg.length)delete t.emg}
+function aplica(t,n,ap){const x0={n,...(ap&&Object.keys(ap).length?{ap}:{})},d=def(x0);if(!E[n]||!t)return;
  if(!vtPode(t))return pede(t,n,ap);
- faxina(t);if((t.emg||[]).some(x=>x.n==n))return toast(n+' já está ativo.');
- const c=[];(d.c||[]).forEach(s=>{const x=s.match(/^(.*?)(?::(d?)(\d+))?$/),id=x[1],r=x[3]?(x[2]?dR(+x[3]):+x[3]):null;
+ faxina(t);if(d.tira){const L=(t.cond||[]).filter(c=>!d.tira.includes(c.id));if(L.length==(t.cond||[]).length)return toast('O alvo não tem essa condição.');
+  if(L.length)t.cond=L;else delete t.cond;faxina(t);vtSalvaT(t,true);toast('✨ Purificação aplicada');if(typeof vtDraw=='function')vtDraw();return}
+ if(d.unico)(t.emg||[]).slice().forEach(x=>{if((E[x.n]?.de||x.n)==(E[n].de||n))tira(t,x.n)});
+ if((t.emg||[]).some(x=>x.n==n))tira(t,n);   /* relançar atualiza os aprimoramentos */
+ if(d.livra&&t.cond){t.cond=t.cond.filter(c=>!d.livra.includes(c.id));if(!t.cond.length)delete t.cond;faxina(t)}
+ const c=[];
+ if(d.dot){const id='x:'+d.dot.n;t.cond=(t.cond||[]).filter(y=>y.id!=id);t.cond.push({id,r:null,...d.dot});c.push(id)}
+ (d.c||[]).map(s=>{const b=s.split(':')[0];return d.sobe&&d.sobe[b]&&(t.cond||[]).some(y=>y.id==b)?d.sobe[b]:s}).forEach(s=>{const x=s.match(/^(.*?)(?::(d?)(\d+)(?:\+(\d+))?)?$/),id=x[1],r=x[3]?(x[2]?dR(+x[3]):+x[3])+(+x[4]||0):null;
   const ja=(t.cond||[]).find(y=>y.id==id),meu=(t.emg||[]).some(e=>(e.c||[]).includes(id));
   if(!ja)(t.cond=t.cond||[]).push(id.startsWith('x:')?{id,r,n:id.slice(2),ic:'✨'}:{id,r});
   else{if(!meu)return;if(ja.r!=null)ja.r=r==null?null:Math.max(ja.r,r)}   /* condição posta à mão fica como está */
   c.push(id)});
- const ef=['def','rd','desl'].flatMap(a=>!d[a]?[]:typeof d[a]=='object'?Object.entries(d[a]):[[a,d[a]]]);
+ const ef=['def','rd','desl','pm'].flatMap(a=>!d[a]?[]:typeof d[a]=='object'?Object.entries(d[a]):[[a,d[a]]]);
  if(!vtFicha(t))(d.m||[]).forEach(([a,v,cond])=>{if(cond||typeof v!='number')return;   /* ameaça sem ficha: vira efeito do token */
   if(a==RES)ef.push(['res',v]);else{if(a.startsWith(PER))ef.push(['per',v]);else if(a.split(' ').includes('atq'))ef.push(['atk',v]);if(a.split(' ').includes('dano'))ef.push(['dano',v])}});
  ef.forEach(([alvo,v],i)=>(t.efx=t.efx||[]).push({id:'emg'+Date.now()+i,n,alvo,v,r:null,c:1,src:'emg'}));
  const fa=vtFicha(t);(d.atr||[]).forEach(([a,v])=>{if(a=='des'&&!(fa&&(fa.inv||[]).some(i=>i.eq&&i.tipo=='armadura'&&i.pesada)))(t.efx=t.efx||[]).push({id:'emg'+Date.now()+'d',n,alvo:'def',v,r:null,c:1,src:'emg'})});
- if(longa(n))(t.efx||[]).forEach(e=>{if(e.src=='emg'&&e.n==n)e.c=0});
+ if(longa(n,ap))(t.efx||[]).forEach(e=>{if(e.src=='emg'&&e.n==n)e.c=0});
+ const pv0=d.pvt?[+t.pvt||0,+(vtFicha(t)?.pv?.t)||0]:null;
  if(d.pvt){t.pvt=Math.max(+t.pvt||0,d.pvt);const f=vtFicha(t);if(f&&f.pv){f.pv.t=Math.max(+f.pv.t||0,d.pvt);if(typeof save=='function')save()}}
- const dur=duracao(d.de||n);
- (t.emg=t.emg||[]).push({...x0,c,...(dur?{r:dur}:{})});vtSalvaT(t,true);toast('✨ '+rotulo(x0)+' aplicado');if(typeof vtDraw=='function')vtDraw()}
+ const dur=d.fixo?null:duracao(d.de||n,ap);
+ (t.emg=t.emg||[]).push({...x0,c,...(dur?{r:dur}:{}),...(pv0?{pv0}:{})});vtSalvaT(t,true);toast('✨ '+rotulo(x0)+' aplicado');if(typeof vtDraw=='function')vtDraw()}
 function tira(t,n){const x=(t.emg||[]).find(e=>e.n==n);if(!x||!vtPode(t))return;
- t.emg=t.emg.filter(e=>e!=x);const outros=new Set(t.emg.flatMap(e=>e.c||[]));if(!t.emg.length)delete t.emg;
+ t.emg=t.emg.filter(e=>e!=x);
+ if(x.pv0){t.pvt=Math.min(+t.pvt||0,x.pv0[0]);const f=vtFicha(t);if(f&&f.pv){f.pv.t=Math.min(+f.pv.t||0,x.pv0[1]);if(typeof save=='function')save()}}const outros=new Set(t.emg.flatMap(e=>e.c||[]));if(!t.emg.length)delete t.emg;
  if(t.cond){t.cond=t.cond.filter(c=>!(x.c||[]).includes(c.id)||outros.has(c.id));if(!t.cond.length)delete t.cond}
  if(t.efx){t.efx=t.efx.filter(e=>!(e.src=='emg'&&e.n==n));if(!t.efx.length)delete t.efx}
  vtSalvaT(t,true);if(typeof vtDraw=='function')vtDraw()}

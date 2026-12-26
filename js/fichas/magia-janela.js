@@ -31,8 +31,12 @@ function mjDireto(f,p,depois){
  const g=gastarRec(f,p);if(g===false)return;
  recAtualiza(f);
  let D;try{D=derive(f)}catch(e){D={cd:'?'}}
+ if(DM_ALT[p.n]||p.n=='Mata-Dragão'){
+  const mm=magModel({calc:{m:{ci:p.ci,base:'',ap:{},mods:[],flat:0,extra:'',limExtra:0,src:p.id}},mag:f.mag,pod:f.pod,classes:f.classes,teu:f.teu},D),x=mm.L.map(l=>({l,r:rdice(l.dice,l.flat)}));
+  logRoll('Magia: '+p.n,`${g} · CD ${D.cd}`,x[0].l.alt?opTxt(x):x[0].r.det,x[0].l.alt?x[0].l.altTot:x[0].r.tot);
+  if(depois)depois();return}
  let tot=0;const det=[];
- (p.dm||[]).forEach(s=>{const m=String(s).match(/^([\dd+\- ]+?)\s*([A-Za-zçãéíóúêôáà]*)$/i),r=rolar(m?m[1]:s);tot+=r.tot;det.push(r.det+(m&&m[2]?' '+m[2]:''))});
+ dmDe(p).forEach(s=>{const m=String(s).match(/^([\dd+\- ]+?)\s*([A-Za-zçãéíóúêôáà]*)$/i),r=rolar(m?m[1]:s);tot+=r.tot;det.push(r.det+(m&&m[2]?' '+m[2]:''))});
  logRoll('Magia: '+p.n,`${g} · CD ${D.cd}`,det.join(' + ')||'sem rolagem de dano',det.length?tot:'CD '+D.cd);
  if(depois)depois()}
 
@@ -79,7 +83,7 @@ function mjHTML(){const f=MJ.f,p=MJ.p,meta=[MTIPO[p.t]||'',(p.ci||1)+'º círcul
  const aps=(p.ap||[]).map((a,i)=>{const pa=apParse(a),n=Math.max(0,Math.round(num(MJ.M.ap[i])));
   return `<tr class="mjap${n>0?' on':''}" data-i="${i}"><td class="mjqt"><button data-mj="apdn" data-i="${i}" aria-label="Menos um">−</button><b id="mj-apn-${i}">${n}</b><button data-mj="apup" data-i="${i}" aria-label="Mais um">＋</button></td><td class="mjef">${esc(pa.txt)}${pa.dano.length?` <i class="ptag" title="Detectado automaticamente — confira o texto">+${pa.dano.map(d=>esc(d.expr+(d.tipo?' '+tdLabel(d.tipo):''))).join(', ')}</i>`:''}</td><td class="mjpm">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)}</td></tr>`}).join('');
  const chipsPM=['−2','−1','+1','+2'],chipsDano=['+1','+2','+5','−1','−2','+1d4','+1d6'];
- return `<div class="topo mjtopo"><div><h2>✨ ${esc(p.n)}</h2><p class="rmbase">${esc(meta)}${p.dm&&p.dm.length?` · Dano: <code>${esc(p.dm.join(' + '))}</code>`:''}</p></div><button data-fechar aria-label="Fechar">✕</button></div>
+ return `<div class="topo mjtopo"><div><h2>✨ ${esc(p.n)}</h2><p class="rmbase">${esc(meta)}${dmDe(p).length?` · Dano: <code>${esc(dmDe(p).join(DM_ALT[p.n]?' ou ':' + '))}</code>`:''}</p></div><button data-fechar aria-label="Fechar">✕</button></div>
  <div class="mjsec">Aprimoramentos <small>marque quantas vezes quiser</small></div>
  ${aps?`<table class="mjt"><thead><tr><th>Qtd</th><th>Efeito</th><th>PM</th></tr></thead><tbody>${aps}</tbody></table>`:'<p class="dica">Esta magia não tem aprimoramentos cadastrados. Use os modificadores abaixo.</p>'}
  <div class="mjsec">Modificadores <span class="acc"><select id="mj-add" aria-label="Adicionar modificador"><option value="">＋ Adicionar…</option>${(()=>{let i=0;return MPRE.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(x=>`<option value="${i++}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('')})()}</select></span></div>
@@ -93,7 +97,7 @@ function mjHTML(){const f=MJ.f,p=MJ.p,meta=[MTIPO[p.t]||'',(p.ci||1)+'º círcul
  <div class="mjchecks">
   <label class="mjck2"><input type="checkbox" id="mj-half" data-rml-half> Custo pela metade</label>
   <label class="mjck2"><input type="checkbox" id="mj-mx" data-rml> 🎯 Valor máximo dos dados</label>
-  <label class="mjck2"><input type="checkbox" id="mj-rd" data-rml ${(p.dm&&p.dm.length)?'checked':''}> Rolar o dano / efeito</label>
+  <label class="mjck2"><input type="checkbox" id="mj-rd" data-rml ${dmDe(p).length||p.n=='Sonho'?'checked':''}> Rolar o dano / efeito</label>
  </div>
  ${window.MJX?MJX.sitHTML(p):''}
  ${rmMacHTML(f,MJ.ml)}
@@ -165,12 +169,14 @@ function mjOk(){const f=MJ.f,p=MJ.p;if(!f||!p)return;
  const ts=window.MJX?MJX.testes(p,mm.tot):[];if(ts.length)notas.push('teste: '+ts.join(' e '));
  if(mm.caos){const r=1+Math.floor(Math.random()*20);mm.cd+=r-10;notas.push('CD caótica: d20 = '+r)}
  if(mm.maxi)notas.push('valor máximo');
+ if(p.n=='Desintegrar'&&L.rolar){const k=Math.max(0,Math.round(num(MJ.M.ap[0])));notas.push('se passar no teste: '+rdice(dparse((2+k)+'d12',D).dice,0,1,mm.maxi).tot+' de essência')}
  if(L.obs)notas.push(L.obs);
  const form=`${g} · CD ${mm.cd}`;
  d_fecha();
  try{
   const x=L.rolar?mm.L.map(l=>({l,r:rdice(l.dice,l.flat,1,mm.maxi)})):[];
   if(!x.length){logRoll('Magia: '+mm.nome,form,notas.join(' · ')||(L.rolar?'sem rolagem de dano':'sem rolar o dano'),'CD '+mm.cd)}
+  else if(x[0].l.alt){logRoll('Magia: '+mm.nome,form,opTxt(x)+(notas.length?' · '+notas.join(' · '):''),x[0].l.altTot)}
   else{
    const dano=x.filter(o=>!o.l.cura),cura=x.filter(o=>o.l.cura),tD=dano.reduce((a,o)=>a+Math.max(0,o.r.tot),0);
    const det=x.map(o=>`${o.r.det}${o.l.tipo?' '+tdLabel(o.l.tipo):''}`).join(' + ')+(mm.maxi?' (máximo)':'');

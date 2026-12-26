@@ -251,7 +251,11 @@ function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
  if(C.tpl.length!=n0){toast('⌛ Uma área expirou.');VX.salvaC()}else if(exp.length)vtSalvaC()}
 function inicioTurno(t){if(!t||!gmI())return;
  const ids=new Set((t.cond||[]).map(c=>c.id)),nm=nomeT(t);
- (t.cond||[]).forEach(c=>{const d=defC(c);if(!d.dot)return;const r=dR(6);
+ /* dano por turno vindo de magia (c.dd = [dados, faces]; c.nv = turnos que faltam) */
+  (t.cond||[]).filter(c=>c.dd).forEach(c=>{let r=0;for(let i=0;i<c.dd[0];i++)r+=dR(c.dd[1]);const tx=c.dd[0]+'d'+c.dd[1]+' = '+r;
+   if(!(+t.pvm>0&&typeof window.vtmPvMuda=='function'&&window.vtmPvMuda(t.id,r,'dano',c.n+' · '+tx)))VX.chat(`${c.ic} ${nm}: ${c.n}, perde ${r} PV`,tx,'−'+r,'fail');
+   if(c.nv&&--c.nv<=0)tiraC(t,c.id);salvaT(t)});
+  (t.cond||[]).forEach(c=>{const d=defC(c);if(!d.dot)return;const r=dR(6);
   /* dano automático (PV temporário primeiro); sem PV controlado no token, só avisa o resultado */
   if(!(+t.pvm>0&&typeof window.vtmPvMuda=='function'&&window.vtmPvMuda(t.id,r,'dano',d.n+' · 1d6 = '+r)))VX.chat(`${d.ic} ${nm} está ${d.n.toLowerCase()}: sofre 1d6 de dano agora`,'1d6 = '+r,'−'+r,'fail')});
  if(ids.has('confuso')){const r=dR(6),tx=r==1?'move-se em direção aleatória':r<=3?'não pode fazer ações':r<=5?'ataca o ser mais próximo':'age normalmente';VX.chat(`🌀 ${nm} está confuso: ${tx}`,'1d6 = '+r+' (confira a tabela no livro)',String(r))}

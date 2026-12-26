@@ -125,6 +125,8 @@
   /* a versão “exata” de uma linhagem não repete a Aprimorada/Superior */
   ITENS.forEach(r=>{const src=r.mel?P.mel:r.mat?P.mat:P.it;
    for(const nm of r.nomes){const k=nz(nm),h=src.find(x=>bate(k,x)||(r.mat&&x.n.startsWith(k)));if(h){poe(r,h,r.mat?nm+' (esotérico)':nm);break}}});
+  if(p.n=='cólera de azgher')out.push({n:'Alvo morto-vivo (dados viram d8)',on:false,v:0,dice:'',cd:0,lim:0,passo:1,auto:true,origem:'magia'});
+  if(p.n=='Katana Celestial')out.push({n:'Alvo morto-vivo (dados viram d12)',on:false,v:0,dice:'',cd:0,lim:0,passo:2,auto:true,origem:'magia'});
   /* Ataque Furtivo: só em magia com dano, se a mesa permitir */
   if(temDano(p)&&P.pod.some(x=>x.n=='ataque furtivo'))
    out.push({n:'Ataque Furtivo',on:false,v:0,dice:Math.ceil((nivelDe(f,'Ladino')||D.nivel)/2)+'d6',cd:0,lim:0,auto:true,origem:'poder',nota:'alvo desprevenido ou flanqueado; magia com ataque ou alcance curto'});
