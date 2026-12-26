@@ -13,7 +13,7 @@
 window.VNQ_GRAFO=function(){
  const cv=document.createElement('canvas');cv.className='vn-cv';cv.tabIndex=0;cv.setAttribute('aria-label','Mapa de vínculos. Arraste, use a roda para zoom e toque num nó para abrir.');
  const g=cv.getContext('2d'),P=new Map(),I=new Map(),pts=new Map();
- let N=[],E=[],cb={},raf=0,al=1,z=.8,ox=0,oy=0,hov=null,dr=null,busca='',pinca=0,mexeu=0,hulls=[];
+ let N=[],E=[],cb={},raf=0,al=1,z=.8,ox=0,oy=0,hov=null,dr=null,busca='',esp=1.6,pinca=0,mexeu=0,hulls=[];
  const calmo=()=>document.documentElement.dataset.eco=='on'||matchMedia('(prefers-reduced-motion:reduce)').matches;
  const foto=u=>{if(!u)return null;let i=I.get(u);if(!i){i=new Image();i.onload=acorda;i.src=u;I.set(u,i)}return i.complete&&i.naturalWidth?i:null};
  const cor=p=>[...p].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
@@ -24,11 +24,11 @@ window.VNQ_GRAFO=function(){
   if(novo)al=1;acorda()}
  function fisica(){const C={};N.forEach(n=>{if(n.pasta){const c=C[n.pasta]||(C[n.pasta]={x:0,y:0,n:0});c.x+=n.x;c.y+=n.y;c.n++}});
   for(let i=0;i<N.length;i++){const a=N[i];
-   for(let j=i+1;j<N.length;j++){const b=N[j],dx=a.x-b.x||.1,dy=a.y-b.y||.1,d2=Math.max(dx*dx+dy*dy,400),f=(a.pasta&&b.pasta&&a.pasta!=b.pasta?9000:5200)/d2*al,d=Math.sqrt(d2);
+   for(let j=i+1;j<N.length;j++){const b=N[j],dx=a.x-b.x||.1,dy=a.y-b.y||.1,d2=Math.max(dx*dx+dy*dy,400),f=(a.pasta&&b.pasta&&a.pasta!=b.pasta?9000:5200)*esp*esp/d2*al,d=Math.sqrt(d2);
     a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
-   const c=C[a.pasta];if(c){a.vx+=(c.x/c.n-a.x)*.025*al;a.vy+=(c.y/c.n-a.y)*.025*al}
-   a.vx-=a.x*.006*al;a.vy-=a.y*.006*al}
-  E.forEach(e=>{const dx=e.B.x-e.A.x,dy=e.B.y-e.A.y,d=Math.hypot(dx,dy)||1,f=(d-(190-e.w*100))*.012*al;
+   const c=C[a.pasta];if(c){a.vx+=(c.x/c.n-a.x)*.025/esp*al;a.vy+=(c.y/c.n-a.y)*.025/esp*al}
+   a.vx-=a.x*.006/esp*al;a.vy-=a.y*.006/esp*al}
+  E.forEach(e=>{const dx=e.B.x-e.A.x,dy=e.B.y-e.A.y,d=Math.hypot(dx,dy)||1,f=(d-(190-e.w*100)*esp)*.012*al;
    e.A.vx+=dx/d*f;e.A.vy+=dy/d*f;e.B.vx-=dx/d*f;e.B.vy-=dy/d*f});
   N.forEach(n=>{if(dr&&dr.n==n){n.vx=n.vy=0;return}n.vx*=.82;n.vy*=.82;n.x+=n.vx;n.y+=n.vy});al=Math.max(.04,al*.99)}
  function passo(t){raf=0;if(!cv.isConnected||document.hidden)return;
@@ -76,7 +76,7 @@ window.VNQ_GRAFO=function(){
  cv.addEventListener('pointerleave',()=>{if(!dr){hov=null;acorda()}});
  cv.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();zoom(e.deltaY<0?1.12:.89,e)},{passive:false});
  document.addEventListener('visibilitychange',()=>acorda());
- return{cv,dados,zoom,busca(q){busca=q.trim().toLowerCase();acorda()},centra(){z=.8;ox=oy=0;al=1;acorda()}};
+ return{cv,dados,zoom,espaco(v){if(v!=esp){esp=v;al=1;acorda()}},busca(q){busca=q.trim().toLowerCase();acorda()},centra(){z=.8;ox=oy=0;al=1;acorda()}};
 };
 (function(){
  if(window.VNQ)return;
@@ -259,7 +259,7 @@ window.VNQ_GRAFO=function(){
    .sort((a,b)=>b.d.rk-a.d.rk||(a.d.n||'').localeCompare(b.d.n||'','pt'));
   return A.length?emPastas(A.map(r=>[chave(r.d),cartao(r)]),'vn-gr'):'<p class="vn-vz">Nenhum vínculo ainda. Use <b>＋ Pessoa</b> ou <b>＋ Organização</b>.</p>'}
 
- function mapa(){return `<div class="vn-mapa"><div class="vn-host"></div><div class="vn-ctl"><button data-a="todos" aria-pressed="${todos}" title="Mostrar a teia de todos os personagens">🕸️ Teia toda</button><button data-a="zm" data-f="1.25" aria-label="Aproximar">＋</button><button data-a="zm" data-f="0.8" aria-label="Afastar">−</button><button data-a="centra" title="Centralizar">⌖</button></div></div>
+ function mapa(){return `<div class="vn-mapa"><div class="vn-host"></div><label class="vn-esp">Distância<input type="range" data-esp min="1" max="3.5" step="0.1" value="${ui.esp||1.6}"></label><div class="vn-ctl"><button data-a="todos" aria-pressed="${todos}" title="Mostrar a teia de todos os personagens">🕸️ Teia toda</button><button data-a="zm" data-f="1.25" aria-label="Aproximar">＋</button><button data-a="zm" data-f="0.8" aria-label="Afastar">−</button><button data-a="centra" title="Centralizar">⌖</button></div></div>
   <p class="vn-leg">${CAT.map(c=>`<span style="--cc:${c[1]}">${c[0]}</span>`).join('')}<small>Arraste os nós. Solte um dentro de uma nuvem de pasta para movê-lo. Tracejado vermelho = negativo.</small></p>`}
  function liga(){const host=el.querySelector('.vn-host');if(!host)return;grafo=grafo||VNQ_GRAFO();host.appendChild(grafo.cv);
   const A=todos?L.filter(visivel):meus(),nos=new Map(),E=[],nomes=new Map(pcs());
@@ -271,7 +271,7 @@ window.VNQ_GRAFO=function(){
    if(!todos){n.rk='· '+rotuloRk(d);n.rid=r.id}else if(r.d.de==dono)n.rid=r.id;
    nos.set(k,n);E.push({a:'pc:'+d.de,b:k,w,neg:d.neg,cor:corDe(d)})});
   grafo.dados([...nos.values()],E,{abre:n=>{if(n.pc){if(donos().some(f=>f.id==n.pc)){dono=ui.dono=n.pc;todos=false;salvaUi();agenda()}}else abre(n.rid)},move:(n,p)=>{move(n.k,p);toast(n.nome+' → '+p)}});
-  grafo.busca(fil)}
+  grafo.espaco(+ui.esp||1.6);grafo.busca(fil)}
 
  function editor(){const r=ed,d=r.d,pd=pode(r)||!L.some(x=>x.id==r.id),ro=pd?'':' disabled';
   const opts=(a,v)=>a.map((x,i)=>`<option value="${i}"${i==v?' selected':''}>${h(x[0])}</option>`).join('');
@@ -376,7 +376,8 @@ window.VNQ_GRAFO=function(){
    const mv=ev=>{el.style.left=Math.max(0,Math.min(innerWidth-120,ev.clientX-dx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-60,ev.clientY-dy))+'px'};
    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);ui.x=parseInt(el.style.left);ui.y=parseInt(el.style.top);salvaUi()};
    addEventListener('pointermove',mv);addEventListener('pointerup',up)});
-  el.addEventListener('input',e=>{if(e.target.matches('[data-fil]')){fil=e.target.value;agenda()}});
+  el.addEventListener('input',e=>{if(e.target.matches('[data-esp]')){ui.esp=+e.target.value;salvaUi();grafo.espaco(ui.esp)}
+   else if(e.target.matches('[data-fil]')){fil=e.target.value;agenda()}});
   el.addEventListener('change',async e=>{const t=e.target;
    if(t.matches('[data-lc]'))loteCat=+t.value;
    else if(t.matches('[data-le]'))loteEsc=t.value;
