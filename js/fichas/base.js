@@ -174,6 +174,11 @@ function derive(f){
  const atr={};ATR.forEach(([k])=>{const a=f.attr[k];atr[k]=num(a.b)+num(a.r)+num(a.t)+(E['atr:'+k]||0)});
  let pv=0,pm=0;
  f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr.con,1);pm+=num(c.pm)+num(A.pmNivel)}});
+ /* atributo-chave no total de PM (Magias, Abençoado, Charme). Cada atributo soma uma vez só. aj.pmAtr=false desliga. */
+ if(A.pmAtr!==false){const ks=new Set(),CH={bardo:'car',clerigo:'sab',druida:'sab',usurpador:'car',paladino:'car',ventanista:'car'};
+  f.classes.forEach(c=>{if(!(+c.niv>0))return;const n=norm(c.n||'').trim();if(CH[n])ks.add(CH[n]);
+   if(n=='arcanista'){const cam=(f.pod||[]).map(p=>norm(p.n||'')).find(x=>/^(mago|bruxo|feiticeiro)\b/.test(x));ks.add(cam?(cam.startsWith('feiticeiro')?'car':'int'):(A.cdAtr||'int'))}});
+  ks.forEach(k=>pm+=atr[k]||0)}
  const pvMax=A.manual?num(f.pv.max):Math.floor(pv+num(A.pvBonus)+(E.pv||0)),pmMax=A.manual?num(f.pm.max):Math.floor(pm+num(A.pmBonus)+(E.pm||0));
  const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),escAll=f.inv.filter(i=>i.eq&&i.tipo=='escudo'),esc=escAll[0],escs=A.multEsc?escAll:(esc?[esc]:[]);   // aj.multEsc: vários escudos equipados somam Defesa e penalidade
  const defAtr=f.def.atr?(arm&&arm.pesada?0:atr[f.def.atr]):0;

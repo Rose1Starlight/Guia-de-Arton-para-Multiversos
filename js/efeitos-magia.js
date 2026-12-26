@@ -95,7 +95,7 @@ addEventListener('load',()=>{if(typeof rmPedir!='function')return;const orig=rmP
   return cfg.run({bonus,passo:L.reduce((a,l)=>a+(l.passo||0),0),ame:L.reduce((a,l)=>a+(l.ame||0),0),obs:L.map(l=>l.n).join(' · ')})}});
 /* duração, sustentadas, Imagem Espelhada e variáveis de macro */
 const du=n=>{const m=typeof CATALOGO!='undefined'&&(CATALOGO.mag||[]).find(x=>x.n==n);return String(m&&m.du||'')};
-const longa=n=>/dia|semana|permanente/i.test(du((E[n]||{}).de||n));
+const longa=n=>/dia|semana|permanente|^day|^perm/i.test(du((E[n]||{}).de||n));
 const fim=t=>(t.emg||[]).slice().forEach(x=>{if(!longa(x.n))tira(t,x.n)});
 /* quem parou de sustentar: tira o efeito de todos os tokens */
 const solta=n=>(typeof VT!='undefined'&&VT.tokens||[]).forEach(t=>(t.emg||[]).slice().forEach(x=>{if(((E[x.n]||{}).de||x.n)==n)tira(t,x.n)}));
@@ -141,8 +141,15 @@ function linhas(f,q){const out=[],marc=f.tabp||{},vivos=new Map(toks(f).flatMap(
 function chip(p){const m=String(p.titulo||'').match(/^Magia: ([^·]+)/);if(!m)return '';
  const n=m[1].trim(),L=nomes(n);if(!L.length)return '';const ap=lerAp(p.detalhe);if(n=='Vitalidade Fantasma')ap[0]=parseInt(p.total,10)||0;const k=enc(n,ap);
  return `<span class="emg${L.every(x=>E[x].neg)?' neg':''}" draggable="true" data-emg="${k}" title="Arraste até um token (ou selecione o token e clique)">✨ ${n}${L.length>1||!E[n]?' ▾':''}</span>`}
+/* poder com teste de resistência no texto: confirma a falha antes de aplicar */
+function falhouRes(n){const p=typeof CATALOGO!='undefined'&&(CATALOGO.pod||[]).find(x=>x.n==n),m=p&&String(p.d||'').match(/(Fortitude|Reflexos|Vontade)[^.]{0,30}(evita|anula|CD )/);
+ if(!m)return true;
+ const v=prompt(`${n}: teste de ${m[1]} do alvo.\nDigite "bônus CD" para rolar (ex.: 5 18). Deixe vazio para aplicar direto.`,'');
+ if(v===null)return false;const x=v.match(/(-?\d+)\D+?(\d+)/);if(!v.trim())return true;if(!x){toast('Use o formato: bônus CD');return false}
+ const d=1+Math.floor(Math.random()*20),tot=d+ +x[1],passou=tot>=+x[2];
+ toast(`${m[1]}: ${d} ${+x[1]<0?'−':'+'} ${Math.abs(+x[1])} = ${tot} vs CD ${x[2]} → ${passou?'passou':'falhou'}`);return !passou}
 /* solta/clica: uma opção aplica direto; várias abrem a escolha */
-function escolher(T,key){const {n,ap}=dec(key),L=nomes(n),vai=k=>T.forEach(t=>aplica(t,k,ap));
+function escolher(T,key){const {n,ap}=dec(key),L=nomes(n),vai=k=>{if(!falhouRes(n))return;T.forEach(t=>aplica(t,k,ap))};
  if(L.length==1)return vai(L[0]);
  const d=document.createElement('dialog');d.className='emgesc';
  d.innerHTML=`<b>✨ ${n}</b>${L.map((k,i)=>`<button type="button" class="emg${E[k].neg?' neg':''}" data-i="${i}">${k==n?'aliado':k.startsWith(n+' · ')?k.slice(n.length+3):'inimigo'}</button>`).join('')}<button type="button">Cancelar</button>`;

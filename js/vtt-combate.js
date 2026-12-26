@@ -227,6 +227,7 @@ function abreEfx(L){const T=Array.isArray(L)&&L.length?L:VX.selecionados();if(!T
 VX.abreEfx=abreEfx;
 /* fim da cena: encerra os efeitos “até o fim da cena” (auto = ao desligar a iniciativa) */
 function fimCena(auto){if(!gmI())return;let n=0;
+ document.dispatchEvent(new CustomEvent('arton:cena'));
  if(window.EMG)vtToks().forEach(t=>{if(t.emg){n+=t.emg.length;EMG.fim(t)}});
  vtToks().forEach(t=>{if(t.sfRod!=null||t.assas){delete t.sfRod;delete t.assas;salvaT(t)}});
  vtToks().forEach(t=>{if(!(t.efx&&t.efx.length))return;const k=t.efx.filter(e=>!e.c),x=t.efx.length-k.length;if(!x)return;n+=x;if(k.length)t.efx=k;else delete t.efx;salvaT(t)});
@@ -235,6 +236,10 @@ VX.fimCena=fimCena;
 
 /* ---------- tick de rodada e início de turno ---------- */
 function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
+ if(n>0&&typeof CATALOGO!='undefined'){const S=vtToks().flatMap(t=>(t.emg||[]).filter(x=>(CATALOGO.mag||[]).some(m=>m.n==x.n&&/^sust/i.test(m.du||''))).map(x=>x.n));
+  [...new Set(S)].forEach(x=>{if(!confirm(`${x}: o conjurador paga o PM para sustentar?\nCancelar encerra o efeito.`))EMG.solta(x)})}
+ /* lembrete de efeitos contínuos (não rola sozinho) */
+ if(n>0){const L=vtToks().filter(t=>(t.cond||[]).some(c=>/sangr|chama|envenen/i.test(c.id))).map(t=>t.n||t.nome||'token');if(L.length)VX.chat('⏳ Efeitos contínuos para resolver: '+L.join(', '))}
  if(window.EMG&&n>0)vtToks().forEach(t=>EMG.tick(t,n));
  vtToks().forEach(t=>{if(!(t.cond&&t.cond.length))return;let mud=false;t.cond.forEach(c=>{if(c.r!=null){c.r-=n;mud=true;if(c.r<=0)exp.push([t,c])}});
   if(mud){t.cond=t.cond.filter(c=>c.r==null||c.r>0);if(!t.cond.length)delete t.cond;salvaT(t)}});

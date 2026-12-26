@@ -12,3 +12,4 @@ jobs:
       - run: node tools/build-sql.mjs --check
       - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
       - run: node tests/smoke.mjs
+      - run: SMOKE_EXTRA=tests/automacao.mjs node tests/smoke.mjs
