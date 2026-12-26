@@ -65,3 +65,23 @@ drop policy if exists lim_token_upd on public.vtt_tokens;
 create policy lim_token_upd on public.vtt_tokens as restrictive for update to authenticated using (public.pode(campaign_id,'token') or public.pode(campaign_id,'mapa'));
 drop policy if exists lim_token_del on public.vtt_tokens;
 create policy lim_token_del on public.vtt_tokens as restrictive for delete to authenticated using (public.pode(campaign_id,'token') or public.pode(campaign_id,'mapa'));
+
+-- passa a mesa para um participante; o mestre antigo vira assistente
+create or replace function public.transferir_mestre(p_camp uuid, p_novo uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare antigo uuid := auth.uid();
+begin
+  perform 1 from public.campaigns where id = p_camp and gm_id = antigo for update;
+  if not found then raise exception 'Só o mestre pode transferir a mesa.'; end if;
+  if not exists (select 1 from public.members where campaign_id = p_camp and user_id = p_novo) then
+    raise exception 'O novo mestre precisa ser participante da campanha.';
+  end if;
+  update public.campaigns set gm_id = p_novo where id = p_camp;
+  delete from public.members where campaign_id = p_camp and user_id = p_novo;
+  insert into public.members(campaign_id, user_id, papel) values (p_camp, antigo, 'assistente')
+    on conflict (campaign_id, user_id) do update set papel = 'assistente';
+  -- o link de espectador era do mestre antigo
+  delete from public.vtt_espectador where campaign_id = p_camp;
+end $$;
+revoke all on function public.transferir_mestre(uuid, uuid) from public, anon;
+grant execute on function public.transferir_mestre(uuid, uuid) to authenticated;

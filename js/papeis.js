@@ -22,10 +22,16 @@ window.nvHCamp=function(){
  if(!gm)return (eu&&eu.papel=='assistente'?'<p class="mut">🛡️ Você é <b>assistente do mestre</b> nesta campanha.</p>':'')+html;
  const tab=LISTA.map(([k,l,soAss])=>`<tr><td>${l}</td>${['assistente','jogador'].map(p=>`<td style="text-align:center">${soAss&&p=='jogador'?'—':`<input type="checkbox" data-pap="${p}" data-k="${k}" ${valor(c,p,k)?'checked':''} aria-label="${l} (${p})">`}</td>`).join('')}</tr>`).join('');
  return html+`<div class="card"><h3>🛡️ Papéis e permissões</h3>
- ${NV.membros.map(m=>`<div class="nvmem"><span>${esc(nvNome(m.user_id))}</span><select data-papel="${m.user_id}" aria-label="Papel">${['jogador','assistente'].map(p=>`<option ${m.papel==p?'selected':''}>${p}</option>`).join('')}</select></div>`).join('')||'<p class="mut">Ninguém entrou ainda.</p>'}
+ ${NV.membros.map(m=>`<div class="nvmem"><span>${esc(nvNome(m.user_id))}</span><select data-papel="${m.user_id}" aria-label="Papel">${['jogador','assistente'].map(p=>`<option ${m.papel==p?'selected':''}>${p}</option>`).join('')}</select><button class="mini" data-transf="${m.user_id}">👑 Passar a mesa</button></div>`).join('')||'<p class="mut">Ninguém entrou ainda.</p>'}
  <div style="overflow-x:auto"><table style="width:100%"><tr><th style="text-align:left">Permissão</th><th>Assistente</th><th>Jogador</th></tr>${tab}</table></div>
  <p class="mut">Ver e editar fichas dos jogadores continua nas permissões gerais da campanha e no 🔑 de cada ficha. Quem estiver com o mapa aberto precisa reabri-lo para as mudanças valerem.</p></div>`};
 
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-transf]');if(!b||!nvEhMestre())return;
+ const c=NV.camp,u=b.dataset.transf;
+ if(!confirm(`Passar o cargo de mestre para ${nvNome(u)}? Você vira assistente e só o novo mestre poderá devolver.`))return;
+ const r=await NV.sb.rpc('transferir_mestre',{p_camp:c.id,p_novo:u});
+ if(r.error)return toast('Não transferiu. Rode o supabase/papeis.sql no Supabase. ('+r.error.message+')');
+ (NV.papeis=NV.papeis||{})[c.id]='assistente';toast('Mesa transferida.');await nvRecarga()});
 document.addEventListener('change',async e=>{const t=e.target,d=t&&t.dataset;if(!d||!(d.papel||d.pap)||!nvEhMestre())return;
  const c=NV.camp;let r;
  if(d.papel)r=await NV.sb.from('members').update({papel:t.value}).eq('campaign_id',c.id).eq('user_id',d.papel);
