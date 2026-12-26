@@ -64,3 +64,28 @@
 #rolmod .rmprev{margin:0 0 8px;padding:5px 9px;max-height:4.4em;overflow:auto;font-size:12px}
 #rolmod .acoes{margin:0;flex-wrap:nowrap}
 #rolmod .acoes .pri{flex:1}
+
+/* ---- versão compacta ---- */
+#rolmod{width:min(390px,calc(100% - 16px));max-height:min(84vh,580px)}
+#rolmod .topo{padding:6px 8px 6px 12px}
+#rolmod h2{font-size:14px}
+#rolmod .rmcorpo{padding:6px 10px}
+#rolmod .rmpe{padding:6px 10px 8px}
+#rolmod .fld{margin:0 0 4px;font-size:10.5px}
+#rolmod .fld input{padding:3px 8px;font-size:12px}
+#rolmod .rmseg{margin:0 0 5px}
+#rolmod .rmseg button{padding:3px 4px;font-size:11.5px}
+#rolmod .rmchips{margin:0 0 5px}
+#rolmod .rmchips button{padding:2px 0;font-size:11px}
+#rolmod .rmprev{margin:0 0 6px;padding:3px 8px;font-size:11.5px}
+#rolmod .acoes button{padding:5px 12px;font-size:12.5px}
+#rolmod .rmtab{font-size:12px;line-height:1.2;border-spacing:0 2px;margin:0 0 4px}
+#rolmod .rmtab td{padding:2px 5px}
+#rolmod .rmtab td:first-child{width:22px}
+#rolmod .rmtab td:last-child{max-width:96px;white-space:nowrap}
+#rolmod .rmtab td small{font-size:10.5px}
+#rolmod .rmtab .rmgr th{padding:4px 2px 0;font-size:9.5px}
+#rolmod .rmtab input[type=checkbox]{width:13px;height:13px;margin:0;vertical-align:middle}
+#rolmod .rmtab select{padding:0 4px;font-size:11px;min-height:0;height:20px;width:auto}
+#rolmod .rmtab button[data-tabx]{padding:0 5px;margin-left:4px;font-size:10px;line-height:1.5;min-height:0;border-radius:5px}
+#rolmod .rmtab label.rmx{margin:0;display:inline}

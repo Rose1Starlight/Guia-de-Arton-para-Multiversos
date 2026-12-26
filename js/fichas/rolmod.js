@@ -107,6 +107,7 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
  d.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.tabesc;if(s===undefined)return;const T=RMS.f.tabesc||(RMS.f.tabesc={}),p=T[s]||(T[s]=[]);p[+e.target.dataset.j]=e.target.value;for(let j=0;j<p.length;j++)p[j]=p[j]||'';rmRefazTab()});
  d.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.tmx;if(i===undefined||!RMS.f)return;const l=RMS.tl[i],S=RMS.f.tabmx||(RMS.f.tabmx={});
   if(e.target.checked==rmXAuto(l,rmMarcadas()))delete S[l.id];else S[l.id]=e.target.checked;if(typeof save=='function')save()});
+ d.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.tabo;if(i===undefined)return;const c=d.querySelector('[data-tabp="'+i+'"]');if(c)c.checked=true});
  d.addEventListener('input',e=>{if(e.target.dataset.tmx===undefined)live(e)});d.addEventListener('change',live);
  d.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT'&&e.target.type!='checkbox'){e.preventDefault();if(e.target.id.startsWith('tm-'))return d.querySelector('[data-taba]').click();rmOk()}});
  return d}
@@ -114,6 +115,15 @@ function rmDlg(){let d=document.getElementById('rolmod');if(d)return d;
 /* com o seletor Ataque+dano / Só ataque / Só dano, a tabela mostra só as linhas que valem para o que será rolado */
 const rmVis=l=>!(RMS.cfg&&RMS.cfg.adSeg)?true:RMS.ad=='dano'?!!(l.soDano||l.leva||l.levaTipo||l.opsD):RMS.ad=='atq'?!l.soDano:true;
 function rmFiltraTab(){(RMS.tl||[]).forEach((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');const tr=e&&e.closest('tr');if(tr)tr.hidden=!rmVis(l)})}
+
+/* linha com vantagem marcada: vira Vantagem; se a pessoa escolheu Desvantagem, uma anula a outra */
+const rmModo=tl=>tl.some(l=>l.vant)&&!(RMS.cfg&&RMS.cfg.adSeg&&RMS.ad=='dano')?(RMS.modo=='d'?'n':'v'):RMS.modo;
+/* RD ignorada pelas linhas marcadas: soma os pontos; 'toda' = 999 */
+const rmIg=tl=>Math.min(999,tl.reduce((a,l)=>a+(l.ig=='toda'?999:l.ig||0),0));
+/* lê “ignora 10 de RD” / “ignora toda a RD” do texto de uma rolagem */
+const rmIgTx=s=>/ignora toda a RD/.test(s)?999:[...String(s).matchAll(/ignora (\d+) (?:pontos? )?de RD/g)].reduce((a,m)=>a+ +m[1],0);
+/* rerrolar (chat/VTT): “r2” no primeiro grupo de dados, que é o da arma */
+const rmRR=(s,n)=>n?String(s).replace(/\d*d\d+/,m=>m+'r'+n):s;
 
 /* dados que multiplicam no crítico: vale a escolha salva na ficha; sem escolha, o que um poder marcado mandar (mx) */
 const rmXAuto=(l,tl)=>tl.some(y=>y.mx&&norm(y.mx)==norm(l.n));
@@ -152,7 +162,7 @@ function rmPrev(){const c=RMS.cfg,p=document.getElementById('rm-p');if(!c||!p)re
  const ps=L.tl.reduce((a,l)=>a+(l.passo||0),0),pas=s=>ps&&typeof passoDano=='function'?passoDano(s,ps):s;   /* mostra o dado já com os passos */
  let t=(c.dano?pas(c.base):c.base)+(L.bonus?L.bonus.replace(/-/g,'−'):'')+(c.dano?L.xd:'');
  if(L.pool)t=t.replace(/^1d20/,L.pool.n+'d20'+L.pool.r);
- else if(c.d20&&RMS.modo!='n')t+=' · '+RMODO_L[RMS.modo];
+ else if(c.d20){const md=rmModo(L.tl);if(md!='n')t+=' · '+RMODO_L[md]}
  if(crit)t+=` · crítico: dados da arma ×${c.critM}`;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)t+=' · 🎯 valor máximo';
  if(L.rep)t+=` · rola ${L.rep.n}× e fica com o ${L.rep.r}`;
@@ -166,7 +176,8 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
  const o={bonus:L.bonus,xd:L.xd,obs:document.getElementById('rm-o').value.trim()};if(c.adSeg)o.ad=RMS.ad;
  if(document.getElementById('rm-mx')&&document.getElementById('rm-mx').checked)o.max=true;
  if(c.dbase!=null)o.dbonus=L.dbonus;
- if(c.d20){o.modo=RMS.modo;if(L.pool){o.pool=L.pool;o.modo='n'}}
+ o.rr=Math.max(0,...L.tl.map(l=>l.rr||0));o.ig=rmIg(L.tl);
+ if(c.d20){o.modo=RMS.modo;if(L.pool){o.pool=L.pool;o.modo='n'}else o.modo=rmModo(L.tl)}
  if(c.dano){o.crit=document.getElementById('rm-c').checked;if(L.rep)o.rep=L.rep}
  if((RMS.tl||[]).length&&RMS.f){
   const pm=L.tl.reduce((a,l)=>a+(l.cont&&!l.n2?0:l.pm||0),0),pmM=L.ms.reduce((a,x)=>a+num(x.m.cpm),0);
@@ -177,7 +188,7 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
    if(l.cont){const e=document.querySelector('#rolmod [data-tabc="'+RMS.tl.indexOf(l)+'"]');TABP.conta(l,e&&e.value);
     const g0=N[l.n]||{};N[l.n]={n:l.n2,pago:!!(l.n2&&!l.uso&&(g0.pago||on&&l.custo))};ids.forEach(id=>m[id]=on);return}
    ids.forEach(id=>{if(!l.cena){m[id]=on;return}
-    if(!on)delete m[id];else m[id]=l.ops?l.sel:l.fixo!==undefined?l.fixo:true})});
+    if(!on)delete m[id];else m[id]=l.ops?(l.ops[l.sel].k!==undefined?l.ops[l.sel].k:l.sel):true})});
   o.passo=L.tl.reduce((a,l)=>a+(l.passo||0),0);o.ame=L.tl.reduce((a,l)=>a+l.ame,0);o.mult=L.tl.reduce((a,l)=>a+l.mult,0);
   if(L.tl.length)o.obs=[o.obs,L.tl.map(l=>l.n+' '+TABP.efeito(l)).join(' · '),o.pmTab?'gasto: '+o.pmTab:''].filter(Boolean).join(' · ');
   if(typeof save=='function')save()}
@@ -235,9 +246,10 @@ function rmTeste(titulo,mod,extra){
 /* ajusta margem de ameaça / multiplicador da arma só nesta rolagem */
 const rmArma=(D,id,o)=>({...D,atq:D.atq.map(x=>x.id==id?rmAjusta(x,o):x)});
 /* VTT: dados extras vão numa parte “extra:” à parte, que o crítico não multiplica (mesma regra da ficha) */
-function rmDanoVTT(base,dbonus,fixo,xd){   /* xd: dados que o crítico multiplica, vão dentro da própria linha “dano:” */
+function rmDanoVTT(base,dbonus,fixo,xd,o){   /* xd: dados que o crítico multiplica, vão dentro da própria linha “dano:” */
  const dados=[],flat=String(dbonus||'').replace(/[+-]\d*d\d+/gi,m=>{dados.push(m);return ''});
- return `dano: ${base}${flat}${fixo||''}${xd||''}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}`:'')}
+ const ig=o&&o.ig?' # '+(o.ig>=999?'ignora toda a RD':'ignora '+o.ig+' de RD'):'';
+ return `dano: ${rmRR(base,o&&o.rr)}${flat}${fixo||''}${xd||''}${ig}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}${ig}`:'')}
 const rmAjusta=(x,o)=>({...x,critA:x.critA-(o.ame||0),critM:x.critM+(o.mult||0),...(o.passo&&typeof passoDano=='function'?{danoF:passoDano(x.danoF,o.passo)}:{})});
 function rmAtacar(f,D,id){const w=D.atq.find(x=>x.id==id);if(!w)return;
  rmPedir({titulo:'Ataque: '+w.n,base:'1d20'+sgn(w.bAtq),d20:true,f,tab:{tipo:'atq',w,chave:'atq:'+id},run:o=>atacar(f,rmArma(D,id,o),id,o)})}

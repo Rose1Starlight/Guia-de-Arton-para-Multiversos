@@ -168,6 +168,7 @@ function estornar(f){const h=f.hist.shift();if(!h)return;
 /* ---------- cálculo derivado (espelha o sistema do Foundry) ---------- */
 const skillList=f=>[...PER.map(p=>({k:p[0],l:p[1],at:p[2],fl:p[3]})),...Object.entries(f.per).filter(([k,v])=>v.custom).map(([k,v])=>({k,l:v.n||'Perícia',at:v.at0||'int',fl:'',custom:true}))].sort((a,b)=>AZ(a.l,b.l));
 function derive(f){
+ if(typeof dstEnriquecer=='function')dstEnriquecer(f);
  const E=efSoma(f),A=f.aj;
  const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),meio=Math.floor(nivel/2),treino=nivel>14?6:nivel>6?4:2;
  const atr={};ATR.forEach(([k])=>{const a=f.attr[k];atr[k]=num(a.b)+num(a.r)+num(a.t)+(E['atr:'+k]||0)});
@@ -213,9 +214,9 @@ function derive(f){
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];
-function rolar(expr,mult,max){let tot=0,det=[],first=true;
+function rolar(expr,mult,max,rr){   /* rr: rerrola uma vez os resultados até essa face, só no primeiro grupo (os dados da arma) */let tot=0,det=[],first=true;
  String(expr).replace(/\s+/g,'').replace(/([+-]?)(\d*)d(\d+)|([+-]?\d+)/g,(m,s,n,fc,k)=>{
-  if(fc){let nn=(+n||1);if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1,rs=Array.from({length:nn},()=>max?+fc:dR(fc));tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+rs.join(',')+']')}
+  if(fc){let nn=(+n||1);const re=first?rr||0:0;if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1,tx=[],rs=Array.from({length:nn},()=>{if(max)return +fc;const v=dR(fc);if(v>re){tx.push(v);return v}const w=dR(fc);tx.push(v+'→'+w);return w});tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+tx.concat(max?rs:[]).join(',')+']')}
   else{tot+=+k;det.push(k)}return m});
  return {tot,det:det.join(' ')}}
 /* Mesa/chat (js/chat.js): cada rolagem da ficha também vai para o chat (e, em campanha, para a mesa). */
@@ -258,8 +259,8 @@ function atacar(f,D,id,o){const w=D.atq.find(x=>x.id==id);if(!w)return;
  const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,crit=x.mx>=w.critA,e=rmExtra(o);lastAtq[id]=crit;
  logRoll('Ataque: '+w.n,`${x.f||'1d20'}${sgn(w.bAtq)}${e?e.f:''}`,`${x.txt}${crit?' · ameaça '+w.critA+'+':''}${e?' · mod. '+e.det:''}${o&&o.obs?' · '+o.obs:''}`,r+w.bAtq+(e?e.tot:0),crit?'crit':x.un&&r==1?'fail':'')}
 function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)return toast('Esta arma não tem dano definido');
- let x=rolar(w.danoF,crit?w.critM:1,o&&o.max),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
- if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max));   /* rolar o dano várias vezes e ficar com o maior / menor total */
+ let x=rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
+ if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr));   /* rolar o dano várias vezes e ficar com o maior / menor total */
   x=L.reduce((a,b)=>(mx?b.tot>a.tot:b.tot<a.tot)?b:a);rp=` · ${mx?'maior':'menor'} de ${L.length} rolagens: ${L.map(y=>y.tot).join(', ')}`}
  const X=(String((o&&o.xd)||'').match(/[+-]\d*d\d+/gi)||[]).map(t=>({neg:t[0]=='-',r:rolar(t.slice(1),crit?w.critM:1,o&&o.max)}));   /* dados marcados “×crítico” */
  const xt=X.reduce((a,y)=>a+(y.neg?-1:1)*y.r.tot,0),xdet=X.map(y=>(y.neg?' − ':' + ')+y.r.det).join('');

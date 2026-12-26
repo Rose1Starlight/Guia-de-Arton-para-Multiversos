@@ -11,7 +11,14 @@ const E={'Bênção':{m:[['atq dano',1]]},'Perdição':{m:[['atq dano',-1]],neg:
 'Proteção Divina':{m:[[RES,2]]},'Proteção Contra Magia':{m:[[RES,5,'contra magia']]},'Dispersar as Trevas':{m:[[RES,4]]},
 'Máquina de Combate':{m:[['atle luta',5]]},'Primor Atlético':{m:[['atle',10]]},'Voz da Razão':{m:[['conh dipl inti',5]]},
 'Paixão de Marah':{m:[['ades atua dipl enga joga',2]]},'Toque de Megalokk':{m:[['inti',5],['ades atua dipl enga joga',-5]]},
-'Invisibilidade':{m:[['furt',10,'contra ouvir']],c:['x:Invisível']}};
+'Invisibilidade':{m:[['furt',10,'contra ouvir']],c:['x:Invisível']},
+'Aviso':{m:[['inic perc',5,'próximo teste']]},'Futuro Melhor':{m:[[PER+' atq',2,'um teste já rolado']]},
+'Escapatória de Hyninn':{m:[['ladi',5,'desarmar armadilha'],['refl',5,'um teste']]},'Alterar Destino':{m:[[RES,10,'rolando de novo']]},
+'Posse de Arsenal':{m:[['luta',5,'contra desarmar ou quebrar'],['perc',5,'contra punga']]},
+'Manto do Cruzado':{m:[['dano','2d8','Manto de Luz, corpo a corpo',w=>w.sk!='pont']]},
+'Missão Divina':{m:[[PER+' atq dano',-2,'não cumpriu a tarefa']],neg:1,soToken:1},'Réquiem':{m:[[PER+' atq',-5,'por vez que repetiu as ações']],neg:1,soToken:1},
+'Círculo da Justiça':{m:[['acro enga furt ladi',-10,'na área (passou: −5)']],neg:1,soToken:1},
+'Infortúnio de Sszzaas':{m:[[RES,-2,'só na resistência originalmente mais baixa']],neg:1,soToken:1},'Perturbação Sombria':{m:[['perc',-5,'na área']],neg:1,soToken:1}};
 /* condições: [magia, rótulo, lista] · “:1” = 1 rodada, “:d4” = 1d4 rodadas, sem sufixo = até remover */
 [['Amedrontar','falhou','apavorado:1'],['Amedrontar','passou / depois','abalado:d4'],['Imobilizar','falhou','paralisado'],['Imobilizar','passou','lento'],
 ['Raio Polar','falhou','paralisado'],['Raio Polar','passou','lento:1'],['Raio do Enfraquecimento','falhou','fatigado'],['Raio do Enfraquecimento','passou','vulneravel'],
@@ -122,7 +129,7 @@ function pede(t,n,ap){if(typeof chEnvia!='function')return toast('Peça ao mestr
  chEnvia('roll',[{titulo:'Magia: '+(E[n].de||n),formula:'',detalhe:det.join(' · '),total:'🙏'}],'',false,'');toast('Pedido enviado ao mestre.')}
 function linhas(f,q){const out=[],marc=f.tabp||{},vivos=new Map(toks(f).flatMap(t=>(t.emg||[]).map(x=>[x.n,x])));
  condicoes(f,q,out);atributos(f,q,vivos,out);
- vivos.forEach((x,n)=>(def(x).m||[]).forEach(([alvos,v,cond,arma],i)=>{if(arma&&q.w&&!arma(q.w))return;
+ vivos.forEach((x,n)=>(def(x).m||[]).forEach(([alvos,v,cond,arma],i)=>{if((arma&&q.w&&!arma(q.w))||(window.REQ&&REQ(cond,f,q)===false))return;
   const a=alvos.split(' ');
   const l={n:'✨ '+rotulo(x),ame:0,mult:0,passo:0,bonus:0,pm:0,cond:cond||'',fonte:'Efeito ativo',id:q.chave+'|emg|'+n+'|'+i};
   if(q.tipo=='teste'){if(!a.includes(q.sk))return;l.bonus=v}
@@ -166,7 +173,23 @@ function tira(t,n){const x=(t.emg||[]).find(e=>e.n==n);if(!x||!vtPode(t))return;
  if(t.efx){t.efx=t.efx.filter(e=>!(e.src=='emg'&&e.n==n));if(!t.efx.length)delete t.efx}
  vtSalvaT(t,true);if(typeof vtDraw=='function')vtDraw()}
 const limpa=t=>(t.emg||[]).slice().forEach(x=>tira(t,x.n));
-document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-emg]');if(c)e.dataTransfer.setData('text/plain','emg:'+c.dataset.emg)});
-document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-emg]');if(!c)return;
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-emg]');if(c){e.dataTransfer.setData('text/plain','emg:'+c.dataset.emg);e.dataTransfer.setData('application/x-emg',c.dataset.emg)}});
+document.addEventListener('click',e=>{const off=e.target.closest&&e.target.closest('[data-emgon]');
+ if(off){const t=miniTok();if(t){tira(t,off.dataset.emgon);redesenha()}return}
+ const c=e.target.closest&&e.target.closest('[data-emg]');if(!c)return;
+ if(c.closest('.emgmini')){const t=miniTok();if(t){escolher([t],c.dataset.emg);redesenha()}return}
  const T=window.VX&&VX.selecionados?VX.selecionados():[];if(!T.length)return toast('Selecione um token e clique no efeito.');escolher(T,c.dataset.emg)});
-return{E,chip,linhas,ativos,aplica,tira,tick,limpa,fim,solta,errou,faxina,escolher}})();
+const temToken=f=>toks(f).length>0;
+/* bloco da mini-ficha: efeitos que este personagem pode aplicar + os que já estão no token */
+function miniHTML(t,f){
+ const meus=[...(typeof fontes=='function'?fontes(f).map(x=>x.o):f.pod||[]),...(f.mag||[])].map(o=>o&&o.n).filter(n=>n&&nomes(n).some(k=>!E[k].soToken));
+ const vivos=(t.emg||[]).map(x=>x.n),h=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+ const soltos=[...new Set(meus)].filter(n=>!vivos.includes(n)).sort((a,b)=>a.localeCompare(b,'pt'));
+ if(!vivos.length&&!soltos.length)return '';
+ return `<div class="emgmini"><small>✨ Situacionais: arraste até um token ou mini-ficha, ou clique para ligar e desligar</small><div>${vivos.map(n=>`<button type="button" class="emg on" data-emgon="${h(n)}" title="Ativo. Clique para remover">✓ ${h(n)} ✕</button>`).join('')}${soltos.map(n=>`<span class="emg" draggable="true" data-emg="${h(n)}">✨ ${h(n)}</span>`).join('')}</div></div>`}
+const miniTok=()=>VT.tokens.find(t=>t.id==VT.mf),redesenha=()=>{if(typeof vtMF=='function'){VT.mfH='';vtMF()}};
+const naMini=e=>e.target.closest&&e.target.closest('#vtmf,.vtmfx');
+const arrasta=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes('application/x-emg');
+document.addEventListener('dragover',e=>{if(arrasta(e)&&naMini(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+document.addEventListener('drop',e=>{if(!arrasta(e)||!naMini(e))return;e.preventDefault();const t=miniTok();if(t){escolher([t],e.dataTransfer.getData('application/x-emg'));redesenha()}});
+return{temToken,miniHTML,E,chip,linhas,ativos,aplica,tira,tick,limpa,fim,solta,errou,faxina,escolher}})();

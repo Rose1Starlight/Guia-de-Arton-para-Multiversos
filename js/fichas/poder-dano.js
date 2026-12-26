@@ -78,6 +78,7 @@ const pdPassoPad=(dn,D)=>dn.esc=='circ'?circMax(D.nivel):dn.esc=='meio'?D.meio:d
 function pdOps(f,p,dn){const tem=n=>(f.pod||[]).some(x=>norm(x.n)==norm(n)),ops=[];
  (PD_MODS[dn.pre||norm(p.n||'')]||[]).forEach(m=>{if(!tem(m.de)||(m.req&&!tem(m.req)))return;
   ops.push({...m,k:'p:'+m.id,sup:m.id=='re'&&tem('Supremacia Elemental')})});
+ if(/^canalizar energia/.test(norm(p.n||''))&&(f.inv||[]).some(i=>/^f[eé]rula/i.test(i.n)))ops.push({k:'i:ferula',n:'Férula',add:'+1d6',def:true});
  (dn.op||[]).forEach((o,i)=>{if(o&&(o.n||o.pm||o.add||o.dado||o.faces||o.tipo))ops.push({...o,k:'u:'+i})});
  return ops}
 const pdPm=o=>{const s=PD.sel[o.k];return o.sup&&s&&s.tipo&&s.tipo==PD.p.pdLin?0:num(o.pm)};
@@ -147,8 +148,9 @@ function pdHTML(){const f=PD.f,p=PD.p,dn=PD.dn,D=derive(f),pad=pdPassoPad(dn,D);
  <label class="rmck"><input type="checkbox" id="pd-rd" checked> Rolar o dano ao usar</label>
  ${typeof rmMacHTML=='function'?rmMacHTML(f,PD.ml):''}
  <label class="fld">Observação (opcional — aparece no detalhe da rolagem)<input id="pd-o" type="text" autocomplete="off" placeholder="ex.: em área, a pedido do mestre"></label>
+ ${dn.alq?'<label class="rmck"><input type="checkbox" id="pd-gasta" checked> Gastar 1 unidade do inventário</label>':''}
  <div class="rmprev" id="pd-p"></div>
- <div class="acoes"><button class="pri" data-pd="ok" id="pd-ok">💥 Usar</button><button data-pd="cfg" title="Dano base, escala, resistência e opções deste poder">⚙️ Configurar dano</button><button data-fechar>Cancelar</button></div>`}
+ <div class="acoes"><button class="pri" data-pd="ok" id="pd-ok">💥 Usar</button>${dn.alq?'':'<button data-pd="cfg" title="Dano base, escala, resistência e opções deste poder">⚙️ Configurar dano</button>'}<button data-fechar>Cancelar</button></div>`}
 
 /* ---------- leitura + modelo ---------- */
 function pdLe(){const v=id=>{const e=document.getElementById(id);return e?e.value:''},q=id=>{const e=document.getElementById(id);return !!(e&&e.checked)};
@@ -184,7 +186,7 @@ function pdPrev(){const e=document.getElementById('pd-p'),b=document.getElementB
  e.innerHTML=`${m.tot||rows.length>1?`<table class="ct cost"><tbody>${rows.map((r,i)=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}</th><td>${cel(r,i)}</td></tr>`).join('')}<tr class="tt"><th>Custo final</th><td><b>${m.tot} PM</b></td></tr></tbody></table>`:''}
  <small class="mut2">${m.tot?(falta?'⚠️ PM insuficientes':`PM: ${f.pm.v}${pt?` + ${pt} temp.`:''} → depois de usar: <b>${f.pm.v-Math.max(0,m.tot-pt)}</b>`):'Sem custo em PM'}${gcTxt?` · também gasta ${esc(gcTxt)}`:''}</small>
  <div class="lim">CD <b>${m.cd}</b>${m.alvos>1?` · alvos: <b>${m.alvos}</b>`:''}${PD.dn.rs?` · ${esc(PD.dn.rs)}`:''}</div>
- ${m.dice.length||m.flat?`<table class="ct"><thead><tr><th>Dano${m.maxi?' (máximo)':''}</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody><tr><th>${esc(m.txt)} <small>${esc(pdTipoRot(m.tp)||'dano')}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr></tbody></table>`:'<p class="dica">Este poder não tem dano configurado — use “⚙️ Configurar dano”.</p>'}
+ ${m.dice.length||m.flat?`<table class="ct"><thead><tr><th>${PD.dn.cura?'Cura':'Dano'}${m.maxi?' (máximo)':''}</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody><tr><th>${esc(m.txt)} <small>${esc(pdTipoRot(m.tp)||(PD.dn.cura?'PV':'dano'))}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr></tbody></table>`:'<p class="dica">Este poder não tem dano configurado — use “⚙️ Configurar dano”.</p>'}
  ${m.notas.length?`<small class="mut2">${esc(m.notas.join(' · '))}</small>`:''}`;
  if(b){b.disabled=falta;b.textContent=m.tot?`💥 Usar (−${m.tot} PM)`:'💥 Usar'}}
 

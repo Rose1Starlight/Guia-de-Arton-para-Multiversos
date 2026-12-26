@@ -75,19 +75,19 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 .vtmv button{padding:0 6px;font-size:12px;line-height:1.4;border-radius:6px;border:0;background:transparent}.vtmv button:hover{background:color-mix(in srgb,var(--ac) 20%,transparent)}
 .vtvz0{font-size:12px}
 /* mini-ficha: tamanho da letra e da janela ajustáveis (--mf-fs) */
-#vtmf{position:absolute;left:10px;top:10px;width:280px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:hidden;z-index:2;display:flex;flex-direction:column;font-size:var(--mf-fs,11px);background:var(--bg);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a}
-#vtmf[hidden]{display:none}
-#vtmfc{flex:1;min-height:0;overflow-y:auto;padding:.7em;display:flex;flex-direction:column;gap:.55em;scrollbar-width:thin}
-#vtmf.min{height:auto!important}#vtmf.min #vtmfc>*:not(.vtmfh){display:none}#vtmf.min .vtrsz{display:none}
-#vtmf button,#vtmf input,#vtmf summary,#vtmf select{font-size:1em}
-#vtmf small{font-size:.88em}
+:is(#vtmf,.vtmfjan){position:absolute;left:10px;top:10px;width:280px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:hidden;z-index:2;display:flex;flex-direction:column;font-size:var(--mf-fs,11px);background:var(--bg);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a}
+:is(#vtmf,.vtmfjan)[hidden]{display:none}
+:is(#vtmfc,.vtmfcorpo){flex:1;min-height:0;overflow-y:auto;padding:.7em;display:flex;flex-direction:column;gap:.55em;scrollbar-width:thin}
+:is(#vtmf,.vtmfjan).min{height:auto!important}:is(#vtmf,.vtmfjan).min :is(#vtmfc,.vtmfcorpo)>*:not(.vtmfh){display:none}:is(#vtmf,.vtmfjan).min .vtrsz{display:none}
+:is(#vtmf,.vtmfjan) button,:is(#vtmf,.vtmfjan) input,:is(#vtmf,.vtmfjan) summary,:is(#vtmf,.vtmfjan) select{font-size:1em}
+:is(#vtmf,.vtmfjan) small{font-size:.88em}
 .vtmfh{display:flex;gap:.3em;align-items:center;cursor:move;flex:none}.vtmfh>div{flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.2}.vtmfh>div b{font-size:1.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vtmfh button{padding:.2em .5em;line-height:1.2;border-radius:.5em}
 .vtfsg{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none;padding:.15em .55em;border:1px dashed var(--ac);border-radius:.5em;font-weight:800;color:var(--ac)}
 .vtabs{display:flex;gap:.25em;flex-wrap:wrap;flex:none}.vtabs button{padding:.2em .6em;border-radius:.6em;line-height:1.25}.vtabs button small{color:var(--ac)}
 .vtabs button[aria-selected=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--card));font-weight:700}
 .vtmfb{display:flex;flex-direction:column;gap:.55em}
-#vtmf label{display:flex;flex-direction:column;font-size:.92em;color:var(--mut)}#vtmf input{padding:.3em .55em;width:100%;border-radius:.5em}
-#vtmf .vtg{display:grid;grid-template-columns:1fr 1fr;gap:.45em}
+:is(#vtmf,.vtmfjan) label{display:flex;flex-direction:column;font-size:.92em;color:var(--mut)}:is(#vtmf,.vtmfjan) input{padding:.3em .55em;width:100%;border-radius:.5em}
+:is(#vtmf,.vtmfjan) .vtg{display:grid;grid-template-columns:1fr 1fr;gap:.45em}
 .vtstat{display:grid;grid-template-columns:1fr 1fr;gap:.3em}.vtstat span{padding:.2em .6em;border:1px solid var(--line);border-radius:.6em;background:var(--card)}
 .vtatr{display:grid;grid-template-columns:repeat(6,1fr);gap:.3em}.vtatr button,.vtper button{display:flex;flex-direction:column;align-items:center;padding:.25em .1em;border-radius:.6em}.vtatr b,.vtper b{color:var(--ac);font:800 1.15em var(--fm)}
 .vtat>div{display:flex;align-items:center;gap:.5em;padding:.3em 0;border-top:1px dashed var(--line)}.vtat span{flex:1;display:flex;flex-direction:column}.vtat small{color:var(--mut)}.vtat button{padding:.25em .8em}
@@ -108,7 +108,7 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 .vtmeta{display:flex;flex-wrap:wrap;gap:.25em;margin-bottom:.3em}.vtmeta span{font-size:.88em;padding:0 .5em;border:1px solid var(--line);border-radius:.5em;color:var(--mut)}
 .vtfm{margin-top:.3em}.vtfm code{font-size:.95em}.vtfm em{color:var(--mut);font-style:normal}
 .vtvz{margin:.2em 0}
-@media(max-width:760px){#vtini{flex-direction:column}#vtmf{max-width:calc(100% - 20px)}.vtbh input{max-width:120px}}
+@media(max-width:760px){#vtini{flex-direction:column}:is(#vtmf,.vtmfjan){max-width:calc(100% - 20px)}.vtbh input{max-width:120px}}
 
 /* seção do token minimizável */
 .vtsh{display:flex;align-items:center;gap:6px}.vtsh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vtsh small{color:var(--mut);white-space:nowrap}
@@ -119,7 +119,7 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 
 /* PV/PM temporários */
 .vttmp{font-style:normal;font-weight:700;color:#22d3ee}
-#vtmf .vttl{color:#22d3ee}
+:is(#vtmf,.vtmfjan) .vttl{color:#22d3ee}
 /* ---- faixas do topo: 🎬 Cenas e 🖼️ Mapas (mesmo visual da bandeja de fichas) ---- */
 .vtfaixa{display:flex;flex-direction:column;gap:4px;padding:5px 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ac) 5%,var(--bg));user-select:none;-webkit-user-select:none}
 .vtfaixa[hidden]{display:none}.vtfaixa.min .vtbl,.vtfaixa.min .vtcamr{display:none}
@@ -181,7 +181,7 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 #vtfl-br .vtinfo{font:700 13px var(--fm)}
 #vtfl-tl .vtl,#vtfl-left .vtl,#vtfl-right .vtl{display:none}
 #vtfl-tl button,#vtfl-left button,#vtfl-right button{width:40px;height:40px;padding:0;font-size:19px;display:grid;place-items:center;line-height:1}
-#vtt.vtfl #vtmf{left:76px;top:72px}
+#vtt.vtfl :is(#vtmf,.vtmfjan){left:76px;top:72px}
 #vtt.vtfl #vtpabre{display:none}
 #vtt.vtfl #vtpan{position:absolute;right:76px;top:0;bottom:0;margin:70px 0 96px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:18px;background:var(--fb);backdrop-filter:blur(10px);box-shadow:0 8px 28px #0007;z-index:3;overflow:hidden}
 #vtt.vtfl #vtband{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(1100px,calc(100% - 300px));z-index:6;flex-direction:column-reverse;gap:2px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:22px;background:var(--fb);backdrop-filter:blur(10px);box-shadow:0 6px 24px #0008}
@@ -227,17 +227,17 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 #modal .vtpn{overflow-wrap:anywhere}
 
 /* abas 🔨 Fabricar e ⚙️ Auto da mini-ficha: reaproveitam os cartões da ficha */
-#vtmf .vtfab{display:flex;flex-direction:column;gap:.6em;font-size:1em}
-#vtmf .vtfab .card{margin:0;padding:.6em;border-radius:10px}
-#vtmf .vtfab h3{font-size:1.05em}
-#vtmf .vtfab .main2{display:flex;flex-direction:column;gap:.6em}
-#vtmf .vtfab table{width:100%}
-#vtmf .vtfab .fgrid,#vtmf .vtfab .fb-grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
-#vtmf .vtfab input[type=text],#vtmf .vtfab input[type=search],#vtmf .vtfab input[type=number],#vtmf .vtfab select{max-width:100%;min-width:0}
-#vtmf .vtfab .fb-modos{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
-#vtmf .vtfab .fb-modos button{flex:0 0 auto;width:auto;height:auto;white-space:nowrap;padding:3px 9px;border-radius:99px;font-size:.95em}
-#vtmf .vtfab .acoes{display:flex;flex-wrap:wrap;gap:6px}
-#vtmf .vtfab .row,#vtmf .vtfab .fb-row{flex-wrap:wrap}
+:is(#vtmf,.vtmfjan) .vtfab{display:flex;flex-direction:column;gap:.6em;font-size:1em}
+:is(#vtmf,.vtmfjan) .vtfab .card{margin:0;padding:.6em;border-radius:10px}
+:is(#vtmf,.vtmfjan) .vtfab h3{font-size:1.05em}
+:is(#vtmf,.vtmfjan) .vtfab .main2{display:flex;flex-direction:column;gap:.6em}
+:is(#vtmf,.vtmfjan) .vtfab table{width:100%}
+:is(#vtmf,.vtmfjan) .vtfab .fgrid,:is(#vtmf,.vtmfjan) .vtfab .fb-grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+:is(#vtmf,.vtmfjan) .vtfab input[type=text],:is(#vtmf,.vtmfjan) .vtfab input[type=search],:is(#vtmf,.vtmfjan) .vtfab input[type=number],:is(#vtmf,.vtmfjan) .vtfab select{max-width:100%;min-width:0}
+:is(#vtmf,.vtmfjan) .vtfab .fb-modos{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+:is(#vtmf,.vtmfjan) .vtfab .fb-modos button{flex:0 0 auto;width:auto;height:auto;white-space:nowrap;padding:3px 9px;border-radius:99px;font-size:.95em}
+:is(#vtmf,.vtmfjan) .vtfab .acoes{display:flex;flex-wrap:wrap;gap:6px}
+:is(#vtmf,.vtmfjan) .vtfab .row,:is(#vtmf,.vtmfjan) .vtfab .fb-row{flex-wrap:wrap}
 
 /* ===== ícones flutuantes do VTT: nunca saem da tela =====
    Tamanho acompanha a altura da janela (36 → 28 px) e, quando a coluna não cabe, os ícones passam para uma 2ª/3ª coluna
@@ -257,3 +257,6 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
  #vtfl-left{max-height:calc(100vh - 210px);max-height:calc(100dvh - 210px)}
  #vtfl-right{max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px)}
 }
+
+/* chegar ao fim da lista não arrasta o que está atrás */
+.vtmfcorpo,.vtamwc{overscroll-behavior:contain}

@@ -206,3 +206,12 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .it.arrastando{opacity:.5}
 .it.alvo{outline:2px dashed currentColor;outline-offset:2px}
 .it.sobre{outline-style:solid;filter:brightness(1.35)}
+
+/* Ações extras (js/fichas/acoes-extra.js) */
+.ax{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:6px 0}
+.ax>div{flex:1 1 180px;min-width:0}
+.ax small{display:block;opacity:.75}
+.ax>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ax select{max-width:170px;width:auto}
+.axn input{width:4em;margin-left:4px}
+.axmini h4{margin:10px 0 2px}

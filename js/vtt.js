@@ -228,7 +228,7 @@ function vtLigaCanvas(cv){
   if(VT.med){vtEnvia(false,true)}VT.pan=null};
  cv.addEventListener('pointerup',fim);cv.addEventListener('pointercancel',fim);
  cv.addEventListener('dblclick',e=>{const t=vtHit(vtPt(e));if(t&&vtFicha(t)){VT.sel=t.id;VT.mf=t.id;vtPainel();vtMF()}});
- cv.addEventListener('dragover',e=>{if(VT.gm||!VT.cid){e.preventDefault();cv.classList.add('vtdrop')}});cv.addEventListener('dragleave',()=>cv.classList.remove('vtdrop'));
+ cv.addEventListener('dragover',e=>{if(VT.gm||!VT.cid||e.dataTransfer.types.includes('application/x-emg')){e.preventDefault();cv.classList.add('vtdrop')}});cv.addEventListener('dragleave',()=>cv.classList.remove('vtdrop'));
  cv.addEventListener('drop',e=>{cv.classList.remove('vtdrop');const g=e.dataTransfer.getData('text/plain')||'';
   if(g.startsWith('emg:')){e.preventDefault();const t=vtHit(vtPt(e));if(t)EMG.escolher([t],g.slice(4));else toast('Solte o efeito em cima de um token.');return}
   if(!(VT.gm||!VT.cid))return;e.preventDefault();const s=e.dataTransfer.getData('text/plain')||'',fl=e.dataTransfer.files&&e.dataTransfer.files[0];
@@ -527,6 +527,8 @@ function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGm
  const a=b.querySelector('.atual');if(a&&VT.ultT!=I.t){VT.ultT=I.t;try{a.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
  vtDraw()}
 
+/* ordem das janelas flutuantes (mini-fichas de personagem e de ameaça) */
+let vtZ=20;window.vtTopo=()=>++vtZ;
 /* ---------- mini-ficha ---------- */
 const vtLb=s=>String(s||'').replace(/[:;#]/g,'').slice(0,40);
 const vtOb=s=>String(s||'').replace(/[:;#]/g,'').trim().slice(0,400);
@@ -539,12 +541,12 @@ function vtRola(t,f,tipo,k,ad){ad=ad===true?'atq':(!ad||ad===false)?'ambos':ad;i
  else{w=d.atq[k];if(!w)return;if(window.VX&&VX.efxArma)w=VX.efxArma(t,f,w);if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}lab=vtLb(w.n);mod=w.bAtq}
  const cm=window.VX&&VX.condMod?VX.condMod(t,tipo,k,d,w):{v:0,n:[]},em=window.VX&&VX.efxMod?VX.efxMod(t,f,tipo,k,d,w):{v:0,dano:0,n:[]};mod+=cm.v+em.v;   // penalidades das condições do token
  const go=o=>{o=o||{};const ad2=o.ad||ad;if(w)w=rmAjusta(w,o);const ob=[vtOb(o.obs),o.max?'valor máximo':'',cm.n.length?vtOb('condições: '+cm.n.join(', ')):'',em.n.length?vtOb('efeitos: '+em.n.join(', ')):''].filter(Boolean).join(', '),md=o.modo||rmodo();
-  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF&&ad2!='atq'?' ; '+rmDanoVTT(w.danoF,o.dbonus,em.dano?(em.dano>0?'+':'')+em.dano:'',o.xd):'');
-  if(ad2=='dano'&&w&&w.danoF)tx=`${n} — ${lab} (dano): ${w.danoF}${o.dbonus||''}${o.xd||''}${em.dano?(em.dano>0?'+':'')+em.dano:''}`+(ob?` # ${ob}`:'');
+  let tx=`${n} — ${lab}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${vtSg(mod)}${o.bonus||''}`+(w?` ca${w.critA} x${w.critM}`:'')+(ob?` # ${ob}`:'')+(w&&w.danoF&&ad2!='atq'?' ; '+rmDanoVTT(w.danoF,o.dbonus,em.dano?(em.dano>0?'+':'')+em.dano:'',o.xd,o):'');
+  if(ad2=='dano'&&w&&w.danoF)tx=`${n} — ${lab} (dano): ${rmRR(w.danoF,o.rr)}${o.dbonus||''}${o.xd||''}${em.dano?(em.dano>0?'+':'')+em.dano:''}`+(ob?` # ${ob}`:'');
   if(o.max)tx=rmMaxTxt(tx);   /* 🎯 valor máximo: cada dado vira seu maior resultado */
   if(typeof chRodar=='function'){chRodar(tx,undefined,undefined,{modo:md=='v'||md=='d'?md:'n'});toast('🎲 Rolagem enviada ao chat (botão “Mesa”)')}};
- rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,adSeg:tipo=='atq'&&!!w&&!!w.danoF,ad:ad,run:go,f,semCusto:!vtFichaEd(f),tab:w?{tipo:'atqdano',w,chave:'atq:'+w.id,chaveD:'dano:'+w.id}:{tipo:'teste',sk:tipo=='per'?k:'',chave:tipo=='per'?k:'Teste de '+lab,nome:lab},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
-const VT_TABS=[['res','🎯 Resumo'],['tok','🎭 Token'],['pod','💠 Poderes'],['mag','✨ Magias'],['mac','🎲 Macros'],['inv','🎒 Itens'],['fab','🔨 Fabricar'],['aut','⚙️ Auto']];
+ rmPedir({titulo:(tipo=='atq'?'Ataque: ':tipo=='atr'?'Teste de ':'')+(w?w.n:lab),base:'1d20'+vtSg(mod),d20:true,dbase:w&&w.danoF?w.danoF:undefined,adSeg:tipo=='atq'&&!!w&&!!w.danoF,ad:ad,run:go,f,semCusto:!vtFichaEd(f),tab:w?{tipo:'atqdano',vtt:true,w,chave:'atq:'+w.id,chaveD:'dano:'+w.id}:{tipo:'teste',vtt:true,sk:tipo=='per'?k:'',chave:tipo=='per'?k:'Teste de '+lab,nome:lab},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
+const VT_TABS=[['res','🎯 Resumo'],['sit','🌀 Situacionais'],['tok','🎭 Token'],['pod','💠 Poderes'],['mag','✨ Magias'],['mac','🎲 Macros'],['inv','🎒 Itens'],['fab','🔨 Fabricar'],['aut','⚙️ Auto']];
 const vtAz=(a,b)=>String(a).localeCompare(String(b),'pt'),vtTx=(s,n)=>{s=String(s||'');return esc(s.length>n?s.slice(0,n)+'…':s)};
 /* “pasta” dentro da mini-ficha: grupo recolhível (lembra aberto/fechado) */
 const vtPst=(k,nome,n,corpo)=>`<details class="vtpst" data-vtpk="${esc(k)}"${VT.ui.ab[k]===false?'':' open'}><summary>📁 ${esc(nome)} <small>${n}</small></summary>${corpo}</details>`;
@@ -584,7 +586,7 @@ function vtTokCampos(t){const pd=vtPode(t),dis=pd?'':' disabled',ed=VT.gm||!VT.c
 function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(t);if(!f||(t.oculto&&!VT.gm&&VT.cid)){w.hidden=true;return}
  if(soft&&w.contains(document.activeElement)&&document.activeElement.matches('input'))return;
  let d;try{d=derive(f)}catch(e){w.hidden=true;return}const ex=a=>window.VX&&VX.efxSoma?VX.efxSoma(t,f,a):0,ed=vtFichaEd(f),dis=ed?'':' disabled',tdis=vtPode(t)?'':' disabled',U=VT.ui,cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
- const tab=VT_TABS.some(x=>x[0]==U.mfTab)?U.mfTab:'res',cnt={pod:(f.pod||[]).length,mag:(f.mag||[]).length,mac:(f.macros||[]).length,inv:(f.inv||[]).length};
+ const tab=VT_TABS.some(x=>x[0]==U.mfTab)?U.mfTab:'res',cnt={pod:(f.pod||[]).length,mag:(f.mag||[]).length,mac:(f.macros||[]).length,inv:(f.inv||[]).length,sit:window.EMG?(EMG.miniHTML(t,f).match(/class="emg[ "]/g)||[]).length:0};
  let corpo;
  if(tab=='res')corpo=`<div class="vtg"><label>PV <small>/ ${d.pvMax+ex('pv')}</small><input data-vtmf="pv" type="number" value="${vtN(f.pv.v,0)}"${dis}></label><label>PM <small>/ ${d.pmMax+ex('pm')}</small><input data-vtmf="pm" type="number" value="${vtN(f.pm.v,0)}"${dis}></label>
  <label class="vttl">PV temp.<input data-vtmf="pvt" type="number" min="0" value="${vtN(f.pv.t,0)}"${dis}></label><label class="vttl">PM temp.<input data-vtmf="pmt" type="number" min="0" value="${vtN(f.pm.t,0)}"${dis}></label></div>${vtCtHTML(f,ed)}
@@ -592,8 +594,9 @@ function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.t
  <div class="vtbt"><button data-vtb="dano"${tdis}>💥 Dano</button><button data-vtb="cura"${tdis}>💚 Cura</button></div>
  <div class="vtstat"><span>🛡 Defesa <b>${d.def}</b></span><span>👟 Desl. <b>${vtDesl(f,d)} m</b></span><span>✨ CD <b>${d.cd+ex('cd')}</b></span>${vtCdsHTML(f,d,ex('cd'))}<span>RD <b>${d.rd}</b>${rdtTxt(d)?` <small>+ ${esc(rdtTxt(d))}</small>`:''}</span></div>
  <div class="vtatr">${ATR.map(([k,n,s])=>`<button data-vtb="mf-atr" data-k="${k}" title="Rolar ${n}">${s}<b>${vtSg(d.atr[k])}</b></button>`).join('')}</div>
- ${(d.atq||[]).length?`<div class="vtat">${d.atq.map((a,i)=>`<div><span><b>${esc(a.n||'Ataque')}</b><small>${vtSg(a.bAtq)} · ${esc(a.danoF||'—')} · ${a.critA}${a.critA<20?'-20':''}/x${a.critM}</small></span><button data-vtb="mf-atq" data-k="${i}" title="Rolar ataque e dano">🎲</button></div>`).join('')}</div>`:''}
+ ${(d.atq||[]).length?`<div class="vtat">${d.atq.map((a,i)=>`<div><span><b>${esc(a.n||'Ataque')}</b><small>${vtSg(a.bAtq)} · ${esc(a.danoF||'—')} · ${a.critA}${a.critA<20?'-20':''}/x${a.critM}</small></span><button data-vtb="mf-atq" data-k="${i}" title="Rolar ataque e dano">🎲</button></div>`).join('')}</div>`:''}${typeof AX=='object'?AX.mini(f):''}
  <details class="vtpst" data-vtpk="res:per"${U.ab['res:per']===false?'':' open'}><summary>📁 Perícias</summary><div class="vtper">${PER.filter(p=>d.sk[p[0]]).map(p=>`<button data-vtb="mf-per" data-k="${p[0]}" class="${d.sk[p[0]].tr?'tr':''}">${esc(p[1])}<b>${vtSg(d.sk[p[0]].tot)}</b></button>`).join('')}</div></details>`;
+ else if(tab=='sit')corpo=(window.EMG&&EMG.miniHTML(t,f))||'<p class="mut">Nenhum efeito situacional para este personagem agora.</p>';
  else if(tab=='tok')corpo=vtTokCampos(t);
  else if(tab=='fab'){let h='';try{h=fabHTML(f,d)}catch(err){h='<p class="mut">Não foi possível abrir a fabricação: '+esc(err.message)+'</p>'}corpo=`<div class="vtfab">${h}</div>`}
  else if(tab=='aut'){let h='';try{h=autHTML(f,d)}catch(err){h='<p class="mut">Não foi possível abrir a automação: '+esc(err.message)+'</p>'}corpo=`<div class="vtfab vtaut">${h}</div>`}
@@ -814,7 +817,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
  <div id="vtcen" class="vtfaixa" hidden></div>
  <div id="vtmapb" class="vtfaixa" hidden></div>
  <div class="vtbody"><canvas id="vtcv"></canvas>
-  <div id="vtmf" hidden><div id="vtmfc"></div><span class="vtrsz vtrsz-se" data-vtrsz="mf" title="Clique, segure e arraste para redimensionar a mini-ficha"></span></div>
+  <div id="vtmf" class="vtmfjan" hidden><div id="vtmfc" class="vtmfcorpo"></div><span class="vtrsz vtrsz-se" data-vtrsz="mf" title="Clique, segure e arraste para redimensionar a mini-ficha"></span></div>
   <button id="vtpabre" data-vtb="painel" title="Abrir o painel lateral" hidden>«</button>
   <aside id="vtpan"><span class="vtrsz vtrsz-l" data-vtrsz="pan" title="Clique, segure e arraste para mudar a largura do painel"></span><div id="vtpanc"></div></aside></div>
  <div class="vtdica">Roda do mouse = zoom · arraste o fundo (ou botão do meio/direito/Espaço) = mover o mapa · duplo clique no token = mini-ficha · arraste uma ficha da bandeja para o mapa (ou clique duas vezes nela) · Ctrl+roda sobre a mini-ficha = tamanho da letra · Esc = apagar a medida · Del = remover token · F = virar token · alça amarela = tamanho · M = mover mapas</div>

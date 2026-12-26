@@ -115,10 +115,11 @@ function mjModelo(L){const f=MJ.f,p=MJ.p,D=derive(f),M=MJ.M;
  const on=mods.filter(m=>m.on),ax=window.MJX?MJX.apx(p,M):0;
  if(ax)mods.push({n:'PM só para aprimoramentos',on:true,v:-ax,cd:0,dice:'',lim:0});
  const m2={...M,mods,extra:L.extra,flat:0,half:M.half||on.some(m=>m.half)};
- const mm=magModel({calc:{m:m2},mag:f.mag},D);
+ const mm=magModel({calc:{m:m2},mag:f.mag,pod:f.pod,classes:f.classes,teu:f.teu},D);
  /* +N por dado (e “um dado a mais do mesmo tipo”) depois de somar aprimoramentos e extras */
- const pd=on.reduce((a,m)=>a+(m.pd||0),0),md=on.some(m=>m.maisDado);
- mm.L.forEach(l=>{if(md&&!l.cura&&l.dice[0])l.dice.push({...l.dice[0],n:1});
+ const pd=on.reduce((a,m)=>a+(m.pd||0),0),md=on.reduce((a,m)=>a+(+m.maisDado||0),0),cd_=on.reduce((a,m)=>a+(+m.curaDado||0),0),ps=on.reduce((a,m)=>a+(+m.passo||0),0);
+ mm.L.forEach(l=>{const mais=l.cura?cd_:md;if(mais&&l.dice[0])l.dice.push({...l.dice[0],n:mais});
+  if(ps&&!l.cura&&typeof passoDano=='function')l.dice=l.dice.map(d=>{const x=dparse(passoDano('1d'+d.f,ps),D).dice[0];return x?{...d,n:d.n*x.n,f:x.f}:d});
   if(pd)l.flat+=pd*l.dice.reduce((a,d)=>a+d.n,0);
   l.txt=dtxt(l.dice,l.flat);l.st=dstat(l.dice,l.flat)});
  mm.caos=on.some(m=>m.caos);

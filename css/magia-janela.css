@@ -60,3 +60,44 @@ html[data-theme=light] .mjt .mjpm{color:#1a5fc4}
 
 .mjnota{display:block;margin-top:2px;font:500 10.5px var(--fm);color:var(--mut)}
 .mjsits{display:grid;gap:6px;margin:0 0 12px}.mjsits small{color:var(--mut);font-weight:500}
+
+/* ---- versão compacta ---- */
+#magjan{width:min(500px,calc(100% - 16px));max-height:min(86vh,640px);font-size:12px}
+#magjan .topo{padding:8px 12px 6px}
+#magjan h2{font-size:15px}
+#magjan .rmbase{margin-top:2px;font-size:10.5px}
+#magjan>*:not(.topo){margin-left:10px;margin-right:10px;max-width:calc(100% - 20px)}
+#magjan .mjt{font-size:11.5px}
+#magjan .mjt th,#magjan .mjt td{padding:2px 6px}
+#magjan .mjt button{padding:0 7px;min-height:0;line-height:20px;font-size:12px}
+#magjan select{padding:3px 8px;font-size:11.5px}
+#magjan .fld{margin-bottom:3px;font-size:10.5px}
+#magjan input[type=text],#magjan input[type=number]{padding:3px 7px;font-size:12px}
+#magjan input[type=checkbox]{width:13px;height:13px}
+#magjan .rmck{margin:0 0 3px;font-size:11.5px}
+#magjan .rmchips{margin-top:3px;gap:3px}
+#magjan .rmchips button{padding:1px 7px;font-size:10.5px}
+#magjan .rmprev{margin-top:6px;padding:5px 8px;border-radius:9px}
+#magjan .acoes{padding:6px 0 8px}
+#magjan .acoes button,#magjan .mjacoes button.pri{padding:5px 14px;font-size:12.5px}
+
+/* parte de baixo compacta: situações, observação, resumo do custo e botões */
+#magjan .mjsec{margin-top:8px;margin-bottom:3px;font-size:10.5px}
+#magjan .mjchecks{gap:4px 12px;margin-top:7px;margin-bottom:2px}
+#magjan .mjck2{font-size:11px;line-height:1.3}
+#magjan .mjsits{gap:2px;margin-bottom:6px}
+#magjan .rmprev{margin-top:4px;font-size:11px}
+#magjan .rmprev .ct{margin:0 0 3px;font-size:11px}
+#magjan .rmprev .ct th,#magjan .rmprev .ct td{padding:1px 4px}
+#magjan .rmprev .ct tr.tt th,#magjan .rmprev .ct tr.tt td{font-size:12.5px;padding-top:2px}
+#magjan .rmprev .mut2{display:block;font-size:10.5px}
+#magjan .lim{margin:3px 0 0;padding:2px 7px;font-size:10.5px;line-height:1.35}
+#magjan>.acoes{margin:6px 0 0;max-width:100%;padding:6px 10px;border-top:1px solid var(--line);z-index:3}
+#magjan .acoes button,#magjan .mjacoes button.pri{padding:3px 12px;font-size:12px}
+#magjan .mjsec small{font-size:10px;line-height:1.25}
+#magjan label.fld:has(#mj-o){font-size:10px;margin-top:4px}
+#magjan label.fld:has(#mj-o) small{display:inline;font-size:10px;text-transform:none;letter-spacing:0}
+#magjan label.fld #mj-o{margin-top:2px}
+#magjan .rmprev .ct td b{font-size:12px}
+#magjan .mjsits small{font-size:10.5px}
+#magjan .fld small{font-size:10px;text-transform:none;letter-spacing:0}

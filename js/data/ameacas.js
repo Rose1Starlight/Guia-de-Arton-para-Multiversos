@@ -299,4 +299,8 @@ it('Osso (recurso natural)',null,REC,402,{},'Matéria-prima de armas. Peças de 
 it('Sucata (recurso natural)',null,REC,402,{},'Partes de golens e outras criaturas artificiais, matéria-prima de engenhocas e itens de metal. Ao fabricar uma engenhoca, pode gastar uma peça de sucata para receber bônus no teste de Ofício conforme o patamar da criatura: veterano +2, campeão +5, lenda +10.'+nota);
 
 it('Lancinante revisado (encanto opcional)',null,'Encantos mágicos (regra opcional)',403,{Requisito:'dilacerante'},'Versão opcional do encanto lancinante (Tormenta20, p. 336) para campanhas mais desafiadoras: a arma inflige ferimentos mortais. Quando faz um acerto crítico, o bônus em dano fornecido pelo encanto dilacerante também é multiplicado. Por exemplo, um machado de batalha lancinante causa +30 pontos de dano em um acerto crítico. Pré-requisito: dilacerante.');
+/* ---------- Gema de Força e Coração de Dragão ---------- */
+it('Gema de Força',null,'Equipamento de aventura',396,{},'Peça de certos engenhos da Supremacia Purista, com 1d4 cargas. Segurando a gema, gaste uma ação padrão e 1 carga para criar um domo como o efeito básico da magia Campo de Força. Ao lançar essa magia, você também pode empunhar a gema e gastar 1 carga para reduzir o custo em 2 PM. Não pode ser fabricada: é encontrada nos destroços de corcéis e carruagens de comando.');
+if(!CATx.pod.some(x=>x.n==='Coração de Dragão'))CATx.pod.push({n:'Coração de Dragão',t:'geral',s:'Destino',e:'',c:0,d:'Você recebe +2 PV e +2 PM. Para o seu limite de parceiros, um dragão jovem conta como um único parceiro. Pré-requisitos: Car 2, 3º nível de personagem.',f:pg(67),au:[{alvo:'pv',v:2},{alvo:'pm',v:2}]});
+
 })();

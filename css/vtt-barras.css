@@ -73,7 +73,7 @@
  /* painel lateral: ao lado da barra direita, altura toda */
  #vtt.vtfl #vtpan{right:var(--vt-r,78px);top:70px;bottom:12px;margin:0;z-index:4}
  /* janelas: acima das faixas, abrindo abaixo delas */
- #vtt.vtfl #vtmf{left:var(--vt-l,76px);top:var(--vt-t,72px);z-index:7;max-height:calc(100% - var(--vt-t,72px) - var(--vt-b,12px) - 4px)}
+ #vtt.vtfl :is(#vtmf,.vtmfjan){left:var(--vt-l,76px);top:var(--vt-t,72px);z-index:7;max-height:calc(100% - var(--vt-t,72px) - var(--vt-b,12px) - 4px)}
  /* bandeja e barra do token: centradas no espaço livre (entre as barras/painel), sem passar por cima do botão do chat.
     --vt-xl/--vt-xr nunca deixam o espaço livre ficar menor que ~300px (em janelas estreitas as barras laterais podem
     ser sobrepostas), senão a barra do token murchava numa coluna fina com os textos cortados. */

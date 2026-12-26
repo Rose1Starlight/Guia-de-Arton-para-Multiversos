@@ -55,3 +55,9 @@
 .emg.neg{border-color:#ff8c8c;background:#5c1f2a;color:#ffdede}
 .emgesc{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px;border:1px solid #b98cff;background:#1b1430;color:#eadcff;max-width:92vw}
 .emgesc:not([open]){display:none}
+
+/* situacionais na mini-ficha */
+.emgmini{margin:0 0 6px}
+.emgmini>div{display:flex;flex-wrap:wrap;gap:4px}   /* aba própria: mostra todos */
+.emgmini .emg{font:inherit;font-weight:700}
+.emgmini .emg.on{border-style:solid;background:#1f5c3a;border-color:#7ee2a8;color:#e2ffee;cursor:pointer}

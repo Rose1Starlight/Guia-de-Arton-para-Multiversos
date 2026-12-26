@@ -2,7 +2,7 @@
 html.esp body>*:not(#vtt):not(#toast):not(#jkmini):not(#jkbx):not(#jkreo):not(#espmsg2):not(#espana):not(script):not(style):not(link){display:none!important}
 html.esp #vtt .vtferr,html.esp #vtt [data-vtb="novo"],html.esp #vtt #vtfic,html.esp #vtt #vtinib,html.esp #vtt #vtcenb,html.esp #vtt #vtmapbb,html.esp #vtt #vtbandb,html.esp #vtt #vtalc,
 html.esp #vtt #vtpb,html.esp #vtt #vtctx,html.esp #vtt [data-vtb="fechar"],html.esp #vtt #vxmesa,html.esp #vtt #vtpan,html.esp #vtt #vtpabre,html.esp #vtt #vtband,html.esp #vtt #vtcen,html.esp #vtt #vtmapb,
-html.esp #vtt #vtini,html.esp #vtt #vtmf,html.esp #vtt .vamfw,html.esp #vtt .vtamfw,html.esp #vtt .vtmfx,html.esp #vtt .vtdica,html.esp #vtm,html.esp #vtrbp,html.esp #vxprev{display:none!important}
+html.esp #vtt #vtini,html.esp #vtt :is(#vtmf,.vtmfjan),html.esp #vtt .vamfw,html.esp #vtt .vtamfw,html.esp #vtt .vtmfx,html.esp #vtt .vtdica,html.esp #vtm,html.esp #vtrbp,html.esp #vxprev{display:none!important}
 html.esp #vtt .vtbody{grid-template-columns:1fr!important}
 #espana{position:fixed;z-index:99999;min-width:130px;max-width:230px;padding:8px 12px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--ac);box-shadow:var(--sh);display:flex;flex-direction:column;gap:2px;pointer-events:none}
 #espana[hidden]{display:none}

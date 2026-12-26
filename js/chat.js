@@ -176,8 +176,8 @@ function chGastar(arg){let f=chFicha();if(!f)return chLocal([],'Escolha um perso
 const CH_CUSTO_RE=/^(?:(.*?\S)\s+)?((?:[-−–]\s*\d+\s*[a-zà-ÿ_]+[\s,]*)+)$/i;
 function chCustoSep(texto){let f=chFicha();if(!f||!/[-−–]\s*\d+\s*[a-zà-ÿ_]/i.test(String(texto||'')))return null;
  const custo=[],resto=[];
- String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const m=sg.match(CH_CUSTO_RE);
-  if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);if(m[1])resto.push(m[1]);return}}
+ String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const h=sg.indexOf('#'),com=h<0?'':sg.slice(h),m=(h<0?sg:sg.slice(0,h).trim()).match(CH_CUSTO_RE);   /* o que vem depois de # é anotação, não custo */
+  if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);const sobra=[m[1],com].filter(Boolean).join(' ');if(sobra)resto.push(sobra);return}}
   resto.push(sg)});
  if(!custo.length)return null;
  const c={pm:0,pv:0,gc:[]};custo.forEach(x=>{c.pm+=x.pm;c.pv+=x.pv;c.gc.push(...x.gc)});

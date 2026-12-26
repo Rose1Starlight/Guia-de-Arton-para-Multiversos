@@ -183,10 +183,10 @@
   if(w.bloq){toast('⚠️ Espada-Deus: exige 15 níveis em classes com Luta — o ataque erra automaticamente.');return}
   const n=cur(A.hNome?'???':(A.nome||f.nome),11),mod=w.bAtq,lab=cur(w.n,13),alvoN=cur(nomeT(T),10);
   const go=o=>{o=o||{};w=rmAjusta(w,o);const ob=[vtOb(o.obs),o.max?'valor máximo':''].filter(Boolean).join(', '),md=o.modo||rmodo();
-   let tx=`${n} — ${lab} → ${alvoN}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${sg(mod)}${o.bonus||''} ca${w.critA} x${w.critM}`+(ob?` # ${ob}`:'')+(w.danoF?' ; '+rmDanoVTT(w.danoF,o.dbonus,'',o.xd):'');
+   let tx=`${n} — ${lab} → ${alvoN}: ${o.pool?o.pool.n+'d20'+o.pool.r:'1d20'}${sg(mod)}${o.bonus||''} ca${w.critA} x${w.critM}`+(ob?` # ${ob}`:'')+(w.danoF?' ; '+rmDanoVTT(w.danoF,o.dbonus,'',o.xd,o):'');
    if(o.max&&typeof rmMaxTxt=='function')tx=rmMaxTxt(tx);
    executaAtaque(tx,md,A,T,w,o.max)};
-  rmPedir({titulo:'Ataque: '+w.n+' → '+nomeT(T),base:'1d20'+sg(mod),d20:true,dbase:w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),tab:{tipo:'atqdano',w,chave:'atq:'+w.id,chaveD:'dano:'+w.id,sem:['Ataque Furtivo']},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
+  rmPedir({titulo:'Ataque: '+w.n+' → '+nomeT(T),base:'1d20'+sg(mod),d20:true,dbase:w.danoF?w.danoF:undefined,run:go,f,semCusto:!vtFichaEd(f),tab:{tipo:'atqdano',de:A,alvo:T,w,chave:'atq:'+w.id,chaveD:'dano:'+w.id,sem:['Ataque Furtivo']},depois:()=>{vtSync();VT.mfH='';vtMF()}})}
  function executaAtaque(tx,md,A,T,w,max){
   const F=window.VX&&VX.furt?VX.furt.antes(A,T,w):null;
   if(F&&F.atk)tx=tx.replace(/ ca(\d+) x/,`+${F.atk} ca$1 x`);
@@ -206,7 +206,7 @@
    const danos=ps.slice(1),soma=danos.reduce((a,p)=>a+(+p.total||0),0);
    if(danos.length){
     const u=danos[danos.length-1];
-    u.ac={k:'dano',t:T.id,n:alvoT,v:Math.max(0,soma),tp:w.tdano||''};
+    u.ac={k:'dano',t:T.id,n:alvoT,v:Math.max(0,soma),tp:w.tdano||'',ig:rmIgTx(u.titulo+' '+u.detalhe)};
     if(danos.length>1)u.detalhe=(u.detalhe?u.detalhe+' · ':'')+'soma das partes de dano: '+soma}}
   publica(ps)}
  window.vtmAtaque=ataque;
@@ -308,10 +308,12 @@ function rdDe(id,ac){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha
  R.ger=Math.max(0,Math.floor((+d.rd||0)+ef('rd')));
  const c=[0];if(k)c.push((T[k]||0)+ef('rd:'+k));if(ac&&(ac.mg||k=='magico'))c.push((T.magico||0)+ef('rd:magico'));
  R.tip=Math.max(0,Math.floor(Math.max(...c)));R.tot=R.ger+R.tip;return R}
+ /* desconta da RD o que o ataque ignora (Punhos de Adamante, Romper Resistências, Golpe Demolidor) */
+ const rdIg=(R,ig)=>{R.ign=Math.min(R.tot,ig||0);R.tot-=R.ign;return R};
  window.vtmChatBtns=function(ac,m,i){
   if(!ac||ac.k!='dano')return '';
-  const key=(m.id||'x')+':'+i,ap=VM.aplicados.has(key),v=+ac.v||0,R=rdDe(ac.t,ac),rd=R.tot;
-  const b=(a,tx,ti)=>`<button class="vtm-cb${ap?' ok':''}" data-vtma="${a}" data-t="${esc(ac.t)}" data-v="${v}" data-tp="${esc(ac.tp||'')}" data-mg="${ac.mg?1:0}" data-k="${esc(key)}" title="${esc(ti)}">${tx}</button>`;
+  const key=(m.id||'x')+':'+i,ap=VM.aplicados.has(key),v=+ac.v||0,R=rdIg(rdDe(ac.t,ac),ac.ig),rd=R.tot;
+  const b=(a,tx,ti)=>`<button class="vtm-cb${ap?' ok':''}" data-vtma="${a}" data-t="${esc(ac.t)}" data-v="${v}" data-tp="${esc(ac.tp||'')}" data-mg="${ac.mg?1:0}" data-ig="${+ac.ig||0}" data-k="${esc(key)}" title="${esc(ti)}">${tx}</button>`;
   return `<div class="vtm-cbs"><span class="vtm-alvo">🎯 ${esc(ac.n||'alvo')}</span>${b('dano',`💥 −${v}`,'Aplica o dano (PV temporário primeiro)')}${b('meio',`½ −${Math.floor(v/2)}`,'Metade do dano (ex.: teste de resistência)')}${rd?b('rd',`🛡 −${Math.max(0,v-rd)}`,`Desconta RD ${rd} do alvo (geral ${R.ger}${R.tip?` + do tipo ${R.tip}`:''})`):''}${b('cura',`✚ +${v}`,'Cura esse valor')}${ap?'<small class="vtm-ap">✔ aplicado</small>':''}</div>`};
  document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-vtma]');if(!b)return;
@@ -321,7 +323,7 @@ function rdDe(id,ac){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha
   let ok=false;
   if(a=='dano')ok=pvMuda(id,v,'dano');
   else if(a=='meio')ok=pvMuda(id,Math.floor(v/2),'dano','metade');
-  else if(a=='rd'){const R=rdDe(id,{tp:b.dataset.tp,mg:b.dataset.mg=='1'});ok=pvMuda(id,Math.max(0,v-R.tot),'dano','RD '+R.tot+(R.tip?' = geral '+R.ger+' + tipo '+R.tip:''))}
+  else if(a=='rd'){const R=rdIg(rdDe(id,{tp:b.dataset.tp,mg:b.dataset.mg=='1'}),+b.dataset.ig);ok=pvMuda(id,Math.max(0,v-R.tot),'dano','RD '+R.tot+(R.tip?' = geral '+R.ger+' + tipo '+R.tip:'')+(R.ign?', ignorou '+R.ign:''))}
   else if(a=='cura')ok=pvMuda(id,v,'cura');
   if(ok){VM.aplicados.add(k);if(typeof chRender=='function')chRender()}});
  /* ---------- 💀 / 💚 em CADA resultado de rolagem do chat: aplica o valor no token SELECIONADO ----------
@@ -333,10 +335,10 @@ function rdDe(id,ac){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha
   if(!p||/^(💥|✚)/.test(p.titulo||''))return '';
   const s=String(p.total==null?'':p.total).replace(/[−–]/g,'-').trim();if(!/^-?\d+$/.test(s))return '';
   const v=parseInt(s,10);if(!(v>0))return '';
-  return `<span class="vtm-rb"><button type="button" data-vtrb="d" data-v="${v}" title="Aplicar ${v} como DANO no token selecionado (escolhe o tipo de dano) — com vários tokens marcados (Shift + clique), vale para todos" aria-label="Aplicar como dano">💀</button><button type="button" data-vtrb="c" data-v="${v}" title="Curar ${v} PV no token selecionado — com vários tokens marcados (Shift + clique), cura todos" aria-label="Aplicar como cura">💚</button></span>`};
+  return `<span class="vtm-rb"><button type="button" data-vtrb="d" data-v="${v}" data-ig="${typeof rmIgTx=='function'?rmIgTx(p.titulo+' '+p.detalhe):0}" title="Aplicar ${v} como DANO no token selecionado (escolhe o tipo de dano) — com vários tokens marcados (Shift + clique), vale para todos" aria-label="Aplicar como dano">💀</button><button type="button" data-vtrb="c" data-v="${v}" title="Curar ${v} PV no token selecionado — com vários tokens marcados (Shift + clique), cura todos" aria-label="Aplicar como cura">💚</button></span>`};
  function rbFecha(){const e=document.getElementById('vtrbp');if(e)e.remove()}
  function rbQuadro(t,v,bt){
-  rbFecha();const L=Array.isArray(t)?t:[t],multi=L.length>1,S=rbLer(),tipos=(typeof RDT!='undefined'?RDT:[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido'],['luz','Luz'],['trevas','Trevas'],['essencia','Essência'],['psiq','Psíquico'],['magico','Mágico']]);
+  rbFecha();const ig=+bt.dataset.ig||0,L=Array.isArray(t)?t:[t],multi=L.length>1,S=rbLer(),tipos=(typeof RDT!='undefined'?RDT:[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido'],['luz','Luz'],['trevas','Trevas'],['essencia','Essência'],['psiq','Psíquico'],['magico','Mágico']]);
   const d=document.createElement('div');d.id='vtrbp';d.className='vtm-rbp';d.setAttribute('role','dialog');
   d.innerHTML=`<div class="vtm-tit">💀 Dano em <b>${multi?L.length+' tokens':esc(nomeT(L[0]))}</b></div>
    ${multi?`<div class="vtm-rbm">${L.map(x=>esc(nomeT(x))).join(', ')}</div>`:''}
@@ -347,15 +349,15 @@ function rdDe(id,ac){const t=VT.tokens&&VT.tokens.find(x=>x.id==id),f=t&&vtFicha
    <div class="vtm-rbb"><button type="button" class="pri" data-rb="ap">💥 Aplicar</button><button type="button" data-rb="meio" title="Metade do valor (ex.: teste de resistência), depois a RD">½ Metade</button><button type="button" data-rb="x">Cancelar</button></div>`;
   document.body.appendChild(d);
   const q=k=>d.querySelector(k),rdLinhas=()=>{const n=q('#rbt').value,mg=n=='Mágico',usaRd=q('#rbr').checked,v0=Math.max(0,Math.floor(+q('#rbv').value||0));
-    return L.map(x=>{const R=rdDe(x.id,{tp:n,mg}),sofre=usaRd?Math.max(0,v0-R.tot):v0;
-      return `<div class="rbl">${esc(nomeT(x))}: RD <b>${R.tot}</b>${R.tip?` <small>(geral ${R.ger} + tipo ${R.tip})</small>`:''}${R.ex?` <small>(exceção: /${esc(R.ex)})</small>`:''} → sofre <b>${sofre}</b></div>`}).join('')},
+    return L.map(x=>{const R=rdIg(rdDe(x.id,{tp:n,mg}),ig),sofre=usaRd?Math.max(0,v0-R.tot):v0;
+      return `<div class="rbl">${esc(nomeT(x))}: RD <b>${R.tot}</b>${R.tip?` <small>(geral ${R.ger} + tipo ${R.tip})</small>`:''}${R.ex?` <small>(exceção: /${esc(R.ex)})</small>`:''}${R.ign?` <small>(ignorando ${R.ign})</small>`:''} → sofre <b>${sofre}</b></div>`}).join('')},
    rdTx=()=>{q('#rbrl').innerHTML=rdLinhas();q('#rbrv').textContent=''};
   rdTx();q('#rbt').onchange=rdTx;q('#rbv').oninput=rdTx;q('#rbr').onchange=rdTx;
   const r=bt.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
   d.style.left=Math.max(6,Math.min(r.left-w+r.width,innerWidth-w-6))+'px';d.style.top=Math.max(6,Math.min(r.bottom+6,innerHeight-h-6))+'px';
   const aplica=meio=>{const v0=Math.max(0,Math.floor(+q('#rbv').value||0)),tp=q('#rbt').value,usaRd=q('#rbr').checked,col=[];let ok=0,tot=0;
    rbGrava({tp,rd:usaRd});
-   L.forEach(x=>{let n=v0;const R=rdDe(x.id,{tp,mg:tp=='Mágico'}),ex=[];
+   L.forEach(x=>{let n=v0;const R=rdIg(rdDe(x.id,{tp,mg:tp=='Mágico'}),ig),ex=[];
     if(tp)ex.push(tp.toLowerCase());if(meio){n=Math.floor(n/2);ex.push('metade')}
     if(usaRd&&R.tot){n=Math.max(0,n-R.tot);ex.push('RD '+R.tot)}
     if(pvMuda(x.id,n,'dano',ex.join(', '),col)){ok++;tot=n}});

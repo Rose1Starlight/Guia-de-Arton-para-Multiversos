@@ -11,7 +11,10 @@
 (function(){
  if(typeof vtMF!='function'||typeof VT=='undefined')return;
  const orig=window.vtMF,MAX=5,EX=[],UIK=['mfW','mfH','mfFs','mfMin','mfTab'],EVT=['pointerdown','click','dblclick','input','change','toggle','wheel','focusin','keydown','drop'];
- let cur=null,Pst=null,stash=[],tmr=0,last=null,z=20;
+ let cur=null,Pst=null,stash=[],tmr=0,last=null,press=false;
+ /* ordem das janelas: contador único para personagem e ameaça (a última aberta/clicada fica na frente) */
+ if(!window.vtTopo){let n=20;window.vtTopo=()=>++n}   /* funciona mesmo se o vtt.js do cache for o antigo */
+ const topo=()=>window.vtTopo();
  const prim=()=>document.querySelector('#vtmf:not(.vtmfx)');
  const uiGet=()=>{const o={};UIK.forEach(k=>o[k]=VT.ui[k]);return o};
  const uiSet=o=>UIK.forEach(k=>{if(o[k]===undefined)delete VT.ui[k];else VT.ui[k]=o[k]});
@@ -44,23 +47,44 @@
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return true}
 
+ /* põe a janela principal (a ficha recém-aberta) num lugar livre ao lado das outras; sem espaço, em cascata */
+ function arruma(pw){
+  if(innerWidth<=760||!EX.length)return;   /* celular: a mini-ficha ocupa a largura toda */
+  const pai=pw.parentElement.getBoundingClientRect(),W=pw.offsetWidth;
+  const pan=document.getElementById('vtpan'),pn=pan&&pan.getBoundingClientRect();
+  const fim=(pn&&pn.width&&pn.left>pai.left+pai.width/2?pn.left-pai.left:pai.width)-70;   /* não cobre o painel nem a barra da direita */
+  const R=EX.filter(x=>!x.el.hidden).map(x=>{const r=x.el.getBoundingClientRect();return {l:r.left-pai.left,r:r.right-pai.left,t:r.top-pai.top}});
+  if(!R.length)return;
+  const t=R[R.length-1].t,xs=[...R.map(a=>a.r+8),...R.map(a=>a.l-W-8)];
+  let x=xs.find(v=>v>=60&&v+W<=fim&&R.every(a=>v>=a.r||v+W<=a.l)),y=t;
+  if(x===undefined){const u=R[R.length-1];x=Math.max(0,Math.min(u.l+36,pai.width-W));y=Math.min(u.t+36,Math.max(0,pai.height-200))}
+  pw.style.left=x+'px';pw.style.top=y+'px';pw.style.maxHeight=Math.max(120,pai.height-y-8)+'px'}
+
  function spin(prev){
   const pw=prim();if(!pw)return;
   const ja=EX.find(x=>x.mf==VT.mf);if(ja)dispose(ja);   /* o token pedido já estava numa janela extra: ela "volta" para a principal */
   const el=pw.cloneNode(true);el.classList.add('vtmfx');el.hidden=false;
-  const r=pw.getBoundingClientRect(),pr=pw.parentElement.getBoundingClientRect(),n=EX.length+1;
-  el.style.left=Math.max(0,Math.min(r.left-pr.left+28*n,pr.width-120))+'px';el.style.top=Math.max(0,Math.min(r.top-pr.top+28*n,pr.height-60))+'px';el.style.zIndex=++z;
+  const r=pw.getBoundingClientRect(),pr=pw.parentElement.getBoundingClientRect();
+  el.style.left=(r.left-pr.left)+'px';el.style.top=(r.top-pr.top)+'px';el.style.zIndex=topo();   /* a anterior fica onde estava */
   pw.parentElement.appendChild(el);
   const x={el,mf:prev,h:VT.mfH,q:VT.mfQ,ui:uiGet()};
   EVT.forEach(t=>el.addEventListener(t,e=>{
-   if(t=='pointerdown'){el.style.zIndex=++z;if(e.target.closest&&e.target.closest('[data-vtrsz]')&&resize(x,e))return}
-   enter(x);clearTimeout(tmr);tmr=setTimeout(leave,0)},{capture:true,passive:t!='wheel'?true:false}));
-  EX.push(x);if(EX.length>MAX)dispose(EX[0])}
+   if(t=='wheel'&&!e.ctrlKey)return;
+   if(t=='pointerdown'){el.style.zIndex=topo();if(e.target.closest&&e.target.closest('[data-vtrsz]')&&resize(x,e))return}
+   enter(x);clearTimeout(tmr);
+   if(t=='pointerdown'){press=true;
+    const solta=()=>{press=false;removeEventListener('pointerup',solta,true);removeEventListener('pointercancel',solta,true);removeEventListener('dragend',solta,true);tmr=setTimeout(leave,0)};
+    addEventListener('pointerup',solta,true);addEventListener('pointercancel',solta,true);addEventListener('dragend',solta,true)}
+   else if(!press)tmr=setTimeout(leave,0)},{capture:true,passive:t!='wheel'?true:false}));
+  EX.push(x);if(EX.length>MAX)dispose(EX[0]);
+  arruma(pw)}
 
  window.vtMF=function(soft){
   if(cur){orig(soft);return}   /* dentro de uma janela extra: só ela */
   for(let i=EX.length-1;i>=0;i--)if(!EX[i].el.isConnected)EX.splice(i,1);
   const pw=prim();
+  if(pw&&!pw._topo){pw._topo=1;pw.addEventListener('pointerdown',()=>{pw.style.zIndex=topo()},true)}
+  if(pw&&VT.mf&&VT.mf!==last)pw.style.zIndex=topo();
   if(pw&&VT.mf&&last&&VT.mf!==last&&!pw.hidden){const tk=VT.tokens.find(t=>t.id==last);if(tk&&typeof vtFicha=='function'&&vtFicha(tk))spin(last)}
   orig(soft);
   last=pw&&!pw.hidden&&VT.mf?VT.mf:null;

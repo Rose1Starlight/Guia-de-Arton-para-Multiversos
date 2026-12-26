@@ -150,5 +150,5 @@ function miniAtaque(t,k){
  if(!cond(t)&&!cond(T)&&!nivLadino(ficha(t)))return false;
  window.vtmAtaque(t,T,k);return true}
 
-VX.furt={antes,depois,itens,abre,revela,miniAtaque};
+VX.furt={quad,flanqueia,antes,depois,itens,abre,revela,miniAtaque};
 })();

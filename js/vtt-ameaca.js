@@ -145,7 +145,8 @@
  /* várias mini-fichas de ameaça ao mesmo tempo: cada janela (.vtamfw) guarda o seu token (_tid), o tesouro sorteado (_tes) e a sua posição/tamanho (_sf).
     A 1ª janela usa VT.ui.amf (lembrada entre sessões); as outras começam em cascata. */
  const SF=VT.ui.amf=Object.assign({x:130,y:80,w:430,h:0,min:false},VT.ui.amf&&typeof VT.ui.amf=='object'?VT.ui.amf:{});
- const MAXMF=6;let zMF=9;
+ if(!window.vtTopo){let n=20;window.vtTopo=()=>++n}
+ const MAXMF=6;
  const wins=()=>[...document.querySelectorAll('.vtamfw')];
  const tokMF=w=>VT.tokens.find(x=>x.id==(w&&w._tid))||null;
  function aplicaMF(w){if(!w||!w.parentElement)return;const S=w._sf,pr=w.parentElement.getBoundingClientRect();if(!pr.width||!pr.height)return;
@@ -163,7 +164,7 @@
   ['keydown','keyup'].forEach(k=>w.addEventListener(k,e=>e.stopPropagation()));
   const salva=()=>{if(w._sf===SF)salvaUI()};
   w.addEventListener('pointerdown',e=>{
-   w.style.zIndex=++zMF;
+   w.style.zIndex=window.vtTopo();
    if(e.target.closest('.vtamfz')){e.preventDefault();const x0=e.clientX,y0=e.clientY,W0=w.offsetWidth,H0=w.offsetHeight;
     const mv=ev=>{w._sf.w=W0+ev.clientX-x0;w._sf.h=H0+ev.clientY-y0;w._sf.min=false;aplicaMF(w)},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);salva()};
     addEventListener('pointermove',mv);addEventListener('pointerup',up);return}
@@ -178,7 +179,7 @@
   if(!gm()||!t||!t.am)return;
   let w=wins().find(x=>x._tid==t.id);
   if(!w){const ex=wins();if(ex.length>=MAXMF)fechaMF(ex[0]);w=criaMF();if(!w)return;w._tid=t.id;w._tes=''}
-  w.hidden=false;w._sf.min=false;w.style.zIndex=++zMF;aplicaMF(w);desenhaMF(w)}
+  w.hidden=false;w._sf.min=false;w.style.zIndex=window.vtTopo();aplicaMF(w);desenhaMF(w)}
  window.vtAmMini=abreMF;
  function fechaMF(w){if(w)w.remove()}
  function desenhaMF(w){

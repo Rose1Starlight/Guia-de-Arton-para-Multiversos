@@ -46,4 +46,4 @@
 @media(pointer:coarse),(max-width:760px){#vtmacoes{display:block}}
 
 /* a linha do ataque e a barra não selecionam texto ao arrastar */
-#vtmf .vtat>div,#vtfd-hot button{-webkit-user-select:none;user-select:none}
+:is(#vtmf,.vtmfjan) .vtat>div,#vtfd-hot button{-webkit-user-select:none;user-select:none}
