@@ -88,7 +88,7 @@ function mtCardHTML(){
  return `<div class="card mtc"><h2>📜 Mitos de Arton <span class="badge${st=='ok'?' on':''}">${badge}</span></h2>
  <p class="dica">Conteúdo opcional do suplemento <i>Mitos de Arton</i> (novas raças, classes novas e variantes, origens, habilidades e poderes). Fica num arquivo separado e só é carregado quando você liga.</p>
  <label class="rxr"><input type="checkbox" data-mt="tog" ${MT.on?'checked':''}> <b>Usar Mitos de Arton</b></label>
- <label class="rxr"><input type="checkbox" data-mt="antigo" ${MT.antigo?'checked':''}> <b>Usar Mitos Antigo</b> (versão anterior: classes e variantes, marcadas “(Antigo)”)</label>
+ <label class="rxr"><input type="checkbox" data-mt="antigo" ${MT.antigo?'checked':''}> <b>Usar Mitos Antigo</b> (versão anterior: raças, classes, variantes e poderes de classe, marcados “(Antigo)”)</label>
  <div class="rxo mt-msg ${st}">${msg}</div>
  <details class="mt-det"><summary>Onde está o arquivo?</summary>
   <div class="row"><input type="text" id="mt-url" value="${esc(MT.url)}" spellcheck="false" aria-label="Endereço do arquivo do Mitos"><button class="mini" data-mt="url">Salvar e recarregar</button><button class="mini" data-mt="padrao">Padrão</button></div>
