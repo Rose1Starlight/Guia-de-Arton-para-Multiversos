@@ -32,7 +32,7 @@ function mjDireto(f,p,depois){
  recAtualiza(f);
  let D;try{D=derive(f)}catch(e){D={cd:'?'}}
  if(DM_ALT[p.n]||p.n=='Mata-Dragão'){
-  const mm=magModel({calc:{m:{ci:p.ci,base:'',ap:{},mods:[],flat:0,extra:'',limExtra:0,src:p.id}},mag:f.mag,pod:f.pod,classes:f.classes,teu:f.teu},D),x=mm.L.map(l=>({l,r:rdice(l.dice,l.flat)}));
+  const mm=magModel({...f,calc:{m:{ci:p.ci,base:'',ap:{},mods:[],flat:0,extra:'',limExtra:0,src:p.id}}},D),x=mm.L.map(l=>({l,r:rdice(l.dice,l.flat)}));
   logRoll('Magia: '+p.n,`${g} · CD ${D.cd}`,x[0].l.alt?opTxt(x):x[0].r.det,x[0].l.alt?x[0].l.altTot:x[0].r.tot);
   if(depois)depois();return}
  let tot=0;const det=[];
@@ -45,7 +45,7 @@ function mjLancar(f,p,depois){
  if(!f||!p)return;
  if(typeof RMOD!='undefined'&&!RMOD.on)return mjDireto(f,p,depois);
  MJ.f=f;MJ.p=p;MJ.depois=depois||null;
- MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:[...mjNaFicha(f),...(window.MJX?MJX.lista(f,p):[])],half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
+ MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:[...mjNaFicha(f),...(window.MJX?MJX.lista(f,p):[])].filter(m=>!selCobre(f,m.n)),half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
  MJ.M.mods.forEach(m=>{if(m.n=='Cálice sagrado')m.pd=1});
  MJ.ml=rmMacroLista(f,{dano:true,semCusto:false});
  const d=mjDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}
@@ -84,6 +84,7 @@ function mjHTML(){const f=MJ.f,p=MJ.p,meta=[MTIPO[p.t]||'',(p.ci||1)+'º círcul
   return `<tr class="mjap${n>0?' on':''}" data-i="${i}"><td class="mjqt"><button data-mj="apdn" data-i="${i}" aria-label="Menos um">−</button><b id="mj-apn-${i}">${n}</b><button data-mj="apup" data-i="${i}" aria-label="Mais um">＋</button></td><td class="mjef">${esc(pa.txt)}${pa.dano.length?` <i class="ptag" title="Detectado automaticamente — confira o texto">+${pa.dano.map(d=>esc(d.expr+(d.tipo?' '+tdLabel(d.tipo):''))).join(', ')}</i>`:''}</td><td class="mjpm">${pa.cost>=0?'+':'−'}${Math.abs(pa.cost)}</td></tr>`}).join('');
  const chipsPM=['−2','−1','+1','+2'],chipsDano=['+1','+2','+5','−1','−2','+1d4','+1d6'];
  return `<div class="topo mjtopo"><div><h2>✨ ${esc(p.n)}</h2><p class="rmbase">${esc(meta)}${dmDe(p).length?` · Dano: <code>${esc(dmDe(p).join(DM_ALT[p.n]?' ou ':' + '))}</code>`:''}</p></div><button data-fechar aria-label="Fechar">✕</button></div>
+ ${selNaoMemorizada(f,p)?'<p class="dica">⚠️ Esta magia não está entre as memorizadas no grimório.</p>':''}
  <div class="mjsec">Aprimoramentos <small>marque quantas vezes quiser</small></div>
  ${aps?`<table class="mjt"><thead><tr><th>Qtd</th><th>Efeito</th><th>PM</th></tr></thead><tbody>${aps}</tbody></table>`:'<p class="dica">Esta magia não tem aprimoramentos cadastrados. Use os modificadores abaixo.</p>'}
  <div class="mjsec">Modificadores <span class="acc"><select id="mj-add" aria-label="Adicionar modificador"><option value="">＋ Adicionar…</option>${(()=>{let i=0;return MPRE.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(x=>`<option value="${i++}">${esc(x[0])}</option>`).join('')}</optgroup>`).join('')})()}</select></span></div>
@@ -119,7 +120,7 @@ function mjModelo(L){const f=MJ.f,p=MJ.p,D=derive(f),M=MJ.M;
  const on=mods.filter(m=>m.on),ax=window.MJX?MJX.apx(p,M):0;
  if(ax)mods.push({n:'PM só para aprimoramentos',on:true,v:-ax,cd:0,dice:'',lim:0});
  const m2={...M,mods,extra:L.extra,flat:0,half:M.half||on.some(m=>m.half)};
- const mm=magModel({calc:{m:m2},mag:f.mag,pod:f.pod,classes:f.classes,teu:f.teu},D);
+ const mm=magModel({...f,calc:{m:m2}},D);
  /* +N por dado (e “um dado a mais do mesmo tipo”) depois de somar aprimoramentos e extras */
  const pd=on.reduce((a,m)=>a+(m.pd||0),0),md=on.reduce((a,m)=>a+(+m.maisDado||0),0),cd_=on.reduce((a,m)=>a+(+m.curaDado||0),0),ps=on.reduce((a,m)=>a+(+m.passo||0),0);
  mm.L.forEach(l=>{const mais=l.cura?cd_:md;if(mais&&l.dice[0])l.dice.push({...l.dice[0],n:mais});

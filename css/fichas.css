@@ -262,3 +262,18 @@ details.dica summary{cursor:pointer;color:var(--ac)}
  .fchip button{width:28px;height:32px}
  .fadd{width:34px;height:34px}
 }
+
+/* magias escolhidas por poder (Versiculário e parecidos) */
+.selm{margin:6px 0;padding:6px 10px;border:1px solid var(--line);border-radius:11px;background:var(--bg2)}
+.selm summary{cursor:pointer;font-size:13px}
+.selm summary small{color:var(--mut)}
+.selq{font:700 12px var(--fm);color:var(--ac)}
+.selchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.selchips button{padding:4px 10px;border-radius:8px;font-size:12.5px}
+.selchips button i{font-style:normal;color:var(--mut);font-size:11px}
+.selchips button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.selchips button:disabled{opacity:.4}
+/* vínculo dos contadores (aba Automação) */
+.ctaut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;padding:4px 0}
+.ctaut :is(input,select){width:100%;min-width:0}
+.ctaut>span{justify-self:end}
