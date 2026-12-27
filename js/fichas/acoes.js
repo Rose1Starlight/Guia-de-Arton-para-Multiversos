@@ -70,6 +70,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'tab':UI.tab=id;renderFichas();break;
  case 'divadd':{const X=UI.divX||(UI.divX={});X[f.id]=(X[f.id]||0)+1;renderFichas();break}
  case 'divdel':{const tk=divToks(f),i=+id;if(i<tk.length){tk.splice(i,1);f.div=tk.join(', ');save()}else if(UI.divX&&UI.divX[f.id])UI.divX[f.id]--;renderFichas();break}
+ case 'oadd':origensDe(f);f.oris.push('');save();renderFichas();document.querySelector(`#fx [data-p="oris.${f.oris.length-1}"]`)?.focus();break;
+ case 'odel':origensDe(f);if(+id<0)f.origem=f.oris.shift()||'';else f.oris.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'cadd':if(D.nivel<20){f.classes.push({n:'',niv:1,pv:0,pm:0});save();renderFichas()}break;
  case 'cdel':f.classes.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'clv':{const c=f.classes[+id],n=c.niv+ +v;if(n>=1&&D.nivel+ +v<=20){c.niv=n;hbAuto(f);save();renderFichas()}break}
@@ -154,7 +156,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if
  if(!d.p)return;
  let v=el.type=='checkbox'?el.checked:el.type=='number'?(el.value===''?0:(d.ty=='int'?Math.max(0,Math.round(num(el.value))):num(el.value))):el.value;
  if(d.p=='aj.manual'&&v){const D0=derive(f);f.pv.max=D0.pvMax;f.pm.max=D0.pmMax}
- setp(f,d.p,v);if(d.p=='raca'||d.p=='origem'||d.p=='origem2'||d.p=='aj.origem2')hbAuto(f);save();
+ setp(f,d.p,v);if(d.p=='raca'||d.p=='origem'||d.p.startsWith('oris.'))hbAuto(f);save();
  if(d.r||/^per\.[^.]+\.tr$/.test(d.p)&&UI.sk=='trein'){renderFichas();return}
  if(/^per\.[^.]+\.tr$/.test(d.p))skFilter();
  refresh()});
@@ -167,11 +169,18 @@ document.addEventListener('input',e=>{const el=e.target,d=el.dataset;
  else if(d.p=='nome'){const f=cur();if(f){f.nome=el.value;save();fbarRender()}}});
 
 /* ----- importar ----- */
-$('impf').onchange=ev=>{const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const arr=Array.isArray(j.fichas)?j.fichas:[j];let n=0;
- const mapa={};(Array.isArray(j.pastas)?j.pastas:[]).forEach(p=>{if(p&&p.id&&typeof p.n=='string')mapa[p.id]={id:uid(),n:p.n,p:p.p||'',o:p.o!==false}});
- Object.values(mapa).forEach(p=>{p.p=mapa[p.p]?mapa[p.p].id:''});FX.pastas.push(...Object.values(mapa));
- arr.forEach(x=>{if(!x||typeof x!='object'||!x.attr)return;x.pasta=mapa[x.pasta]?mapa[x.pasta].id:'';delete x.vinc;x.id=uid();fill(x,blank());FX.fichas.push(x);FX.ativa=x.id;n++});
- if(!n)throw 0;save();renderFichas();toast(n+' ficha'+(n>1?'s':'')+' importada'+(n>1?'s':''))}catch(e){toast('Arquivo inválido')}};r.readAsText(file);ev.target.value=''};
+$('impf').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';if(!files.length)return;
+ let n=0,ruins=0;const fv=[];
+ for(const file of files){try{const j=JSON.parse(await file.text());
+  if(typeof fvEhFoundry=='function'&&fvEhFoundry(j)){const r=fvImportar(j);FX.fichas.push(r.f);FX.ativa=r.f.id;fv.push(r);n++;continue}
+  const arr=Array.isArray(j.fichas)?j.fichas:[j];let ok=0;
+  const mapa={};(Array.isArray(j.pastas)?j.pastas:[]).forEach(p=>{if(p&&p.id&&typeof p.n=='string')mapa[p.id]={id:uid(),n:p.n,p:p.p||'',o:p.o!==false}});
+  Object.values(mapa).forEach(p=>{p.p=mapa[p.p]?mapa[p.p].id:''});FX.pastas.push(...Object.values(mapa));
+  arr.forEach(x=>{if(!x||typeof x!='object'||!x.attr)return;x.pasta=mapa[x.pasta]?mapa[x.pasta].id:'';delete x.vinc;x.id=uid();fill(x,blank());FX.fichas.push(x);FX.ativa=x.id;ok++});
+  if(!ok)throw 0;n+=ok}catch(e){console.warn('Importar:',file.name,e);ruins++}}
+ if(!n)return toast('Arquivo inválido');
+ save();renderFichas();toast(n+' ficha'+(n>1?'s':'')+' importada'+(n>1?'s':'')+(ruins?` · ${ruins} arquivo${ruins>1?'s':''} inválido${ruins>1?'s':''}`:''));
+ if(fv.length)fvResumo(fv)};
 
 /* arrastar pela alça ⠿ até um item igual para empilhar (mouse e toque) */
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-arr]');if(!h||e.button>0)return;

@@ -74,12 +74,17 @@ const CALC0=()=>({ct:'arma',
 /* estado das regras opcionais por ficha (ver js/regras.js) */
 const RX0=()=>({idade:'jovem',comp:'',super:false,idc:[],obj:{t:'',txt:'',ben:false,pen:false,ok:false},papel:'',les:0,mb:{v:0,t:0}});
 
+/* origens: a principal (f.origem) e as extras (f.oris). Converte a antiga "2ª origem" (aj.origem2 + origem2). */
+function origensDe(f){if(!Array.isArray(f.oris))f.oris=[];
+ if(f.aj&&f.aj.origem2){f.oris.unshift(f.origem2||'');f.aj.origem2=false;f.origem2=''}
+ return[f.origem,...f.oris].filter(Boolean)}
+
 /* ---------- ficha em branco ---------- */
-function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',origem:'',div:'',dist:[],distOk:{},tam:'med',xp:0,
+function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',origem:'',oris:[],div:'',dist:[],distOk:{},tam:'med',xp:0,
  classes:[{n:'',niv:1,pv:0,pm:0}],
  attr:Object.fromEntries(ATR.map(a=>[a[0],{b:0,r:0,t:0}])),
  pv:{v:0,t:0,max:0},pm:{v:0,t:0,max:0},def:{atr:'des',o:0},desl:9,
- img:'',imgPos:{x:50,y:50},imgZ:1,bioImg:{t:'g',r:'1/1'},calc:CALC0(),per:{},fav:{},inv:[],din:{tp:0,to:0,ts:0,tc:0},pod:[],mag:[],plano:[],plRev:true,cont:[],parc:[],cri:[],ef:[],hist:[],rx:RX0(),
+ img:'',imgPos:{x:50,y:50},imgZ:1,bioImg:{t:'g',r:'1/1'},calc:CALC0(),per:{},fav:{},inv:[],din:{tp:0,to:0,ts:0,tc:0},pod:[],mag:[],plano:[],plRev:true,cont:[],parc:[],ef:[],hist:[],rx:RX0(),
  rd:{v:0,t:''},macros:[],bio:{apar:'',pers:'',hist:'',obj:'',notas:''},prof:{armas:[],arm:[]},idiomas:'',tracos:'',
  aj:{auto:true,efauto:true,showR:true,showT:false,platina:false,meioDef:false,manual:false,pvNivel:0,pmNivel:0,pvBonus:0,pmBonus:0,cargaBase:10,cdAtr:'int'}}}
 
@@ -168,12 +173,19 @@ function estornar(f){const h=f.hist.shift();if(!h)return;
 /* ---------- cálculo derivado (espelha o sistema do Foundry) ---------- */
 const skillList=f=>[...PER.map(p=>({k:p[0],l:p[1],at:p[2],fl:p[3]})),...Object.entries(f.per).filter(([k,v])=>v.custom).map(([k,v])=>({k,l:v.n||'Perícia',at:v.at0||'int',fl:'',custom:true}))].sort((a,b)=>AZ(a.l,b.l));
 function derive(f){
+ if(typeof dstEnriquecer=='function')dstEnriquecer(f);
  const E=efSoma(f),A=f.aj;
- const EM=typeof EFM!='undefined'?EFM.ficha(f):{};for(const k in EM)E[k]=(E[k]||0)+EM[k];   // magias recebidas
  const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),meio=Math.floor(nivel/2),treino=nivel>14?6:nivel>6?4:2;
  const atr={};ATR.forEach(([k])=>{const a=f.attr[k];atr[k]=num(a.b)+num(a.r)+num(a.t)+(E['atr:'+k]||0)});
+ const PT=typeof paAplica=='function'?paAplica(f,E,atr):new Set();
  let pv=0,pm=0;
- f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr.con-(EM['atr:con']||0),1);pm+=num(c.pm)+num(A.pmNivel)}});
+ f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr.con,1);pm+=num(c.pm)+num(A.pmNivel)}});
+ /* atributo-chave no total de PM (Magias, Abençoado, Charme). Cada atributo soma uma vez só. aj.pmAtr=false desliga. */
+ if(A.pmAtr!==false){const ks=new Set(),CH={bardo:'car',clerigo:'sab',druida:'sab',usurpador:'car',paladino:'car',ventanista:'car'};
+  f.classes.forEach(c=>{if(!(+c.niv>0))return;const n=norm(c.n||'').trim();if(CH[n])ks.add(CH[n]);
+   if(n=='arcanista'){const cam=(f.pod||[]).map(p=>norm(p.n||'')).find(x=>/^(mago|bruxo|feiticeiro)\b/.test(x));ks.add(cam?(cam.startsWith('feiticeiro')?'car':'int'):(A.cdAtr||'int'))}});
+  (A.pmAtrX||[]).forEach(k=>ks.add(k));   /* atributos marcados na ficha importada do Foundry */
+  ks.forEach(k=>pm+=atr[k]||0)}
  const pvMax=A.manual?num(f.pv.max):Math.floor(pv+num(A.pvBonus)+(E.pv||0)),pmMax=A.manual?num(f.pm.max):Math.floor(pm+num(A.pmBonus)+(E.pm||0));
  const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),escAll=f.inv.filter(i=>i.eq&&i.tipo=='escudo'),esc=escAll[0],escs=A.multEsc?escAll:(esc?[esc]:[]);   // aj.multEsc: vários escudos equipados somam Defesa e penalidade
  const defAtr=f.def.atr?(arm&&arm.pesada?0:atr[f.def.atr]):0;
@@ -185,10 +197,10 @@ function derive(f){
  if(!PR.includes('esc'))escs.forEach(x=>semProf.push({it:x,tipo:'escudo',k:'esc'}));
  const pdaAll=semProf.reduce((a,x)=>a+num(x.it.pen),0);
  const sk={};let trein=0;
- skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['satr:'+at]||0)+ax.reduce((a,k)=>a+(E['satr:'+k]||0),0);
+ skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr||PT.has(s.k)?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['satr:'+at]||0)+ax.reduce((a,k)=>a+(E['satr:'+k]||0),0);
   if(s.fl.includes('a'))t+=pda;else t+=pdaAll;if(s.fl.includes('s'))t+=TAMMOD[typeof rxTam=='function'?rxTam(f):f.tam]||0;
   if(s.k=='luta'||s.k=='pont')t+=E.atk||0;if(s.k=='fort'||s.k=='refl'||s.k=='vont')t+=E.res||0;
-  sk[s.k]={tot:t,at,ax,tr:!!st.tr};if(st.tr)trein++});
+  sk[s.k]={tot:t,at,ax,tr:!!st.tr||PT.has(s.k)};if(st.tr||PT.has(s.k))trein++});
  /* Inventário organizado (JdA p. 130): +Inteligência no limite de espaços; itens de 1/2 espaço ocupam 1/4 */
  const invOrg=podAuto(f,'Inventário organizado'),bIO=invOrg?atr.int:0;
  const vFor=atr.for,limite=num(A.cargaBase)+(vFor>0?vFor*2:vFor)+(E.carga||0)+bIO,max=limite*2;
@@ -214,9 +226,9 @@ function derive(f){
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];
-function rolar(expr,mult,max){let tot=0,det=[],first=true;
- String(expr).replace(/\s+/g,'').replace(/([+-]?)(\d*)d(\d+)(?:r(\d+))?|([+-]?\d+)/g,(m,s,n,fc,rr,k)=>{
-  if(fc){let nn=(+n||1);if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1,vel=[],rs=Array.from({length:nn},(_,i)=>{if(max)return +fc;let v=dR(fc);if(rr&&v<=+rr){vel[i]=v;v=dR(fc)}return v});tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+rs.map((v,i)=>(vel[i]?vel[i]+'→':'')+v).join(',')+']')}
+function rolar(expr,mult,max,rr){   /* rr: rerrola uma vez os resultados até essa face, só no primeiro grupo (os dados da arma) */let tot=0,det=[],first=true;
+ String(expr).replace(/\s+/g,'').replace(/([+-]?)(\d*)d(\d+)|([+-]?\d+)/g,(m,s,n,fc,k)=>{
+  if(fc){let nn=(+n||1);const re=first?rr||0:0;if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1,tx=[],rs=Array.from({length:nn},()=>{if(max)return +fc;const v=dR(fc);if(v>re){tx.push(v);return v}const w=dR(fc);tx.push(v+'→'+w);return w});tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+tx.concat(max?rs:[]).join(',')+']')}
   else{tot+=+k;det.push(k)}return m});
  return {tot,det:det.join(' ')}}
 /* Mesa/chat (js/chat.js): cada rolagem da ficha também vai para o chat (e, em campanha, para a mesa). */
@@ -225,7 +237,9 @@ function chGrupo(fn){const g=CHHOOK.grp=[];try{fn()}finally{CHHOOK.grp=null}if(g
 function logRoll(titulo,formula,detalhe,total,cls){ROLLS.unshift({titulo,formula,detalhe,total,cls,h:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});ROLLS.length=Math.min(ROLLS.length,40);
  {const p={titulo:String(titulo),formula:String(formula),detalhe:String(detalhe),total:String(total),cls:cls||''};if(CHHOOK.grp)CHHOOK.grp.push(p);else if(window.chPublicaGrupo)window.chPublicaGrupo([p])}
  const r=$('rolls');if(r)r.innerHTML=rollsHTML();toast(`${titulo}: ${total}`)}
-const rollsHTML=()=>ROLLS.map(r=>`<div class="rl ${r.cls||''}"><b>${esc(r.titulo)}</b><span class="r">${r.total}</span><small>${esc(r.formula)} · ${esc(r.detalhe)} · ${r.h}${window.RRL?RRL.botao(r.titulo,r.formula,r.detalhe,'ficha'):''}</small></div>`).join('')||'<p class="dica">Clique num atributo, perícia ou ataque para rolar.</p>';
+/* detalhe da rolagem em linhas: fórmula, dados e cada modificador (separados por “ · ”) um embaixo do outro */
+const rolLinhas=(...p)=>p.filter(Boolean).join(' · ').split(' · ').filter(Boolean).map(l=>`<span class="rln">${esc(l)}</span>`).join('');
+const rollsHTML=()=>ROLLS.map(r=>`<div class="rl ${r.cls||''}"><b>${esc(r.titulo)}</b><span class="r">${r.total}</span><small>${rolLinhas(r.formula,r.detalhe,r.h)}</small></div>`).join('')||'<p class="dica">Clique num atributo, perícia ou ataque para rolar.</p>';
 /* --- modo de rolagem: n=normal · v=vantagem (2d20, fica o maior) · d=desvantagem (2d20, fica o menor).
    Shift+clique força vantagem; Alt ou Ctrl+clique força desvantagem. --- */
 const RM={m:(()=>{try{localStorage.removeItem('arton_rmodo')}catch(e){}return 'n'})()};   /* sempre abre em Normal (o modo escolhido vale só até recarregar) */
@@ -239,29 +253,32 @@ const RMODO_L={n:'',v:'vantagem',d:'desvantagem'};
 /* pool = {n:2..10, r:'kh1'|'kl1'|'dl1'|'dh1'} (janela de modificadores): rola n d20 e fica com o melhor (kh), o pior (kl) ou descarta o menor (dl) / o maior (dh); soma os que ficam.
    Devolve também mx (maior d20 mantido, para crítico), un (ficou só 1 dado) e f (fórmula, ex.: 3d20kh1). */
 const RPOOL_L={kh:n=>'melhor de '+n,kl:n=>'pior de '+n,dl:()=>'descartando o menor',dh:()=>'descartando o maior'};
-function d20(modo,pool,max,rr){
- const um=()=>{const v=dR(20);return rr&&v<=rr?dR(20):v};
+function d20(modo,pool,max){
  if(max)return {r:20,mx:20,un:true,txt:'d20=20 (valor máximo)',modo:'n'};   /* janela de modificadores: “rolar o valor máximo possível” */
  if(pool&&pool.n>1&&pool.r&&typeof mcDrop=='function'){const n=Math.max(2,Math.min(10,pool.n|0)),rs=Array.from({length:n},()=>dR(20)),dr=mcDrop(rs,pool.r),kept=rs.filter((_,i)=>!dr.has(i)),r=kept.reduce((a,b)=>a+b,0);
   return {r,mx:kept.length?Math.max(...kept):0,un:kept.length==1,f:n+'d20'+pool.r,txt:`d20=${r} (${n}d20, ${RPOOL_L[pool.r.slice(0,2)](n)}: ${rs.map((v,i)=>(dr.has(i)?'~':'')+v).join(', ')})`,modo:'n'}}
- const a=um();
+ const a=dR(20);
  if(modo!='v'&&modo!='d')return {r:a,mx:a,un:true,txt:'d20='+a,modo:'n'};
- const b=um(),r=modo=='v'?Math.max(a,b):Math.min(a,b);
+ const b=dR(20),r=modo=='v'?Math.max(a,b):Math.min(a,b);
  return {r,mx:r,un:true,txt:`d20=${r} (${RMODO_L[modo]}: ${a}, ${b})`,modo}}
 /* o = extras vindos da janela de modificadores: {modo:'n'|'v'|'d', bonus:'+2' | '-1' | '+1d4', obs:'texto'} (tudo opcional) */
 function rmExtra(o){if(!o||!o.bonus)return null;const x=rolar(o.bonus,1,o.max);return {tot:x.tot,det:x.det.replace(/-/g,'−'),f:o.bonus.replace(/-/g,'−')}}
-function teste(titulo,mod,extra,o){const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max,o&&o.rr20),r=x.r,e=rmExtra(o);
+function teste(titulo,mod,extra,o){const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,e=rmExtra(o);
  logRoll(titulo,`${x.f||'1d20'}${mod?sgn(mod):''}${e?e.f:''}`,x.txt+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(extra?' · '+extra:''),r+mod+(e?e.tot:0),x.mx==20?'crit':x.un&&r==1?'fail':'')}
 const lastAtq={};
 function atacar(f,D,id,o){const w=D.atq.find(x=>x.id==id);if(!w)return;
  if(w.bloq){logRoll('Ataque: '+w.n,'—','⚠️ A Espada-Deus só pode ser usada por quem tem 15 níveis em classes com Luta como perícia inicial: o ataque erra automaticamente.',0,'fail');return}
- const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max,o&&o.rr20),r=x.r,crit=x.mx>=w.critA,e=rmExtra(o);lastAtq[id]=crit;
- logRoll('Ataque: '+w.n,`${x.f||'1d20'}${sgn(w.bAtq)}${e?e.f:''}`,`${x.txt}${crit?' · ameaça '+w.critA+'+':''}${e?' · mod. '+e.det:''}${o&&o.obs?' · '+o.obs:''}`,r+w.bAtq+(e?e.tot:0),crit?'crit':x.un&&r==1?'fail':'')}
+ const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,crit=x.mx>=w.critA,e=rmExtra(o);lastAtq[id]=crit;
+ const mu=window.armMunicao?armMunicao.gasta(f,w):'';
+ logRoll('Ataque: '+w.n,`${x.f||'1d20'}${sgn(w.bAtq)}${e?e.f:''}`,`${x.txt}${crit?' · ameaça '+w.critA+'+':''}${e?' · mod. '+e.det:''}${o&&o.obs?' · '+o.obs:''}${mu?' · '+mu:''}`,r+w.bAtq+(e?e.tot:0),crit?'crit':x.un&&r==1?'fail':'');
+ if(mu&&typeof render=='function')render()}
 function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)return toast('Esta arma não tem dano definido');
- let x=rolar(w.danoF,crit?w.critM:1,o&&o.max),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
- if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max));   /* rolar o dano várias vezes e ficar com o maior / menor total */
+ let x=rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
+ if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr));   /* rolar o dano várias vezes e ficar com o maior / menor total */
   x=L.reduce((a,b)=>(mx?b.tot>a.tot:b.tot<a.tot)?b:a);rp=` · ${mx?'maior':'menor'} de ${L.length} rolagens: ${L.map(y=>y.tot).join(', ')}`}
- logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+(e?e.tot:0)),crit?'crit':'')}
+ const X=(String((o&&o.xd)||'').match(/[+-]\d*d\d+/gi)||[]).map(t=>({neg:t[0]=='-',r:rolar(t.slice(1),crit?w.critM:1,o&&o.max)}));   /* dados marcados “×crítico” */
+ const xt=X.reduce((a,y)=>a+(y.neg?-1:1)*y.r.tot,0),xdet=X.map(y=>(y.neg?' − ':' + ')+y.r.det).join('');
+ logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+((o&&o.xd)||'')+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+xdet+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+xt+(e?e.tot:0)),crit?'crit':'')}
 
 
 /* Ataque desarmado: padrão do livro + o que a ficha tiver editado (f.desarm) */

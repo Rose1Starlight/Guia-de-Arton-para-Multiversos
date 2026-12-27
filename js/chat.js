@@ -186,8 +186,8 @@ function chGastar(arg){let f=chFicha();if(!f)return chLocal([],'Escolha um perso
 const CH_CUSTO_RE=/^(?:(.*?\S)\s+)?((?:[-−–]\s*\d+\s*[a-zà-ÿ_]+[\s,]*)+)$/i;
 function chCustoSep(texto){let f=chFicha();if(!f||!/[-−–]\s*\d+\s*[a-zà-ÿ_]/i.test(String(texto||'')))return null;
  const custo=[],resto=[];
- String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const m=sg.match(CH_CUSTO_RE);
-  if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);if(m[1])resto.push(m[1]);return}}
+ String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const h=sg.indexOf('#'),com=h<0?'':sg.slice(h),m=(h<0?sg:sg.slice(0,h).trim()).match(CH_CUSTO_RE);   /* o que vem depois de # é anotação, não custo */
+  if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);const sobra=[m[1],com].filter(Boolean).join(' ');if(sobra)resto.push(sobra);return}}
   resto.push(sg)});
  if(!custo.length)return null;
  const c={pm:0,pv:0,gc:[]};custo.forEach(x=>{c.pm+=x.pm;c.pv+=x.pv;c.gc.push(...x.gc)});
@@ -274,8 +274,8 @@ function chMsgHTML(m){
  const meta=`${quem}${m.local&&m.personagem?`<span class="chpj">${esc(m.personagem)}</span>`:''}<time>${chHora(m.created_at)}</time>${m.oculto?'<span class="chlock" title="Só o mestre e quem rolou veem">🔒 só mestre</span>':''}${m.aviso?`<span class="chav">${esc(m.aviso)}</span>`:''}${m.local&&!m.aviso&&!m.erro&&(m.kind=='roll')?'<span class="chav">só você</span>':''}`;
  let corpo='';
  if(m.html)corpo=`<div class="chhelp">${m.html}</div>`;
- else if(m.partes&&m.partes[0]&&m.partes[0].txt)corpo=`<details class="cmtxt" open><summary>${esc(m.partes[0].titulo||'Texto')}</summary><div class="cmtxtc">${esc(m.partes[0].corpo||'')}</div></details>${typeof EFM!='undefined'?EFM.carta(m.partes[0].efm):''}`;
- else if(m.kind=='roll'||(m.partes&&m.partes.length))corpo=(m.partes||[]).map((p,pi)=>{const rb=typeof vtmRollBtns=='function'?vtmRollBtns(p,m,pi):'',rr=mine&&window.RRL?RRL.botao(p.titulo,p.formula,p.detalhe,'chat'):'';return `<div class="cp ${esc(p.cls||'')}${rb?' cprb':''}"><span class="ct">${esc(p.titulo||'Rolagem')}</span><span class="cr">${esc(p.total)}</span><small>${esc(p.formula||'')}${p.detalhe?' · '+esc(p.detalhe):''}${rr}</small>${p.ac&&typeof vtmChatBtns=='function'?vtmChatBtns(p.ac,m,pi):''}${rb}</div>`}).join('');
+ else if(m.partes&&m.partes[0]&&m.partes[0].txt)corpo=`<details class="cmtxt" open><summary>${esc(m.partes[0].titulo||'Texto')}</summary><div class="cmtxtc">${esc(m.partes[0].corpo||'')}</div></details>`;
+ else if(m.kind=='roll'||(m.partes&&m.partes.length))corpo=(m.partes||[]).map((p,pi)=>{const rb=typeof vtmRollBtns=='function'?vtmRollBtns(p,m,pi):'';return `<div class="cp ${esc(p.cls||'')}${rb?' cprb':''}"><span class="ct">${esc(String(p.titulo||'Rolagem').split(' · ')[0])}</span><span class="cr">${esc(p.total)}</span><small>${rolLinhas(p.formula,p.detalhe,String(p.titulo||'').split(' · ').slice(1).join(' · '))}</small>${window.EMG?EMG.chip(p):''}${p.ac&&typeof vtmChatBtns=='function'?vtmChatBtns(p.ac,m,pi):''}${rb}</div>`}).join('');
  else corpo=`<div class="ctx${m.erro?' erro':''}">${esc(m.texto||'')}</div>`;
  return `<div class="cm${mine?' eu':''}${m.oculto?' oc':''}${m.local&&!m.html&&!m.erro?' lc':''}"><div class="chm">${meta}</div>${corpo}</div>`}
 function chRender(){const l=$('chlista');if(!l)return;

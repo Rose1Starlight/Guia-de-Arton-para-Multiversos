@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: write
 
 concurrency:
   group: extrair-zip
@@ -47,4 +48,6 @@ jobs:
           git add -A
           git commit -m "Atualiza o guia a partir do zip"
           git push
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "GitHub Pages nao esta ativo; nada a atualizar."
+          # o push com GITHUB_TOKEN não dispara outros workflows: chama os dois aqui
+          gh workflow run teste.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run deploy.yml --ref "$GITHUB_REF_NAME"

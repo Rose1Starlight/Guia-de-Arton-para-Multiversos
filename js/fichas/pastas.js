@@ -30,7 +30,7 @@ function pastaHTML(p){
 
 function treeHTML(){
  const q=norm((UI.fq||'').trim());
- if(q){const L=locais().filter(f=>norm([f.nome,f.jog,f.raca,f.origem,f.origem2||'',...f.classes.map(c=>c.n)].join(' ')).includes(q));
+ if(q){const L=locais().filter(f=>norm([f.nome,f.jog,f.raca,...origensDe(f),...f.classes.map(c=>c.n)].join(' ')).includes(q));
   return L.map(f=>fichaRow(f,true)).join('')||'<div class="pvazio">nenhuma ficha encontrada</div>'}
  const raiz=filhas('').map(pastaHTML).join('')+fichasDe('').map(f=>fichaRow(f)).join('');
  return raiz||'<div class="pvazio">Nenhuma ficha ainda.<br>Crie uma ficha ou uma pasta acima.</div>'}
@@ -38,7 +38,7 @@ function treeHTML(){
 function fbarHTML(){
  const f=cur();
  return `<div class="shead"><b>📜 Fichas</b><small>${locais().length}</small><span class="grow"></span><button class="mini" data-pa="side" title="Recolher a lista" aria-label="Recolher a lista">«</button></div>
- ${typeof scBarHTML=='function'?scBarHTML():''}<div class="stool"><button class="pri" data-a="nova">＋ Ficha</button><button data-pa="pnova" data-id="">📁 Pasta</button><button data-a="imp">⇪ Importar</button><button data-fc="importar" title="Importar uma ficha digitando um código">🔢 Código</button></div>
+ ${typeof scBarHTML=='function'?scBarHTML():''}<div class="stool"><button class="pri" data-a="nova">＋ Ficha</button><button data-pa="pnova" data-id="">📁 Pasta</button><button data-a="imp" title="Ficha do site ou do Foundry VTT (.json)">⇪ Importar</button><button data-fc="importar" title="Importar uma ficha digitando um código">🔢 Código</button></div>
  <input type="search" id="fq" placeholder="Filtrar fichas…" value="${esc(UI.fq||'')}" aria-label="Filtrar fichas">
  <div class="ftree" id="ftree" data-droproot="1">${treeHTML()}</div>
  <div class="rootdrop" data-droproot="1">⤓ Solte aqui para tirar da pasta</div>

@@ -14,7 +14,7 @@ const fmt=n=>Number.isInteger(n)?String(n):(Math.round(n*10)/10).toString().repl
 // "2d6+3", "1d8+@for" → {dice:[{n,f,s}], flat}
 function dparse(expr,D){const dice=[];let flat=0;
  String(expr??'').toLowerCase().replace(/,/g,'.').replace(/@(for|des|con|int|sab|car)/g,(m,a)=>'+'+(D?D.atr[a]:0)).replace(/\s+/g,'')
-  .replace(/([+-]?)(\d*)d(\d+)(!?)|([+-]?\d+)/g,(m,s,n,fc,ex,k)=>{if(fc)dice.push({n:+n||1,f:+fc,s:s=='-'?-1:1,...(ex?{x:true}:{})});else flat+=+k;return m});
+  .replace(/([+-]?)(\d*)d(\d+)|([+-]?\d+)/g,(m,s,n,fc,k)=>{if(fc)dice.push({n:+n||1,f:+fc,s:s=='-'?-1:1});else flat+=+k;return m});
  return {dice,flat}}
 // dice: [{n,f,s,m}] — m=true → os dados são multiplicados num crítico (mult)
 function dstat(dice,flat,mult=1){let mn=flat,mx=flat,av=flat;
@@ -23,10 +23,9 @@ function dtxt(dice,flat,mult=1){const g={};dice.forEach(d=>{const k=(d.s<0?'-':'
  let t=Object.entries(g).map(([k,n])=>k[0]+n+'d'+k.slice(1)).join('');if(flat)t+=(flat>0?'+':'-')+Math.abs(flat);
  return (t.replace(/^\+/,'')||'0').replace(/-/g,'−')}
 function rdice(dice0,flat,mult=1,maxi=false){let tot=flat;const det=[],g={};
- dice0.forEach(d=>{const k=d.s+'|'+d.f+'|'+(d.m?1:0)+(d.x?'!':'');(g[k]=g[k]||{...d,n:0}).n+=d.n});const dice=Object.values(g);   // junta dados iguais (6d6 + 2d6 → 8d6)
+ dice0.forEach(d=>{const k=d.s+'|'+d.f+'|'+(d.m?1:0);(g[k]=g[k]||{...d,n:0}).n+=d.n});const dice=Object.values(g);   // junta dados iguais (6d6 + 2d6 → 8d6)
  dice.forEach(d=>{const n=d.n*(d.m?mult:1),rs=Array.from({length:n},()=>maxi?d.f:dR(d.f));
-  if(d.x&&!maxi&&d.f>1){let novos=rs.filter(v=>v==d.f).length,lim=100;while(novos&&lim--){const v=dR(d.f);rs.push(v);novos+=(v==d.f?1:0)-1}}   /* “explode”: cada máximo rola mais um dado */
-  tot+=d.s*rs.reduce((a,b)=>a+b,0);det.push((d.s<0?'−':'')+n+(rs.length>n?'+'+(rs.length-n):'')+'d'+d.f+'['+rs.join(',')+']')});
+  if(d.ex&&!maxi)for(let i=0;i<rs.length&&rs.length<500;i++)if(rs[i]==d.f)rs.push(dR(d.f));tot+=d.s*rs.reduce((a,b)=>a+b,0);det.push((d.s<0?'−':'')+n+'d'+d.f+'['+rs.join(',')+']')});
  if(flat)det.push((flat>0?'+':'−')+Math.abs(flat));return {tot,det:det.join(' ')||'—'}}
 
 /* ---------- campos ---------- */
@@ -185,7 +184,7 @@ function cwMelHTML(f,M){const W=f.calc.w,it=M.it;
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-cw="melchk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n)}</b>${au?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label>${ex}<small class="dica">${esc(melResumo(m.txt)).slice(0,200)}</small></div>`}).join('');
  const eRows=encLista(it).map(m=>{const on=hasE(m.n),bl=bE(m);
   return `<div class="melr${on?' on':''}${bl?' off':''}"><label><input type="checkbox" data-cw="encchk" data-n="${esc(m.n)}" ${on?'checked':''} ${bl?'disabled':''}> <b>${esc(m.n.replace(/\s*\(encanto opcional\)/,' (opcional)'))}</b>${encSlots(m)>1?' <small>(conta como 2)</small>':''}${ENC_REGRAS[m.n]?' <span title="Gera efeitos automáticos">⚙️</span>':''}${bl?` <small>— ${esc(bl)}</small>`:''}</label><small class="dica">${esc(melResumo(m.txt)).replace(/\s*Pré-requisito:.*$/,'').slice(0,200)}</small></div>`}).join('');
- const efs=(it.au||[]).filter(e=>e.alvo!='grant').map(e=>`${esc(alvoRot(f,e.alvo))} ${sgn(efVal(f,e.v))}`);
+ const efs=(it.au||[]).filter(e=>e.alvo!='grant'&&e.alvo!='mxcrit').map(e=>`${esc(alvoRot(f,e.alvo))} ${sgn(efVal(f,e.v))}`);
  const dono=!String(W.src).startsWith('cat:');
  return `<div class="card"><h3>✨ Melhorias · 🔮 Encantos · material <span class="acc mut2">${esc(it.n)}</span></h3>
  <p class="dica">Testa na arma escolhida (cópia). Efeitos marcados com ⚙️ entram no cálculo sozinhos${efs.length?': <b>'+efs.join(' · ')+'</b>':''}. ${it.p!=null?'Preço do item: <b>'+T(it.p)+'</b>.':''}</p>
@@ -219,14 +218,33 @@ const MPRE=[['Aumentos de custo',[['Magia Ampliada (+2)',{n:'Magia Ampliada',v:2
 const MPRE_F=MPRE.flatMap(g=>g[1]);
 
 // "+2 PM: aumenta o dano em +2d6." → {cost, txt, dano:[{expr,tipo}]}
-function apParse(a){const m=String(a).match(/^\s*([+\-–−]?\d+)\s*PM/i),cost=m?parseInt(m[1].replace(/[–−]/,'-')):0,body=String(a).replace(/^[^:]*:\s*/,''),dano=[],sent=body.split(/\.\s/)[0];
- if(/^aument/i.test(sent)&&/(dano|cura|regenera|PV tempor)/i.test(sent)){
+function apParse(a){const m=String(a).match(/^\s*([+\-–−]?\d+)\s*PM/i),cost=m?parseInt(m[1].replace(/[–−]/,'-')):0,body=String(a).replace(/^[^:]*:\s*/,''),dano=[],sent=body.split(/\.\s/)[0].split(/ e o dano (?:do efeito em chamas|mínimo)/i)[0];   /* dano contínuo / mínimo não entram no golpe */
+ if(/^aument/i.test(sent)&&!/^aumenta os b[ôo]nus/i.test(sent)&&/(dano|cura|regenera|PV tempor)/i.test(sent)){
   const re=/\b(?:em|e)\s+\+?(\d+d\d+(?:\+\d+)?|\d+)\b(?:\s+de\s+(\p{L}+))?/giu;let r;
   while((r=re.exec(sent))){if(r[0].startsWith('e ')&&!/^e\s+\+/.test(r[0]))continue;           // "e 2 criaturas" não conta
    let tipo=r[2]?norm(r[2]):'';if(!tipo){const pre=[...sent.slice(0,r.index).matchAll(/(?:dano|cura) de (\p{L}+)/giu)].pop();if(pre)tipo=norm(pre[1])}
    dano.push({expr:r[1],tipo})}}
  return {cost,txt:body,dano}}
 
+/* Correções de dano por magia (vale também para cópias antigas na ficha; dano editado à mão é respeitado).
+   [danos cadastrados reconhecidos, dano certo, {aprimoramento (índice 0) que TROCA o dano}] */
+const DM_FIX={'cólera de azgher':[['10d6 fogo|10d8 fogo|1d4','10d6 fogo'],['10d6 fogo']],
+ 'Desintegrar':[['10d12 essencia|2d12 essencia','10d12 essencia'],['10d12 essencia']],
+ 'Muralha de Ossos':[['','4d8 corte'],['4d8 corte']],
+ 'Toque da Morte':[['10d8 trevas'],['10d8+10 trevas']],
+ 'Barragem elemental de Vectorius':[['6d6 acido|6d6 eletricidade|6d6 fogo|6d6 frio'],['6d6 acido','6d6 eletricidade','6d6 fogo','6d6 frio'],{1:['6d6 essencia','6d6 essencia','6d6 essencia','6d6 essencia']}],
+ 'Sonho':[['0 trevas',''],[],{0:['1d10 trevas']}],
+ 'Talho Invisível de Edauros':[['10d8 corte'],['10d8 corte'],{1:['6d8 corte']}],
+ 'Erupção Glacial':[['4d6 corte|4d6 frio'],['4d6 corte','4d6 frio'],{1:['3d6 impacto','3d6 frio']}]};
+function dmDe(p,ap){const r=p&&DM_FIX[p.n],dm=(p&&p.dm)||[];if(!r||!r[0].includes(dm.join('|')))return dm;
+ for(const i in r[2]||{})if(+((ap||{})[i])>0)return r[2][i];return r[1]}
+/* opções separadas (não se somam) */
+/* r: rótulo de cada linha · vai: em quais linhas entram os dados extras · tot: texto no lugar do total */
+const DM_ALT={'Relâmpago Flamejante de Reynard':{r:['bola de fogo','relâmpago','rajada mista'],vai:e=>e.dice.some(d=>d.f==12)?[2]:[0,1],tot:'escolha a opção'},
+ 'Barragem elemental de Vectorius':{r:['esfera de ácido','esfera elétrica','esfera de fogo','esfera de frio'],vai:()=>[0,1,2,3],tot:'por esfera'},
+ 'Fúria do Panteão':{r:['nevasca','raios','siroco (corte)','siroco (fogo)','trovões'],vai:()=>[],tot:'escolha a opção'},
+ 'Palavra Primordial':{r:['matar, se passar no teste'],vai:()=>[0],tot:'só ao matar'}};
+const opTxt=x=>x.map(o=>`${o.l.alt}: ${o.r.det}${o.l.tipo?' '+tdLabel(o.l.tipo):''} = ${o.r.tot}`).join(' · ');
 const magCat=n=>CAT().mag.find(x=>x.n===n)||null;
 const magSel=f=>{const s=f.calc.m.src;if(!s)return null;return String(s).startsWith('c:')?magCat(String(s).slice(2)):f.mag.find(x=>x.id==s)||null};
 function magModel(f,D){const M=f.calc.m,p=magSel(f),ci=clamp(Math.round(num(M.ci))||1,1,5);
@@ -239,37 +257,45 @@ function magModel(f,D){const M=f.calc.m,p=magSel(f),ci=clamp(Math.round(num(M.ci
  const macs=[];
  mods.forEach(m=>{if(cEhMac(m)){const r=cMacRes(f,m);if(!r)return;macs.push(r.m);const v=num(r.m.cpm);rows.push({l:'🎲 '+r.m.n,v,red:v<0});if(r.b)dx.push({expr:r.b,tipo:'',n:1});return}
   rows.push({l:m.n||'Modificador',v:num(m.v),red:num(m.v)<0});if(m.dice)dx.push({expr:m.dice,tipo:'',n:1})});
+ const sb=selBonus(f,p);if(sb){const ex=rows.slice(1).filter(r=>r.v>0).reduce((a,r)=>a+r.v,0);if(ex)rows.push({l:'📖 '+sb.n,v:-Math.min(sb.v,ex),red:true})}
+ if(p)selDaMagia(f,p).forEach(({n,s})=>{if(s.red)rows.push({l:'📖 '+n,v:-s.red,red:true})});
+ const selCd=p?selDaMagia(f,p).reduce((a,x)=>a+num(x.s.cd),0):0;
  const bruto=rows.filter(r=>r.v>0).reduce((a,r)=>a+r.v,0),red=rows.filter(r=>r.v<0).reduce((a,r)=>a+r.v,0);
  const sub=bruto+red;let fin=Math.max(1,sub);const halfBefore=fin;if(M.half)fin=Math.max(1,Math.floor(fin/2));
- const limEf=num((D.E||{}).limpm),lim=(D.nivel+num(M.limExtra)+limEf+mods.reduce((a,m)=>a+num(m.lim),0))*(M.ritual?2:1),cd=D.cd+mods.reduce((a,m)=>a+num(m.cd),0);
+ const limEf=num((D.E||{}).limpm),tl=typeof teuLim=='function'?teuLim(f,D,p):null,nvl=tl?tl.nv:D.nivel,lim=(nvl+num(M.limExtra)+limEf+mods.reduce((a,m)=>a+num(m.lim),0))*(M.ritual?2:1),cd=D.cd+selCd+mods.reduce((a,m)=>a+num(m.cd),0);
  const sust=p&&p.du=='sust';
  // linhas de dano
- const src=p?(p.dm||[]):(M.dano?[M.dano]:[]);
+ const src=p?dmDe(p,M.ap):(M.dano?[M.dano]:[]);
  const L=src.map(s=>{const t=String(s).trim().split(/\s+/);let tipo='';if(t.length>1&&/^[a-zçãéíóúâêôõà]+$/i.test(t[t.length-1]))tipo=norm(t.pop());
   const e=dparse(t.join(''),D);return {raw:s,tipo,dice:e.dice.map(d=>({...d,m:false})),flat:e.flat,base:dtxt(e.dice,e.flat)}}).filter(l=>(l.dice.length||l.flat)&&!/^1d20$/i.test(l.raw.trim()));
  if(!L.length&&(dx.length||num(M.flat)||M.extra))L.push({raw:'',tipo:'',dice:[],flat:0,base:'—'});
- dx.forEach(x=>{const e=dparse(x.expr,D),l=L.find(l=>l.tipo&&l.tipo==x.tipo)||L[0];if(!l)return;e.dice.forEach(d=>l.dice.push({...d,n:d.n*x.n}));l.flat+=e.flat*x.n});
+ const alt=p&&DM_ALT[p.n];if(alt&&L.length==alt.r.length)L.forEach((l,i)=>{l.alt=alt.r[i];l.altTot=alt.tot});
+ dx.forEach(x=>{const e=dparse(x.expr,D);
+  const alvos=L[0]&&L[0].alt?alt.vai(e).map(i=>L[i]):[L.find(l=>l.tipo&&l.tipo==x.tipo)||L[0]];
+  alvos.forEach(l=>{if(!l)return;e.dice.forEach(d=>l.dice.push({...d,n:d.n*x.n}));l.flat+=e.flat*x.n})});
  if(L[0]){L[0].flat+=num(M.flat);if(M.extra){const e=dparse(M.extra,D);e.dice.forEach(d=>L[0].dice.push(d));L[0].flat+=e.flat}}
  const maxi=mods.some(m=>m.key=='max');
+ if(p&&p.n=='Mata-Dragão')L.forEach(l=>l.dice.forEach(d=>d.ex=1));   /* cada 12 rolado soma +1d12 */
  L.forEach(l=>{l.txt=dtxt(l.dice,l.flat);l.st=dstat(l.dice,l.flat);l.cura=ehCura(l.tipo)});
  return {macs,M,p,ci,base,rows,bruto,red,sub,fin,halfBefore,lim,cd,exced:bruto>lim,maxi,sust,L,nome:p?p.n:(M.nome||'Magia manual'),
-  meta:ci>circMax(D.nivel),metade:p?/metade/i.test(p.rs||''):false,rs:p?p.rs:''}}
+  tl,nvl,circ:tl?tl.circ:circMax(D.nivel),meta:ci>(tl?tl.circ:circMax(D.nivel)),metade:p?/metade/i.test(p.rs||''):false,rs:p?p.rs:''}}
 
 function magRolar(f,D,mm){const x=mm.L.map(l=>({l,r:rdice(l.dice,l.flat,1,mm.maxi)}));
  if(!x.length)return logRoll('Magia: '+mm.nome,`CD ${mm.cd}`,'sem rolagem de dano','CD '+mm.cd);
  const dano=x.filter(o=>!o.l.cura),cura=x.filter(o=>o.l.cura),tD=dano.reduce((a,o)=>a+Math.max(0,o.r.tot),0);
+ if(x[0].l.alt)return logRoll('Magia: '+mm.nome,`${mm.fin} PM · CD ${mm.cd}`,opTxt(x),x[0].l.altTot);
  const det=x.map(o=>`${o.r.det}${o.l.tipo?' '+tdLabel(o.l.tipo):''}`).join(' + ')+(mm.maxi?' (maximizado)':'');
  const tot=dano.length?tD:cura.reduce((a,o)=>a+Math.max(0,o.r.tot),0);
  logRoll('Magia: '+mm.nome,`${mm.fin} PM · CD ${mm.cd}`,det+(mm.metade&&dano.length?` · passou no teste: ${Math.floor(tD/2)}`:''),tot+(dano.length||!cura.length?'':' '+tdLabel(cura[0].l.tipo)))}
 
 function magPMHTML(f,D){const mm=magModel(f,D),pm=f.pm.v,pt=Math.max(0,num(f.pm.t)),max=derive(f).pmMax,C=f.calc;
  const falta=mm.fin>recDisp(f.pm),gasto=C.log.reduce((a,l)=>a+l.pm,0);
- return `<div class="pmh"><div class="pmn"><b>${pm}</b><span>/ ${max} PM${pt?` · +${pt} temp.`:''}</span></div><div class="bar2 pmb"><i style="width:${clamp(max>0?pm*100/max:0,0,100)}%"></i></div><small class="mut2">${falta?'⚠️ PM insuficientes para este custo':`depois de lançar: <b>${pm-Math.max(0,mm.fin-pt)}</b> PM${pt?` (temporários primeiro: ${Math.max(0,pt-mm.fin)} temp. restantes)`:''}`}</small></div>
+ return `${typeof teuComoHTML=='function'?teuComoHTML(f):''}<div class="pmh"><div class="pmn"><b>${pm}</b><span>/ ${max} PM${pt?` · +${pt} temp.`:''}</span></div><div class="bar2 pmb"><i style="width:${clamp(max>0?pm*100/max:0,0,100)}%"></i></div><small class="mut2">${falta?'⚠️ PM insuficientes para este custo':`depois de lançar: <b>${pm-Math.max(0,mm.fin-pt)}</b> PM${pt?` (temporários primeiro: ${Math.max(0,pt-mm.fin)} temp. restantes)`:''}`}</small></div>
  <table class="ct cost"><tbody>${mm.rows.map(r=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}${r.t?`<small>${esc(r.t)}…</small>`:''}</th><td>${r.v>0&&r!==mm.rows[0]?'+':''}${r.v<0?'−'+Math.abs(r.v):r.v}</td></tr>`).join('')}
  ${mm.M.half?`<tr class="neg"><th>Custo pela metade<small>após aprimoramentos e reduções (arredonda para baixo)</small></th><td>${mm.halfBefore} → ${mm.fin}</td></tr>`:''}
  <tr class="tt"><th>Custo final</th><td><b>${mm.fin} PM</b></td></tr></tbody></table>
- <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> (nível ${D.nivel}${mm.lim!=(D.nivel+num(mm.M.limExtra)+num((D.E||{}).limpm))*(mm.M.ritual?2:1)?' + itens/testes':''}${num((D.E||{}).limpm)?` ${num(D.E.limpm)>0?'+':'−'} ${Math.abs(num(D.E.limpm))} de efeitos`:''}${num(mm.M.limExtra)?` ${num(mm.M.limExtra)>0?'+':'−'} ${Math.abs(num(mm.M.limExtra))}`:''}${mm.M.ritual?' ×2 ritual':''}) — custo bruto (base + aprimoramentos + aumentos): <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite':' ✓'}</div>
- ${mm.meta?`<div class="lim bad">⚠️ Magia de ${mm.ci}º círculo — no nível ${D.nivel} o maior círculo é ${circMax(D.nivel)}º (1º/5º/9º/13º/17º).</div>`:''}
+ <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> (${mm.tl?esc(mm.tl.txt):'nível '+D.nivel}${mm.lim!=(mm.nvl+num(mm.M.limExtra)+num((D.E||{}).limpm))*(mm.M.ritual?2:1)?' + itens/testes':''}${num((D.E||{}).limpm)?` ${num(D.E.limpm)>0?'+':'−'} ${Math.abs(num(D.E.limpm))} de efeitos`:''}${num(mm.M.limExtra)?` ${num(mm.M.limExtra)>0?'+':'−'} ${Math.abs(num(mm.M.limExtra))}`:''}${mm.M.ritual?' ×2 ritual':''}) — custo bruto (base + aprimoramentos + aumentos): <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite':' ✓'}</div>
+ ${mm.meta?`<div class="lim bad">⚠️ Magia de ${mm.ci}º círculo — ${mm.tl?esc(mm.tl.txt):'no nível '+D.nivel} o maior círculo é ${mm.circ}º.</div>`:''}
  ${mm.sust?`<div class="lim">Sustentada: ${Math.max(0,Math.round(num(mm.M.rodadas)))} rodada(s) × 1 PM = <b>${Math.max(0,Math.round(num(mm.M.rodadas)))} PM</b> de manutenção · total <b>${mm.fin+Math.max(0,Math.round(num(mm.M.rodadas)))} PM</b> <button class="mini" data-ca="manter">Pagar 1 rodada (−1 PM)</button></div>`:''}
  <div class="acoes"><button class="pri" data-ca="lancar" ${falta?'disabled':''}>✨ Lançar (−${mm.fin} PM)</button><button data-ca="lancar" data-id="dano" ${falta?'disabled':''}>Lançar e rolar</button></div>
  <div class="row" style="margin-top:10px"><input type="number" min="0" id="cm-man" placeholder="PM" style="width:80px" aria-label="PM"><button data-ca="pmgas">− Gastar</button><button data-ca="pmrec">＋ Recuperar</button><span class="grow"></span><small class="mut2">gasto na cena: <b>${gasto}</b> PM</small></div>
@@ -279,7 +305,7 @@ function magDmgHTML(f,D){const mm=magModel(f,D);
  if(!mm.L.length)return `<p class="dica">${mm.p?'Esta magia não tem dano/cura numérico.':'Informe o dano da magia (ex.: 6d6 fogo) para calcular.'} CD para resistir: <b>${mm.cd}</b>.</p>`;
  const rows=mm.L.map(l=>{const s=l.st,v=mm.maxi?{mn:s.mx,av:s.mx,mx:s.mx}:s;return `<tr><th>${esc(l.txt)} <small>${esc(tdLabel(l.tipo)||(l.cura?'':'dano'))}${l.base!=l.txt?` · base ${esc(l.base)}`:''}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr>`}).join('');
  const dm=mm.L.filter(l=>!l.cura),tot=dm.reduce((a,l)=>{const s=l.st;return {mn:a.mn+(mm.maxi?s.mx:s.mn),av:a.av+(mm.maxi?s.mx:s.av),mx:a.mx+s.mx}},{mn:0,av:0,mx:0});
- return `<table class="ct"><thead><tr><th>Efeito</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody>${rows}${dm.length>1?`<tr class="tt"><th>Dano total</th><td>${tot.mn}</td><td><b>${fmt(tot.av)}</b></td><td>${tot.mx}</td></tr>`:''}</tbody></table>
+ return `<table class="ct"><thead><tr><th>Efeito</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody>${rows}${dm.length>1&&!dm[0].alt?`<tr class="tt"><th>Dano total</th><td>${tot.mn}</td><td><b>${fmt(tot.av)}</b></td><td>${tot.mx}</td></tr>`:''}</tbody></table>
  ${mm.maxi?'<p class="dica">Maximizar ativo: os dados saem no valor máximo.</p>':''}
  <div class="esp"><span>CD para resistir</span><b>${mm.cd}</b><small>${mm.rs?esc(mm.rs):'sem teste de resistência'}${mm.metade&&dm.length?` · se passar: média ≈ ${fmt(Math.floor(tot.av/2))}`:''}</small></div>`}
 

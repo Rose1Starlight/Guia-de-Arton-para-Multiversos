@@ -66,7 +66,7 @@ C.pod.push(
 C.ori.sort((a,b)=>a.n.localeCompare(b.n,'pt'));
 
 /* grupos de escolha: fonte extra, ativa pela origem ou pelo poder (lida por fichas/escolhas.js) */
-const temOri=f=>norm(f.origem||'')===norm(ORI)||!!(f.aj&&f.aj.origem2&&norm(f.origem2||'')===norm(ORI));
+const temOri=f=>origensDe(f).some(o=>norm(o)===norm(ORI));
 window.CH_EXTRA=(window.CH_EXTRA||[]).concat([{
  nome:PW,
  quando:f=>temOri(f)||(f.pod||[]).some(p=>p.n===PW&&p.t==='geral'),

@@ -31,7 +31,7 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
  /* barra do token: acima da bandeja (se aberta) e nunca em cima do botão do chat */
  #vtt #vxtb{bottom:max(60px,calc(var(--vt-b,12px) + 6px));z-index:13}
  /* janelas flutuantes: acima das barras (cada uma tem o seu próprio ✕ / minimizar) */
- #vtt.vtfl #vtmf{left:8px;right:8px;width:auto;top:116px;z-index:14;
+ #vtt.vtfl :is(#vtmf,.vtmfjan){left:8px;right:8px;width:auto;top:116px;z-index:14;
   max-width:none;max-height:calc(100% - 116px - 70px)}
  #vtesc{top:116px!important;z-index:14;height:min(72vh,calc(100dvh - 200px))}
  #vtt .vxw{z-index:31}
@@ -60,7 +60,7 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
  /* faixas do topo e painel respeitam a altura */
  #vtt.vtfl #vtini,#vtt.vtfl #vtcen,#vtt.vtfl #vtmapb{max-height:42vh}
  #vtt.vtfl #vtpan{top:72px;bottom:74px}
- #vtt.vtfl #vtmf{top:72px;max-height:calc(100% - 80px)}
+ #vtt.vtfl :is(#vtmf,.vtmfjan){top:72px;max-height:calc(100% - 80px)}
  #vtesc{top:72px!important;height:calc(100dvh - 84px)}
  /* barra do token fica logo acima da bandeja */
  #vtt #vxtb{max-width:calc(100% - 200px)}
@@ -69,6 +69,6 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
 @media(max-width:760px) and (max-height:520px){
  #vtt.vtfl{padding-top:0}
  #vtt.vtfl #vtpan{top:72px;bottom:74px}
- #vtt.vtfl #vtmf{top:72px}
+ #vtt.vtfl :is(#vtmf,.vtmfjan){top:72px}
  #vtesc{top:72px!important}
 }

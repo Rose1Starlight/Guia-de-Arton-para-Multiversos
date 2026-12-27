@@ -9,7 +9,7 @@ const LIVROS=[['jda','Jogo do Ano'],['her','Heróis de Arton'],['ame','Ameaças 
 const racLivro=o=>o.f?livroDe(o.f):'jda';
 /* classes base são do Jogo do Ano; variantes sem fonte vêm de Heróis de Arton */
 const clsLivro=o=>o.f?livroDe(o.f):o.v?'her':'jda';
-const livroDe=f=>{f=norm(f||'');return f.startsWith('dragao brasil')?'db':f.startsWith('uma visita a vectora')?'vec':f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos')?'mit':f.startsWith(window.__LVP||'\0')?'sec':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
+const livroDe=f=>{f=norm(f||'');return f.startsWith('dragao brasil')?'db':f.startsWith('uma visita a vectora')?'vec':f.startsWith('heroi')?'her':f.startsWith('ameacas')?'ame':f.startsWith('atlas')?'atl':f.startsWith('a libertacao')?'lib':f.startsWith('bestiario')?'bes':f.startsWith('guia de deuses menores')?'dmn':f.startsWith('deuses')?'deu':f.startsWith('mitos de arton (antigo)')?'mita':f.startsWith('mitos')?'mit':f.startsWith(window.__LVP||'\0')?'sec':f.startsWith('prazeres')?'paz':/^(jda|jogo do ano|tormenta 20 basico)/.test(f)?'jda':'out'};
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const EXEC_FILTRO=['passive','action','move','full','reaction','free','special'];
 
@@ -51,7 +51,7 @@ const SPEC={
  rac:()=>[
   {k:'bon',tipo:'sel',ph:'Bônus em…',opts:()=>ATR.map(a=>[a[0],'Bônus em '+a[1]]),test:(o,v)=>(o.a[v]||0)>0},
   {k:'pen',tipo:'sel',ph:'Penalidade em…',opts:()=>ATR.map(a=>[a[0],'Penalidade em '+a[1]]),test:(o,v)=>(o.a[v]||0)<0},
-  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>{const T=[...LIVROS.filter(l=>l[0]!='out'),['mit','Mitos de Arton'],['paz','Prazeres de Arton']],tem=new Set(CAT().rac.map(r=>racLivro(r)));return T.filter(l=>tem.has(l[0]))},test:(o,v)=>racLivro(o)==v},
+  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>{const T=[...LIVROS.filter(l=>l[0]!='out'),['mit','Mitos de Arton'],['mita','Mitos de Arton (Antigo)'],['paz','Prazeres de Arton']],tem=new Set(CAT().rac.map(r=>racLivro(r)));return T.filter(l=>tem.has(l[0]))},test:(o,v)=>racLivro(o)==v},
   {k:'gra',tipo:'chk',lbl:'Tamanho Grande',test:o=>o.tam=='gra'}],
  ori:()=>[
   {k:'r',tipo:'sel',ph:'Qualquer região',opts:()=>[...new Set(CAT().ori.flatMap(o=>o.r?o.r.split(', '):[]))].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(v=>[v,v]),test:(o,v)=>!!o.r&&o.r.split(', ').includes(v)},

@@ -19,11 +19,12 @@
 .chm time{margin-left:auto;font-family:var(--fm)}
 .chlock,.chav{font:700 11px var(--fm);padding:1px 7px;border-radius:99px;border:1px solid var(--ac2);color:var(--ac2)}
 .chav{border-color:var(--line);color:var(--mut)}
-.cp{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
+.cp{container-type:inline-size;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
 .cp:first-of-type{border-top:0}
 .cp .ct{font-weight:700;font-size:14px;overflow-wrap:anywhere}
 .cp .cr{font:800 22px/1 var(--fm);color:var(--ac)}
-.cp small{grid-column:1/-1;color:var(--mut);font:12px var(--fm);overflow-wrap:anywhere}
+.cp small{grid-column:1/-1;color:var(--mut);font:11px/1.35 var(--fm);font-size:clamp(9px,4.2cqw,11.5px);overflow-wrap:anywhere}
+.cp small .rln{display:block;padding-left:.9em;text-indent:-.9em}   /* uma informação por linha; a continuação recua */
 .cp.crit .cr,.cp.crit .ct{color:#ffd24a}.cp.crit{background:linear-gradient(90deg,#ffd24a14,transparent)}
 .cp.fail .cr,.cp.fail .ct{color:#ff5d73}
 .ctx{font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.ctx.erro{color:#ff8a8a}
@@ -50,8 +51,13 @@
 /* texto enviado ao chat (poderes, itens, raças…): letra menor, com rolagem própria */
 .cmtxt{font-size:11.5px;line-height:1.4}.cmtxt summary{cursor:pointer;color:var(--mut);font-weight:700}
 .cmtxtc{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;padding-right:4px}
-.efmcarta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
-.efmchip{cursor:grab;border:1px dashed currentColor;border-radius:999px;padding:3px 10px;font-weight:700;user-select:none}
-.efmativo{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--mut);border-radius:999px;padding:2px 8px;margin:0 4px 4px 0;font-size:.95em}
-.efmativo button{background:none;border:0;padding:0;cursor:pointer;color:inherit}
-.efmbarra{margin:6px 0}
+.emg{display:inline-block;margin:3px 2px 0 0;padding:2px 9px;border-radius:99px;border:1px dashed #b98cff;background:#3a2266;color:#eadcff;font-weight:700;cursor:grab}
+.emg.neg{border-color:#ff8c8c;background:#5c1f2a;color:#ffdede}
+.emgesc{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px;border:1px solid #b98cff;background:#1b1430;color:#eadcff;max-width:92vw}
+.emgesc:not([open]){display:none}
+
+/* situacionais na mini-ficha */
+.emgmini{margin:0 0 6px}
+.emgmini>div{display:flex;flex-wrap:wrap;gap:4px}   /* aba própria: mostra todos */
+.emgmini .emg{font:inherit;font-weight:700}
+.emgmini .emg.on{border-style:solid;background:#1f5c3a;border-color:#7ee2a8;color:#e2ffee;cursor:pointer}

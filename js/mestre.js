@@ -29,20 +29,29 @@ function msRiqueza(t,plus){const col={n:0,a:1,M:2}[t];const r=Math.min(100,d_(10
 function msDinheiro(v){if(!v)return null;const R=v.match(/^R(.+?)([naM])(\+?)$/);
  if(R){const q=msD(R[1]),nm={n:'menor',a:'média',M:'maior'}[R[2]];const vs=Array.from({length:q},()=>msRiqueza(R[2],R[3]));return `${q} riqueza${q>1?'s':''} ${nm}${q>1?(nm=='média'?'s':'es'):''}: ${vs.map(x=>'T$ '+msNum(x)).join(', ')} (total T$ ${msNum(vs.reduce((a,b)=>a+b,0))})`}
  const [e,cur]=v.split(' '),[d,m]=e.split('*');return `${msNum(msD(d)*(+m||1))} ${cur}`}
-const msW=(t,b=0,cap=100)=>{const r=Math.min(cap,d_(100)+b);return t.find(x=>r<=x[0])||t[t.length-1]};
+/* extras ligados: entram no sorteio de diversos, melhorias e poções */
+function msTabExtra(t){if(typeof TTX=='undefined')return [];if(t===TT.div)return ttxDiversos();if(!TTXon.itens)return [];
+ if(t===TT.poc)return TTX.poc;if(t===TT.acMen)return TTX.acMen;if(t===TT.acMed)return TTX.acMed;const c=TT.sup.indexOf(t);return c<0?[]:TTX.sup[c]}
+const msW=(t,b=0,cap=100)=>{const x=msTabExtra(t);if(x.length){const n=d_(t.length+x.length);if(n>t.length)return x[n-t.length-1]}const r=Math.min(cap,d_(100)+b);return t.find(x=>r<=x[0])||t[t.length-1]};
 /* livro de origem (T = Tormenta20 não aparece): AA Ameaças, DA Deuses, HA Heróis de Arton */
-const msLv=y=>y[3]&&y[3]!='T'?` [${y[3]} p. ${y[4]}]`:'';
+const msLv=y=>y[3]&&y[3]!='T'?` [${y[3]}${y[4]?' p. '+y[4]:''}]`:'';
 const msPreco=n=>{const i=(typeof ITEMS!='undefined'?ITEMS:[]).find(x=>norm(x.n)==norm(n));return i&&i.p?` (T$ ${msNum(i.p)})`:''};
 const msTipo=()=>{const r=d_(6);return r<=3?'arma':r<=5?'armadura':'esot'};
 const MAT=['aço-rubi','adamante','gelo eterno','madeira Tollon','matéria vermelha','mitral'];
 const msEscudo=/^(Escudo|Broquel)/;   /* base de armadura/escudo que é escudo (encantos marcados E/A dependem disso) */
-function msSuperior(n){const k=msTipo(),b=msW(TT[k]),col=TT.sup[{arma:0,armadura:1,esot:2}[k]],ms=[];let tot=0,g=0;
- while(tot<n&&g++<80){const y=msW(col);let m=y[1];const dois=y[2]=='D';if(dois&&n-tot<2)continue;if(ms.some(x=>x.startsWith(m)))continue;if(y[2]=='M')m+=': '+MAT[d_(6)-1];ms.push(m+msLv(y));tot+=dois?2:1}
+function msSuperior(n){const k=msTipo(),b=msW(TT[k]),col=TT.sup[{arma:0,armadura:1,esot:2}[k]],ms=[],tem=new Set();let tot=0,g=0;
+ /* materiais: madeira Tollon não existe para armadura (só arma, escudo e esotérico) */
+ const mats=(typeof TTX!='undefined'&&TTXon.itens?MAT.concat(TTX.mat):MAT).filter(m=>!(m=='madeira Tollon'&&k=='armadura'&&!msEscudo.test(b[1])));
+ while(tot<n&&g++<80){const y=msW(col);let m=y[1];if(tem.has(m))continue;
+  if(y[2]=='Q'&&!ms.length)continue;
+  const pre=(y[5]||[]).filter(p=>!tem.has(p)),peso=y[2]=='D'?2:1+pre.length;if(peso>n-tot)continue;
+  tem.add(m);pre.forEach(p=>{tem.add(p);ms.push(p)});
+  if(y[2]=='M')m+=': '+mats[d_(mats.length)-1];ms.push(m+msLv(y));tot+=peso}
  return `${b[1]}${msLv(b)} superior (${ms.join(', ')})`}
 /* Mágico: 1d6 → 1-2 arma · 3 armadura/escudo · 4 esotérico · 5-6 acessório. Armas, armaduras e esotéricos rolam encantos (1/2/3 por categoria);
    91-100 no d% do encanto = item específico. Marcadores em TT: D conta como dois · A só armadura · E só escudo · N só com 2+ encantos. */
 function msMagico(c,forca){const nm={n:'menor',a:'médio',M:'maior'}[c],k={n:1,a:2,M:3}[c],r=forca=='arma'?1:d_(6);
- if(r>=5){const a=msW(TT[{n:'acMen',a:'acMed',M:'acMai'}[c]]);return `Acessório ${nm}: ${a[1]} (T$ ${msNum(a[2])})${msLv(a)}`}
+ if(r>=5){const a=msW(TT[{n:'acMen',a:'acMed',M:'acMai'}[c]]);return `Acessório ${nm}: ${a[1]}${a[2]?` (T$ ${msNum(a[2])})`:''}${msLv(a)}`}
  const t=r<=2?'arma':r==3?'armadura':'esot',base=msW(TT[t]),escudo=msEscudo.test(base[1]),
   tab=TT[{arma:'encA',armadura:'encD',esot:'encE'}[t]],esp=TT[{arma:'armaEsp',armadura:'defEsp',esot:'esotEsp'}[t]],en=[],usados=[];let tot=0,g=0;
  while(tot<k&&g++<120){const x=d_(100);
@@ -57,6 +66,26 @@ function msItem(v){if(!v)return null;let m;
  if(m=v.match(/^P(.+?)(\+?)$/)){const q=msD(m[1]);return `${q} poç${q>1?'ões':'ão'}: `+Array.from({length:q},()=>{const p=msW(TT.poc,m[2]?20:0,120);return `${p[1]} (T$ ${msNum(p[2])})${msLv(p)}`}).join('; ')}
  if(m=v.match(/^S(\d)(2?)$/))return m[2]?`${msSuperior(+m[1])} — ou — ${msSuperior(+m[1])} (escolha)`:msSuperior(+m[1]);
  if(m=v.match(/^M([naM])(2?)$/))return m[2]?`${msMagico(m[1])} — ou — ${msMagico(m[1])} (escolha)`:msMagico(m[1]);return v}
+/* sorteios à parte, lidos do catálogo (não diluem o tesouro por ND) */
+const MSOUTROS=[['vest','Vestuário/ferramenta superior'],['mont','Montaria e arreios','Animais'],['mob','Mobília para base','Mobílias'],['veic','Veículo','Veículos'],['esp','Item mágico especial','Itens mágicos'],['art','Artefato','Artefatos']];
+const msUm=l=>l[d_(l.length)-1];
+const msCat=c=>(typeof ITEMS!='undefined'?ITEMS:[]).filter(i=>i.c==c&&!/<|^Estábulo|^Instrumento musical$/.test(i.n));
+const msIt=i=>`<b>${esc(i.n)}</b>${i.p?` (T$ ${msNum(i.p)})`:''} <span class="mut2">[${{J:'JdA',A:'AA',D:'DA',H:'HA'}[i.b]||i.b}${i.t?' p. '+i.t:''}]</span>`;
+function msOutro(k,artOk){
+ if(k=='art'&&!artOk)return '<p>Marque “Liberar artefatos” para sortear um.</p>';
+ if(k=='vest'){const i=msUm([...msCat('Ferramentas'),...msCat('Vestuário')]);if(!i)return '<p>Catálogo vazio.</p>';
+  /* Aprimorado só vale para item que já mexe em perícia; Bolsos Internos só para vestuário */
+  const m=msUm([...(/[+−–-]\d/.test(i.txt||'')?['Aprimorado [JdA p. 165]']:[]),'Tarimbado [V p. 13]',...(i.c=='Vestuário'?['Bolsos Internos [V p. 12]']:[])]);
+  return `<p>🎲 ${msIt(i)} superior (${m})</p>`}
+ const o=MSOUTROS.find(x=>x[0]==k),i=o&&msUm(msCat(o[2]));return i?`<p>🎲 ${o[1]}: ${msIt(i)}</p>`:'<p>Nada para sortear.</p>'}
+/* sorteador de poderes (separado do tesouro). "Lena, Thyatis" conta para os dois. */
+const msPods=t=>(typeof CATALOGO!='undefined'?CATALOGO.pod:[]).filter(p=>p.t==t);
+const msPodDe=p=>String(p.s||'').split(',').map(x=>x.trim()).filter(Boolean);
+function msPodOpc(t){return '<option value="">Qualquer</option>'+[...new Set(msPods(t).flatMap(msPodDe))].sort((a,b)=>a.localeCompare(b,'pt')).map(x=>`<option>${esc(x)}</option>`).join('')}
+function msPoder(t,s){const l=msPods(t).filter(p=>!s||msPodDe(p).includes(s));if(!l.length)return '<p>Nenhum poder nesse filtro.</p>';const p=l[d_(l.length)-1];
+ return `<p>🎲 <b>${esc(p.n)}</b>${p.s?' ('+esc(p.s)+')':''}<br>${esc(p.d||'')} <span class="mut2">${esc(p.f||'')}</span></p>`}
+document.addEventListener('change',e=>{const el=e.target;if(el.id=='ms-pt'){$('ms-ps').innerHTML=msPodOpc(el.value);return}
+ const k=el.dataset&&el.dataset.mstx;if(!k)return;TTXon[k]=el.checked;try{localStorage.setItem(k=='itens'?'arton_ttx':'arton_ttx_comida',el.checked?'1':'0')}catch(x){}});
 function msTesouro(nd,mod){const t=T81[nd];if(!t)return '';if(mod=='nenhum')return '<p>Esta criatura não traz tesouro.</p>';
  const vezes=mod=='dobro'?2:1,out=[];
  for(let i=0;i<vezes;i++){const [rd,vd]=msRoll(t[0]),[ri,vi]=msRoll(t[1]);let din=msDinheiro(vd);
@@ -95,10 +124,18 @@ function msHTML(){const nds=['1/4','1/2',...Array.from({length:20},(_,i)=>String
  <div class="gh">🧗 Teste estendido (pp. 222–223)</div><div id="ms-ext">${msExtHTML()}</div>
  <p class="dica">Acumule sucessos antes de 3 falhas. Aberto: cada teste com perícia diferente. Em grupo: todos rolam por rodada e somam. Perícia usada para ajudar não pode ser usada de novo. Opções do mestre: interrupção pode contar como falha (ou falha total); penalidade por falha (ex.: −2 cumulativo em negociação ou 3d6 de dano ao escalar); novas tentativas permitidas, salvo consequências (armadilha dispara).</p>
  <div class="gh">⭐ Experiência (p. 326)</div><div class="row"><label class="fld">ND<input id="ms-xnd" value="1" style="width:60px"></label><label class="fld">Personagens<input id="ms-xp" type="number" value="4" min="1" style="width:60px"></label><label class="fld">Nível do grupo<input id="ms-xnv" type="number" value="1" min="1" max="20" style="width:60px"></label><label class="fld">Resultado<select id="ms-xr"><option value="v">Vencido (100%)</option><option value="e">Empate (50%)</option><option value="d">Derrota (25%)</option></select></label><button class="pri" data-ms="xp">Calcular</button></div><div id="ms-xout" class="rxo"></div>${msXpFichas()}<p class="dica"><b>XP alternativo:</b> pode premiar boa interpretação, com moderação. <b>Avanço por marcos:</b> sem XP; todos sobem de nível ao atingir um marco de história definido pelo mestre (em geral, o fim da aventura). <b>Recompensas fora de jogo:</b> 1 PM temporário ou pequeno bônus a quem ajuda a mesa (marcar sessão, lanche, arrumar a sala).</p>
- <div class="gh">💎 Tesouro por ND (pp. 327–331)</div><div class="row"><label class="fld">ND<select id="ms-tnd">${o}</select></label><label class="fld">Tesouro da criatura<select id="ms-tm"><option value="padrao">Padrão</option><option value="metade">Metade</option><option value="dobro">Dobro</option><option value="nenhum">Nenhum</option></select></label><button class="pri" data-ms="tes">Rolar tesouro</button><button class="mini" data-ms="riq" data-id="n">Riqueza menor</button><button class="mini" data-ms="riq" data-id="a">média</button><button class="mini" data-ms="riq" data-id="M">maior</button><button class="mini" data-ms="mag" data-id="n">Item mágico menor</button><button class="mini" data-ms="mag" data-id="a">médio</button><button class="mini" data-ms="mag" data-id="M">maior</button><button class="mini" data-ms="limpar" title="Apaga o histórico de rolagens exibido aqui (o chat da mesa não é alterado)">🧹 Limpar rolagens</button></div>
+ <div class="gh">💎 Tesouro por ND (pp. 327–331)</div><div class="row"><label class="fld">ND<select id="ms-tnd">${o}</select></label><label class="fld">Tesouro da criatura<select id="ms-tm"><option value="padrao">Padrão</option><option value="metade">Metade</option><option value="dobro">Dobro</option><option value="nenhum">Nenhum</option></select></label><button class="pri" data-ms="tes">Rolar tesouro</button><button class="mini" data-ms="riq" data-id="n">Riqueza menor</button><button class="mini" data-ms="riq" data-id="a">média</button><button class="mini" data-ms="riq" data-id="M">maior</button><button class="mini" data-ms="mag" data-id="n">Item mágico menor</button><button class="mini" data-ms="mag" data-id="a">médio</button><button class="mini" data-ms="mag" data-id="M">maior</button><button class="mini" data-ms="limpar" title="Apaga o histórico de rolagens exibido aqui (o chat da mesa não é alterado)">🧹 Limpar rolagens</button></div><div class="row"><label><input type="checkbox" data-mstx="itens"${typeof TTXon!='undefined'&&TTXon.itens?' checked':''}> Extras (venenos, catalisadores, melhorias, materiais, poções…)</label><label><input type="checkbox" data-mstx="comida"${typeof TTXon!='undefined'&&TTXon.comida?' checked':''}> Comidas, bebidas e aparatos</label></div><div class="row"><label class="fld">Sortear poder<select id="ms-pt">${[['geral','Geral'],['classe','Classe'],['racial','Raça'],['concedido','Deus'],['origem','Origem']].map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><label class="fld">Qual<select id="ms-ps">${msPodOpc('geral')}</select></label><button class="mini" data-ms="pod">Sortear poder</button></div><div class="row"><label class="fld">Outros sorteios<select id="ms-ot">${MSOUTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label><button class="mini" data-ms="outro">Sortear</button><label><input type="checkbox" id="ms-art"> Liberar artefatos</label></div>
  <div id="ms-tout" class="rxo">${MS.log.join('')}</div>
  ${msExtras()}</div>`}
-const msLog=h=>{msChat(h);MS.log.unshift(`<div class="rxi">${h}</div>`);MS.log=MS.log.slice(0,8);const e=$('ms-tout');if(e)e.innerHTML=MS.log.join('')};
+/* 🙈 sorteio oculto: não vai ao chat; o mestre pode mostrar depois. O botão também aparece quando o resultado não chegou aos jogadores. */
+const msOcultos={};let msSeq=0;
+const msVisto=()=>MS.chat&&!MS.oculto&&typeof CH!='undefined'&&CH.vis=='todos'&&typeof chMesaCid=='function'&&!!chMesaCid();
+const msLog=h=>{let b='';if(!MS.oculto)msChat(h);if(!msVisto()){const n=++msSeq;msOcultos[n]=h;b=`<div><button class="mini" data-ms="mostrar" data-id="${n}">👁 Mostrar aos jogadores</button></div>`}
+ MS.log.unshift(`<div class="rxi">${h}${b}</div>`);MS.log=MS.log.slice(0,8);const e=$('ms-tout');if(e)e.innerHTML=MS.log.join('')};
+function msMostrar(n){const h=msOcultos[n];if(!h)return;if(typeof chMesaCid!='function'||!chMesaCid()){toast('Entre numa campanha para mostrar aos jogadores.');return}
+ const antes=CH.vis;CH.vis='todos';try{msEnviar(h,false)}finally{CH.vis=antes}   /* chEnvia lê a visibilidade antes do primeiro await */
+ delete msOcultos[n];const re=new RegExp(`<button class="mini" data-ms="mostrar" data-id="${n}">[^<]*</button>`);
+ MS.log=MS.log.map(x=>x.replace(re,'<span class="mut2">✓ mostrado</span>'));const e=$('ms-tout');if(e)e.innerHTML=MS.log.join('')}
 /* na aba Regras o Escudo começa minimizado (clique no título para abrir; lembra o estado enquanto a página estiver aberta). Na janela do VTT ele abre já aberto. */
 function msMinimiza(c){if(!c||!c.classList.contains('card')||c.querySelector(':scope>details.msmin'))return;const h=c.querySelector(':scope>h2');if(!h)return;
  const d=document.createElement('details');d.className='msmin';d.open=!!MS.aberto;const sm=document.createElement('summary');sm.style.cursor='pointer';
@@ -110,15 +147,19 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-ms]');if(
  else if(a=='tes')msLog(msTesouro($('ms-tnd').value,$('ms-tm').value));
  else if(a=='riq')msLog(`💰 Riqueza ${({n:'menor',a:'média',M:'maior'})[id]}: <b>T$ ${msNum(msRiqueza(id))}</b>`);
  else if(a=='mag')msLog('✨ '+esc(msMagico(id)));
+ else if(a=='outro')msLog(msOutro($('ms-ot').value,$('ms-art').checked));
+ else if(a=='mostrar')msMostrar(+id);
+ else if(a=='pod')msLog(msPoder($('ms-pt').value,$('ms-ps').value));
  else if(a=='limpar'){MS.log=[];document.querySelectorAll('#ms-tout,[data-msid="ms-tout"]').forEach(e=>{e.innerHTML=''})}
  else if(a[0]=='x'){if(a=='xs'){x.s++;x.t++}if(a=='xf'){x.f++;x.t++}if(a=='xz'){x.s=x.f=x.t=0}const o=$('ms-ext');if(o)o.innerHTML=msExtHTML()}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-msx]');if(!el)return;const k=el.dataset.msx;MS.ext[k]=k=='cum'?el.checked:+el.value;const o=$('ms-ext');if(o)o.innerHTML=msExtHTML()});
 /* ---------- extras: persistência, chat, Baralho do Caos, Joia da Alma, riqueza, XP nas fichas ---------- */
 const MSK='arton_mestre_v1';
-try{const s=JSON.parse(localStorage.getItem(MSK)||'null');if(s){Object.assign(MS.ext,s.ext||{});MS.joia=s.joia;MS.chat=s.chat}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(MSK)||'null');if(s){Object.assign(MS.ext,s.ext||{});MS.joia=s.joia;MS.chat=s.chat;MS.oculto=s.oculto}}catch(e){}
 MS.joia=MS.joia||{dia:0,est:0,vb:0};if(MS.chat==null)MS.chat=true;MS.bar={cards:[],troca:false};
-const msSave=()=>{try{localStorage.setItem(MSK,JSON.stringify({ext:MS.ext,joia:MS.joia,chat:MS.chat}))}catch(e){}};
-const msChat=h=>{if(!MS.chat||typeof chEnvia!='function')return;const t=h.replace(/<li>/g,'\n• ').replace(/<[^>]+>/g,' ').replace(/[ \t]+/g,' ').trim();try{chEnvia('msg',[],'🛡️ '+t,typeof CH!='undefined'&&CH.vis=='gm')}catch(e){}};
+const msSave=()=>{try{localStorage.setItem(MSK,JSON.stringify({ext:MS.ext,joia:MS.joia,chat:MS.chat,oculto:MS.oculto}))}catch(e){}};
+const msChat=h=>{if(MS.chat)msEnviar(h,typeof CH!='undefined'&&CH.vis=='gm')};
+const msEnviar=(h,oculto)=>{if(typeof chEnvia!='function')return;const t=h.replace(/<li>/g,'\n• ').replace(/<[^>]+>/g,' ').replace(/[ \t]+/g,' ').trim();try{chEnvia('msg',[],'🛡️ '+t,oculto)}catch(e){}};
 const T31=[0,300,600,1000,2000,3000,5000,7000,10000,13000,18000,25000,35000,50000,65000,90000,120000,160000,220000,300000];
 const BAR=[[5,'Abismo','redução 10 contra um tipo de dano aleatório'],[9,'Amigo','um parceiro racional o trairá no pior momento (em até 1 ano)'],[14,'Anel','+5 PM permanentes'],[19,'Árvore','+10 PV permanentes'],[24,'Coração','+1 permanente num atributo à escolha'],[28,'Crânio','uma cópia sombria sua ataca; só você pode feri-la (amigos dão bônus)'],[33,'Donzela','vença sozinho um monstro de ND = seu nível −1 e suba de nível; se perder, fica inconsciente'],[38,'Fogo','na próxima morte, volta com PV e PM cheios'],[43,'Gema','10 riquezas maiores'],[48,'Lua','Desejos para usar até o fim da cena'],[52,'Martelo','todos os itens mágicos que carrega são destruídos'],[56,'Noite','−1 permanente em resistências (devoto de Tenebra/morto-vivo: arma mágica maior)'],[60,'Presas','todo o seu dinheiro e itens mundanos viram pó'],[65,'Servo','um parceiro veterano de tipo à escolha'],[70,'Sol','uma arma mágica maior, pode rolar 2× (devoto de Tenebra/morto-vivo: −1 em resistências)'],[75,'Tentáculo','−1 permanente num atributo aleatório'],[80,'Tolo','perde 10.000 XP (sem cair abaixo de 0) e saca outra carta'],[85,'Trono','+2 Diplomacia permanente e um feudo (poder Título)'],[90,'Vizir','resposta verdadeira a uma pergunta (usar em até 1 ano)'],[94,'Nada','anula qualquer ataque/efeito e imunidade a tudo por 1 rodada (usar em até 1 ano)'],[98,'Vazio','a alma vai para o vazio entre os Planos; o corpo fica em coma'],[100,'Curinga','escolha: 10.000 XP ou sacar mais duas cartas']];
 const DANOS=['ácido','corte','eletricidade','essência','fogo','frio','impacto','luz','perfuração','psíquico','trevas'],ATRS=['Força','Destreza','Constituição','Inteligência','Sabedoria','Carisma'];
@@ -137,7 +178,7 @@ function msExtras(){const fs=msFichas(),op=fs.map(f=>`<option value="${f.id}">${
  return `<div class="gh">🃏 Baralho do Caos (p. 347)</div><div class="row"><label class="fld">Cartas<select id="ms-bn">${[1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></label><button class="pri" data-ms="baralho">“Eu aposto tudo”</button></div><div id="ms-bout" class="rxo">${barHTML()}</div><p class="dica">Cartas sacadas juntas, efeitos instantâneos; repetidas são rerroladas e o Tolo já saca a seguinte. Treinado em Jogatina pode trocar uma carta (CD 30, uma vez). Depois o baralho some e reaparece numa mesa de jogo qualquer.</p>
  <div class="gh">💠 Joia da Alma (p. 346)</div><div id="ms-joia">${joiaHTML()}</div><p class="dica">+3 Int após um dia; magos lançam magias arcanas por 0 PM (aprimoramentos pagos). Falhar ao empunhar: atordoado 1 rodada e larga a joia. Teste diário com CD +1 cumulativa.</p>
  ${fs.length?`<div class="gh">💼 Controle de riqueza (p. 332)</div><div class="row"><select id="ms-rf">${op}</select><button class="mini" data-ms="riqf">Comparar com a Tabela 3-1</button></div><div id="ms-rout" class="rxo"></div>`:''}
- <div class="row" style="margin-top:10px"><label><input type="checkbox" data-msc${MS.chat?' checked':''}> 📣 Enviar sorteios ao chat da mesa</label></div>`}
+ <div class="row" style="margin-top:10px"><label><input type="checkbox" data-msc${MS.chat?' checked':''}> 📣 Enviar sorteios ao chat da mesa</label><label><input type="checkbox" data-mso${MS.oculto?' checked':''}> 🙈 Sorteio oculto (mostro depois, se quiser)</label></div>`}
 const msXpFichas=()=>{const fs=msFichas();return fs.length?`<div class="row" style="margin-top:6px">${fs.map(f=>`<label><input type="checkbox" class="ms-xf" value="${f.id}"> ${esc(f.nome)}</label>`).join('')}<button class="mini" data-ms="xpadd">➕ Somar XP às marcadas</button></div>`:''};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-ms]');if(!el)return;const a=el.dataset.ms,id=el.dataset.id,j=MS.joia,out=(i,h)=>{const o=$(i);if(o)o.innerHTML=h};
  if(a=='baralho'){MS.bar={cards:[],troca:false};for(let i=0;i<+$('ms-bn').value;i++)barSaca();out('ms-bout',barHTML());msChat('Baralho do Caos: '+MS.bar.cards.map(c=>c.n+(c.d?' ('+c.d+')':'')).join(', '))}
@@ -150,4 +191,4 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-ms]');if(
  else if(a=='riqf'){out('ms-rout',msRiq(msFichas().find(f=>f.id==$('ms-rf').value)))}
  else if(a=='xpadd'){const t=$('ms-xout').dataset.cada|0,ids=[...document.querySelectorAll('.ms-xf:checked')].map(x=>x.value);if(!t||!ids.length)return toast('Calcule a XP e marque as fichas.');
   msFichas().forEach(f=>{if(ids.includes(f.id))f.xp=(+f.xp||0)+t});if(typeof save=='function')save();toast(`+${msNum(t)} XP para ${ids.length} ficha(s).`)}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-msc]')){MS.chat=e.target.checked;msSave()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-msc]')){MS.chat=e.target.checked;msSave()}if(e.target.matches('[data-mso]')){MS.oculto=e.target.checked;msSave()}});
