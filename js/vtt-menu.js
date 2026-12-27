@@ -122,6 +122,7 @@
   if(vtPode(T)){
    its.push({ic:'💥',tx:'Aplicar dano…',nav:1,fn:(x,y)=>formNum(`💥 Dano em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'dano'),x,y,raiz)});
    if(window.vtmPoderes&&T.char)its.push({ic:'✨',tx:'PV/PM temporários e gatilhos…',fn:()=>vtmPoderes(T.id)});
+   if(window.vtmExtras&&T.char)its.push({ic:'🧪',tx:'Arremessar item / marcar alvos…',fn:()=>vtmExtras(T.id)});
    its.push({ic:'✚',tx:'Curar…',nav:1,fn:(x,y)=>formNum(`✚ Cura em ${esc(nomeT(T))}`,v=>pvMuda(T.id,v,'cura'),x,y,raiz)});
    its.push({ic:'🩹',tx:'Condições…',sub:'adicionar ou tirar',fn:()=>{if(window.VX&&VX.abreCond)VX.abreCond([T]);else toast('Condições indisponíveis.')}});
    its.push({ic:'⏳',tx:'Efeitos temporários…',sub:'por rodada ou cena',fn:()=>{if(window.VX&&VX.abreEfx)VX.abreEfx([T]);else toast('Efeitos indisponíveis.')}})}

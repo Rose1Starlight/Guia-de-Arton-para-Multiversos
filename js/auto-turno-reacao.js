@@ -16,6 +16,7 @@ window.vtmReage=function(t,qtd,extra){
   if(String(extra||'').includes('metade')&&['',' (Ladino)',' (Bucaneiro)'].some(s=>tem(f,'Evasão'+s)||tem(f,'Evasão Aprimorada'+s))
      &&confirm(`${nm} tem Evasão. Foi um teste de Reflexos e PASSOU?\n(OK = nenhum dano. Não vale com armadura pesada ou imóvel.)`)){return {qtd:0,nota:'Evasão'}}
   const esc=f.inv.find(i=>i.eq&&i.tipo=='escudo'),rd=esc?vtN(esc.def,0):0;
+  if(esc&&tem(f,'Bloqueio Divino')&&pmTem(t)>=2&&confirm(`${nm}: foi um ataque que acertou por menos de 5?\nOK = usar Bloqueio Divino (2 PM, +5 na Defesa: o ataque erra).`)){gastaPM(t,2);return {qtd:0,nota:'Bloqueio Divino'}}
   if(rd>0&&tem(f,'Bloqueio com Escudo')&&pmTem(t)>=1&&confirm(`${nm}: usar Bloqueio com Escudo?\n1 PM para RD ${rd} contra ${q} de dano.`)){gastaPM(t,1);q=Math.max(0,q-rd);notas.push('Bloqueio com Escudo −'+rd)}
   const I=vtIni(),rodada=I&&I.on?I.r:null,w=Object.values(d.atq||{}).find(x=>x.sk!='pont'&&x.danoF);
   if(q>0&&w&&tem(f,'Bloqueio Brutal')&&pmTem(t)>=2&&(rodada==null||t.brutal!==rodada)&&confirm(`${nm}: usar Bloqueio Brutal? (só se foi um ATAQUE)\n2 PM para rolar ${w.danoF} (${w.n}) e descontar de ${q} de dano.`)){
@@ -83,4 +84,38 @@ if(typeof chMsgHTML=='function'){const base=chMsgHTML;
  chMsgHTML=function(m){const h=base(m),p=m.partes&&m.partes[0],mine=m.local||(NV.user&&m.user_id==NV.user.id),x=p&&String(p.formula||'').replace(/\s/g,'');
   return mine&&!p?.resp&&/^\d*d\d+([+-]\d+)*$/.test(x||'')?h.replace(/<\/div>$/,`<button type="button" class="mini" data-rr="${x}" title="Para Premonição e poderes de rerrolagem">🔁 Rolar de novo</button></div>`):h};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-rr]');if(b)chRodar(b.dataset.rr+' # rolado de novo')})}
+})();
+
+/* 🧪 Itens arremessados e marcação de quem já foi alvo (poderes com limite por criatura) */
+(()=>{
+/* [dados, faces, tipo, atributo da CD] */
+const ARR={'Fogo alquímico':[1,6,'fogo','des'],'Água benta':[2,10,'luz','sab'],'Ácido':[2,4,'acido','des'],'Bomba':[6,6,'impacto','des']};
+const marcaveis=f=>(f.pod||[]).filter(p=>window.apPorAlvo&&apPorAlvo(p)&&p.n!='Domar Criatura');
+function painel(id){
+ const t=vtToks().find(x=>x.id==id),f=t&&vtFicha(t);if(!f||!vtFichaEd(f))return toast('Este token não tem ficha que você possa usar.');
+ const itens=f.inv.filter(i=>ARR[i.n]&&i.q>0),pods=marcaveis(f);
+ if(!itens.length&&!pods.length)return toast('Sem itens de arremesso nem poderes com limite por alvo.');
+ $('atx')?.remove();const c=document.createElement('div');c.id='atx';c.setAttribute('role','dialog');c.style.cssText='position:fixed;left:12px;top:70px;z-index:10050;max-width:min(320px,92vw);max-height:70vh;overflow:auto;padding:12px;border-radius:10px;border:1px solid #8886;background:#1d1d22;color:#eee';
+ const outros=vtToks().filter(x=>x.id!=t.id&&(VT.gm||!VT.cid||!x.oculto));
+ const desenha=()=>{c.innerHTML=`<b>${esc(t.nome||f.nome)}</b>`+
+  (itens.length?`<p>Arremessar <select id="atxi">${itens.map(i=>`<option value="${esc(i.n)}">${esc(i.n)} (${i.q})</option>`).join('')}</select></p>${outros.map(x=>`<label style="display:block"><input type="checkbox" value="${esc(x.id)}"> ${esc(x.nome||'token')}</label>`).join('')}<button type="button" class="mini" data-x="jogar">Arremessar</button>`:'')+
+  pods.map(p=>{const u=(f.alvos||{})[p.n]||[];return `<details><summary>${esc(p.n)} — já usado em ${u.length}</summary>${outros.concat(t).map(x=>`<label style="display:block"><input type="checkbox" data-m="${esc(p.n)}" value="${esc(x.nome||'token')}"${u.includes(x.nome||'token')?' checked':''}> ${esc(x.nome||'token')}</label>`).join('')}</details>`}).join('')+
+  '<p><button type="button" class="mini" data-x="fim">Fechar</button></p>'};
+ desenha();document.body.append(c);
+ c.onchange=e=>{const n=e.target.dataset.m;if(!n)return;const A=f.alvos||(f.alvos={}),s=new Set(A[n]||[]);e.target.checked?s.add(e.target.value):s.delete(e.target.value);A[n]=[...s];save()};
+ c.onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x=='fim')return c.remove();
+  const nome=$('atxi').value,it=f.inv.find(i=>i.n==nome&&i.q>0),[qd,fc,tp,at]=ARR[nome];
+  const L=[...c.querySelectorAll('input[type=checkbox]:not([data-m]):checked')].map(i=>vtToks().find(x=>String(x.id)==i.value)).filter(x=>x&&vtPodePV(x));
+  if(!it||!L.length)return toast('Marque um alvo que você possa ferir.');if(nome!='Bomba'&&L.length>1)return toast('Este item atinge um alvo só.');
+  const d=derive(f),cd=10+Math.floor(d.nivel/2)+vtN(d.atr[at],0);let r=0;for(let i=0;i<qd;i++)r+=1+Math.floor(Math.random()*fc);
+  it.q--;save();
+  L.forEach(x=>{const passou=confirm(`${x.nome||'Alvo'} passou no teste de Reflexos (CD ${cd})?\nOK = passou (metade) · Cancelar = falhou`);
+   const R=window.vtmRD?vtmRD(x.id,{tp}):null;let v=passou?Math.floor(r/2):r;v=Math.max(0,v-(R&&R.tot||0));
+   vtmPvMuda(x.id,v,'dano',nome+(passou?', metade':''));
+   if(!passou&&nome=='Fogo alquímico'){if(vtPode(x)){if(!(x.cond||[]).some(k=>k.id=='chamas')){(x.cond||(x.cond=[])).push({id:'chamas'});vtSalvaT(x,true);vtDraw()}}else toast('Peça ao mestre para marcar “em chamas”.')}});
+  itens.splice(0,itens.length,...f.inv.filter(i=>ARR[i.n]&&i.q>0));desenha()}}
+window.vtmExtras=painel;
+/* “Nova cena” e “Novo dia” limpam as marcações do período */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-passa]');if(!el)return;const dia=el.dataset.passa!='cena';
+ FX.fichas.forEach(f=>{if(!f.alvos||(f._nv&&!vtFichaEd(f)))return;for(const p of f.pod||[])if(f.alvos[p.n]&&(dia||!/por dia|vez por dia/i.test(p.d||'')))delete f.alvos[p.n]});save()},true);
 })();
