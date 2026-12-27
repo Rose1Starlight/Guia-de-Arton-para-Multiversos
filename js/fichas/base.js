@@ -74,8 +74,13 @@ const CALC0=()=>({ct:'arma',
 /* estado das regras opcionais por ficha (ver js/regras.js) */
 const RX0=()=>({idade:'jovem',comp:'',super:false,idc:[],obj:{t:'',txt:'',ben:false,pen:false,ok:false},papel:'',les:0,mb:{v:0,t:0}});
 
+/* origens: a principal (f.origem) e as extras (f.oris). Converte a antiga "2ª origem" (aj.origem2 + origem2). */
+function origensDe(f){if(!Array.isArray(f.oris))f.oris=[];
+ if(f.aj&&f.aj.origem2){f.oris.unshift(f.origem2||'');f.aj.origem2=false;f.origem2=''}
+ return[f.origem,...f.oris].filter(Boolean)}
+
 /* ---------- ficha em branco ---------- */
-function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',origem:'',div:'',dist:[],distOk:{},tam:'med',xp:0,
+function blank(){return{id:uid(),pasta:'',nome:'Novo personagem',jog:'',raca:'',origem:'',oris:[],div:'',dist:[],distOk:{},tam:'med',xp:0,
  classes:[{n:'',niv:1,pv:0,pm:0}],
  attr:Object.fromEntries(ATR.map(a=>[a[0],{b:0,r:0,t:0}])),
  pv:{v:0,t:0,max:0},pm:{v:0,t:0,max:0},def:{atr:'des',o:0},desl:9,

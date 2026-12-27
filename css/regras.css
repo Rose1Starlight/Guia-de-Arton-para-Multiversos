@@ -38,3 +38,6 @@
 .pz-esc>b{font-size:14px}
 .pz-esc .rxr{display:block;margin:4px 0}
 .pz-esc .rxr small{opacity:.8}
+
+/* várias complicações */
+.rxcomp+.rxcomp{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}

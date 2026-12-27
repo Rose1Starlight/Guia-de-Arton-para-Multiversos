@@ -28,7 +28,7 @@
   const inv=(f.inv||[]).map(i=>`<tr><td>${i.eq?'▣':'☐'} ${esc(i.n)}${i.q>1?' ×'+i.q:''}</td><td class="n">${i.car===false?'—':(+i.esp||0)*(+i.q||1)} esp.</td></tr>`).join('');
   const din=f.din||{};
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(f.nome||'Ficha')}</title><style>${CSS}</style></head><body>
-  <h1>${esc(f.nome||'Sem nome')}</h1><div class="sub">${esc([f.raca,f.origem,f.aj&&f.aj.origem2?f.origem2:'',cls,'nível '+D.nivel,f.div?'devoto de '+f.div:'',f.jog?'jogador: '+f.jog:''].filter(Boolean).join(' · '))}</div>
+  <h1>${esc(f.nome||'Sem nome')}</h1><div class="sub">${esc([f.raca,...origensDe(f),cls,'nível '+D.nivel,f.div?'devoto de '+f.div:'',f.jog?'jogador: '+f.jog:''].filter(Boolean).join(' · '))}</div>
   <div class="g c6">${atr}</div>
   <div class="g c4" style="margin-top:6px"><div class="b"><small>PV</small><b>${f.pv&&f.pv.v!=null?f.pv.v:D.pvMax} / ${D.pvMax}</b></div><div class="b"><small>PM</small><b>${f.pm&&f.pm.v!=null?f.pm.v:D.pmMax} / ${D.pmMax}</b></div><div class="b"><small>Defesa</small><b>${D.def}</b></div><div class="b"><small>CD</small><b>${D.cd}</b></div></div>
   <div class="m" style="margin-top:4px">Deslocamento ${esc(f.desl||9)} m · RD ${D.rd||0} · Carga ${D.carga.v}/${D.carga.limit} espaços · XP ${f.xp||0}</div>

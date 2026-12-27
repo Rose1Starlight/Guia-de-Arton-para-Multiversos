@@ -30,7 +30,7 @@ function pastaHTML(p){
 
 function treeHTML(){
  const q=norm((UI.fq||'').trim());
- if(q){const L=locais().filter(f=>norm([f.nome,f.jog,f.raca,f.origem,f.origem2||'',...f.classes.map(c=>c.n)].join(' ')).includes(q));
+ if(q){const L=locais().filter(f=>norm([f.nome,f.jog,f.raca,...origensDe(f),...f.classes.map(c=>c.n)].join(' ')).includes(q));
   return L.map(f=>fichaRow(f,true)).join('')||'<div class="pvazio">nenhuma ficha encontrada</div>'}
  const raiz=filhas('').map(pastaHTML).join('')+fichasDe('').map(f=>fichaRow(f)).join('');
  return raiz||'<div class="pvazio">Nenhuma ficha ainda.<br>Crie uma ficha ou uma pasta acima.</div>'}

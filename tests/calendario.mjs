@@ -8,6 +8,8 @@ export default async (page, ok) => {
       const fim = C.soma(y, 1, 1, a.dias.length); bom = bom && fim.ano == y + 1 && fim.m == 1 && fim.d == 1;
       const volta = C.soma(fim.ano, 1, 1, -a.dias.length); bom = bom && volta.ano == y && volta.d == 1 }
     return bom && C.bate({ ano: 1420, m: 3, d: 20, rep: 'ano', dur: 7 }, 1421, 3, 26) && !C.bate({ ano: 1420, m: 3, d: 20, rep: 'nao', dur: 1 }, 1421, 3, 20) }), 'datas, Dias de Nimb e repetição');
+  ok(await page.evaluate(() => CAL.diaSem(1420, 1, 10) == 'Valk' && CAL.diaSem(1420, 1, 1) == 'Haya'), '10 de Caravana de 1420 é Valk (Livro Básico)');
+  ok(await page.evaluate(() => { for (let y = 1400; y < 1460; y++) if (CAL.ano(y).nimb.filter(Boolean).length != 1) return false; return true }), 'Dias de Nimb juntos num só mês');
   const antes = await page.evaluate(() => ({ ...CAL.estado }));
   await page.click('[data-cal="passa"][data-n="1440"]');
   ok(await page.evaluate(d => CAL.estado.d == d + 1, antes.d), '+1 dia avança a data');

@@ -70,6 +70,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'tab':UI.tab=id;renderFichas();break;
  case 'divadd':{const X=UI.divX||(UI.divX={});X[f.id]=(X[f.id]||0)+1;renderFichas();break}
  case 'divdel':{const tk=divToks(f),i=+id;if(i<tk.length){tk.splice(i,1);f.div=tk.join(', ');save()}else if(UI.divX&&UI.divX[f.id])UI.divX[f.id]--;renderFichas();break}
+ case 'oadd':origensDe(f);f.oris.push('');save();renderFichas();break;
+ case 'odel':f.oris.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'cadd':if(D.nivel<20){f.classes.push({n:'',niv:1,pv:0,pm:0});save();renderFichas()}break;
  case 'cdel':f.classes.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'clv':{const c=f.classes[+id],n=c.niv+ +v;if(n>=1&&D.nivel+ +v<=20){c.niv=n;hbAuto(f);save();renderFichas()}break}
@@ -154,7 +156,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if
  if(!d.p)return;
  let v=el.type=='checkbox'?el.checked:el.type=='number'?(el.value===''?0:(d.ty=='int'?Math.max(0,Math.round(num(el.value))):num(el.value))):el.value;
  if(d.p=='aj.manual'&&v){const D0=derive(f);f.pv.max=D0.pvMax;f.pm.max=D0.pmMax}
- setp(f,d.p,v);if(d.p=='raca'||d.p=='origem'||d.p=='origem2'||d.p=='aj.origem2')hbAuto(f);save();
+ setp(f,d.p,v);if(d.p=='raca'||d.p=='origem'||d.p.startsWith('oris.'))hbAuto(f);save();
  if(d.r||/^per\.[^.]+\.tr$/.test(d.p)&&UI.sk=='trein'){renderFichas();return}
  if(/^per\.[^.]+\.tr$/.test(d.p))skFilter();
  refresh()});

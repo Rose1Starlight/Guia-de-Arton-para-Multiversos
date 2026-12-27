@@ -45,7 +45,7 @@ function divFit(){
   if(w>disp)s.style.fontSize=Math.max(8,Math.floor(fs*disp/w*10)/10)+'px'})}
 
 function headHTML(f,D){
- const raca=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),ori=(CAT().ori||[]).find(o=>norm(o.n)==norm(f.origem||'#')),ori2=f.aj.origem2?(CAT().ori||[]).find(o=>norm(o.n)==norm(f.origem2||'#')):null;
+ const raca=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
  const oriDet=(o,rot)=>`<details class="dica"><summary>${rot}: ${esc(o.n)}${o.r?' ('+esc(o.r)+')':''}</summary><b>Benefício.</b> ${esc(o.b)}<br><b>Itens.</b> ${esc(o.i)}${o.x?`<br><b>${esc(o.x[0])}.</b> ${esc(o.x[1])}`:''}</details>`;
  return `<div class="card fhead"><div>
   <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
@@ -56,7 +56,8 @@ function headHTML(f,D){
    ${fld('Jogador',ip('jog',f.jog))}
    ${fld('Raça',ip('raca',f.raca,'list="dl-racas" data-r="1"'))}
    ${fld('Origem',ip('origem',f.origem,'list="dl-origens" data-r="1"'))}
-   ${f.aj.origem2?fld('2ª origem',ip('origem2',f.origem2||'','list="dl-origens" data-r="1" placeholder="benefício extra"')):''}
+   ${f.oris.map((o,i)=>`<div class="fori">${fld('Origem '+(i+2),ip('oris.'+i,o,'list="dl-origens" data-r="1" placeholder="origem extra"'))}<button type="button" class="mini" data-a="odel" data-id="${i}" aria-label="Remover origem ${i+2}">✕</button></div>`).join('')}
+   <div class="fori"><button type="button" class="mini" data-a="oadd">＋ Origem</button></div>
    ${fld('Tamanho',`<select data-p="tam">${optsOf(Object.entries(TAM),f.tam)}</select>`)}
   </div>
   <datalist id="dl-racas">${CAT().rac.map(r=>`<option value="${esc(r.n)}">`).join('')}</datalist>
@@ -68,8 +69,7 @@ function headHTML(f,D){
    <button class="mini" data-a="cadd">＋ Classe</button>${raca&&Object.values(raca.a).some(Boolean)?`<button class="mini" data-a="racial" title="Preenche o campo 'racial' dos atributos">Aplicar bônus de ${esc(raca.n)}</button>`:''}</div>
   ${(()=>{const c=CAT().cls.find(k=>k.n==f.classes[0]?.n);return c?`<details class="dica"><summary>Perícias de ${esc(c.n)} (${c.np} à escolha) — treinadas agora: ${D.trein}</summary>${esc(c.in)}</details>`:''})()}
   ${raca&&raca.d?`<details class="dica"><summary>Habilidades de ${esc(raca.n)}</summary>${esc(raca.d)}${raca.f?` <i>(${esc(raca.f)})</i>`:''}</details>`:''}
-  ${ori?oriDet(ori,'Origem'):''}
-  ${ori2?oriDet(ori2,'2ª origem'):''}
+  ${oris.map((o,i)=>oriDet(o,i?'Origem extra':'Origem')).join('')}
   ${typeof distHTML=='function'?distHTML(f):''}</div>${divHTML(f)}</div>
  </div>
  <div class="lvl"><small class="mut2">NÍVEL</small><b data-out="nivel"></b><small class="mut2">treino <span data-out="treino"></span> · meio nível <span data-out="meio"></span></small>
@@ -199,7 +199,7 @@ function efHTML(f){return `<div class="card"><h3>Efeitos e modificadores <span c
  <p class="dica">Bônus/penalidades temporários ou permanentes (poções, magias, condições, itens). Ligue e desligue com a caixinha — tudo se recalcula na hora.</p>
  ${f.ef.map((e,i)=>`<div class="ef"><input type="checkbox" data-p="ef.${i}.on" ${e.on?'checked':''} aria-label="Ativo"><input type="text" data-p="ef.${i}.n" value="${esc(e.n)}" placeholder="Nome do efeito" aria-label="Nome"><select data-p="ef.${i}.alvo" aria-label="Alvo">${optsOf(alvosDe(f,e.alvo),e.alvo)}</select><input type="number" data-p="ef.${i}.v" value="${e.v}" aria-label="Valor"><button class="mini" data-a="efdel" data-id="${i}" aria-label="Remover">✕</button></div>`).join('')||'<p class="dica">Nenhum efeito.</p>'}</div>`}
 function cfgHTML(f){const A=f.aj,ck=(p,l,r)=>`<label><input type="checkbox" data-p="${p}" ${getp(f,p)?'checked':''} ${r?'data-r="1"':''}>${l}</label>`;
- return `<div class="card"><h3>Ajustes da ficha</h3><div class="cfg">${ck('aj.showR','Mostrar atributo racial',1)}${ck('aj.auto','Habilidades automáticas de raça e classe')}${ck('aj.efauto','Efeitos automáticos nos poderes (bônus numéricos simples do catálogo)')}${ck('aj.showT','Mostrar bônus temporário de atributo',1)}${ck('aj.platina','Mostrar platina (TP)',1)}${ck('aj.meioDef','Somar meio nível à Defesa (defesa progressiva)')}${ck('aj.origem2','Permitir uma 2ª origem (recebe o benefício dela também)',1)}${ck('aj.multEsc','Permitir equipar mais de um escudo (soma Defesa e penalidade de cada um)')}${ck('aj.manual','PV/PM máximos manuais',1)}</div>
+ return `<div class="card"><h3>Ajustes da ficha</h3><div class="cfg">${ck('aj.showR','Mostrar atributo racial',1)}${ck('aj.auto','Habilidades automáticas de raça e classe')}${ck('aj.efauto','Efeitos automáticos nos poderes (bônus numéricos simples do catálogo)')}${ck('aj.showT','Mostrar bônus temporário de atributo',1)}${ck('aj.platina','Mostrar platina (TP)',1)}${ck('aj.meioDef','Somar meio nível à Defesa (defesa progressiva)')}${ck('aj.multEsc','Permitir equipar mais de um escudo (soma Defesa e penalidade de cada um)')}${ck('aj.manual','PV/PM máximos manuais',1)}</div>
  <div class="gh">PV / PM automáticos</div><div class="cfg">${fld('PV extra por nível',nn('aj.pvNivel',A.pvNivel))}${fld('PM extra por nível',nn('aj.pmNivel',A.pmNivel))}${fld('PV extra total',nn('aj.pvBonus',A.pvBonus))}${fld('PM extra total',nn('aj.pmBonus',A.pmBonus))}${fld('Carga base',nn('aj.cargaBase',A.cargaBase))}</div>
  
  <div class="gh">Abas</div><div class="row"><button data-abas="reset">↺ Voltar à ordem padrão</button></div>

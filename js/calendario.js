@@ -11,7 +11,7 @@
  const EST=[['Primavera','🌱',6,18],['Verão','☀️',5,19],['Outono','🍂',6,18],['Inverno','❄️',7,17]];
  /* [mês, dia, duração, nome, descrição] */
  const FESTAS=[
-  [1,1,1,'Dia do Reencontro','Ano novo: celebra a chegada dos refugiados de Lamnor aos pés da estátua de Valkaria.'],
+  [1,1,1,'Dia do Reencontro','Ano novo e equinócio da primavera: celebra a chegada dos refugiados de Lamnor aos pés da estátua de Valkaria.'],
   [1,15,1,'Cerimônia do Plantio','Começo do plantio entre os camponeses; a Ordem de Lena ordena novas clérigas.'],
   [3,20,7,'Sckharal','Semana de festejos em Sckharshantallas.'],
   [4,6,1,'Dia da Memória','Homenagem aos mortos da Guerra Artoniana.'],
@@ -35,7 +35,9 @@
  function sorte(txt){let h=2166136261;for(const c of txt)h=Math.imul(h^c.charCodeAt(0),16777619);
   h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^h>>>16)>>>0)/4294967296}
 
- const novo=()=>({cal:null,ano:1420,m:1,d:1,min:480,zona:'temp',sem:Math.random().toString(36).slice(2,9),wd:0,rer:{},clima:{},oculto:false});
+ const novo=()=>({cal:null,ano:1420,m:1,d:1,min:480,v:2,zona:'temp',sem:Math.random().toString(36).slice(2,9),wd:5,rer:{},clima:{},oculto:false});
+ /* junta o que foi salvo com o padrão; datas salvas antes da v2 usavam o dia da semana errado */
+ const salvo=(o,extra)=>{const x=Object.assign(novo(),extra,o);if(o&&!o.v&&!o.wd&&!o.cal)x.wd=5;x.v=2;x.cal=valida(x.cal);return x};
  let S=novo(),N=[],cid,pronto=false,canal=null,seq=0,sel=null,ver=null,ed=null,erro='',rasc=null,tg=0,voando=0,pend=new Map(),memo={};
 
  /* ---------- calendário em uso: o de Arton (S.cal vazio) ou o criado pelo mestre ---------- */
@@ -50,10 +52,10 @@
  const eNimb=(m,d)=>d>len(m);
 
  /* ---------- datas ---------- */
- /* Dias de Nimb: 2 a 8 por ano, cada um no fim de um mês sorteado (derivados da semente, nada a guardar) */
+ /* Dias de Nimb: 2 a 8 por ano, todos juntos no fim de um mês sorteado (derivados da semente, nada a guardar) */
  const chave=y=>y+'|'+(S.rer[y]||0)+'|'+S.sem,qNimb=y=>def().nimb?2+Math.floor(sorte(chave(y)+'q')*7):0;
  function ano(y){const k=chave(y);if(memo[k])return memo[k];
-  const nimb=Array(nMes()+1).fill(0);for(let i=0,q=qNimb(y);i<q;i++)nimb[1+Math.floor(sorte(k+i)*nMes())]++;
+  const nimb=Array(nMes()+1).fill(0);nimb[1+Math.floor(sorte(k+'m')*nMes())]=qNimb(y);
   const dias=[];for(let m=1;m<=nMes();m++){for(let d=1;d<=len(m)+nimb[m];d++)dias.push([m,d])}
   return memo[k]={nimb,dias}}
  const ordem=(y,m,d)=>{const a=ano(y);let o=0;for(let i=1;i<m;i++)o+=len(i)+a.nimb[i];return o+d-1};
@@ -103,12 +105,12 @@
   return carregando=carrega()}
  let carregando=Promise.resolve(),rec=0;
  async function carrega(){const c=cid,s=++seq;
-  if(!c){try{const o=JSON.parse(localStorage.getItem('arton_calendario'));if(o){S=Object.assign(novo(),o.S);S.cal=valida(S.cal);N=o.N||[];memo={}}else local()}catch(e){}pronto=true;return muda()}
+  if(!c){try{const o=JSON.parse(localStorage.getItem('arton_calendario'));if(o){S=salvo(o.S);N=o.N||[];memo={}}else local()}catch(e){}pronto=true;return muda()}
   if(tg||voando)return;                                    /* há alteração local ainda não enviada */
   const {data,error}=await NV.sb.from('vtt_calendario').select('id,d').eq('campaign_id',c);
   if(s!=seq||c!=cid||tg||voando)return;if(error){falha(error);return muda()}
   const antes=pronto&&reg(S.ano,S.m,S.d);
-  const e=data.find(r=>r.id=='estado');S=Object.assign(novo(),{sem:c.slice(0,8)},e&&e.d);S.cal=valida(S.cal);memo={};
+  const e=data.find(r=>r.id=='estado');S=salvo(e&&e.d,{sem:c.slice(0,8)});memo={};
   N=data.filter(r=>r.id!='estado').map(r=>Object.assign({},r.d,{id:r.id}));pronto=true;erro='';
   if(antes!==false&&antes!=reg(S.ano,S.m,S.d)&&!gm()&&!S.oculto)avisa();
   muda()}

@@ -215,3 +215,6 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .ax select{max-width:170px;width:auto}
 .axn input{width:4em;margin-left:4px}
 .axmini h4{margin:10px 0 2px}
+
+/* origens extras */
+.fori{display:flex;gap:6px;align-items:flex-end;min-width:0}.fori .fld{flex:1;min-width:0}.fori>button{flex:none;margin-bottom:4px}
