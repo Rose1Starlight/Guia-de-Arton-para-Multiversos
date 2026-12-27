@@ -76,10 +76,20 @@ function chSubst(){const A=chAlvo(),f=A.f;if(A.vars)return e=>mcSubst(e,A.vars);
   if(A.t&&typeof vtLe=='function'){const r=vtLe(f,A.t);Object.assign(V,{def:r.def,pvmax:r.pvm,pmmax:r.pmm,pv:+A.t.pv||0,pm:+A.t.pm||0})}}catch(e){return null}return e=>mcSubst(e,V)}   /* no modo 🎯: Defesa, PV e PM do TOKEN (com condições e efeitos) */
 const chPersonagem=()=>{try{const A=chAlvo();if(A.t)return A.t.hNome?'???':String(A.t.nome||(A.f&&A.f.nome)||'').slice(0,120);return A.f&&A.f.nome?String(A.f.nome).slice(0,120):''}catch(e){return ''}};   /* token com nome oculto → ??? (a mesa toda vê) */
 
+/* ---------- apagar o histórico SÓ PARA MIM ----------
+   Não mexe no banco: guarda neste navegador (por conta e por mesa) até onde a pessoa apagou. Os outros continuam vendo tudo. */
+const chCorteK=cid=>'arton_chat_corte_'+((typeof NV!='undefined'&&NV.user&&NV.user.id)||'')+'_'+cid;
+const chCorte=cid=>{try{return localStorage.getItem(chCorteK(cid))||''}catch(e){return ''}};
+const chApagada=(m,cid)=>{const c=cid&&!m.local?chCorte(cid):'';return !!c&&Date.parse(m.created_at)<=Date.parse(c)};
+function chApagaPraMim(){const cid=CH.cid;
+ if(cid){const ult=CH.msgs.filter(m=>!m.local).map(m=>m.created_at).sort((a,b)=>Date.parse(a)-Date.parse(b)).pop();
+  if(ult)try{localStorage.setItem(chCorteK(cid),ult)}catch(e){toast('Não consegui salvar: o histórico volta ao recarregar.')}}
+ CH.msgs=[];CH.ids=new Set();CH.unread=0;chRender()}
+
 /* ---------- mensagens ---------- */
 /* Dados 3D (js/dados3d.js): a mensagem de rolagem só entra no chat quando os dados param de rolar */
 function chAdd(m){return window.D3D?window.D3D.chat(m,chAdd0):chAdd0(m)}
-function chAdd0(m){if(m.id&&CH.ids.has(m.id))return false;if(m.id)CH.ids.add(m.id);CH.msgs.push(m);if(CH.msgs.length>300){const x=CH.msgs.shift();if(x.id)CH.ids.delete(x.id)}
+function chAdd0(m){if(chApagada(m,CH.cid))return false;if(m.id&&CH.ids.has(m.id))return false;if(m.id)CH.ids.add(m.id);CH.msgs.push(m);if(CH.msgs.length>300){const x=CH.msgs.shift();if(x.id)CH.ids.delete(x.id)}
  const mine=m.local||(NV.user&&m.user_id==NV.user.id);
  if(!CH.open&&!mine){CH.unread++}
  chRender();return true}
@@ -103,7 +113,7 @@ window.chPublicaGrupo=function(partes){
 async function chCarrega(cid){
  CH.msgs=CH.msgs.filter(m=>m.local);CH.ids=new Set();
  try{const {data,error}=await NV.sb.from('rolagens').select('*').eq('campaign_id',cid).order('created_at',{ascending:false}).limit(80);
-  if(error)throw error;(data||[]).reverse().forEach(r=>{CH.ids.add(r.id);CH.msgs.push(r)});
+  if(error)throw error;(data||[]).reverse().forEach(r=>{if(chApagada(r,cid))return;CH.ids.add(r.id);CH.msgs.push(r)});
   CH.msgs.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)))}
  catch(e){if(/relation|does not exist|schema cache/i.test(String(e.message))){chLocal([],'A mesa ainda não está ativada neste projeto Supabase. Rode supabase/mesa-rolagens.sql no SQL Editor.')}}
  chRender()}
@@ -115,7 +125,7 @@ function chAssina(cid){
   ch.on('postgres_changes',{event:'DELETE',schema:'public',table:'rolagens',filter:'campaign_id=eq.'+cid},()=>chCarrega(cid));
   ch.subscribe();CH.canal=ch}catch(e){}
  CH.poll=setInterval(async()=>{if(document.hidden||CH.cid!=cid)return;   // plano B: busca o que chegou depois da última mensagem
-  const ult=[...CH.msgs].reverse().find(m=>!m.local);let q=NV.sb.from('rolagens').select('*').eq('campaign_id',cid).order('created_at');if(ult)q=q.gt('created_at',ult.created_at);
+  const ult=[...CH.msgs].reverse().find(m=>!m.local);let q=NV.sb.from('rolagens').select('*').eq('campaign_id',cid).order('created_at');const de=ult?ult.created_at:chCorte(cid);if(de)q=q.gt('created_at',de);
   try{const {data}=await q.limit(50);(data||[]).forEach(chAdd)}catch(e){}},15000)}
 
 /* ---------- escuta em segundo plano: mensagens das OUTRAS mesas (e da atual, com o chat fechado) chegam sem abrir a campanha ---------- */
@@ -147,7 +157,7 @@ const CH_AJUDA=`<b>Como rolar</b> (digite e Enter)<br>
 <b>Comandos</b><br>
 <code>/gm 1d20</code> só o mestre vê · <code>/eu 1d20</code> só você · <code>/pub 1d20</code> todos (também valem para mensagens: <code>/gm texto</code>)<br>
 <code>/m Nome</code> roda uma macro do personagem escolhido · <code>/gastar 2pm 1pv 1chi</code> ou, direto, <code>-1 chi</code> · <code>3d6 ; -1 pv</code> gasta PM, PV e contadores (temporários primeiro) · <code>/def atq = 1d20+@luta ca19 ; dano: 1d8+@for</code> cria atalho (depois: <code>/atq</code>)<br>
-<code>/atalhos</code> lista · <code>/undef nome</code> apaga · <code>/limpar</code> limpa a tela · <code>/limparmesa</code> (mestre) apaga o histórico da mesa<br>
+<code>/atalhos</code> lista · <code>/undef nome</code> apaga · <code>/limpar</code> (ou 🧹) apaga o histórico só para você · <code>/limparmesa</code> (mestre) apaga o histórico da mesa<br>
 Qualquer outro texto vai como mensagem de conversa.`;
 const chSlug=s=>DXN(s).replace(/[^a-z0-9_]/g,'');
 function chMacroFicha(nome){let f=chFicha();if(!f)return null;const n=chSlug(nome);return (f.macros||[]).find(m=>chSlug(m.n)==n)||(f.macros||[]).find(m=>chSlug(m.n).includes(n)&&n.length>2)||null}
@@ -176,8 +186,8 @@ function chGastar(arg){let f=chFicha();if(!f)return chLocal([],'Escolha um perso
 const CH_CUSTO_RE=/^(?:(.*?\S)\s+)?((?:[-−–]\s*\d+\s*[a-zà-ÿ_]+[\s,]*)+)$/i;
 function chCustoSep(texto){let f=chFicha();if(!f||!/[-−–]\s*\d+\s*[a-zà-ÿ_]/i.test(String(texto||'')))return null;
  const custo=[],resto=[];
- String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const h=sg.indexOf('#'),com=h<0?'':sg.slice(h),m=(h<0?sg:sg.slice(0,h).trim()).match(CH_CUSTO_RE);   /* o que vem depois de # é anotação, não custo */
-  if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);const sobra=[m[1],com].filter(Boolean).join(' ');if(sobra)resto.push(sobra);return}}
+ String(texto).split(/;|\n/).forEach(sg=>{sg=sg.trim();const m=sg.match(CH_CUSTO_RE);
+  if(m){const r=chCustoLer(f,m[2].replace(/[-−–]/g,' '));if(r.ach&&!r.ruim.length){custo.push(r.c);if(m[1])resto.push(m[1]);return}}
   resto.push(sg)});
  if(!custo.length)return null;
  const c={pm:0,pv:0,gc:[]};custo.forEach(x=>{c.pm+=x.pm;c.pv+=x.pv;c.gc.push(...x.gc)});
@@ -199,7 +209,7 @@ function chComando(raw){const t=raw.trim();if(!t)return;
  if(t[0]=='/'||t[0]=='!'){
   const [cmd,...resto]=t.slice(1).split(/\s+/);const c=DXN(cmd),arg=resto.join(' ');
   if(c=='ajuda'||c=='help'||c=='?'){return chLocal([],'',{html:CH_AJUDA})}
-  if(c=='limpar'){CH.msgs=[];CH.ids=new Set();chRender();return}
+  if(c=='limpar'){chApagaPraMim();return}
   if(c=='limparmesa'){if(!CH.cid)return chLocal([],'Não há mesa aberta.');if(!confirm('Apagar TODO o histórico de rolagens desta mesa? (só o mestre consegue)'))return;
    NV.sb.from('rolagens').delete().eq('campaign_id',CH.cid).then(({error})=>{if(error)toast(typeof nvMsg=='function'?nvMsg(error):error.message);else{toast('Histórico da mesa apagado');chCarrega(CH.cid)}});return}
   /* /gm, /eu e /pub servem para rolagens E para mensagens de conversa (sem dados no texto) */
@@ -234,7 +244,7 @@ function chMontar(){
  if($('chatbtn'))return;
  const b=document.createElement('button');b.id='chatbtn';b.type='button';b.setAttribute('aria-label','Abrir o chat da mesa');b.innerHTML='💬 Mesa <span id="chbadge" hidden>0</span>';document.body.appendChild(b);
  const p=document.createElement('section');p.id='chat';p.hidden=true;p.setAttribute('aria-label','Chat da mesa');
- p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Oculto (só o mestre)</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chd3d" title="Dados 3D: ligar/desligar a animação dos dados" aria-label="Dados 3D" aria-pressed="true">🧊</button><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
+ p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Oculto (só o mestre)</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chapaga" title="Apagar o histórico só para mim" aria-label="Apagar o histórico só para mim">🧹</button><button type="button" id="chd3d" title="Dados 3D: ligar/desligar a animação dos dados" aria-label="Dados 3D" aria-pressed="true">🧊</button><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
  <div id="chmesa"><label>🎲 Mesa <select id="chsel" aria-label="Mesa das rolagens"></select></label><label>🧙 Personagem <select id="chpj" aria-label="Personagem que rola (de onde vêm @for, @luta…)" title="De quem vêm as @variáveis (@for, @luta…), macros (/m) e custos (/gastar): ficha aberta, uma ficha ou o token selecionado na mesa tática"></select></label></div>
  <div id="chlista" role="log" aria-live="polite"></div>
  <form id="chform" autocomplete="off"><input id="chin" type="text" placeholder="2d6+3 · d20 vant · 1d20+@luta ca19 ; dano: 1d8+@for · /ajuda" aria-label="Rolagem ou mensagem" enterkeyhint="send"><button class="pri" type="submit">🎲</button></form>
@@ -243,6 +253,7 @@ function chMontar(){
  b.onclick=()=>{if(CH.arrastou)return;chAbrir(!CH.open)};
  chPosMontar(p,b);
  $('chfecha').onclick=()=>chAbrir(false);
+ $('chapaga').onclick=()=>{if(confirm('Apagar o histórico de mensagens só para você? Os outros continuam vendo.'))chApagaPraMim()};
  $('chd3d').onclick=()=>{if(!window.D3D)return;const on=D3D.alterna();$('chd3d').setAttribute('aria-pressed',on);toast(on?'🧊 Dados 3D ligados':'Dados 3D desligados')};
  $('chd3d').setAttribute('aria-pressed',!!(window.D3D&&D3D.ligado()));
  $('chsel').onchange=e=>chEscolheMesa(e.target.value);
@@ -263,8 +274,8 @@ function chMsgHTML(m){
  const meta=`${quem}${m.local&&m.personagem?`<span class="chpj">${esc(m.personagem)}</span>`:''}<time>${chHora(m.created_at)}</time>${m.oculto?'<span class="chlock" title="Só o mestre e quem rolou veem">🔒 só mestre</span>':''}${m.aviso?`<span class="chav">${esc(m.aviso)}</span>`:''}${m.local&&!m.aviso&&!m.erro&&(m.kind=='roll')?'<span class="chav">só você</span>':''}`;
  let corpo='';
  if(m.html)corpo=`<div class="chhelp">${m.html}</div>`;
- else if(m.partes&&m.partes[0]&&m.partes[0].txt)corpo=`<details class="cmtxt" open><summary>${esc(m.partes[0].titulo||'Texto')}</summary><div class="cmtxtc">${esc(m.partes[0].corpo||'')}</div></details>`;
- else if(m.kind=='roll'||(m.partes&&m.partes.length))corpo=(m.partes||[]).map((p,pi)=>{const rb=typeof vtmRollBtns=='function'?vtmRollBtns(p,m,pi):'';return `<div class="cp ${esc(p.cls||'')}${rb?' cprb':''}"><span class="ct">${esc(String(p.titulo||'Rolagem').split(' · ')[0])}</span><span class="cr">${esc(p.total)}</span><small>${rolLinhas(p.formula,p.detalhe,String(p.titulo||'').split(' · ').slice(1).join(' · '))}</small>${window.EMG?EMG.chip(p):''}${p.ac&&typeof vtmChatBtns=='function'?vtmChatBtns(p.ac,m,pi):''}${rb}</div>`}).join('');
+ else if(m.partes&&m.partes[0]&&m.partes[0].txt)corpo=`<details class="cmtxt" open><summary>${esc(m.partes[0].titulo||'Texto')}</summary><div class="cmtxtc">${esc(m.partes[0].corpo||'')}</div></details>${typeof EFM!='undefined'?EFM.carta(m.partes[0].efm):''}`;
+ else if(m.kind=='roll'||(m.partes&&m.partes.length))corpo=(m.partes||[]).map((p,pi)=>{const rb=typeof vtmRollBtns=='function'?vtmRollBtns(p,m,pi):'',rr=mine&&window.RRL?RRL.botao(p.titulo,p.formula,p.detalhe,'chat'):'';return `<div class="cp ${esc(p.cls||'')}${rb?' cprb':''}"><span class="ct">${esc(p.titulo||'Rolagem')}</span><span class="cr">${esc(p.total)}</span><small>${esc(p.formula||'')}${p.detalhe?' · '+esc(p.detalhe):''}${rr}</small>${p.ac&&typeof vtmChatBtns=='function'?vtmChatBtns(p.ac,m,pi):''}${rb}</div>`}).join('');
  else corpo=`<div class="ctx${m.erro?' erro':''}">${esc(m.texto||'')}</div>`;
  return `<div class="cm${mine?' eu':''}${m.oculto?' oc':''}${m.local&&!m.html&&!m.erro?' lc':''}"><div class="chm">${meta}</div>${corpo}</div>`}
 function chRender(){const l=$('chlista');if(!l)return;

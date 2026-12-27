@@ -1,0 +1,19 @@
+/* aba Criaturas (js/fichas/criaturas.js) */
+.cri .acoes{flex-wrap:wrap;gap:8px;margin-top:10px}
+.cri .crg{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:8px 0}
+.cri .crstats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cri .crst{border:1px solid currentColor;border-radius:8px;padding:4px 10px;text-align:center;min-width:64px}
+.cri .crst small{display:block;opacity:.7}
+.cri .crst b{font-size:1.15em}
+.cri .crtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cri .crtop input[type=file]{max-width:230px}
+.cri .crimg{width:56px;height:56px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:28px;overflow:hidden}
+.cri .crimg img{width:100%;height:100%;object-fit:cover}
+.cri .crchks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.cri .crchk{display:flex;gap:6px;align-items:center;margin:4px 0}
+.cri .crchk input{width:auto}
+.cri .cral{font-weight:600}
+.cri textarea{min-height:56px}
+.cri .cratq{display:grid;grid-template-columns:2fr 1fr 1.5fr 1.5fr auto;gap:6px;align-items:end;margin:4px 0}
+.cri .cratq input{width:100%;min-width:0}
+@media(max-width:600px){.cri .cratq{grid-template-columns:1fr 1fr auto}.cri .cratq button{grid-column:3;grid-row:1}}

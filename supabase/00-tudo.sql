@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GUIA DE ARTON — TUDO DE UMA VEZ (gerado por tools/build-sql.mjs — não edite à mão)
 -- Cole no SQL Editor do Supabase e clique em RUN. Pode repetir sem problema.
--- Inclui: schema, mesa-rolagens, vtt, vtt-espectador, vtt-aliados, vinculos, entregas, missoes, calendario, scriptorium, fichas-conta, ficha-codigo, camp-pastas, papeis.
+-- Inclui: schema, mesa-rolagens, vtt, vtt-espectador, vtt-aliados, vinculos, entregas, missoes, scriptorium, fichas-conta, ficha-codigo, camp-pastas.
 -- Não inclui (opcionais): jukebox.sql, jukebox-limpeza.sql.
 -- =====================================================================
 
@@ -693,6 +693,50 @@ begin
   return jsonb_build_object('ok', true, 'stamp', stamp, 'cid', cid, 'nome', nm, 'gm', gm, 'mesa', coalesce(cena, '{}'::jsonb), 'tokens', toks);
 end $$;
 
+-- chat da mesa (só leitura): apenas mensagens e rolagens PÚBLICAS (as ocultas / "só mestre" nunca saem daqui)
+create or replace function public.vtt_esp_chat(p_token text, p_stamp text default null)
+returns jsonb
+language plpgsql security definer set search_path = public stable as $$
+declare cid uuid; gm uuid; stamp text; msgs jsonb;
+begin
+  select e.campaign_id, c.gm_id into cid, gm
+  from public.vtt_espectador e join public.campaigns c on c.id = e.campaign_id
+  where e.token = p_token and e.ativo;
+  if cid is null then return jsonb_build_object('ok', false); end if;
+  select count(*) || '|' || coalesce(max(created_at)::text, '') into stamp
+  from public.rolagens where campaign_id = cid and not oculto;
+  if p_stamp = stamp then return jsonb_build_object('ok', true, 'same', true); end if;
+  select coalesce(jsonb_agg(jsonb_build_object('autor', r.autor, 'personagem', r.personagem, 'texto', r.texto,
+           'partes', r.partes, 'created_at', r.created_at, 'gm', r.user_id = gm) order by r.created_at), '[]'::jsonb) into msgs
+  from (select * from public.rolagens where campaign_id = cid and not oculto order by created_at desc limit 80) r;
+  return jsonb_build_object('ok', true, 'stamp', stamp, 'msgs', msgs);
+end $$;
+
+-- mini-ficha (só leitura): apenas personagem de JOGADOR com token visível e nome não escondido; sem história, anotações e macros
+create or replace function public.vtt_esp_ficha(p_token text, p_tok text)
+returns jsonb
+language plpgsql security definer set search_path = public stable as $$
+declare cid uuid; td jsonb; f jsonb;
+begin
+  select e.campaign_id into cid from public.vtt_espectador e where e.token = p_token and e.ativo;
+  if cid is null then return jsonb_build_object('ok', false); end if;
+  select t.d into td from public.vtt_tokens t
+  where t.campaign_id = cid and t.id::text = p_tok and not t.oculto and not coalesce((t.d->>'hNome')::boolean, false);
+  if td is null then return jsonb_build_object('ok', false); end if;
+  select c.data - 'bio' - 'bioImg' - 'hist' - 'macros' - 'plano' - 'jog' - 'img' into f
+  from public.characters c where c.campaign_id = cid and c.kind = 'pc' and c.id::text = td->>'char';
+  if f is null then return jsonb_build_object('ok', false); end if;
+  if coalesce((td->>'hPV')::boolean, false) then f := f - 'pv'; end if;
+  if coalesce((td->>'hPM')::boolean, false) then f := f - 'pm'; end if;
+  return jsonb_build_object('ok', true, 'ficha', f,
+    'hPV', coalesce((td->>'hPV')::boolean, false), 'hPM', coalesce((td->>'hPM')::boolean, false), 'hDef', coalesce((td->>'hDef')::boolean, false));
+end $$;
+
+revoke all on function public.vtt_esp_chat(text, text) from public;
+revoke all on function public.vtt_esp_ficha(text, text) from public;
+grant execute on function public.vtt_esp_chat(text, text) to anon, authenticated;
+grant execute on function public.vtt_esp_ficha(text, text) to anon, authenticated;
+
 revoke all on function public.vtt_esp_gerenciar(uuid, text) from public, anon;
 revoke all on function public.vtt_esp_ver(text, text) from public;
 grant execute on function public.vtt_esp_gerenciar(uuid, text) to authenticated;
@@ -902,27 +946,6 @@ end $$;
 revoke all on function public.missao_assina(uuid,text) from public;
 grant execute on function public.missao_assina(uuid,text) to authenticated;
 do $$ begin alter publication supabase_realtime add table public.vtt_missoes;
-exception when duplicate_object then null; end $$;
-
--- >>>>>>>>>> calendario.sql <<<<<<<<<<
--- 🗓️ Calendário de Arton. Rodar no SQL Editor do Supabase (depois de schema.sql). Pode repetir.
--- Linha 'estado' = data/hora da campanha; as demais = eventos. Evento oculto nem chega ao jogador (RLS).
-create table if not exists public.vtt_calendario (
-  campaign_id uuid not null references public.campaigns(id) on delete cascade,
-  id text not null check (char_length(id) between 1 and 60),
-  publico boolean not null default false,
-  d jsonb not null default '{}'::jsonb check (pg_column_size(d) <= 60000),
-  primary key (campaign_id, id)
-);
-alter table public.vtt_calendario enable row level security;
-drop policy if exists calendario_sel on public.vtt_calendario;
-create policy calendario_sel on public.vtt_calendario for select to authenticated
-  using (public.is_gm(campaign_id) or (publico and public.is_member(campaign_id)));
-drop policy if exists calendario_gm on public.vtt_calendario;
-create policy calendario_gm on public.vtt_calendario for all to authenticated
-  using (public.is_gm(campaign_id)) with check (public.is_gm(campaign_id));
-grant select, insert, update, delete on public.vtt_calendario to authenticated;
-do $$ begin alter publication supabase_realtime add table public.vtt_calendario;
 exception when duplicate_object then null; end $$;
 
 -- >>>>>>>>>> scriptorium.sql <<<<<<<<<<
@@ -1160,92 +1183,3 @@ create trigger camp_pastas_antes before insert or update on public.camp_pastas
   for each row execute function public.camp_pastas_antes();
 
 grant select, insert, update, delete on public.camp_pastas to authenticated;
-
--- >>>>>>>>>> papeis.sql <<<<<<<<<<
--- PAPÉIS DA MESA: mestre, assistente e jogador, com permissões definidas pelo mestre.
--- Pode rodar mais de uma vez. Rode depois dos outros arquivos.
-alter table public.members   add column if not exists papel text not null default 'jogador' check (papel in ('jogador','assistente'));
-alter table public.campaigns add column if not exists permissoes jsonb not null default '{}'::jsonb;
-
--- o usuário logado tem esta permissão nesta campanha? (padrões iguais aos de js/papeis.js)
-create or replace function public.pode(cid uuid, chave text) returns boolean
-language sql stable security definer set search_path = public as $$
-  select public.is_gm(cid) or coalesce((
-    select coalesce((c.permissoes -> m.papel ->> chave)::boolean,
-                    m.papel = 'assistente' or chave in ('chat','criar_ficha','token'))
-    from public.members m join public.campaigns c on c.id = m.campaign_id
-    where m.campaign_id = cid and m.user_id = auth.uid()), false)
-$$;
-
--- só o mestre promove ou rebaixa
-drop policy if exists mem_upd on public.members;
-create policy mem_upd on public.members for update to authenticated using (public.is_gm(campaign_id)) with check (public.is_gm(campaign_id));
-
-create or replace function public.char_perm(p_char uuid, p_camp uuid, p_owner uuid, p_kind text, p_acao text)
-returns boolean language plpgsql stable security definer set search_path = public as $$
-declare
-  uid uuid := auth.uid(); c public.campaigns; g public.grants; papel_ text; v boolean; e boolean;
-begin
-  if uid is null then return false; end if;
-  select * into c from public.campaigns where id = p_camp;
-  if c.id is null then return false; end if;
-  if c.gm_id = uid then return true; end if;
-  select papel into papel_ from public.members where campaign_id = p_camp and user_id = uid;
-  if papel_ is null then return false; end if;
-  if p_owner = uid then return true; end if;
-  if papel_ = 'assistente' and public.pode(p_camp, 'editar_fichas') then return true; end if;
-  if papel_ = 'assistente' and p_acao <> 'edit' and public.pode(p_camp, 'ver_fichas') then return true; end if;
-  if p_kind = 'pc' then v := c.geral_ver_pcs;  e := c.geral_editar_pcs;
-  else                  v := c.geral_ver_npcs; e := c.geral_editar_npcs; end if;
-  select * into g from public.grants where character_id = p_char and user_id = uid;
-  if g.character_id is not null then v := g.can_view; e := g.can_edit; end if;
-  if p_acao = 'edit' then return e; end if;
-  return v or e;
-end $$;
-
--- LIBERAÇÕES (somam com as regras que já existiam)
-drop policy if exists papel_chars_ins on public.characters;
-create policy papel_chars_ins on public.characters for insert to authenticated with check (public.pode(campaign_id,'editar_fichas'));
-drop policy if exists papel_cenas on public.vtt_cenas;
-create policy papel_cenas on public.vtt_cenas for all to authenticated using (public.pode(campaign_id,'mapa')) with check (public.pode(campaign_id,'mapa'));
-drop policy if exists papel_tokens on public.vtt_tokens;
-create policy papel_tokens on public.vtt_tokens for all to authenticated using (public.pode(campaign_id,'mapa')) with check (public.pode(campaign_id,'mapa'));
-drop policy if exists papel_missoes on public.vtt_missoes;
-create policy papel_missoes on public.vtt_missoes for all to authenticated using (public.pode(campaign_id,'missoes')) with check (public.pode(campaign_id,'missoes'));
-drop policy if exists papel_vinculos on public.vtt_vinculos;
-create policy papel_vinculos on public.vtt_vinculos for all to authenticated using (public.pode(campaign_id,'vinculos')) with check (public.pode(campaign_id,'vinculos'));
-drop policy if exists papel_rolagens_sel on public.rolagens;
-create policy papel_rolagens_sel on public.rolagens for select to authenticated using (public.pode(campaign_id,'ver_ocultas'));
-
--- LIMITES (restritivas: valem além das regras antigas; o mestre sempre passa)
-drop policy if exists lim_chat on public.rolagens;
-create policy lim_chat on public.rolagens as restrictive for insert to authenticated with check (public.pode(campaign_id,'chat'));
-drop policy if exists lim_ficha on public.characters;
-create policy lim_ficha on public.characters as restrictive for insert to authenticated
-  with check (public.pode(campaign_id,'criar_ficha') or public.pode(campaign_id,'editar_fichas'));
-drop policy if exists lim_token_ins on public.vtt_tokens;
-create policy lim_token_ins on public.vtt_tokens as restrictive for insert to authenticated with check (public.pode(campaign_id,'token') or public.pode(campaign_id,'mapa'));
-drop policy if exists lim_token_upd on public.vtt_tokens;
-create policy lim_token_upd on public.vtt_tokens as restrictive for update to authenticated using (public.pode(campaign_id,'token') or public.pode(campaign_id,'mapa'));
-drop policy if exists lim_token_del on public.vtt_tokens;
-create policy lim_token_del on public.vtt_tokens as restrictive for delete to authenticated using (public.pode(campaign_id,'token') or public.pode(campaign_id,'mapa'));
-
--- passa a mesa para um participante; o mestre antigo vira assistente
-create or replace function public.transferir_mestre(p_camp uuid, p_novo uuid) returns void
-language plpgsql security definer set search_path = public as $$
-declare antigo uuid := auth.uid();
-begin
-  perform 1 from public.campaigns where id = p_camp and gm_id = antigo for update;
-  if not found then raise exception 'Só o mestre pode transferir a mesa.'; end if;
-  if not exists (select 1 from public.members where campaign_id = p_camp and user_id = p_novo) then
-    raise exception 'O novo mestre precisa ser participante da campanha.';
-  end if;
-  update public.campaigns set gm_id = p_novo where id = p_camp;
-  delete from public.members where campaign_id = p_camp and user_id = p_novo;
-  insert into public.members(campaign_id, user_id, papel) values (p_camp, antigo, 'assistente')
-    on conflict (campaign_id, user_id) do update set papel = 'assistente';
-  -- o link de espectador era do mestre antigo
-  delete from public.vtt_espectador where campaign_id = p_camp;
-end $$;
-revoke all on function public.transferir_mestre(uuid, uuid) from public, anon;
-grant execute on function public.transferir_mestre(uuid, uuid) to authenticated;

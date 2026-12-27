@@ -58,6 +58,50 @@ begin
   return jsonb_build_object('ok', true, 'stamp', stamp, 'cid', cid, 'nome', nm, 'gm', gm, 'mesa', coalesce(cena, '{}'::jsonb), 'tokens', toks);
 end $$;
 
+-- chat da mesa (só leitura): apenas mensagens e rolagens PÚBLICAS (as ocultas / "só mestre" nunca saem daqui)
+create or replace function public.vtt_esp_chat(p_token text, p_stamp text default null)
+returns jsonb
+language plpgsql security definer set search_path = public stable as $$
+declare cid uuid; gm uuid; stamp text; msgs jsonb;
+begin
+  select e.campaign_id, c.gm_id into cid, gm
+  from public.vtt_espectador e join public.campaigns c on c.id = e.campaign_id
+  where e.token = p_token and e.ativo;
+  if cid is null then return jsonb_build_object('ok', false); end if;
+  select count(*) || '|' || coalesce(max(created_at)::text, '') into stamp
+  from public.rolagens where campaign_id = cid and not oculto;
+  if p_stamp = stamp then return jsonb_build_object('ok', true, 'same', true); end if;
+  select coalesce(jsonb_agg(jsonb_build_object('autor', r.autor, 'personagem', r.personagem, 'texto', r.texto,
+           'partes', r.partes, 'created_at', r.created_at, 'gm', r.user_id = gm) order by r.created_at), '[]'::jsonb) into msgs
+  from (select * from public.rolagens where campaign_id = cid and not oculto order by created_at desc limit 80) r;
+  return jsonb_build_object('ok', true, 'stamp', stamp, 'msgs', msgs);
+end $$;
+
+-- mini-ficha (só leitura): apenas personagem de JOGADOR com token visível e nome não escondido; sem história, anotações e macros
+create or replace function public.vtt_esp_ficha(p_token text, p_tok text)
+returns jsonb
+language plpgsql security definer set search_path = public stable as $$
+declare cid uuid; td jsonb; f jsonb;
+begin
+  select e.campaign_id into cid from public.vtt_espectador e where e.token = p_token and e.ativo;
+  if cid is null then return jsonb_build_object('ok', false); end if;
+  select t.d into td from public.vtt_tokens t
+  where t.campaign_id = cid and t.id::text = p_tok and not t.oculto and not coalesce((t.d->>'hNome')::boolean, false);
+  if td is null then return jsonb_build_object('ok', false); end if;
+  select c.data - 'bio' - 'bioImg' - 'hist' - 'macros' - 'plano' - 'jog' - 'img' into f
+  from public.characters c where c.campaign_id = cid and c.kind = 'pc' and c.id::text = td->>'char';
+  if f is null then return jsonb_build_object('ok', false); end if;
+  if coalesce((td->>'hPV')::boolean, false) then f := f - 'pv'; end if;
+  if coalesce((td->>'hPM')::boolean, false) then f := f - 'pm'; end if;
+  return jsonb_build_object('ok', true, 'ficha', f,
+    'hPV', coalesce((td->>'hPV')::boolean, false), 'hPM', coalesce((td->>'hPM')::boolean, false), 'hDef', coalesce((td->>'hDef')::boolean, false));
+end $$;
+
+revoke all on function public.vtt_esp_chat(text, text) from public;
+revoke all on function public.vtt_esp_ficha(text, text) from public;
+grant execute on function public.vtt_esp_chat(text, text) to anon, authenticated;
+grant execute on function public.vtt_esp_ficha(text, text) to anon, authenticated;
+
 revoke all on function public.vtt_esp_gerenciar(uuid, text) from public, anon;
 revoke all on function public.vtt_esp_ver(text, text) from public;
 grant execute on function public.vtt_esp_gerenciar(uuid, text) to authenticated;

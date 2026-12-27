@@ -22,22 +22,15 @@
  const prev=new Map();      /* id do token → tinha PV > 0 na última leitura */
  let iniciado=false;
  const marca=t=>t.am||!(t.char||t.owner)?{id:'x:derrotado',ic:'💀',n:'Derrotado',r:null,auto:1}:{id:'inconsciente',r:null,auto:1};
- const ehMarca=c=>c&&c.auto&&['x:derrotado','inconsciente','sangrando','x:morto'].includes(c.id);
+ const ehMarca=c=>c&&c.auto&&(c.id=='x:derrotado'||c.id=='inconsciente');
  function varre(){
   if(typeof VT=='undefined'||!VT.tokens||typeof vtGmI!='function'||!vtGmI())return;
   let mudou=false;
   VT.tokens.forEach(t=>{
    const max=num(t.pvm);if(!(max>0)){prev.delete(t.id);return}
-   const pv=num(t.pv),tem=pv>0,pv0=prev.get(t.id),antes=pv0==null?undefined:pv0>0;prev.set(t.id,pv);
-   /* qualquer cura estabiliza */
-   if(pv0!=null&&pv>pv0&&(t.cond||[]).some(c=>c.id=='sangrando')){t.cond=t.cond.filter(c=>c.id!='sangrando');if(!t.cond.length)delete t.cond;mudou=true;try{vtSalvaT(t)}catch(e){}}
+   const tem=num(t.pv)>0,antes=prev.get(t.id);prev.set(t.id,tem);
    if(!tem){
     if(!on())return;
-    const pc=!t.am&&!!(t.char||t.owner),tem_=id=>(t.cond||[]).some(c=>c.id==id);
-    if(pc){const morre=-Math.max(10,Math.floor(max/2));   /* −10 ou −½ PV totais, o que for menor */
-     if(pv<=morre&&!tem_('x:morto')){t.cond=(t.cond||[]).filter(c=>c.id!='sangrando');t.cond.push({id:'x:morto',ic:'⚰️',n:'Morto',r:null,auto:1});mudou=true;try{vtSalvaT(t)}catch(e){}
-      if(iniciado&&window.VX&&VX.chat)VX.chat(`⚰️ ${t.nome||'Personagem'} chegou ao limite de morte (${morre} PV)`,'','','fail')}
-     else if(antes===true&&pv>morre&&!tem_('sangrando')){(t.cond||(t.cond=[])).push({id:'sangrando',r:null,auto:1});mudou=true;try{vtSalvaT(t)}catch(e){}}}
     const ja=(t.cond||[]).some(c=>c.id=='x:derrotado'||c.id=='inconsciente');
     if(!ja){(t.cond||(t.cond=[])).push(marca(t));mudou=true;try{vtSalvaT(t)}catch(e){}}
     if(iniciado&&antes===true)ArtonEv('pv0',{t,id:t.id,nome:(typeof vtNm=='function'?vtNm(t):t.nome)||'Token',am:t.am||null,pc:!!(t.char||t.owner)});

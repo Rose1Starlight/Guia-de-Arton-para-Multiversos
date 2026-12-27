@@ -18,10 +18,9 @@ function distHTML(f){
  const ids=dstIds(f),ex=(UI.distX||(UI.distX={}))[f.id]||0,rows=ids.concat(Array(ex).fill(''));
  if(!rows.length)rows.push('');
  const lista=[...DST()].sort((a,b)=>a.n.localeCompare(b.n,'pt'));
- const sel=(v,i)=>autoHTML(lista.find(d=>d.id==v)?.n||'Escolher…',`<select data-a2="distsel" data-id="${i}" aria-label="Distinção"><option value="">Escolher…</option>${lista.map(d=>`<option value="${d.id}"${d.id==v?' selected':''}>${esc(d.n)}</option>`).join('')}</select>`);
- return secHTML('dsts',rows.length>1?'Distinções':'Distinção',
-  rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="distdel" data-id="${i}" title="Remover esta distinção" aria-label="Remover distinção"`:'')).join(''),
-  rows.every(Boolean)?'data-a="distadd"':'','Adicionar outra distinção')}
+ const sel=(v,i)=>`<select data-a2="distsel" data-id="${i}" aria-label="Distinção"><option value="">— Escolher distinção —</option>${lista.map(d=>`<option value="${d.id}"${d.id==v?' selected':''}>${esc(d.n)}</option>`).join('')}</select>`;
+ return `<div class="dst-sel"><span>Distinção${rows.length>1?'s':''}</span>${rows.map((v,i)=>`<div class="dst-row">${sel(v,i)}${rows.length>1||v?`<button class="mini" data-a="distdel" data-id="${i}" title="Remover esta distinção" aria-label="Remover distinção">✕</button>`:''}${i==0?`<button class="mini" data-a="distadd" title="Adicionar outra distinção" aria-label="Adicionar outra distinção">＋</button>`:''}</div>`).join('')}
+  ${ids.length?`<small class="mut2">A marca entra sozinha na aba 💠 Poderes. Admissão e escolha dos poderes: aba 🎖️ Distinção.</small>`:''}</div>`}
 
 function distBioHTML(f){
  const ids=dstIds(f),op=UI.distOpen||(UI.distOpen={}),fil=UI.distF||'todos';
@@ -34,7 +33,6 @@ function distBioHTML(f){
   const pwH=pws.map(({p,i,t})=>`<details class="dst-pw2${t?' on':''}" data-dk="${id}:p${i}"${op[id+':p'+i]??UI.distAll?' open':''}><summary><span class="nm">${t?'✓ ':''}${esc(p.n)}${p.tg?`<span class="tg">${esc(p.tg)}</span>`:''}</span><button class="mini${t?'':' pri'}" data-a="distpw" data-id="${id}" data-v="${i}">${t?'✕ Remover':'＋ Adicionar'}</button></summary>${p.fl?`<p class="fl">${esc(p.fl)}</p>`:''}${p.tx.map(x=>`<p>${esc(x)}</p>`).join('')}${p.pre?`<p class="pre"><b>Pré-requisitos:</b> ${esc(p.pre)}</p>`:''}</details>`).join('')||`<p class="dica">${fil=='ficha'?'Nenhum poder desta distinção na ficha ainda.':'Todos os poderes desta distinção já estão na ficha.'}</p>`;
   return `<details class="card dst-card dst-main" data-dk="${id}:main"${op[id+':main']??(ix==0||ids.length==1)?' open':''}><summary><h3>${esc(d.n)} <span class="acc mut2">${esc(dstLivro(d))} · poderes: <span class="dst-n">${n}</span> de ${d.pod.length}${ok?' · ✓ admissão':''}</span></h3></summary>
   <label class="tg"><input type="checkbox" data-a2="distok" data-id="${id}" ${ok?'checked':''}> Admissão cumprida</label>
-  ${id=='teurgista-hermetico'&&typeof teuHTML=='function'?teuHTML(f):''}
   ${det('adm','Admissão',d.adm.map(p=>`<p>${esc(p)}</p>`).join(''),!ok&&ids.length==1)}
   ${det('marca','Marca da Distinção — '+esc(mk.n)+(tmk?' ✓':''),`${mk.fl?`<p class="fl">${esc(mk.fl)}</p>`:''}${mk.tx.map(p=>`<p>${esc(p)}</p>`).join('')}<button class="mini" data-a="distmk" data-id="${id}">${tmk?'✕ Remover a marca da ficha':'＋ Adicionar a marca à ficha'}</button>`,false)}
   <div class="dst-h">Poderes da distinção (${d.pod.length})</div><div class="dst-pws">${pwH}</div>

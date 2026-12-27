@@ -17,6 +17,7 @@
  }
  document.addEventListener('pointerdown',e=>{
   if(e.pointerType=='mouse'||e.target!==cvEl())return;
+  if(e.isPrimary){pts.clear();pz=null;mudo=false}   // primeiro dedo: descarta toques antigos que nunca foram soltos
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size>=2){
    e.stopImmediatePropagation();e.preventDefault();mudo=true;

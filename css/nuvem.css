@@ -56,17 +56,3 @@
 .nvconta p{margin:2px 0 8px}
 /* retrato da ficha como ícone na lista da campanha */
 .nvrow .nvico.nvimg,#entdlg .nvrow .nvico.nvimg{width:36px;height:36px;flex:none;border-radius:50%;font-size:0;background-size:cover;background-repeat:no-repeat;border:1px solid var(--line)}
-/* expulsar · sair · excluir */
-.nvcartao{position:relative;display:grid}
-.nvcartao .nvcamp{padding-right:96px}
-.nvx{position:absolute;right:10px;bottom:10px;padding:3px 9px;font-size:12px;border-radius:8px;color:var(--mut)}
-.nvx:hover,.nvperigo{color:#ff6b81;border-color:#ff6b8166}
-.nvperigo.leve{padding:5px 11px;font-size:13px;background:transparent}
-.nvacoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-#nvdlg .nvd p{margin:0}
-#nvdlg .nvchk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
-#nvdlg .nvchk input{width:auto;margin-top:2px}
-.nvgente{display:flex;flex-wrap:wrap;gap:6px}
-.nvpess{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);font-size:14px}
-.nvpess button{border:0;background:transparent;color:var(--mut);font-size:12px;padding:2px 2px 2px 8px;border-left:1px solid var(--line);border-radius:0}
-.nvpess button:hover{color:#ff6b81}

@@ -6,25 +6,19 @@ const ip=(p,v,o='')=>`<input data-p="${p}" value="${esc(v)}" ${o}>`;
 const nn=(p,v,o='')=>`<input type="number" data-p="${p}" value="${v}" ${o}>`;
 
 /* abas da ficha: a ordem pode ser mudada arrastando (js/fichas/abas.js) */
-const ABAS=[['main','⚔️ Principal'],['inv','🎒 Inventário'],['pod','💠 Poderes'],['dst','🎖️ Distinção'],['dmn','🌟 Divindade'],['mag','✨ Magias'],['plano','🗺️ Plano'],['parc','🐾 Parceiros'],['calc','🧮 Calculadoras'],['fab','🔨 Fabricação'],['mac','🎲 Macros'],['bio','📖 Biografia'],['rx','⚖️ Regras'],['aut','⚙️ Automação'],['ef','🧪 Efeitos'],['cfg','⚙️ Ajustes']];
+const ABAS=[['main','⚔️ Principal'],['inv','🎒 Inventário'],['pod','💠 Poderes'],['dst','🎖️ Distinção'],['dmn','🌟 Divindade'],['mag','✨ Magias'],['plano','🗺️ Plano'],['parc','🐾 Parceiros'],['cri','🤖 Criaturas'],['calc','🧮 Calculadoras'],['fab','🔨 Fabricação'],['mac','🎲 Macros'],['bio','📖 Biografia'],['rx','⚖️ Regras'],['aut','⚙️ Automação'],['ef','🧪 Efeitos'],['cfg','⚙️ Ajustes']];
 
 function renderFichas(){
  const f=cur(),root=$('fx'),sy=scrollY;{const n=FX.fichas.filter(x=>!ehNuvem(x)).length;$('cont').textContent=n+' ficha'+(n==1?'':'s')}
  const warn=FXERR?'<div class="warnbar">⚠️ O navegador não está salvando dados locais (modo privado ou bloqueado). Use <b>Exportar</b> para guardar suas fichas.</div>':'';
  const moldura=corpo=>`<div class="fl${UI.side===false?' min':''}"><aside class="fside" id="fbar" aria-label="Fichas e pastas">${FBAR_H=fbarHTML()}</aside><div class="fmain"><button class="mini sidebtn" data-pa="side" title="Mostrar a lista de fichas">☰ Fichas${f?`<b>· ${esc(f.nome||'Sem nome')}</b>`:''}</button>${warn}${corpo}</div></div>`;
- if(!f){root.innerHTML=moldura(`<div class="card vazio"><h2>📜 Nenhuma ficha ainda</h2><p class="mut">Crie um personagem para guardar atributos, perícias, inventário e tudo o que comprar no mercado.</p><button class="pri" data-a="nova">＋ Criar primeira ficha</button> <button data-a="imp" title="Ficha do site ou do Foundry VTT (.json)">⇪ Importar ficha (site ou Foundry)</button></div>`);return}
+ if(!f){root.innerHTML=moldura(`<div class="card vazio"><h2>📜 Nenhuma ficha ainda</h2><p class="mut">Crie um personagem para guardar atributos, perícias, inventário e tudo o que comprar no mercado.</p><button class="pri" data-a="nova">＋ Criar primeira ficha</button> <button data-a="imp">⇪ Importar ficha</button></div>`);return}
  const D=derive(f);
- root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+(typeof escPendHTML=='function'?escPendHTML(f):'')+chBanner(f)+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
-  ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,dmn:(typeof dmFichaHTML=='function'?dmFichaHTML:()=>''),mag:magHTML,plano:planoHTML,parc:parcHTML,calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
- refresh();if(UI.tab=='main')skFilter();if(UI.tab=='mac')mcFilter();scrollTo(0,sy);tabAtivaVisivel();if(typeof nvPosRender=='function')nvPosRender();if(typeof vcPosRender=='function')vcPosRender()}
+ root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+(typeof escPendHTML=='function'?escPendHTML(f):'')+chBanner(f)+(typeof EFM!='undefined'?EFM.barra(f):'')+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
+  ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,dmn:(typeof dmFichaHTML=='function'?dmFichaHTML:()=>''),mag:magHTML,plano:planoHTML,parc:parcHTML,cri:(typeof criHTML=='function'?criHTML:()=>''),calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
+ refresh();divFit();if(UI.tab=='main')skFilter();if(UI.tab=='mac')mcFilter();scrollTo(0,sy);tabAtivaVisivel();if(typeof nvPosRender=='function')nvPosRender();if(typeof vcPosRender=='function')vcPosRender()}
 /* no celular as abas rolam na horizontal: mantém a aba ativa centralizada */
 function tabAtivaVisivel(){const t=document.querySelector('.ftabs'),b=t&&t.querySelector('[aria-pressed=true]');if(t&&b&&t.scrollWidth>t.clientWidth)t.scrollLeft=b.offsetLeft-(t.clientWidth-b.offsetWidth)/2}
-
-/* campos de etiquetas do topo (Classe, Origem, Divindade, Distinção): cada item ocupa só a largura do próprio texto */
-const secHTML=(cls,titulo,itens,add,dica)=>`<div class="fsec ${cls}"><span class="ftit">${titulo}</span><div class="fchips">${itens}${add?`<button type="button" class="fadd" ${add} title="${dica}" aria-label="${dica}">＋</button>`:''}</div></div>`;
-const linhaHTML=(corpo,del)=>`<span class="fchip">${corpo}${del?`<button type="button" class="fdel" ${del}>✕</button>`:''}</span>`;
-/* o <span> invisível dá a largura; o campo fica por cima dele */
-const autoHTML=(txt,campo)=>`<span class="fauto"><span aria-hidden="true">${esc(txt)}</span>${campo}</span>`;
 
 /* ---------- Divindade(s): lista (Panteão · maiores · menores) + "＋" para várias devoções ----------
    f.div guarda os nomes separados por ", " (compatível com fichas antigas); linhas vazias ficam em UI.divX[f.id]. */
@@ -34,52 +28,52 @@ function divHTML(f){
  if(!rows.length)rows.push('');
  const conhecido=new Set([L.panteao,...L.maiores,...L.menores]);
  const op=(n,v)=>`<option value="${esc(n)}"${n==v?' selected':''}>${esc(n)}</option>`;
- const sel=(v,i)=>autoHTML(v||'Escolher…',`<select data-a2="divsel" data-id="${i}" aria-label="Divindade">
-  <option value="">Escolher…</option>${op(L.panteao,v)}
+ const sel=(v,i)=>`<select data-a2="divsel" data-id="${i}" aria-label="Divindade">
+  <option value="">— Escolher divindade —</option>${op(L.panteao,v)}
   <optgroup label="Deuses maiores">${L.maiores.map(n=>op(n,v)).join('')}</optgroup>
   <optgroup label="Deuses menores">${L.menores.map(n=>op(n,v)).join('')}</optgroup>
-  <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`);
- return secHTML('divs',rows.length>1?'Divindades':'Divindade',
-  rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join(''),
-  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')}
+  <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`;
+ return `<div class="fld divs"><span class="dvh">Divindade${rows.length>1?'s':''}</span>
+  <div class="dvl">${rows.map((v,i)=>`<div class="dvr">${sel(v,i)}<span class="dva">${rows.length>1||v?`<button class="mini" data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção">✕</button>`:''}${i==0?`<button class="mini" data-a="divadd" title="Adicionar outra devoção" aria-label="Adicionar outra devoção">＋</button>`:''}</span></div>`).join('')}</div></div>`}
+/* todos os campos de divindade têm a mesma largura; se o nome não couber, a fonte diminui só o necessário */
+function divFit(){
+ const c=divFit.c||(divFit.c=document.createElement('canvas').getContext('2d'));
+ document.querySelectorAll('.fld.divs select').forEach(s=>{
+  s.style.fontSize='';const o=s.options[s.selectedIndex];if(!o||!s.clientWidth)return;
+  const cs=getComputedStyle(s),fs=parseFloat(cs.fontSize),disp=s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-26;
+  c.font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`;const w=c.measureText(o.textContent).width;
+  if(w>disp)s.style.fontSize=Math.max(8,Math.floor(fs*disp/w*10)/10)+'px'})}
+
 function headHTML(f,D){
- const raca=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
+ const raca=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),ori=(CAT().ori||[]).find(o=>norm(o.n)==norm(f.origem||'#')),ori2=f.aj.origem2?(CAT().ori||[]).find(o=>norm(o.n)==norm(f.origem2||'#')):null;
  const oriDet=(o,rot)=>`<details class="dica"><summary>${rot}: ${esc(o.n)}${o.r?' ('+esc(o.r)+')':''}</summary><b>Benefício.</b> ${esc(o.b)}<br><b>Itens.</b> ${esc(o.i)}${o.x?`<br><b>${esc(o.x[0])}.</b> ${esc(o.x[1])}`:''}</details>`;
- const oriNomes=[f.origem,...f.oris];
- const oriLinhas=oriNomes.map((o,i)=>{const ph=i?'Outra origem…':'Escolher…';return linhaHTML(autoHTML(o||ph,ip(i?'oris.'+(i-1):'origem',o,`list="dl-origens" data-r="1" size="1" placeholder="${ph}" aria-label="Origem${i?' '+(i+1):''}" oninput="this.previousElementSibling.textContent=this.value||this.placeholder"`)),
-  oriNomes.length>1||o?`data-a="odel" data-id="${i-1}" title="Remover esta origem" aria-label="Remover origem ${i+1}"`:'')}).join('');
- const clsLinhas=f.classes.map((c,i)=>{const custom=c.n&&!CAT().cls.some(k=>k.n==c.n),k=CAT().cls.find(k=>k.n==c.n),rot=custom?'Outra…':k?k.n+(k.v?' ('+k.v+')':''):'Escolher…';
-  return linhaHTML(autoHTML(rot,`<select data-a2="cls" data-id="${i}" aria-label="Classe">${`<option value="">Classe…</option>`+CAT().cls.map(k=>`<option value="${esc(k.n)}"${k.n==c.n?' selected':''}>${k.n}${k.v?' ('+k.v+')':''}</option>`).join('')+`<option value="__outra"${custom?' selected':''}>Outra…</option>`}</select>`)+
-   `<span class="fniv" title="Nível nesta classe"><button type="button" data-a="clv" data-id="${i}" data-v="-1" aria-label="Diminuir nível">−</button><b>${c.niv}</b><button type="button" data-a="clv" data-id="${i}" data-v="1" aria-label="Aumentar nível">+</button></span>`+
-   (custom?`<span class="fpvpm"><label>PV<input type="number" data-p="classes.${i}.pv" value="${c.pv}" title="PV por nível"></label><label>PM<input type="number" data-p="classes.${i}.pm" value="${c.pm}" title="PM por nível"></label></span>`:''),
-   f.classes.length>1?`data-a="cdel" data-id="${i}" title="Remover esta classe" aria-label="Remover classe"`:'')}).join('');
- const dicas=[(()=>{const c=CAT().cls.find(k=>k.n==f.classes[0]?.n);return c?`<details class="dica"><summary>Perícias de ${esc(c.n)}</summary><b>${c.np} à escolha — treinadas agora: ${D.trein}.</b> ${esc(c.in)}</details>`:''})(),
-  raca&&raca.d?`<details class="dica"><summary>Habilidades de ${esc(raca.n)}</summary>${esc(raca.d)}${raca.f?` <i>(${esc(raca.f)})</i>`:''}</details>`:'',
-  ...oris.map((o,i)=>oriDet(o,i?'Origem extra':'Origem'))].join('');
- return `<div class="card fhead">
-  <div class="ftopo">
-   <div class="lvl" title="Nível do personagem"><b data-out="nivel"></b><small>nível</small></div>
-   <div class="fquem">
-    <input class="fnome" data-p="nome" value="${esc(f.nome)}" placeholder="Nome do personagem" aria-label="Nome">
-    <div class="fxp"><div class="xp"><i data-bar="xp"></i></div><span class="xpl">XP <input type="number" data-p="xp" value="${f.xp}" min="0" aria-label="XP"> / <span data-out="xpN"></span></span></div>
-    <div class="finfo"><span data-out="xpMsg"></span><span>treino <span data-out="treino"></span> · meio nível <span data-out="meio"></span></span></div>
-   </div>
+ return `<div class="card fhead"><div>
+  <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+   ${fld('Nome',ip('nome',f.nome,'placeholder="Nome do personagem"'),'nome" style="grid-column:1/-1')}
   </div>
-  <div class="fid">
-   ${fld('Jogador',ip('jog',f.jog),'jog')}
-   <div class="fld">Raça<span class="fraca">${ip('raca',f.raca,'list="dl-racas" data-r="1" aria-label="Raça"')}${raca&&Object.values(raca.a).some(Boolean)?`<button type="button" class="mini" data-a="racial" title="Aplicar bônus de ${esc(raca.n)}: preenche o campo 'racial' dos atributos">＋atr</button>`:''}</span></div>
+  <div class="fbody"><div class="fb1">
+  <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+   ${fld('Jogador',ip('jog',f.jog))}
+   ${fld('Raça',ip('raca',f.raca,'list="dl-racas" data-r="1"'))}
+   ${fld('Origem',ip('origem',f.origem,'list="dl-origens" data-r="1"'))}
+   ${f.aj.origem2?fld('2ª origem',ip('origem2',f.origem2||'','list="dl-origens" data-r="1" placeholder="benefício extra"')):''}
    ${fld('Tamanho',`<select data-p="tam">${optsOf(Object.entries(TAM),f.tam)}</select>`)}
   </div>
   <datalist id="dl-racas">${CAT().rac.map(r=>`<option value="${esc(r.n)}">`).join('')}</datalist>
   <datalist id="dl-origens">${[...new Set([...(CAT().ori||[]).map(o=>o.n),...CAT().pod.filter(p=>p.t=='origem'&&p.s).map(p=>p.s)])].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-  <div class="fsecs">
-   ${secHTML('clss',f.classes.length>1?'Classes':'Classe',clsLinhas,'data-a="cadd"','Adicionar classe')}
-   ${secHTML('oris',oriNomes.length>1?'Origens':'Origem',oriLinhas,oriNomes.every(Boolean)?'data-a="oadd"':'','Adicionar outra origem')}
-   ${divHTML(f)}
-   ${typeof distHTML=='function'?distHTML(f):''}
-  </div>
-  ${dicas?`<div class="fdicas">${dicas}</div>`:''}
- </div>`}
+  <div class="cls">${f.classes.map((c,i)=>{const custom=c.n&&!CAT().cls.some(k=>k.n==c.n);return `<div class="c"><select data-a2="cls" data-id="${i}" aria-label="Classe">${`<option value="">Classe…</option>`+CAT().cls.map(k=>`<option value="${esc(k.n)}"${k.n==c.n?' selected':''}>${k.n}${k.v?' ('+k.v+')':''}</option>`).join('')+`<option value="__outra"${custom?' selected':''}>Outra…</option>`}</select>
+   <button class="mini" data-a="clv" data-id="${i}" data-v="-1" aria-label="Diminuir nível">−</button><b>${c.niv}</b><button class="mini" data-a="clv" data-id="${i}" data-v="1" aria-label="Aumentar nível">+</button>
+   ${custom?`<input type="number" style="width:54px;padding:3px 5px" data-p="classes.${i}.pv" value="${c.pv}" title="PV por nível" placeholder="PV"><input type="number" style="width:54px;padding:3px 5px" data-p="classes.${i}.pm" value="${c.pm}" title="PM por nível" placeholder="PM">`:''}
+   ${f.classes.length>1?`<button class="mini" data-a="cdel" data-id="${i}" aria-label="Remover classe">✕</button>`:''}</div>`}).join('')}
+   <button class="mini" data-a="cadd">＋ Classe</button>${raca&&Object.values(raca.a).some(Boolean)?`<button class="mini" data-a="racial" title="Preenche o campo 'racial' dos atributos">Aplicar bônus de ${esc(raca.n)}</button>`:''}</div>
+  ${(()=>{const c=CAT().cls.find(k=>k.n==f.classes[0]?.n);return c?`<details class="dica"><summary>Perícias de ${esc(c.n)} (${c.np} à escolha) — treinadas agora: ${D.trein}</summary>${esc(c.in)}</details>`:''})()}
+  ${raca&&raca.d?`<details class="dica"><summary>Habilidades de ${esc(raca.n)}</summary>${esc(raca.d)}${raca.f?` <i>(${esc(raca.f)})</i>`:''}</details>`:''}
+  ${ori?oriDet(ori,'Origem'):''}
+  ${ori2?oriDet(ori2,'2ª origem'):''}
+  ${typeof distHTML=='function'?distHTML(f):''}</div>${divHTML(f)}</div>
+ </div>
+ <div class="lvl"><small class="mut2">NÍVEL</small><b data-out="nivel"></b><small class="mut2">treino <span data-out="treino"></span> · meio nível <span data-out="meio"></span></small>
+  <div class="xpl" style="margin-top:10px"><span>XP</span><input type="number" data-p="xp" value="${f.xp}" min="0"><span>/ <span data-out="xpN"></span></span></div><div class="xp"><i data-bar="xp"></i></div><small class="mut2" data-out="xpMsg"></small></div></div>`}
 
 function atrHTML(f,D){const A=f.aj;
  const gasto=ATR.reduce((a,[k])=>a+(CUSTO_ATR[f.attr[k].b]??(f.attr[k].b>4?7+(f.attr[k].b-4)*3:f.attr[k].b)),0);
@@ -110,7 +104,7 @@ function perHTML(f,D){
  <input class="o" type="number" data-p="per.${s.k}.o" value="${st.o||0}" aria-label="Outros">
  <span class="tot" data-out="sk.${s.k}"></span></div>`}).join('')}</div></div>`}
 
-const mainHTML=(f,D)=>`<div class="main2"><div class="col">${atrHTML(f,D)}${recHTML(f,D)}${contHTML(f)}${atqHTML(f,D)}${typeof AX=='object'?AX.card(f):''}${rollsCard()}</div><div class="col">${retratoHTML(f)}${perHTML(f,D)}</div></div>`;
+const mainHTML=(f,D)=>`<div class="main2"><div class="col">${atrHTML(f,D)}${recHTML(f,D)}${contHTML(f)}${atqHTML(f,D)}${rollsCard()}</div><div class="col">${retratoHTML(f)}${perHTML(f,D)}</div></div>`;
 
 /* ---- retrato (aparência): zoom, enquadramento e — na Biografia — versão grande com formato à escolha ---- */
 const RT_FMT=[['1/1','Quadrado 1:1'],['3/4','Retrato 3:4'],['2/3','Retrato 2:3'],['4/3','Paisagem 4:3'],['16/9','Paisagem 16:9']];
@@ -172,7 +166,7 @@ function itemHTML(i){const eqb=['arma','armadura','escudo'].includes(i.tipo);
  const aberto=!!(UI.iopen&&UI.iopen[i.id]);
  return `<div class="it${i.eq?' eq':''}${aberto?' aberto':''}"><div class="n">${!i.eq&&pilhaIguais(cur(),i).length?`<span class="arr" data-arr="${i.id}" title="Arraste até um item igual para empilhar" aria-hidden="true">⠿</span>`:''}<b class="itn" data-a="iabre" data-id="${i.id}" role="button" tabindex="0" aria-expanded="${aberto}" title="${aberto?'Minimizar':'Expandir para ver a descrição'}"><span class="seta">${aberto?'▾':'▸'}</span> ${esc(i.n)}</b><small title="${esc(sub)}">${esc(sub)}</small></div>
  <div class="q"><button class="mini" data-a="iq" data-id="${i.id}" data-v="-1" aria-label="Diminuir">−</button><span class="qn">${i.q}</span><button class="mini" data-a="iq" data-id="${i.id}" data-v="1" aria-label="Aumentar">+</button></div>
- <div class="b"><button data-fchat="inv" data-id="${i.id}" title="Envia a descrição do item ao chat, em letra pequena">💬</button>${window.ALQ&&ALQ.tem(i)?`<button data-alq="${i.id}" title="Usar: rolar o dano ou a cura">🧪</button>`:''}${(i.gc||[]).length?`<button data-a="iusar" data-id="${i.id}" title="Usar (gasta ${esc(custoRot(cur(),i))})">⚡</button>`:''}<button class="${i.eq?'on':''}" data-a="ieq" data-id="${i.id}" title="${i.eq?(i.tipo=='arma'?'Empunhada — clique para guardar':eqb?'Vestida — clique para tirar':'Em uso — clique para tirar'):(i.tipo=='arma'?'Empunhar':eqb?'Vestir':'Usar/vestir (ativa os efeitos “só equipado”)')}">${i.tipo=='arma'?'⚔️':eqb?'🛡️':'💍'}</button><button class="${i.car?'on':''}" data-a="icar" data-id="${i.id}" title="Conta na carga (na mochila)">🎒</button><details class="mais"><summary title="Mais ações">⋯</summary><div class="menu">${eqb?`<button data-a="ienc" data-id="${i.id}" title="Encantos${(i.enc||[]).length?' ('+i.enc.length+')':''}" class="${(i.enc||[]).length?'on':''}">🔮</button>`:''}<button data-a="imel" data-id="${i.id}" title="Melhorias${(i.mel||[]).length?' ('+i.mel.length+')':''}" class="${(i.mel||[]).length?'on':''}">✨</button><button data-a="auir" data-id="inv" data-pid="${i.id}" title="Automação${(i.au||[]).length?' ('+i.au.length+' efeitos)':''}" class="${(i.au||[]).length?'on':''}">⚙️</button>${i.q>1?`<button data-a="isep" data-id="${i.id}" title="Desempilhar">⑂</button>`:''}${pilhaIguais(cur(),i).length?`<button data-a="iemp" data-id="${i.id}" title="Empilhar os iguais">⧉</button>`:''}<button data-a="iedit" data-id="${i.id}" title="Editar">✎</button><button data-a="isell" data-id="${i.id}" title="Vender">💰</button><button data-a="ientregar" data-id="${i.id}" title="Entregar a outro jogador da campanha">🎁</button><button data-a="idel" data-id="${i.id}" title="Remover">🗑</button></div></details></div>${aberto?itemDet(i):''}</div>`}
+ <div class="b"><button data-fchat="inv" data-id="${i.id}" title="Envia a descrição do item ao chat, em letra pequena">💬</button>${(i.gc||[]).length?`<button data-a="iusar" data-id="${i.id}" title="Usar (gasta ${esc(custoRot(cur(),i))})">⚡</button>`:''}<button class="${i.eq?'on':''}" data-a="ieq" data-id="${i.id}" title="${i.eq?(i.tipo=='arma'?'Empunhada — clique para guardar':eqb?'Vestida — clique para tirar':'Em uso — clique para tirar'):(i.tipo=='arma'?'Empunhar':eqb?'Vestir':'Usar/vestir (ativa os efeitos “só equipado”)')}">${i.tipo=='arma'?'⚔️':eqb?'🛡️':'💍'}</button><button class="${i.car?'on':''}" data-a="icar" data-id="${i.id}" title="Conta na carga (na mochila)">🎒</button><details class="mais"><summary title="Mais ações">⋯</summary><div class="menu">${eqb?`<button data-a="ienc" data-id="${i.id}" title="Encantos${(i.enc||[]).length?' ('+i.enc.length+')':''}" class="${(i.enc||[]).length?'on':''}">🔮</button>`:''}<button data-a="imel" data-id="${i.id}" title="Melhorias${(i.mel||[]).length?' ('+i.mel.length+')':''}" class="${(i.mel||[]).length?'on':''}">✨</button><button data-a="auir" data-id="inv" data-pid="${i.id}" title="Automação${(i.au||[]).length?' ('+i.au.length+' efeitos)':''}" class="${(i.au||[]).length?'on':''}">⚙️</button>${i.q>1?`<button data-a="isep" data-id="${i.id}" title="Desempilhar">⑂</button>`:''}${pilhaIguais(cur(),i).length?`<button data-a="iemp" data-id="${i.id}" title="Empilhar os iguais">⧉</button>`:''}<button data-a="iedit" data-id="${i.id}" title="Editar">✎</button><button data-a="isell" data-id="${i.id}" title="Vender">💰</button><button data-a="ientregar" data-id="${i.id}" title="Entregar a outro jogador da campanha">🎁</button><button data-a="idel" data-id="${i.id}" title="Remover">🗑</button></div></details></div>${aberto?itemDet(i):''}</div>`}
 function invHTML(f,D){const A=f.aj;
  return `<div class="card"><h3>Bolsa <span class="acc mut2">1 TO = 10 T$ · 1 T$ = 10 TC</span></h3><div class="bolsa">
   ${A.platina?`<label class="coin">TP${nn('din.tp',f.din.tp,'min="0" step="1" data-ty="int"')}</label>`:''}<label class="coin">TO${nn('din.to',f.din.to,'min="0" step="1" data-ty="int"')}</label><label class="coin">T$${nn('din.ts',f.din.ts,'min="0" step="1" data-ty="int"')}</label><label class="coin">TC${nn('din.tc',f.din.tc,'min="0" step="1" data-ty="int"')}</label>
@@ -189,10 +183,10 @@ function pwHTML(p,tipo){const meta=[];
  if(tipo=='mag'){meta.push(MTIPO[p.t]||'',p.ci+'º círculo',ESC[p.es]||'',EXEC[p.e]||'',p.al?ALC[p.al]||p.al:'',p.av,p.ar&&'Área: '+p.ar,p.ef&&'Efeito: '+p.ef,p.du?(DUR[p.du]||p.du)+(p.ds?' ('+p.ds+')':''):'',p.rs&&'Resist.: '+p.rs,p.dm&&p.dm.length?'Dano: '+p.dm.join(' + '):'')}
  else meta.push(PTIPO[p.t]||'',p.s,EXEC[p.e]||'');
  return `<details class="pw"><summary><b>${esc(p.n)}</b>${p.c?`<span class="cost">${p.c} PM</span>`:''}${gcChips(cur(),p)}${p.or?`<small class="pw-or" title="Origem: ${esc(p.or)}">${esc(p.or)}</small>`:''}<small>${tipo=='mag'?p.ci+'º · '+(MTIPO[p.t]||''):esc(p.s||PTIPO[p.t]||'')}</small></summary><div class="corpo"><div class="meta">${meta.filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('')}</div><p>${esc(p.d)}</p>${apHTML(p)}${p.f?`<small class="mut2">${esc(p.f)}</small>`:''}
- ${tipo=='pod'?paHTML(cur(),p)+selHTML(cur(),p):''}<div class="acoes row" style="margin-top:8px"><button data-fchat="${tipo}" data-id="${p.id}" title="Envia o texto ao chat, em letra pequena">💬 Chat</button>${tipo=='pod'&&typeof pdTem=='function'&&pdTem(p)?`<button class="pri" data-a="pdano" data-id="${p.id}" title="Gasta o custo e rola o dano, com opções (js/fichas/poder-dano.js)">💥 Usar${custoRot(cur(),p)?' ('+custoRot(cur(),p)+')':''}</button>`:temCusto(p)||tipo=='mag'?`<button class="pri" data-a="usar${tipo}" data-id="${p.id}">${tipo=='mag'?'Lançar':'Usar'}${custoRot(cur(),p)?' ('+custoRot(cur(),p)+')':''}</button>`:''}${tipo=='mag'?`<button data-a="calcmag" data-id="${p.id}" title="Calcular dano e custo em PM (aprimoramentos, reduções…)">🧮 Calcular</button>`:''}<button data-a="auir" data-id="${tipo}" data-pid="${p.id}" title="Efeitos automáticos deste ${tipo=='mag'?'magia':'poder'}">⚙️ Automação${(p.au||[]).length?' ('+p.au.length+')':''}</button><button data-a="pedit" data-id="${tipo}" data-pid="${p.id}">✎ Editar</button><button data-a="${tipo}del" data-id="${p.id}">🗑 Remover da ficha</button></div></div></details>`}
-function podHTML(f,D){usosSync(f);if(typeof auGrantSync=='function'&&auGrantSync(f))save();const L=f.pod;return `<div class="card"><h3>Poderes e habilidades <span class="acc"><button class="mini" data-a="hbsync" title="Adiciona as habilidades da raça e das classes (até o nível atual) que ainda não estão na ficha">⟳ Sincronizar</button> <button class="pri mini" data-a="cat" data-id="pod">＋ Do catálogo</button> <button class="mini" data-a="pnew" data-id="pod">＋ Personalizado</button></span></h3>${chHTML(f)}${contBarHTML(f)}
+ <div class="acoes row" style="margin-top:8px"><button data-fchat="${tipo}" data-id="${p.id}" title="Envia o texto ao chat, em letra pequena">💬 Chat</button>${tipo=='pod'&&typeof pdTem=='function'&&pdTem(p)?`<button class="pri" data-a="pdano" data-id="${p.id}" title="Gasta o custo e rola o dano, com opções (js/fichas/poder-dano.js)">💥 Usar${custoRot(cur(),p)?' ('+custoRot(cur(),p)+')':''}</button>`:temCusto(p)||tipo=='mag'?`<button class="pri" data-a="usar${tipo}" data-id="${p.id}">${tipo=='mag'?'Lançar':'Usar'}${custoRot(cur(),p)?' ('+custoRot(cur(),p)+')':''}</button>`:''}${tipo=='mag'?`<button data-a="calcmag" data-id="${p.id}" title="Calcular dano e custo em PM (aprimoramentos, reduções…)">🧮 Calcular</button>`:''}<button data-a="auir" data-id="${tipo}" data-pid="${p.id}" title="Efeitos automáticos deste ${tipo=='mag'?'magia':'poder'}">⚙️ Automação${(p.au||[]).length?' ('+p.au.length+')':''}</button><button data-a="pedit" data-id="${tipo}" data-pid="${p.id}">✎ Editar</button><button data-a="${tipo}del" data-id="${p.id}">🗑 Remover da ficha</button></div></div></details>`}
+function podHTML(f,D){if(typeof auGrantSync=='function'&&auGrantSync(f))save();const L=f.pod;return `<div class="card"><h3>Poderes e habilidades <span class="acc"><button class="mini" data-a="hbsync" title="Adiciona as habilidades da raça e das classes (até o nível atual) que ainda não estão na ficha">⟳ Sincronizar</button> <button class="pri mini" data-a="cat" data-id="pod">＋ Do catálogo</button> <button class="mini" data-a="pnew" data-id="pod">＋ Personalizado</button></span></h3>${chHTML(f)}${contBarHTML(f)}
  ${L.length>8?`<div class="row" style="margin:6px 0"><button class="mini" data-a="pgabre">▾ Abrir grupos</button><button class="mini" data-a="pgfecha">▸ Recolher grupos</button></div>`:''}${Object.keys(PTIPO).map(t=>{const g=L.filter(p=>(p.t||'custom')==t).sort((a,b)=>a.n.localeCompare(b.n,'pt',AZO));return g.length?`<details class="gg" data-gg="${t}"${(UI.pgc||{})[t]?'':' open'}><summary class="gh">${PTIPO[t]}<span class="gn">${g.length}</span></summary>`+g.map(p=>pwHTML(p,'pod')).join('')+`</details>`:''}).join('')||'<p class="dica">Nenhum poder ainda.</p>'}</div>`}
-function magHTML(f,D){const L=f.mag;return `<div class="card"><h3>Magias <span class="acc mut2">CD <b data-out="cd"></b> · PM <b data-out="pmTxt"></b> <button class="pri mini" data-a="cat" data-id="mag">＋ Do catálogo</button> <button class="mini" data-a="pnew" data-id="mag">＋ Personalizada</button></span></h3>${contBarHTML(f)}${selMagiasHTML(f)}
+function magHTML(f,D){const L=f.mag;return `<div class="card"><h3>Magias <span class="acc mut2">CD <b data-out="cd"></b> · PM <b data-out="pmTxt"></b> <button class="pri mini" data-a="cat" data-id="mag">＋ Do catálogo</button> <button class="mini" data-a="pnew" data-id="mag">＋ Personalizada</button></span></h3>${contBarHTML(f)}
  ${[1,2,3,4,5].map(c=>{const g=L.filter(p=>p.ci==c).sort((a,b)=>a.n.localeCompare(b.n,'pt',AZO));return g.length?`<div class="gh">${c}º círculo</div>`+g.map(p=>pwHTML(p,'mag')).join(''):''}).join('')||'<p class="dica">Nenhuma magia ainda.</p>'}</div>`}
 
 /* ---- biografia / efeitos / ajustes ---- */
@@ -205,11 +199,11 @@ function efHTML(f){return `<div class="card"><h3>Efeitos e modificadores <span c
  <p class="dica">Bônus/penalidades temporários ou permanentes (poções, magias, condições, itens). Ligue e desligue com a caixinha — tudo se recalcula na hora.</p>
  ${f.ef.map((e,i)=>`<div class="ef"><input type="checkbox" data-p="ef.${i}.on" ${e.on?'checked':''} aria-label="Ativo"><input type="text" data-p="ef.${i}.n" value="${esc(e.n)}" placeholder="Nome do efeito" aria-label="Nome"><select data-p="ef.${i}.alvo" aria-label="Alvo">${optsOf(alvosDe(f,e.alvo),e.alvo)}</select><input type="number" data-p="ef.${i}.v" value="${e.v}" aria-label="Valor"><button class="mini" data-a="efdel" data-id="${i}" aria-label="Remover">✕</button></div>`).join('')||'<p class="dica">Nenhum efeito.</p>'}</div>`}
 function cfgHTML(f){const A=f.aj,ck=(p,l,r)=>`<label><input type="checkbox" data-p="${p}" ${getp(f,p)?'checked':''} ${r?'data-r="1"':''}>${l}</label>`;
- return `<div class="card"><h3>Ajustes da ficha</h3><div class="cfg">${ck('aj.showR','Mostrar atributo racial',1)}${ck('aj.auto','Habilidades automáticas de raça e classe')}${ck('aj.efauto','Efeitos automáticos nos poderes (bônus numéricos simples do catálogo)')}${ck('aj.showT','Mostrar bônus temporário de atributo',1)}${ck('aj.platina','Mostrar platina (TP)',1)}${ck('aj.meioDef','Somar meio nível à Defesa (defesa progressiva)')}${ck('aj.multEsc','Permitir equipar mais de um escudo (soma Defesa e penalidade de cada um)')}${ck('aj.manual','PV/PM máximos manuais',1)}</div>
+ return `<div class="card"><h3>Ajustes da ficha</h3><div class="cfg">${ck('aj.showR','Mostrar atributo racial',1)}${ck('aj.auto','Habilidades automáticas de raça e classe')}${ck('aj.efauto','Efeitos automáticos nos poderes (bônus numéricos simples do catálogo)')}${ck('aj.showT','Mostrar bônus temporário de atributo',1)}${ck('aj.platina','Mostrar platina (TP)',1)}${ck('aj.meioDef','Somar meio nível à Defesa (defesa progressiva)')}${ck('aj.origem2','Permitir uma 2ª origem (recebe o benefício dela também)',1)}${ck('aj.multEsc','Permitir equipar mais de um escudo (soma Defesa e penalidade de cada um)')}${ck('aj.manual','PV/PM máximos manuais',1)}</div>
  <div class="gh">PV / PM automáticos</div><div class="cfg">${fld('PV extra por nível',nn('aj.pvNivel',A.pvNivel))}${fld('PM extra por nível',nn('aj.pmNivel',A.pmNivel))}${fld('PV extra total',nn('aj.pvBonus',A.pvBonus))}${fld('PM extra total',nn('aj.pmBonus',A.pmBonus))}${fld('Carga base',nn('aj.cargaBase',A.cargaBase))}</div>
  
  <div class="gh">Abas</div><div class="row"><button data-abas="reset">↺ Voltar à ordem padrão</button></div>
- <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp" title="Ficha do site ou do Foundry VTT (.json)">⇪ Importar (site ou Foundry)</button></div><div class="row"><button data-fc="gerar" title="Gera um código de 6 caracteres (vale 15 min) para outra pessoa importar uma cópia">🔢 Gerar código</button><button data-fc="importar">🔢 Importar por código</button></div></div>`}
+ <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp">⇪ Importar</button></div><div class="row"><button data-fc="gerar" title="Gera um código de 6 caracteres (vale 15 min) para outra pessoa importar uma cópia">🔢 Gerar código</button><button data-fc="importar">🔢 Importar por código</button></div></div>`}
 
 /* ---------- atualização leve (sem recriar inputs → foco e Tab preservados) ---------- */
 function refresh(){const f=cur();if(!f)return;const D=derive(f),O={nivel:D.nivel,meio:D.meio,treino:'+'+D.treino,pvMax:D.pvMax,pmMax:D.pmMax,def:D.def,pda:D.pda,cd:D.cd,desl:(num(f.desl)+num(D.E&&D.E.desl))+' m',wallet:T(D.wallet/10),xpN:D.nivel>=20?'máx.':D.xpN,

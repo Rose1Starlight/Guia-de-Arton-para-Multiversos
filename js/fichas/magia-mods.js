@@ -42,10 +42,8 @@
   E('Magia Instintiva',{apx:1,inst:true,t:'arc',nota:'não acumula com outros PM para aprimoramentos'}),
   E('Temor Arcano',{res:/./,nota:'alvo com medo que falhar: você ganha 1 PM temporário (some na ficha)'}),
   E('Impiedoso',{dano:true,dice:'2',cd:2,nota:'contra criaturas vulneráveis'}),
-  E('Arcanista de Linha de Frente',{dano:true,maisDado:1,nota:'criaturas adjacentes: −2 na resistência e 1 dado extra'}),
-  E('Cura Gentil',{cura:true,dice:D=>String(D.atr.car),nota:'soma Carisma nos PV curados'}),
-  E('Médico de Campo',{cura:true,dice:D=>String(D.atr.sab),nota:'só em cura mundana (habilidade ou item)'}),
-  E('Freira',{cura:true,v:1,curaDado:1,nota:'+1 dado de cura'})
+  E('Arcano de Batalha',{t:'arc',dano:true,dice:(D,f)=>String(Math.max(0,D.atr[(f.aj||{}).cdAtr||'int']||0)),nota:'soma o atributo-chave no dano'}),
+  E('Apoteose Rubra',{dano:true,dice:(D,f)=>String((f.pod||[]).filter(p=>p.s=='Tormenta').length+1),nota:'só nas magias que viraram dano psíquico'})
  ];
  const ITENS=[
   E('Cetro elemental',{dano:/fogo|frio|acid|eletr/,maisDado:true,nota:'só no elemento da pedra'}),
@@ -62,14 +60,7 @@
   E('Cajado do Poder',{v:-1,cd:3,lim:1,t:'arc',nota:'conta como cajado arcano: não marque os dois'}),
   E('Símbolo Abençoado',{v:-1,t:'div',nota:'devoto do deus do símbolo'}),
   E('Ostensório santificado',{v:-1,nota:'só na magia escolhida, em devotos do seu deus'}),
-  E('Varinha milenar',{cd:4,passo:1,t:'arc',nota:'dados 1 passo maiores; alvo que resistir: você perde 1 PV por PM'}),
-  E('Baga-de-fogo',{dano:true,dice:'1d6',nota:'catalisador: fogo'}),
-  E('Líquen lilás',{dano:true,dice:'1d6',nota:'catalisador: frio'}),
-  E('Terra de cemitério',{dano:true,dice:'1d6',nota:'catalisador: trevas'}),
-  E('Dente-de-dragão',{dano:true,maisDado:1,nota:'catalisador: 1 dado extra'}),
-  E('Água benta',{t:'div',dano:true,maisDado:2,nota:'mortos-vivos e abissais: −2 na resistência e 2 dados extras'}),
-  E('Colar das bolas de fogo',{so:'bola de fogo',cd:2,passo:1,nota:'quebre um rubi (ação de movimento)'}),
-  E('Tomo do rancor',{dano:true,v:2,dice:'2d8+2',nota:'corte, impacto ou perfuração'}),
+  E('Varinha milenar',{cd:4,t:'arc',nota:'suba o dado de dano em 1 passo à mão; alvo que resistir: você perde 1 PV por PM'}),
   E('Coroa de Flores',{pd:1,nota:'devoto de Allihanna, vestindo a coroa'}),
   E('Canalizador',{lim:1,mel:true}),
   E('Energético',{dice:'1d6',dano:true,mel:true}),
@@ -85,14 +76,11 @@
 
  /* tipos de dano da magia: os da base + os que os aprimoramentos somam */
  const tipos=p=>nz([...(p.dm||[]),...(p.ap||[]).flatMap(a=>apParse(a).dano.map(d=>d.tipo||''))].join(' '));
- const temCura=p=>(p.dm||[]).some(s=>/pv|cura/i.test(s))||/^cur/i.test(p.n||'');
  const temDano=p=>(p.dm||[]).some(s=>!/pv|cura/i.test(s))||(p.ap||[]).some(a=>/dano/i.test(a)&&apParse(a).dano.length);
  function vale(r,p){
   if(r.t&&p.t&&p.t!='uni'&&p.t!=r.t)return false;
   if(r.esc&&p.es&&!r.esc.includes(p.es))return false;
   if(r.res&&!r.res.test(nz(p.rs)))return false;
-  if(r.so&&nz(p.n)!=r.so)return false;
-  if(r.cura&&!temCura(p))return false;
   if(r.dano===true&&!temDano(p))return false;
   if(r.dano instanceof RegExp&&!r.dano.test(tipos(p)))return false;
   return true}
@@ -118,15 +106,13 @@
     nota:[r.nota,hit.onde?'em '+hit.onde:''].filter(Boolean).join(' · ')};
    /* a automação da ficha já soma a CD / o limite deste poder: não somar de novo */
    if(r.au&&hit.au.some(a=>a.alvo==r.au)){if(r.au=='cd')m.cd=0;else m.lim=0;if(!m.v&&!m.dice&&!m.cd&&!m.lim)return}
-   ['pd','half','apx','inst','caos','maisDado','curaDado','passo'].forEach(k=>{if(r[k])m[k]=r[k]});
-   if(!m.v&&!m.dice&&!m.cd&&!m.lim&&!m.pd&&!m.half&&!m.apx&&!m.caos&&!m.maisDado&&!m.curaDado&&!m.passo&&!m.nota)return;
+   ['pd','half','apx','inst','caos','maisDado'].forEach(k=>{if(r[k])m[k]=r[k]});
+   if(!m.v&&!m.dice&&!m.cd&&!m.lim&&!m.pd&&!m.half&&!m.apx&&!m.caos&&!m.maisDado&&!m.nota)return;
    out.push(m)};
   PODERES.forEach(r=>{for(const nm of r.nomes){const h=P.pod.find(x=>bate(nz(nm),x,r.exato));if(h){poe(r,h,nm);break}}});
   /* a versão “exata” de uma linhagem não repete a Aprimorada/Superior */
   ITENS.forEach(r=>{const src=r.mel?P.mel:r.mat?P.mat:P.it;
    for(const nm of r.nomes){const k=nz(nm),h=src.find(x=>bate(k,x)||(r.mat&&x.n.startsWith(k)));if(h){poe(r,h,r.mat?nm+' (esotérico)':nm);break}}});
-  if(p.n=='cólera de azgher')out.push({n:'Alvo morto-vivo (dados viram d8)',on:false,v:0,dice:'',cd:0,lim:0,passo:1,auto:true,origem:'magia'});
-  if(p.n=='Katana Celestial')out.push({n:'Alvo morto-vivo (dados viram d12)',on:false,v:0,dice:'',cd:0,lim:0,passo:2,auto:true,origem:'magia'});
   /* Ataque Furtivo: só em magia com dano, se a mesa permitir */
   if(temDano(p)&&P.pod.some(x=>x.n=='ataque furtivo'))
    out.push({n:'Ataque Furtivo',on:false,v:0,dice:Math.ceil((nivelDe(f,'Ladino')||D.nivel)/2)+'d6',cd:0,lim:0,auto:true,origem:'poder',nota:'alvo desprevenido ou flanqueado; magia com ataque ou alcance curto'});

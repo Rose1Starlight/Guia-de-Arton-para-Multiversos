@@ -170,7 +170,7 @@ async function nvRecarga(){
  if(!NV.camp)return;const cid=NV.camp.id,sb=NV.sb;
  const [rc,rm,rl,rg,rp]=await Promise.all([
   sb.from('campaigns').select('*').eq('id',cid).maybeSingle(),
-  sb.from('members').select('*').eq('campaign_id',cid),
+  sb.from('members').select('user_id,joined_at').eq('campaign_id',cid),
   sb.from('characters').select(NV_LISTA).eq('campaign_id',cid).order('created_at'),
   sb.from('grants').select('character_id,user_id,can_view,can_edit').eq('campaign_id',cid),
   sb.rpc('my_char_perms',{p_camp:cid})]);
@@ -334,41 +334,22 @@ async function nvDonoTipo(charId,kind,owner){
   if(error)throw error;if(!data)throw new Error('Não foi possível alterar.');
   if(NVMETA[charId])NVMETA[charId].rev=data.rev;           // a nossa cópia continua válida
   await nvRecarga()},'Atualizado.')}
-/* ---------- expulsar · sair · excluir (cada um confirma numa janela própria) ---------- */
-function nvDlgExpulsar(u){
- nvDlg('expulsar','Expulsar '+esc(nvNome(u))+'?',`<p>Ele perde o acesso à campanha e às fichas. As fichas dele continuam na mesa, com você.</p>
-  <label class="nvchk"><input type="checkbox" id="nv-trocar" checked> Gerar outro código de convite, para ele não voltar com o antigo</label>
-  <div class="nvacoes"><button data-nv="fechar">Cancelar</button><button class="nvperigo" data-nv="membro-rem-ok" data-id="${u}">Expulsar</button></div>`)}
 async function nvRemoverMembro(uid_){
- const trocar=!!($('nv-trocar')&&$('nv-trocar').checked);nvFechar();
+ if(!confirm(`Remover ${nvNome(uid_)} da campanha? As fichas dele continuam com você, mestre.`))return;
  await nvAcao(async()=>{const cid=NV.camp.id;
   let r=await NV.sb.from('grants').delete().eq('campaign_id',cid).eq('user_id',uid_);if(r.error)throw r.error;
-  r=await NV.sb.from('members').delete().eq('campaign_id',cid).eq('user_id',uid_).select('user_id');if(r.error)throw r.error;
-  if(!r.data||!r.data.length)throw new Error('Não foi possível expulsar. Só o mestre pode fazer isso.');
-  if(trocar){const c=await NV.sb.rpc('regenerate_invite',{p_camp:cid});if(c.error)throw c.error}
-  await nvRecarga()},trocar?'Jogador expulso e código trocado.':'Jogador expulso.')}
-const nvCampDe=cid=>NV.camps.find(c=>c.id==cid)||(NV.camp&&NV.camp.id==cid?NV.camp:null);
-/* depois de sair ou excluir: tira as fichas dessa campanha deste aparelho e volta para a lista */
-async function nvLargar(cid){
- FX.fichas.filter(f=>ehNuvem(f)&&NVMETA[f.id].camp==cid).forEach(f=>nvTirar(f.id));
- if(NV.camp&&NV.camp.id==cid)nvFecharCamp();await nvCarregarCamps();nvRender()}
-function nvDlgSair(cid){const c=nvCampDe(cid);if(!c)return;
- nvDlg('sair','Sair de '+esc(c.name)+'?',`<p>Você perde o acesso às fichas dela. Para voltar, vai precisar do código de convite.</p>
-  <div class="nvacoes"><button data-nv="fechar">Cancelar</button><button class="nvperigo" data-nv="camp-sair-ok" data-id="${c.id}">Sair da campanha</button></div>`)}
-async function nvSairCamp(cid){nvFechar();
- await nvAcao(async()=>{await nvSincronizar();
-  const {data,error}=await NV.sb.from('members').delete().eq('campaign_id',cid).eq('user_id',NV.user.id).select('user_id');if(error)throw error;
-  if(!data||!data.length)throw new Error('Não foi possível sair da campanha.');
-  await nvLargar(cid)},'Você saiu da campanha.')}
-function nvDlgExcluirCamp(cid){const c=nvCampDe(cid);if(!c)return;
- nvDlg('excluir','Excluir '+esc(c.name)+'?',`<p>Apaga a campanha para todos, com <b>todas as fichas</b> dela. Não dá para desfazer.</p>
-  <div class="nvform" style="max-width:none"><label>Para confirmar, digite o nome da campanha<input id="nv-confirma" autocomplete="off" data-nome="${esc(c.name)}" placeholder="${esc(c.name)}"></label></div>
-  <div class="nvacoes"><button data-nv="fechar">Cancelar</button><button class="nvperigo" data-nv="camp-del-ok" data-id="${c.id}" id="nv-del-ok" disabled>Excluir campanha</button></div>`)}
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.id=='nv-confirma')$('nv-del-ok').disabled=t.value.trim().toLowerCase()!=t.dataset.nome.trim().toLowerCase()});
-async function nvExcluirCamp(cid){nvFechar();
- await nvAcao(async()=>{const {data,error}=await NV.sb.from('campaigns').delete().eq('id',cid).select('id');if(error)throw error;
-  if(!data||!data.length)throw new Error('Só o mestre pode excluir a campanha.');
-  await nvLargar(cid)},'Campanha excluída.')}
+  r=await NV.sb.from('members').delete().eq('campaign_id',cid).eq('user_id',uid_);if(r.error)throw r.error;await nvRecarga()},'Jogador removido.')}
+async function nvSairCamp(){
+ if(!confirm('Sair desta campanha? Você perde o acesso às fichas dela.'))return;
+ await nvAcao(async()=>{const cid=NV.camp.id;await nvSincronizar();
+  const {error}=await NV.sb.from('members').delete().eq('campaign_id',cid).eq('user_id',NV.user.id);if(error)throw error;
+  FX.fichas.filter(f=>ehNuvem(f)&&NVMETA[f.id].camp==cid).forEach(f=>nvTirar(f.id));
+  nvFecharCamp();await nvCarregarCamps();nvRender()},'Você saiu da campanha.')}
+async function nvExcluirCamp(){
+ if(!confirm(`Excluir a campanha “${NV.camp.name}” com TODAS as fichas dela? Não dá para desfazer.`))return;
+ await nvAcao(async()=>{const cid=NV.camp.id;const {error}=await NV.sb.from('campaigns').delete().eq('id',cid);if(error)throw error;
+  FX.fichas.filter(f=>ehNuvem(f)&&NVMETA[f.id].camp==cid).forEach(f=>nvTirar(f.id));
+  nvFecharCamp();await nvCarregarCamps();nvRender()},'Campanha excluída.')}
 async function nvNovoCodigo(){
  if(!confirm('Gerar um código novo? O código antigo deixa de funcionar (quem já entrou continua na campanha).'))return;
  await nvAcao(async()=>{const {error}=await NV.sb.rpc('regenerate_invite',{p_camp:NV.camp.id});if(error)throw error;await nvRecarga()},'Código novo gerado.')}
@@ -416,8 +397,7 @@ function nvHLista(){
   <button class="mini" data-nv="renomear" title="Mudar seu nome">✎</button><button class="mini" data-nv="conta" title="Login, e-mail, senha e Discord">👤 Conta</button><button class="mini" data-nv="sair">Sair</button></div>
  ${NV.conta?nvHConta():''}
  ${NV.erro?`<div class="nverr">${esc(NV.erro)}</div>`:''}
- <div class="nvgrid">${NV.camps.map(c=>{const gm=c.gm_id==NV.user.id;return `<div class="nvcartao"><button class="nvcamp" data-nv="camp" data-id="${c.id}"><b>${esc(c.name)}</b><span><span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span></span></button>
-  <button class="nvx" data-nv="${gm?'camp-del':'camp-sair'}" data-id="${c.id}">${gm?'🗑 Excluir':'🚪 Sair'}</button></div>`}).join('')||'<div class="nvvazio">Você ainda não está em nenhuma campanha.</div>'}</div>
+ <div class="nvgrid">${NV.camps.map(c=>`<button class="nvcamp" data-nv="camp" data-id="${c.id}"><b>${esc(c.name)}</b><span><span class="nvbadge${c.gm_id==NV.user.id?' gm':''}">${c.gm_id==NV.user.id?'Mestre':'Jogador'}</span></span></button>`).join('')||'<div class="nvvazio">Você ainda não está em nenhuma campanha.</div>'}</div>
  <div class="card" style="margin-top:16px"><h3>Criar campanha (você será o mestre)</h3><div class="nvinline"><input id="nv-cnome" maxlength="80" placeholder="Nome da campanha"><button class="pri" data-nv="camp-nova">＋ Criar</button></div></div>
  <div class="card"><h3>Entrar com código de convite</h3><div class="nvinline"><input id="nv-codigo" maxlength="20" placeholder="código do mestre" autocapitalize="off"><button data-nv="camp-entrar">Entrar</button></div></div>`}
 function nvLinha(r,caminho){
@@ -431,7 +411,7 @@ function nvLinha(r,caminho){
 function nvHCamp(){
  const c=NV.camp,gm=nvEhMestre(),L=NV.lista;
  const chk=(k,l)=>`<input type="checkbox" data-nvg="${k}" ${c[k]?'checked':''} aria-label="${l}">`;
- return `<div class="nvtop"><button data-nv="voltar-lista">← Campanhas</button><h2>${esc(c.name)}</h2>${gm?`<button class="mini" data-nv="camp-ren" title="Renomear a campanha" aria-label="Renomear a campanha">✎</button>`:''}<span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span><span class="grow"></span><button class="nvperigo leve" data-nv="${gm?'camp-del':'camp-sair'}" data-id="${c.id}">${gm?'🗑 Excluir campanha':'🚪 Sair da campanha'}</button><button class="pri" data-nv="vtt">🗺️ Mesa tática</button>
+ return `<div class="nvtop"><button data-nv="voltar-lista">← Campanhas</button><h2>${esc(c.name)}</h2>${gm?`<button class="mini" data-nv="camp-ren" title="Renomear a campanha" aria-label="Renomear a campanha">✎</button>`:''}<span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span><span class="grow"></span><button class="pri" data-nv="vtt">🗺️ Mesa tática</button>
   <span class="mut nvstat">${nvStatTxt()}</span></div>
  ${NV.ocupado?'<p class="mut">Carregando…</p>':''}
  ${gm?`<div class="card"><h3>Convite</h3><div class="nvinline"><span class="nvcode">${esc(c.invite_code)}</span><button data-nv="copiar-codigo">Copiar</button><button data-nv="novo-codigo">Gerar outro</button>
@@ -443,9 +423,9 @@ function nvHCamp(){
    <tr><td>Fichas de NPCs</td><td>${chk('geral_ver_npcs','Ver NPCs')}</td><td>${chk('geral_editar_npcs','Editar NPCs')}</td></tr></table>
    <p class="mut">Cada jogador sempre vê e edita a própria ficha. Para abrir exceções (liberar ou bloquear <i>um</i> jogador em <i>uma</i> ficha), use o botão 🔑 da ficha — a exceção vence a regra geral.</p></div>`:''}
  <div class="card"><h3>Participantes</h3>
-  <div class="nvgente"><span class="nvpess">👑 <b>${esc(nvNome(c.gm_id))}</b> <small>mestre</small></span>
-  ${NV.membros.map(m=>`<span class="nvpess">${esc(nvNome(m.user_id))}${m.user_id==NV.user.id?' <small>(você)</small>':''}${gm?`<button data-nv="membro-rem" data-id="${m.user_id}" title="Expulsar da campanha" aria-label="Expulsar ${esc(nvNome(m.user_id))}">✕ expulsar</button>`:''}</span>`).join('')}</div>
-  ${NV.membros.length?'':'<div class="nvvazio">Ninguém entrou ainda.</div>'}</div>
+  <div class="nvmem"><span>👑 <b>${esc(nvNome(c.gm_id))}</b> <small>mestre</small></span></div>
+  ${NV.membros.map(m=>`<div class="nvmem"><span>${esc(nvNome(m.user_id))}${m.user_id==NV.user.id?' <small>(você)</small>':''}</span>${gm?`<button class="mini" data-nv="membro-rem" data-id="${m.user_id}">Remover</button>`:''}</div>`).join('')||'<div class="nvvazio">Ninguém entrou ainda.</div>'}
+  <div class="nvinline" style="margin-top:10px">${gm?`<button class="mini" data-nv="camp-del">Excluir campanha</button>`:`<button class="mini" data-nv="camp-sair">Sair da campanha</button>`}</div></div>
  <div class="nvtop" style="margin-top:6px"><h2>📜 Fichas</h2><span class="grow"></span><button class="pri" data-nv="ficha-nova">＋ Nova ficha</button><button data-nv="ficha-local">⇪ Enviar ficha local</button></div>
  ${cpBuscaHTML()}
  <div id="cpwrap">${cpSecoes()}</div>`}
@@ -458,7 +438,7 @@ const nvFechar=()=>{NV.dlg=null;const d=$('nvdlg');if(d.open)d.close()};
 $('nvdlg').addEventListener('close',()=>{NV.dlg=null});
 function nvOptsDono(sel){return `<option value="">— sem dono —</option>`+[NV.camp.gm_id,...NV.membros.map(m=>m.user_id)].map(u=>`<option value="${u}"${u==sel?' selected':''}>${esc(nvNome(u))}${u==NV.camp.gm_id?' (mestre)':''}</option>`).join('')}
 function nvDlgNova(modo){
- const gm=nvEhMestre()||!!(window.papPode&&papPode(NV.camp.id,'editar_fichas')),locais=FX.fichas.filter(f=>!ehNuvem(f));
+ const gm=nvEhMestre(),locais=FX.fichas.filter(f=>!ehNuvem(f));
  if(modo=='local'&&!locais.length)return toast('Você não tem fichas locais para enviar.');
  nvDlg('nova:'+modo,modo=='local'?'Enviar ficha local para a campanha':'Nova ficha',`<div class="nvform" style="max-width:none">
   ${modo=='local'?`<label>Ficha<select id="nvn-loc">${locais.map(f=>`<option value="${f.id}">${esc(f.nome||'Sem nome')}</option>`).join('')}</select></label>`:`<label>Nome do personagem<input id="nvn-nome" maxlength="80" placeholder="Novo personagem"></label>`}
@@ -469,7 +449,7 @@ function nvDlgNova(modo){
   <button class="pri" data-nv="nova-ok" data-id="${modo}">${modo=='local'?'Enviar':'Criar e abrir'}</button></div>`);
  if(gm&&NV.novaPasta&&$('nvn-tipo'))$('nvn-tipo').value=NV.novaPasta.s=='npc'?'npc':'pc'}
 async function nvNovaOk(modo){
- const gm=nvEhMestre()||!!(window.papPode&&papPode(NV.camp.id,'editar_fichas')),kind=gm?$('nvn-tipo').value:'pc',owner=gm?$('nvn-dono').value:NV.user.id;
+ const gm=nvEhMestre(),kind=gm?$('nvn-tipo').value:'pc',owner=gm?$('nvn-dono').value:NV.user.id;
  let f,orig=null;
  if(modo=='local'){const o=FX.fichas.find(x=>x.id==$('nvn-loc').value);if(!o)return;orig=o;f=JSON.parse(JSON.stringify(o))}
  else{f=blank();f.nome=($('nvn-nome').value||'').trim()||'Novo personagem'}
@@ -534,14 +514,11 @@ document.addEventListener('click',e=>{
   case 'voltar-lista':nvFecharCamp();break;
   case 'vtt':vtAbrir();break;
   case 'camp-ren':nvRenomearCamp();break;
-  case 'camp-del':nvDlgExcluirCamp(id);break;
-  case 'camp-del-ok':nvExcluirCamp(id);break;
-  case 'camp-sair':nvDlgSair(id);break;
-  case 'camp-sair-ok':nvSairCamp(id);break;
+  case 'camp-del':nvExcluirCamp();break;
+  case 'camp-sair':nvSairCamp();break;
   case 'copiar-codigo':{const c=NV.camp.invite_code;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Código copiado: '+c),()=>toast('Código: '+c));break}
   case 'novo-codigo':nvNovoCodigo();break;
-  case 'membro-rem':nvDlgExpulsar(id);break;
-  case 'membro-rem-ok':nvRemoverMembro(id);break;
+  case 'membro-rem':nvRemoverMembro(id);break;
   case 'ficha-nova':NV.novaPasta=null;nvDlgNova('nova');break;
   case 'ficha-local':NV.novaPasta=null;nvDlgNova('local');break;
   case 'nova-ok':nvNovaOk(id);break;

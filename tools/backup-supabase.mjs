@@ -4,7 +4,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 const U = process.env.SUPABASE_URL, K = process.env.SUPABASE_SERVICE_KEY, out = process.argv[2] || 'backup';
 if (!U || !K) { console.log('SUPABASE_URL / SUPABASE_SERVICE_KEY não definidos: backup ignorado.'); process.exit(0); }
-const TABELAS = ['profiles', 'campaigns', 'members', 'characters', 'grants', 'rolagens', 'vtt_cenas', 'vtt_tokens', 'vtt_espectador', 'vtt_missoes', 'vtt_vinculos', 'entregas', 'fichas_conta', 'fichas_codigos', 'hl_livros', 'hl_acesso', 'camp_pastas', 'vtt_calendario'];
+const TABELAS = ['profiles', 'campaigns', 'members', 'characters', 'grants', 'rolagens', 'vtt_cenas', 'vtt_tokens', 'vtt_espectador', 'vtt_missoes', 'vtt_vinculos', 'entregas', 'fichas_conta', 'fichas_codigos', 'hl_livros', 'hl_acesso'];
 fs.mkdirSync(out, { recursive: true });
 const dia = new Date().toISOString().slice(0, 10);
 for (const t of TABELAS) {
