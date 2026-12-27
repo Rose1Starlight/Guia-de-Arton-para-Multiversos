@@ -21,4 +21,17 @@ export default async (page, ok) => {
   await page.click('#vttb'); await page.waitForTimeout(900);
   ok(await page.locator('#calvt').count() == 1, 'botão no VTT'); await page.click('#calvt'); await page.waitForTimeout(400);
   ok(await page.locator('#caldlg[open] .cal-ceu').count() == 1, 'janela abre no VTT');
+  await page.click('#caldlg .cal-x'); await page.evaluate(() => { vtFechar(); go('calendario') }); await page.waitForTimeout(400);
+  await page.click('.cal-aj > summary'); await page.click('.cal-custom-box > summary'); await page.click('[data-cal="modelo"][data-n="vazio"]');
+  await page.fill('.cal-custom [name=meses]', 'Gelo <img src=x onerror=alert(1)>, 45\nFogo, 20\nVento');
+  await page.fill('.cal-custom [name=semana]', 'Um\nDois\nTrês\nQuatro\nCinco');
+  await page.fill('.cal-custom [name=luas]', 'Alfa, 20\nBeta, 33');
+  await page.click('.cal-custom .pri'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => CAL.estado.cal.meses.length == 3 && CAL.estado.cal.meses[2][1] == 30 && CAL.estado.cal.luas.length == 2 && !document.querySelector('#calx img') && document.querySelectorAll('.cal-grade>b').length == 5), 'calendário personalizado');
+  ok(await page.evaluate(() => { const fim = CAL.soma(1420, 1, 1, 95); return fim.ano == 1421 && fim.m == 1 && fim.d == 1 && CAL.bate({ ano: 1420, m: 1, d: 44, rep: 'mes', dur: 3 }, 1420, 2, 1) && !CAL.bate({ ano: 1420, m: 1, d: 44, rep: 'mes', dur: 3 }, 1420, 2, 2) && CAL.bate({ ano: 1420, m: 2, d: 5, rep: 'ano', dur: 1 }, 1421, 2, 5) }), 'contas com meses diferentes');
+  if (process.env.FOTOS) await page.screenshot({ path: process.env.FOTOS + '/custom.png', fullPage: true });
+  await page.reload(); await page.waitForTimeout(800);
+  ok(await page.evaluate(() => CAL.estado.cal.meses.length == 3), 'personalizado persiste');
+  page.once('dialog', d => d.accept()); await page.click('.cal-aj > summary'); await page.click('.cal-custom-box > summary'); await page.click('[data-cal="padrao"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => CAL.estado.cal === null && document.querySelectorAll('.cal-grade>b').length == 7), 'volta ao de Arton');
 };

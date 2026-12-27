@@ -35,39 +35,58 @@
  function sorte(txt){let h=2166136261;for(const c of txt)h=Math.imul(h^c.charCodeAt(0),16777619);
   h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^h>>>16)>>>0)/4294967296}
 
- const novo=()=>({ano:1420,m:1,d:1,min:480,zona:'temp',sem:Math.random().toString(36).slice(2,9),wd:0,rer:{},clima:{},oculto:false});
- let S=novo(),N=[],cid,pronto=false,canal=null,seq=0,sel=null,ver=null,ed=null,erro='',tg=0,voando=0,pend=new Map(),memo={};
+ const novo=()=>({cal:null,ano:1420,m:1,d:1,min:480,zona:'temp',sem:Math.random().toString(36).slice(2,9),wd:0,rer:{},clima:{},oculto:false});
+ let S=novo(),N=[],cid,pronto=false,canal=null,seq=0,sel=null,ver=null,ed=null,erro='',rasc=null,tg=0,voando=0,pend=new Map(),memo={};
+
+ /* ---------- calendário em uso: o de Arton (S.cal vazio) ou o criado pelo mestre ---------- */
+ const ARTON={meses:MESES.map(n=>[n,30]),semana:SEMANA,luas:[['Vitália',29]],nimb:true,prim:1};
+ /* limpa o que veio digitado, salvo ou da nuvem; devolve null se não der um calendário válido */
+ function valida(c){if(!c)return null;const nm=v=>String(v||'').trim().slice(0,30);
+  const meses=(c.meses||[]).map(x=>[nm(x[0]),int(x[1],1,99)]).filter(x=>x[0]).slice(0,24),semana=(c.semana||[]).map(nm).filter(Boolean).slice(0,14);
+  if(!meses.length||!semana.length)return null;
+  return{meses,semana,luas:(c.luas||[]).map(x=>[nm(x[0]),int(x[1],4,999)]).filter(x=>x[0]).slice(0,3),nimb:!!c.nimb,prim:int(c.prim,1,meses.length)}}
+ const def=()=>S.cal||ARTON,nMes=()=>def().meses.length,len=m=>def().meses[m-1][1],mes=m=>(def().meses[m-1]||['?'])[0];
+ const antesDe=m=>def().meses.slice(0,m-1).reduce((a,x)=>a+x[1],0),total=()=>antesDe(nMes()+1);
+ const eNimb=(m,d)=>d>len(m);
 
  /* ---------- datas ---------- */
  /* Dias de Nimb: 2 a 8 por ano, cada um no fim de um mês sorteado (derivados da semente, nada a guardar) */
- function ano(y){const k=y+'|'+(S.rer[y]||0)+'|'+S.sem;if(memo[k])return memo[k];
-  const q=2+Math.floor(sorte(k+'q')*7),nimb=Array(13).fill(0);for(let i=0;i<q;i++)nimb[1+Math.floor(sorte(k+i)*12)]++;
-  const dias=[];for(let m=1;m<=12;m++){for(let d=1;d<=30+nimb[m];d++)dias.push([m,d])}
+ const chave=y=>y+'|'+(S.rer[y]||0)+'|'+S.sem,qNimb=y=>def().nimb?2+Math.floor(sorte(chave(y)+'q')*7):0;
+ function ano(y){const k=chave(y);if(memo[k])return memo[k];
+  const nimb=Array(nMes()+1).fill(0);for(let i=0,q=qNimb(y);i<q;i++)nimb[1+Math.floor(sorte(k+i)*nMes())]++;
+  const dias=[];for(let m=1;m<=nMes();m++){for(let d=1;d<=len(m)+nimb[m];d++)dias.push([m,d])}
   return memo[k]={nimb,dias}}
- const ordem=(y,m,d)=>{const a=ano(y);let o=0;for(let i=1;i<m;i++)o+=30+a.nimb[i];return o+d-1};
- function corrido(y,m,d){let n=ordem(y,m,d);for(let i=1420;i<y;i++)n+=ano(i).dias.length;for(let i=y;i<1420;i++)n-=ano(i).dias.length;return n}
+ const ordem=(y,m,d)=>{const a=ano(y);let o=0;for(let i=1;i<m;i++)o+=len(i)+a.nimb[i];return o+d-1};
+ function corrido(y,m,d){const t=total();let n=ordem(y,m,d)+(y-1420)*t;for(let i=1420;i<y;i++)n+=qNimb(i);for(let i=y;i<1420;i++)n-=qNimb(i);return n}
  function soma(y,m,d,q){let o=ordem(y,m,d)+q;while(o<0)o+=ano(--y).dias.length;while(o>=ano(y).dias.length)o-=ano(y++).dias.length;const x=ano(y).dias[o];return{ano:y,m:x[0],d:x[1]}}
- const reg=(y,m,d)=>(y-1420)*360+(m-1)*30+d-1;           /* dias comuns (ignora os de Nimb) */
- const diaSem=(y,m,d)=>d>30?'Dia de Nimb':SEMANA[mod(reg(y,m,d)+S.wd,7)];
- const nomeData=(y,m,d)=>d>30?`Dia de Nimb (após ${MESES[m-1]}) de ${y}`:`${d} de ${MESES[m-1]} de ${y}`;
- const estacao=m=>EST[Math.floor((m-1)/3)];
+ const reg=(y,m,d)=>(y-1420)*total()+antesDe(m)+d-1;           /* dias comuns (ignora os de Nimb) */
+ const diaSem=(y,m,d)=>eNimb(m,d)?'Dia de Nimb':def().semana[mod(reg(y,m,d)+S.wd,def().semana.length)];
+ const nomeData=(y,m,d)=>eNimb(m,d)?`Dia de Nimb (após ${mes(m)}) de ${y}`:`${d} de ${mes(m)} de ${y}`;
+ const estacao=m=>EST[Math.floor(mod(m-def().prim,nMes())*4/nMes())];
  const hora=min=>String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
- function lua(y,m,d){const x=mod(corrido(y,m,d),29);return x<16?['escudo','Escudo',!x]:x<21?['foice','Foice',x==16]:x<24?['treva','Treva',x==21]:['arco','Arco',x==24]}
- function clima(y,m,d){const k=y+'-'+m+'-'+d,z=ZONAS[S.zona]||ZONAS.temp,e=Math.floor((m-1)/3);
+ /* cada lua: [desenho, fase, mudou hoje?, nome]. Vitália tem as fases próprias; as criadas, quatro iguais. */
+ const FASES=[['treva','Nova'],['arco','Crescente'],['escudo','Cheia'],['foice','Minguante']];
+ function luas(y,m,d){if(!def().luas.length)return[];const n=corrido(y,m,d);
+  if(!S.cal){const x=mod(n,29);return[[...(x<16?['escudo','Escudo',!x]:x<21?['foice','Foice',x==16]:x<24?['treva','Treva',x==21]:['arco','Arco',x==24]),'Vitália']]}
+  return def().luas.map(([nome,c])=>{const q=v=>Math.floor(mod(v,c)*4/c),i=q(n);return[...FASES[i],i!=q(n-1),nome]})}
+ function clima(y,m,d){const k=y+'-'+m+'-'+d,z=ZONAS[S.zona]||ZONAS.temp,e=EST.indexOf(estacao(m));
   let t=S.clima[k];if(!CEU[t]){const L=Object.entries(z[2]);let r=sorte(S.sem+S.zona+k)*L.reduce((a,x)=>a+x[1],0);t=(L.find(x=>(r-=x[1])<0)||L[0])[0]}
   const max=Math.round(z[1][e]+CEU[t][2]+sorte(S.sem+k+'t')*6-1);return{t,ico:CEU[t][0],nome:CEU[t][1],max,min:max-7-Math.floor(sorte(S.sem+k+'n')*5)}}
 
  /* ---------- eventos ---------- */
  function bate(n,y,m,d){
-  if(d>30||n.d>30)return n.m==m&&n.d==d&&(n.rep=='ano'||n.ano==y);
+  if(n.m>nMes())return false;                              /* evento de um mês que não existe neste calendário */
+  if(eNimb(m,d)||eNimb(n.m,n.d))return n.m==m&&n.d==d&&(n.rep=='ano'||n.ano==y);
   const hoje=reg(y,m,d),ini=reg(n.ano,n.m,n.d),dur=n.dur||1;
-  const per=n.rep=='ano'?360:n.rep=='mes'?30:n.rep=='dias'?Math.max(1,n.n||1):0;
-  if(hoje<ini)return false;return per?mod(hoje-ini,per)<dur:hoje-ini<dur}
+  if(hoje<ini)return false;
+  if(n.rep=='mes'){let x=d-n.d;if(x<0)x+=len(m>1?m-1:nMes());return x>=0&&x<dur}
+  const per=n.rep=='ano'?total():n.rep=='dias'?Math.max(1,n.n||1):0;
+  return per?mod(hoje-ini,per)<dur:hoje-ini<dur}
  const eventos=(y,m,d)=>[
-  ...FESTAS.filter(f=>d<=30&&f[0]==m&&d>=f[1]&&d<f[1]+f[2]).map(f=>({t:f[3],desc:f[4],cor:'gold',canon:true,ini:d==f[1]})),
+  ...FESTAS.filter(f=>!S.cal&&d<=30&&f[0]==m&&d>=f[1]&&d<f[1]+f[2]).map(f=>({t:f[3],desc:f[4],cor:'gold',canon:true,ini:d==f[1]})),
   ...N.filter(n=>(gm()||n.pub)&&bate(n,y,m,d))];
- function proximos(q){const r=[],vistos=new Set();let x={ano:S.ano,m:S.m,d:S.d};
-  for(let i=0;i<400&&r.length<q;i++){eventos(x.ano,x.m,x.d).forEach(e=>{const k=e.id||e.t;if(!vistos.has(k)){vistos.add(k);r.push({e,x,i})}});x=soma(x.ano,x.m,x.d,1)}
+ function proximos(q){const r=[],vistos=new Set(),fim=Math.max(400,total()+10);let x={ano:S.ano,m:S.m,d:S.d};
+  for(let i=0;i<fim&&r.length<q;i++){eventos(x.ano,x.m,x.d).forEach(e=>{const k=e.id||e.t;if(!vistos.has(k)){vistos.add(k);r.push({e,x,i})}});x=soma(x.ano,x.m,x.d,1)}
   return r.slice(0,q)}
 
  /* ---------- mesa atual e gravação ---------- */
@@ -79,17 +98,17 @@
 
  function abreMesa(){const c=mesa();if(c===cid)return carregando;
   if(tg)envia();if(canal){try{NV.sb.removeChannel(canal)}catch(e){}canal=null}
-  cid=c;S=novo();N=[];pronto=false;erro='';sel=ver=ed=null;memo={};
+  cid=c;S=novo();N=[];pronto=false;erro='';sel=ver=ed=rasc=null;memo={};
   if(cid)canal=NV.sb.channel('calendario-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_calendario',filter:'campaign_id=eq.'+cid},()=>{clearTimeout(rec);rec=setTimeout(carrega,300)}).subscribe();
   return carregando=carrega()}
  let carregando=Promise.resolve(),rec=0;
  async function carrega(){const c=cid,s=++seq;
-  if(!c){try{const o=JSON.parse(localStorage.getItem('arton_calendario'));if(o){S=Object.assign(novo(),o.S);N=o.N||[]}else local()}catch(e){}pronto=true;return muda()}
+  if(!c){try{const o=JSON.parse(localStorage.getItem('arton_calendario'));if(o){S=Object.assign(novo(),o.S);S.cal=valida(S.cal);N=o.N||[];memo={}}else local()}catch(e){}pronto=true;return muda()}
   if(tg||voando)return;                                    /* há alteração local ainda não enviada */
   const {data,error}=await NV.sb.from('vtt_calendario').select('id,d').eq('campaign_id',c);
   if(s!=seq||c!=cid||tg||voando)return;if(error){falha(error);return muda()}
   const antes=pronto&&reg(S.ano,S.m,S.d);
-  const e=data.find(r=>r.id=='estado');S=Object.assign(novo(),{sem:c.slice(0,8)},e&&e.d);memo={};
+  const e=data.find(r=>r.id=='estado');S=Object.assign(novo(),{sem:c.slice(0,8)},e&&e.d);S.cal=valida(S.cal);memo={};
   N=data.filter(r=>r.id!='estado').map(r=>Object.assign({},r.d,{id:r.id}));pronto=true;erro='';
   if(antes!==false&&antes!=reg(S.ano,S.m,S.d)&&!gm()&&!S.oculto)avisa();
   muda()}
@@ -111,28 +130,28 @@
  function muda(){botao();if(!ed)desenha()}
  const bt=(a,txt,ex='')=>`<button type="button" data-cal="${a}" ${ex}>${txt}</button>`;
  const opts=(o,v)=>Object.entries(o).map(([k,r])=>`<option value="${k}"${k==v?' selected':''}>${r}</option>`).join('');
- const luaIco=l=>`<i class="cal-lua ${l[0]}" title="Vitália: ${l[1]}"></i>`;
+ const luaIco=l=>`<i class="cal-lua ${l[0]}" title="${esc(l[3])}: ${l[1]}"></i>`;
 
  function topo(){const [,,nasce,poe]=estacao(S.m),h=S.min/60,dia=h>=nasce&&h<poe;
   const p=dia?(h-nasce)/(poe-nasce):mod(h-poe,24)/(24-poe+nasce),fase=dia?(p<.14?'aurora':p>.86?'ocaso':'dia'):'noite';
-  const c=clima(S.ano,S.m,S.d),l=lua(S.ano,S.m,S.d),e=estacao(S.m);
-  return `<div class="cal-ceu ${fase}"><span class="cal-astro" style="left:${(52+p*42).toFixed(1)}%;bottom:${(32+Math.sin(p*Math.PI)*48).toFixed(1)}%">${dia?'☀️':luaIco(l)}</span>
-   <div class="cal-agora"><b>${hora(S.min)}</b><h2>${diaSem(S.ano,S.m,S.d)}, ${esc(nomeData(S.ano,S.m,S.d))}</h2></div>
-   <ul><li>${e[1]} ${e[0]}</li><li>${c.ico} ${c.nome}, ${c.min}° a ${c.max}°</li><li>${luaIco(l)} ${l[1]}</li></ul></div>`}
+  const c=clima(S.ano,S.m,S.d),L=luas(S.ano,S.m,S.d),e=estacao(S.m);
+  return `<div class="cal-ceu ${fase}"><span class="cal-astro" style="left:${(52+p*42).toFixed(1)}%;bottom:${(32+Math.sin(p*Math.PI)*48).toFixed(1)}%">${dia?'☀️':L[0]?luaIco(L[0]):'🌙'}</span>
+   <div class="cal-agora"><b>${hora(S.min)}</b><h2>${esc(diaSem(S.ano,S.m,S.d))}, ${esc(nomeData(S.ano,S.m,S.d))}</h2></div>
+   <ul><li>${e[1]} ${e[0]}</li><li>${c.ico} ${c.nome}, ${c.min}° a ${c.max}°</li>${L.map(l=>`<li>${luaIco(l)} ${S.cal?esc(l[3])+': ':''}${l[1]}</li>`).join('')}</ul></div>`}
 
- function grade(){const {y,m}=ver,a=ano(y);let h=SEMANA.map(s=>`<b>${s.slice(0,3)}</b>`).join('');
-  h+='<span></span>'.repeat(mod(reg(y,m,1)+S.wd,7));
-  const cel=(d,rot,cls)=>{const ev=eventos(y,m,d),l=lua(y,m,d),hoje=y==S.ano&&m==S.m&&d==S.d,s=sel.ano==y&&sel.m==m&&sel.d==d;
-   return bt('dia',`<em>${rot}</em>${l[2]?luaIco(l):''}<u>${ev.slice(0,4).map(e=>`<i class="${COR[e.cor]?e.cor:'ac'}"></i>`).join('')}</u>`,
+ function grade(){const {y,m}=ver,a=ano(y),sem=def().semana;let h=sem.map(s=>`<b>${esc(s.slice(0,3))}</b>`).join('');
+  h+='<span></span>'.repeat(mod(reg(y,m,1)+S.wd,sem.length));
+  const cel=(d,rot,cls)=>{const ev=eventos(y,m,d),l=luas(y,m,d)[0],hoje=y==S.ano&&m==S.m&&d==S.d,s=sel.ano==y&&sel.m==m&&sel.d==d;
+   return bt('dia',`<em>${rot}</em>${l&&l[2]?luaIco(l):''}<u>${ev.slice(0,4).map(e=>`<i class="${COR[e.cor]?e.cor:'ac'}"></i>`).join('')}</u>`,
     `data-d="${d}" class="${cls}${hoje?' hoje':''}${s?' sel':''}" aria-label="${esc(nomeData(y,m,d)+(ev.length?': '+ev.map(e=>e.t).join(', '):''))}"${hoje?' aria-current="date"':''}`)};
-  for(let d=1;d<=30;d++)h+=cel(d,d,'');
-  let nimb='';for(let i=1;i<=a.nimb[m];i++)nimb+=cel(30+i,'✦','nimb');
-  return `<div class="card cal-mes"><div class="cal-nav">${bt('mes','‹','data-n="-1" aria-label="Mês anterior"')}<h3>${MESES[m-1]} <span>${y}</span></h3>${bt('mes','›','data-n="1" aria-label="Próximo mês"')}${bt('hoje','Hoje')}</div>
-   <div class="cal-grade">${h}</div>${nimb&&(gm()||reg(y,m,1)<=reg(S.ano,S.m,1))?`<div class="cal-nimbs"><span>Dias de Nimb</span>${nimb}</div>`:''}</div>`}
+  for(let d=1;d<=len(m);d++)h+=cel(d,d,'');
+  let nimb='';for(let i=1;i<=a.nimb[m];i++)nimb+=cel(len(m)+i,'✦','nimb');
+  return `<div class="card cal-mes"><div class="cal-nav">${bt('mes','‹','data-n="-1" aria-label="Mês anterior"')}<h3>${esc(mes(m))} <span>${y}</span></h3>${bt('mes','›','data-n="1" aria-label="Próximo mês"')}${bt('hoje','Hoje')}</div>
+   <div class="cal-grade" style="--cols:${sem.length}">${h}</div>${nimb&&(gm()||reg(y,m,1)<=reg(S.ano,S.m,1))?`<div class="cal-nimbs"><span>Dias de Nimb</span>${nimb}</div>`:''}</div>`}
 
  function lado(){if(ed)return form();const {ano:y,m,d}=sel,c=clima(y,m,d),futuro=corrido(y,m,d)>corrido(S.ano,S.m,S.d);
   const ev=eventos(y,m,d).map(e=>`<li class="${COR[e.cor]?e.cor:'ac'}"><b>${esc(e.t)}</b>${e.canon?'':gm()?`<span>${e.pub?'':'🔒 '}${bt('edita','✏️',`data-id="${esc(e.id)}" aria-label="Editar"`)}</span>`:''}<p>${esc(e.desc||'')}</p></li>`).join('');
-  return `<div class="card"><h3>${diaSem(y,m,d)}, ${esc(nomeData(y,m,d))}</h3>
+  return `<div class="card"><h3>${esc(diaSem(y,m,d))}, ${esc(nomeData(y,m,d))}</h3>
    ${gm()||!futuro?`<p class="dica">${c.ico} ${c.nome}, ${c.min}° a ${c.max}°</p>`:''}
    <ul class="cal-ev">${ev||'<li class="vazio">Nada marcado neste dia.</li>'}</ul>
    ${gm()?`<div class="cal-row">${bt('nova','＋ Evento','class="pri"')}${bt('aqui','Ir para este dia')}</div>
@@ -154,18 +173,34 @@
    <label class="cal-f">Ano<input type="number" data-cal-s="ano" min="1" max="3000" value="${S.ano}"></label>
    <label class="cal-f">Hora<input type="time" data-cal-s="hora" value="${hora(S.min)}"></label>
    <label class="cal-f">Região (clima)<select data-cal-s="zona">${opts(Object.fromEntries(Object.entries(ZONAS).map(([k,v])=>[k,v[0]])),S.zona)}</select></label>
-   <label class="cal-f">1º de Caravana de 1420 foi<select data-cal-s="wd">${opts(Object.assign({},SEMANA),S.wd)}</select></label></div>
+   <label class="cal-f">1º de ${esc(mes(1))} de 1420 foi<select data-cal-s="wd">${opts(Object.assign({},def().semana.map(esc)),S.wd)}</select></label></div>
    <label class="cal-chk"><input type="checkbox" data-cal-s="oculto"${S.oculto?' checked':''}> Esconder data e hora dos jogadores (perderam a noção do tempo)</label>
-   <div class="cal-row">${bt('nimb','🎲 Resortear Dias de Nimb de '+S.ano)}</div></details>`}
+   ${def().nimb?`<div class="cal-row">${bt('nimb','🎲 Resortear Dias de Nimb de '+S.ano)}</div>`:''}${editor()}</details>`}
+ const linhas=L=>L.map(x=>x.join(', ')).join('\n');
+ const rascunho=c=>({meses:linhas(c.meses),semana:c.semana.join('\n'),luas:linhas(c.luas),nimb:c.nimb,prim:c.prim});
+ function editor(){const v=rasc||rascunho(def()),area=(n,r,t)=>`<label class="cal-f">${t}<textarea name="${n}" rows="${r}" spellcheck="false">${esc(v[n])}</textarea></label>`;
+  return `<details class="cal-custom-box"><summary>🛠️ Calendário personalizado ${S.cal?'(em uso)':''}</summary><form class="cal-custom">
+   <p class="dica">Uma linha para cada item. Com um calendário próprio, as datas festivas de Arton saem; crie as suas como eventos com “Todo ano”.</p>
+   <div class="cal-row">Começar de: ${bt('modelo','Arton','data-n="arton"')}${bt('modelo','Terra','data-n="terra"')}${bt('modelo','Em branco','data-n="vazio"')}</div>
+   <div class="cal-2">${area('meses',12,'Meses: nome, dias')}<div>${area('semana',7,'Dias da semana')}${area('luas',3,'Luas: nome, ciclo em dias (até 3)')}</div></div>
+   <label class="cal-f">A primavera começa no mês nº<input name="prim" type="number" min="1" max="24" value="${esc(v.prim)}"></label>
+   <label class="cal-chk"><input type="checkbox" name="nimb"${v.nimb?' checked':''}> Dias de Nimb (2 a 8 dias extras por ano)</label>
+   <div class="cal-row"><button class="pri">Usar este calendário</button>${S.cal?bt('padrao','Voltar ao de Arton'):''}</div></form></details>`}
+ function modelo(n){const T=['Janeiro,31','Fevereiro,28','Março,31','Abril,30','Maio,31','Junho,30','Julho,31','Agosto,31','Setembro,30','Outubro,31','Novembro,30','Dezembro,31'].map(x=>x.split(','));
+  return rascunho(n=='arton'?ARTON:n=='terra'?{meses:T,semana:['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],luas:[['Lua',30]],nimb:false,prim:3}:{meses:[],semana:[],luas:[],nimb:false,prim:1})}
+ function lido(f){const v=f.elements;return{meses:v.meses.value,semana:v.semana.value,luas:v.luas.value,nimb:v.nimb.checked,prim:v.prim.value}}
+ /* "Nome, 30" por linha; sem número, usa o padrão */
+ const pares=(txt,pad)=>txt.split('\n').map(l=>{const x=l.match(/^(.*?)[,;:]\s*(\d+)\s*$/);return x?[x[1],+x[2]]:[l,pad]});
+ function troca_cal(c){S.cal=JSON.stringify(c)==JSON.stringify(ARTON)?null:c;memo={};S.m=Math.min(S.m,nMes());S.d=Math.min(S.d,len(S.m));S.wd=mod(S.wd,def().semana.length);sel=ver=rasc=ed=null;grava();muda()}
 
  function desenha(){const r=visivel();if(!r)return;host=r;
   const onde=cid?'Campanha: '+esc((camp()||{}).name||''):'Mesa pessoal (salva neste navegador)';
   if(!pronto){r.innerHTML=`<p class="dica">${esc(erro||'Carregando o calendário…')}</p>`;return}
   if(!gm()&&S.oculto){r.innerHTML='<div class="card"><h2>🌀 Vocês perderam a noção do tempo</h2><p>O mestre ocultou o calendário por enquanto.</p></div>';return}
   if(!sel)sel={ano:S.ano,m:S.m,d:S.d};if(!ver)ver={y:sel.ano,m:sel.m};
-  const aberto=r.querySelector('.cal-aj')?.open;
+  const abertos=['.cal-aj','.cal-custom-box'].filter(q=>r.querySelector(q)?.open);
   r.innerHTML=`<div class="cal">${topo()}${mestre()}<div class="cal-corpo">${grade()}<div class="cal-lado">${lado()}</div></div>${ajustes()}<p class="dica">${onde}</p></div>`;
-  if(aberto)r.querySelector('.cal-aj').open=true}
+  abertos.forEach(q=>{const x=r.querySelector(q);if(x)x.open=true})}
 
  function le(){const f=host&&host.querySelector('.cal-form');if(!f||!ed)return;const v=f.elements;
   Object.assign(ed,{t:v.t.value,desc:v.desc.value,rep:v.rep.value,n:int(v.n.value,1,999),dur:int(v.dur.value,1,90),cor:v.cor.value,pub:v.pub.checked})}
@@ -182,18 +217,24 @@
   else if(a=='nova')ed=Object.assign({id:crypto.randomUUID(),t:'',desc:'',rep:'nao',n:7,dur:1,cor:'ac',pub:false},sel);
   else if(a=='edita'){const n=N.find(x=>x.id==D.id);if(n)ed=Object.assign({},n)}
   else if(a=='apaga'){if(!confirm('Apagar este evento?'))return;N=N.filter(n=>n.id!=ed.id);grava(ed,true);ed=null}
+  else if(a=='modelo')rasc=modelo(D.n);
+  else if(a=='padrao'){if(confirm('Voltar ao calendário de Arton?'))troca_cal(null);return}
   else if(a=='nimb'){if(!confirm('Resortear os Dias de Nimb de '+S.ano+'?'))return;S.rer[S.ano]=(S.rer[S.ano]||0)+1;
-   if(S.d>30)S.d=30;sel=null;grava()}
+   S.d=Math.min(S.d,len(S.m));sel=null;grava()}
   desenha()}
- function salva(ev){ev.preventDefault();if(!gm()||!ed)return;le();if(!ed.t.trim())return toast('Dê um título ao evento.');
+ function salva(ev){ev.preventDefault();if(!gm())return;
+  if(ev.target.classList.contains('cal-custom')){const v=lido(ev.target),c=valida({meses:pares(v.meses,30),semana:v.semana.split('\n'),luas:pares(v.luas,30),nimb:v.nimb,prim:v.prim});
+   if(!c)return toast('Informe ao menos um mês e um dia da semana.');troca_cal(c);return toast('Calendário atualizado.')}
+  if(!ed)return;le();if(!ed.t.trim())return toast('Dê um título ao evento.');
   const n=Object.assign({},ed,{t:ed.t.trim()});N=N.filter(x=>x.id!=n.id).concat(n);ed=null;grava(n);desenha()}
  function troca(ev){const e=ev.target,k=e.dataset.calS;if(!k||!gm())return;
   if(k=='ceu'){const c=sel.ano+'-'+sel.m+'-'+sel.d;e.value?S.clima[c]=e.value:delete S.clima[c]}
-  else if(k=='ano'){S.ano=int(e.value,1,3000);if(S.d>30)S.d=30;sel=ver=null}
+  else if(k=='ano'){S.ano=int(e.value,1,3000);S.d=Math.min(S.d,len(S.m));sel=ver=null}
   else if(k=='hora'){const [h,m]=e.value.split(':');if(m==null)return;S.min=+h*60+ +m}
   else if(k=='zona')S.zona=e.value;else if(k=='wd')S.wd=+e.value;else if(k=='oculto')S.oculto=e.checked;
   grava();muda()}
- function liga(r){r.addEventListener('click',clique);r.addEventListener('submit',salva);r.addEventListener('change',troca)}
+ function liga(r){r.addEventListener('click',clique);r.addEventListener('submit',salva);r.addEventListener('change',troca);
+  r.addEventListener('input',e=>{const f=e.target.closest('.cal-custom');if(f)rasc=lido(f)})}
 
  /* ---------- aba, VTT e "Novo dia" ---------- */
  liga($('calx'));
@@ -202,9 +243,9 @@
   if(!dlg){dlg=document.createElement('dialog');dlg.id='caldlg';dlg.innerHTML='<div></div><button type="button" class="cal-x" aria-label="Fechar">✕</button>';document.body.append(dlg);
    liga(dlg.firstElementChild);dlg.lastElementChild.onclick=()=>dlg.close();dlg.addEventListener('close',()=>{ed=null;dlg.firstElementChild.innerHTML=''});
    ['keydown','keyup'].forEach(k=>dlg.addEventListener(k,e=>e.stopPropagation()))}
-  abreMesa();ed=sel=ver=null;dlg.showModal();desenha();dlg.scrollTop=0}
+  abreMesa();ed=sel=ver=rasc=null;dlg.showModal();desenha();dlg.scrollTop=0}
  function botao(){const b=$('calvt');if(!b)return;const ok=pronto&&(gm()||!S.oculto),dia=ok&&S.min/60>=estacao(S.m)[2]&&S.min/60<estacao(S.m)[3];
-  b.innerHTML=(ok?dia?'☀️':'🌙':'🗓️')+`<span class="vtl"> ${ok?hora(S.min)+' · '+(S.d>30?'Nimb':S.d+' '+MESES[S.m-1].slice(0,3)):'Calendário'}</span>`;
+  b.innerHTML=(ok?dia?'☀️':'🌙':'🗓️')+`<span class="vtl"> ${ok?hora(S.min)+' · '+(eNimb(S.m,S.d)?'Nimb':S.d+' '+esc(mes(S.m).slice(0,3))):'Calendário'}</span>`;
   b.title=ok?'Calendário: '+nomeData(S.ano,S.m,S.d)+', '+hora(S.min):'Calendário de Arton'}
  if(typeof VT!='undefined'&&typeof vtLayout=='function'){
   const lay=vtLayout;vtLayout=function(){const r=lay.apply(this,arguments),l=$('vtfl-left');

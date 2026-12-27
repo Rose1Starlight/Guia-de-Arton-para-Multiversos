@@ -29,7 +29,7 @@ body[data-view=calendario] #vista,body[data-view=calendario] #abrir{display:none
 .cal-nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .cal-nav h3{flex:1;margin:0;text-align:center;font-size:21px}
 .cal-nav h3 span{color:var(--mut);font-weight:500}
-.cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-grade{display:grid;grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));gap:4px}
 .cal-grade>b{text-align:center;font:700 11px var(--fm);text-transform:uppercase;color:var(--mut);padding:2px 0}
 .cal-grade button,.cal-nimbs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;padding:2px;border-radius:10px}
 .cal-mes em{font:600 15px var(--fm);font-style:normal}
@@ -56,6 +56,9 @@ body[data-view=calendario] #vista,body[data-view=calendario] #abrir{display:none
 .cal-2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .cal-chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
 .cal-aj summary{cursor:pointer}
+.cal-custom-box{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cal-custom .cal-row{align-items:center}
+.cal-custom textarea{resize:vertical;font:13px var(--fm)}
 #caldlg{width:min(980px,calc(100% - 16px));max-height:94vh;padding:12px;border-radius:20px}
 #caldlg .cal-x{position:absolute;top:20px;right:20px;z-index:3;background:#0008;color:#fff}
 @media(max-width:760px){.cal-corpo{grid-template-columns:minmax(0,1fr)}.cal-tempo{grid-template-columns:repeat(3,1fr)}}
