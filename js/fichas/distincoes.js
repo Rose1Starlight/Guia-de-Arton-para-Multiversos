@@ -18,9 +18,10 @@ function distHTML(f){
  const ids=dstIds(f),ex=(UI.distX||(UI.distX={}))[f.id]||0,rows=ids.concat(Array(ex).fill(''));
  if(!rows.length)rows.push('');
  const lista=[...DST()].sort((a,b)=>a.n.localeCompare(b.n,'pt'));
- const sel=(v,i)=>`<select data-a2="distsel" data-id="${i}" aria-label="Distinção"><option value="">— Escolher distinção —</option>${lista.map(d=>`<option value="${d.id}"${d.id==v?' selected':''}>${esc(d.n)}</option>`).join('')}</select>`;
- return `<div class="dst-sel"><span>Distinção${rows.length>1?'s':''}</span>${rows.map((v,i)=>`<div class="dst-row">${sel(v,i)}${rows.length>1||v?`<button class="mini" data-a="distdel" data-id="${i}" title="Remover esta distinção" aria-label="Remover distinção">✕</button>`:''}${i==0?`<button class="mini" data-a="distadd" title="Adicionar outra distinção" aria-label="Adicionar outra distinção">＋</button>`:''}</div>`).join('')}
-  ${ids.length?`<small class="mut2">A marca entra sozinha na aba 💠 Poderes. Admissão e escolha dos poderes: aba 🎖️ Distinção.</small>`:''}</div>`}
+ const sel=(v,i)=>autoHTML(lista.find(d=>d.id==v)?.n||'Escolher…',`<select data-a2="distsel" data-id="${i}" aria-label="Distinção"><option value="">Escolher…</option>${lista.map(d=>`<option value="${d.id}"${d.id==v?' selected':''}>${esc(d.n)}</option>`).join('')}</select>`);
+ return secHTML('dsts',rows.length>1?'Distinções':'Distinção',
+  rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="distdel" data-id="${i}" title="Remover esta distinção" aria-label="Remover distinção"`:'')).join(''),
+  rows.every(Boolean)?'data-a="distadd"':'','Adicionar outra distinção')}
 
 function distBioHTML(f){
  const ids=dstIds(f),op=UI.distOpen||(UI.distOpen={}),fil=UI.distF||'todos';

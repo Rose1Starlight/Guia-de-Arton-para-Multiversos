@@ -16,9 +16,15 @@ function renderFichas(){
  const D=derive(f);
  root.innerHTML=moldura(headHTML(f,D)+abasHTML(f)+(typeof escPendHTML=='function'?escPendHTML(f):'')+chBanner(f)+(['main','calc','mac'].includes(UI.tab)?rbarHTML():'')+
   ({main:mainHTML,inv:invHTML,pod:podHTML,dst:dstTabHTML,dmn:(typeof dmFichaHTML=='function'?dmFichaHTML:()=>''),mag:magHTML,plano:planoHTML,parc:parcHTML,calc:calcHTML,fab:fabHTML,mac:macHTML,aut:autHTML,bio:bioHTML,rx:rxFichaHTML,ef:efHTML,cfg:cfgHTML}[UI.tab])(f,D));
- refresh();divFit();if(UI.tab=='main')skFilter();if(UI.tab=='mac')mcFilter();scrollTo(0,sy);tabAtivaVisivel();if(typeof nvPosRender=='function')nvPosRender();if(typeof vcPosRender=='function')vcPosRender()}
+ refresh();if(UI.tab=='main')skFilter();if(UI.tab=='mac')mcFilter();scrollTo(0,sy);tabAtivaVisivel();if(typeof nvPosRender=='function')nvPosRender();if(typeof vcPosRender=='function')vcPosRender()}
 /* no celular as abas rolam na horizontal: mantém a aba ativa centralizada */
 function tabAtivaVisivel(){const t=document.querySelector('.ftabs'),b=t&&t.querySelector('[aria-pressed=true]');if(t&&b&&t.scrollWidth>t.clientWidth)t.scrollLeft=b.offsetLeft-(t.clientWidth-b.offsetWidth)/2}
+
+/* campos de etiquetas do topo (Classe, Origem, Divindade, Distinção): cada item ocupa só a largura do próprio texto */
+const secHTML=(cls,titulo,itens,add,dica)=>`<div class="fsec ${cls}"><span class="ftit">${titulo}</span><div class="fchips">${itens}${add?`<button type="button" class="fadd" ${add} title="${dica}" aria-label="${dica}">＋</button>`:''}</div></div>`;
+const linhaHTML=(corpo,del)=>`<span class="fchip">${corpo}${del?`<button type="button" class="fdel" ${del}>✕</button>`:''}</span>`;
+/* o <span> invisível dá a largura; o campo fica por cima dele */
+const autoHTML=(txt,campo)=>`<span class="fauto"><span aria-hidden="true">${esc(txt)}</span>${campo}</span>`;
 
 /* ---------- Divindade(s): lista (Panteão · maiores · menores) + "＋" para várias devoções ----------
    f.div guarda os nomes separados por ", " (compatível com fichas antigas); linhas vazias ficam em UI.divX[f.id]. */
@@ -28,52 +34,52 @@ function divHTML(f){
  if(!rows.length)rows.push('');
  const conhecido=new Set([L.panteao,...L.maiores,...L.menores]);
  const op=(n,v)=>`<option value="${esc(n)}"${n==v?' selected':''}>${esc(n)}</option>`;
- const sel=(v,i)=>`<select data-a2="divsel" data-id="${i}" aria-label="Divindade">
-  <option value="">— Escolher divindade —</option>${op(L.panteao,v)}
+ const sel=(v,i)=>autoHTML(v||'Escolher…',`<select data-a2="divsel" data-id="${i}" aria-label="Divindade">
+  <option value="">Escolher…</option>${op(L.panteao,v)}
   <optgroup label="Deuses maiores">${L.maiores.map(n=>op(n,v)).join('')}</optgroup>
   <optgroup label="Deuses menores">${L.menores.map(n=>op(n,v)).join('')}</optgroup>
-  <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`;
- return `<div class="fld divs"><span class="dvh">Divindade${rows.length>1?'s':''}</span>
-  <div class="dvl">${rows.map((v,i)=>`<div class="dvr">${sel(v,i)}<span class="dva">${rows.length>1||v?`<button class="mini" data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção">✕</button>`:''}${i==0?`<button class="mini" data-a="divadd" title="Adicionar outra devoção" aria-label="Adicionar outra devoção">＋</button>`:''}</span></div>`).join('')}</div></div>`}
-/* todos os campos de divindade têm a mesma largura; se o nome não couber, a fonte diminui só o necessário */
-function divFit(){
- const c=divFit.c||(divFit.c=document.createElement('canvas').getContext('2d'));
- document.querySelectorAll('.fld.divs select').forEach(s=>{
-  s.style.fontSize='';const o=s.options[s.selectedIndex];if(!o||!s.clientWidth)return;
-  const cs=getComputedStyle(s),fs=parseFloat(cs.fontSize),disp=s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-26;
-  c.font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`;const w=c.measureText(o.textContent).width;
-  if(w>disp)s.style.fontSize=Math.max(8,Math.floor(fs*disp/w*10)/10)+'px'})}
-
+  <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`);
+ return secHTML('divs',rows.length>1?'Divindades':'Divindade',
+  rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join(''),
+  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')}
 function headHTML(f,D){
  const raca=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
  const oriDet=(o,rot)=>`<details class="dica"><summary>${rot}: ${esc(o.n)}${o.r?' ('+esc(o.r)+')':''}</summary><b>Benefício.</b> ${esc(o.b)}<br><b>Itens.</b> ${esc(o.i)}${o.x?`<br><b>${esc(o.x[0])}.</b> ${esc(o.x[1])}`:''}</details>`;
- return `<div class="card fhead"><div>
-  <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-   ${fld('Nome',ip('nome',f.nome,'placeholder="Nome do personagem"'),'nome" style="grid-column:1/-1')}
+ const oriNomes=[f.origem,...f.oris];
+ const oriLinhas=oriNomes.map((o,i)=>{const ph=i?'Outra origem…':'Escolher…';return linhaHTML(autoHTML(o||ph,ip(i?'oris.'+(i-1):'origem',o,`list="dl-origens" data-r="1" size="1" placeholder="${ph}" aria-label="Origem${i?' '+(i+1):''}" oninput="this.previousElementSibling.textContent=this.value||this.placeholder"`)),
+  oriNomes.length>1||o?`data-a="odel" data-id="${i-1}" title="Remover esta origem" aria-label="Remover origem ${i+1}"`:'')}).join('');
+ const clsLinhas=f.classes.map((c,i)=>{const custom=c.n&&!CAT().cls.some(k=>k.n==c.n),k=CAT().cls.find(k=>k.n==c.n),rot=custom?'Outra…':k?k.n+(k.v?' ('+k.v+')':''):'Escolher…';
+  return linhaHTML(autoHTML(rot,`<select data-a2="cls" data-id="${i}" aria-label="Classe">${`<option value="">Classe…</option>`+CAT().cls.map(k=>`<option value="${esc(k.n)}"${k.n==c.n?' selected':''}>${k.n}${k.v?' ('+k.v+')':''}</option>`).join('')+`<option value="__outra"${custom?' selected':''}>Outra…</option>`}</select>`)+
+   `<span class="fniv" title="Nível nesta classe"><button type="button" data-a="clv" data-id="${i}" data-v="-1" aria-label="Diminuir nível">−</button><b>${c.niv}</b><button type="button" data-a="clv" data-id="${i}" data-v="1" aria-label="Aumentar nível">+</button></span>`+
+   (custom?`<span class="fpvpm"><label>PV<input type="number" data-p="classes.${i}.pv" value="${c.pv}" title="PV por nível"></label><label>PM<input type="number" data-p="classes.${i}.pm" value="${c.pm}" title="PM por nível"></label></span>`:''),
+   f.classes.length>1?`data-a="cdel" data-id="${i}" title="Remover esta classe" aria-label="Remover classe"`:'')}).join('');
+ const dicas=[(()=>{const c=CAT().cls.find(k=>k.n==f.classes[0]?.n);return c?`<details class="dica"><summary>Perícias de ${esc(c.n)}</summary><b>${c.np} à escolha — treinadas agora: ${D.trein}.</b> ${esc(c.in)}</details>`:''})(),
+  raca&&raca.d?`<details class="dica"><summary>Habilidades de ${esc(raca.n)}</summary>${esc(raca.d)}${raca.f?` <i>(${esc(raca.f)})</i>`:''}</details>`:'',
+  ...oris.map((o,i)=>oriDet(o,i?'Origem extra':'Origem'))].join('');
+ return `<div class="card fhead">
+  <div class="ftopo">
+   <div class="lvl" title="Nível do personagem"><b data-out="nivel"></b><small>nível</small></div>
+   <div class="fquem">
+    <input class="fnome" data-p="nome" value="${esc(f.nome)}" placeholder="Nome do personagem" aria-label="Nome">
+    <div class="fxp"><div class="xp"><i data-bar="xp"></i></div><span class="xpl">XP <input type="number" data-p="xp" value="${f.xp}" min="0" aria-label="XP"> / <span data-out="xpN"></span></span></div>
+    <div class="finfo"><span data-out="xpMsg"></span><span>treino <span data-out="treino"></span> · meio nível <span data-out="meio"></span></span></div>
+   </div>
   </div>
-  <div class="fbody"><div class="fb1">
-  <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-   ${fld('Jogador',ip('jog',f.jog))}
-   ${fld('Raça',ip('raca',f.raca,'list="dl-racas" data-r="1"'))}
-   ${fld('Origem',ip('origem',f.origem,'list="dl-origens" data-r="1"'))}
-   ${f.oris.map((o,i)=>`<div class="fori">${fld('Origem '+(i+2),ip('oris.'+i,o,'list="dl-origens" data-r="1" placeholder="origem extra"'))}<button type="button" class="mini" data-a="odel" data-id="${i}" aria-label="Remover origem ${i+2}">✕</button></div>`).join('')}
-   <div class="fori"><button type="button" class="mini" data-a="oadd">＋ Origem</button></div>
+  <div class="fid">
+   ${fld('Jogador',ip('jog',f.jog),'jog')}
+   <div class="fld">Raça<span class="fraca">${ip('raca',f.raca,'list="dl-racas" data-r="1" aria-label="Raça"')}${raca&&Object.values(raca.a).some(Boolean)?`<button type="button" class="mini" data-a="racial" title="Aplicar bônus de ${esc(raca.n)}: preenche o campo 'racial' dos atributos">＋atr</button>`:''}</span></div>
    ${fld('Tamanho',`<select data-p="tam">${optsOf(Object.entries(TAM),f.tam)}</select>`)}
   </div>
   <datalist id="dl-racas">${CAT().rac.map(r=>`<option value="${esc(r.n)}">`).join('')}</datalist>
   <datalist id="dl-origens">${[...new Set([...(CAT().ori||[]).map(o=>o.n),...CAT().pod.filter(p=>p.t=='origem'&&p.s).map(p=>p.s)])].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-  <div class="cls">${f.classes.map((c,i)=>{const custom=c.n&&!CAT().cls.some(k=>k.n==c.n);return `<div class="c"><select data-a2="cls" data-id="${i}" aria-label="Classe">${`<option value="">Classe…</option>`+CAT().cls.map(k=>`<option value="${esc(k.n)}"${k.n==c.n?' selected':''}>${k.n}${k.v?' ('+k.v+')':''}</option>`).join('')+`<option value="__outra"${custom?' selected':''}>Outra…</option>`}</select>
-   <button class="mini" data-a="clv" data-id="${i}" data-v="-1" aria-label="Diminuir nível">−</button><b>${c.niv}</b><button class="mini" data-a="clv" data-id="${i}" data-v="1" aria-label="Aumentar nível">+</button>
-   ${custom?`<input type="number" style="width:54px;padding:3px 5px" data-p="classes.${i}.pv" value="${c.pv}" title="PV por nível" placeholder="PV"><input type="number" style="width:54px;padding:3px 5px" data-p="classes.${i}.pm" value="${c.pm}" title="PM por nível" placeholder="PM">`:''}
-   ${f.classes.length>1?`<button class="mini" data-a="cdel" data-id="${i}" aria-label="Remover classe">✕</button>`:''}</div>`}).join('')}
-   <button class="mini" data-a="cadd">＋ Classe</button>${raca&&Object.values(raca.a).some(Boolean)?`<button class="mini" data-a="racial" title="Preenche o campo 'racial' dos atributos">Aplicar bônus de ${esc(raca.n)}</button>`:''}</div>
-  ${(()=>{const c=CAT().cls.find(k=>k.n==f.classes[0]?.n);return c?`<details class="dica"><summary>Perícias de ${esc(c.n)} (${c.np} à escolha) — treinadas agora: ${D.trein}</summary>${esc(c.in)}</details>`:''})()}
-  ${raca&&raca.d?`<details class="dica"><summary>Habilidades de ${esc(raca.n)}</summary>${esc(raca.d)}${raca.f?` <i>(${esc(raca.f)})</i>`:''}</details>`:''}
-  ${oris.map((o,i)=>oriDet(o,i?'Origem extra':'Origem')).join('')}
-  ${typeof distHTML=='function'?distHTML(f):''}</div>${divHTML(f)}</div>
- </div>
- <div class="lvl"><small class="mut2">NÍVEL</small><b data-out="nivel"></b><small class="mut2">treino <span data-out="treino"></span> · meio nível <span data-out="meio"></span></small>
-  <div class="xpl" style="margin-top:10px"><span>XP</span><input type="number" data-p="xp" value="${f.xp}" min="0"><span>/ <span data-out="xpN"></span></span></div><div class="xp"><i data-bar="xp"></i></div><small class="mut2" data-out="xpMsg"></small></div></div>`}
+  <div class="fsecs">
+   ${secHTML('clss',f.classes.length>1?'Classes':'Classe',clsLinhas,'data-a="cadd"','Adicionar classe')}
+   ${secHTML('oris',oriNomes.length>1?'Origens':'Origem',oriLinhas,oriNomes.every(Boolean)?'data-a="oadd"':'','Adicionar outra origem')}
+   ${divHTML(f)}
+   ${typeof distHTML=='function'?distHTML(f):''}
+  </div>
+  ${dicas?`<div class="fdicas">${dicas}</div>`:''}
+ </div>`}
 
 function atrHTML(f,D){const A=f.aj;
  const gasto=ATR.reduce((a,[k])=>a+(CUSTO_ATR[f.attr[k].b]??(f.attr[k].b>4?7+(f.attr[k].b-4)*3:f.attr[k].b)),0);

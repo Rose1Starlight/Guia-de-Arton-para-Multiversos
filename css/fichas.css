@@ -4,25 +4,18 @@
 .card h3{margin:0 0 10px;font:700 12px var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--ac);display:flow-root}
 .card h3 .acc{float:right;letter-spacing:0;text-transform:none}
 .vazio{text-align:center;padding:70px 20px}.vazio h2{font-size:26px;margin-bottom:8px}
-.fhead{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .fld{display:flex;flex-direction:column;gap:3px;font:600 11px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .fld input,.fld select{font:500 14px var(--fd);text-transform:none;letter-spacing:0;padding:7px 10px;color:var(--ink);width:100%}
 .fld.nome input{font:700 22px var(--fd);padding:8px 12px;border-color:color-mix(in srgb,var(--ac) 35%,var(--line))}
-.lvl{text-align:right}.lvl b{font:800 28px var(--fm);color:var(--ac);text-shadow:0 0 14px var(--ac)}.lvl small{display:block}
-.xp{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
-.xpl{display:flex;gap:6px;align-items:center;justify-content:flex-end;font:500 12px var(--fm)}.xpl input{width:84px;padding:4px 8px;text-align:right}
-.cls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-.cls .c{display:flex;gap:4px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:3px 4px 3px 8px}
-.cls .c select{border:0;background:transparent;padding:4px;font-weight:600;max-width:150px}.cls .c b{font:700 14px var(--fm);min-width:26px;text-align:center}
-.cls button,.mini{padding:2px 9px;border-radius:8px;font-size:13px;line-height:1.4}
+.mini{padding:2px 9px;border-radius:8px;font-size:13px;line-height:1.4}
 .dica{font-size:12.5px;color:var(--mut);margin:8px 0 0}
 details.dica summary{cursor:pointer;color:var(--ac)}
 .ftabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0;padding-bottom:4px;scrollbar-width:none}
 .ftabs button{flex:none;font:600 13px var(--fm);padding:8px 16px;border-radius:10px}
 .ftabs button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 16%,var(--card));color:var(--ac);border-color:var(--ac);box-shadow:0 0 14px color-mix(in srgb,var(--ac) 30%,transparent)}
 .main2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
-@media(max-width:900px){.main2,.fhead{grid-template-columns:1fr}.lvl{text-align:left}.xpl{justify-content:flex-start}}
+@media(max-width:900px){.main2{grid-template-columns:1fr}}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 .atrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}
 .atr{border:1px solid var(--line);border-radius:12px;padding:8px 4px 6px;text-align:center;background:var(--bg2);min-width:0}
@@ -114,15 +107,6 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .chop{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.chop>input{margin-top:13px;flex:none}.chop>.pw{flex:1;margin-bottom:0}
 
 /* Divindade(s) na ficha: coluna à direita dos campos; novas caixas descem usando o espaço livre do cartão */
-.fbody{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;margin-top:8px}
-.fb1{min-width:0}
-.fld.divs{gap:4px;width:260px}
-.fld.divs .dvh{display:block}
-.fld.divs .dvl{display:flex;flex-direction:column;gap:6px}
-.fld.divs .dvr{display:flex;gap:4px;align-items:center;min-width:0}
-.fld.divs .dvr select{flex:1 1 0;width:0;min-width:0;white-space:nowrap}
-@media(max-width:700px){.fbody{grid-template-columns:1fr}.fld.divs{width:100%}}
-.fld.divs .dva{flex:none;width:62px;display:flex;gap:4px;justify-content:flex-end}
 
 /* escolhas de classe removíveis */
 .chs{display:flex;flex-wrap:wrap;gap:4px}
@@ -216,5 +200,65 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .axn input{width:4em;margin-left:4px}
 .axmini h4{margin:10px 0 2px}
 
-/* origens extras */
-.fori{display:flex;gap:6px;align-items:flex-end;min-width:0}.fori .fld{flex:1;min-width:0}.fori>button{flex:none;margin-bottom:4px}
+/* Topo da ficha, compacto (js/fichas/render.js) */
+.fhead{display:flex;flex-direction:column;gap:10px}
+.ftopo{display:flex;gap:12px;align-items:center}
+.lvl{flex:none;width:68px;height:68px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--ac);background:var(--bg2)}
+.lvl b{font:800 26px/1 var(--fm);color:var(--ac)}
+.lvl small{font:600 9px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+.fquem{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fquem .fnome{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:0 0 2px;font:700 22px var(--fd);color:var(--ink)}
+.fquem .fnome:focus{border-bottom-color:var(--ac)}
+.fxp{display:flex;gap:10px;align-items:center}
+.xp{flex:1;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.xpl{display:flex;gap:4px;align-items:center;font:500 12px var(--fm)}
+.xpl input{width:66px;padding:1px 6px;text-align:right}
+.finfo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;font:500 11px var(--fm);color:var(--mut)}
+.ftopo #impb{flex:none;align-self:flex-start;width:34px;height:34px;padding:0;font-size:0}
+.ftopo #impb::before{content:'🖨️';font-size:15px}
+.fid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fid .fld{min-width:0}
+.fid :is(input,select){height:34px;padding-top:4px;padding-bottom:4px}
+.fraca{display:flex;gap:4px}
+.fraca input{flex:1;min-width:0}
+.fraca button{flex:none;text-transform:none}
+.fsecs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fsec{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ftit{font:600 11px var(--fm);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.fchips{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;align-items:center;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--bg2)}
+.fchip{display:inline-flex;flex-wrap:wrap;align-items:center;max-width:100%;min-height:28px;padding:0 4px 0 9px;border-radius:8px;background:color-mix(in srgb,var(--ac) 11%,transparent)}
+.fchip:not(:has(.fdel)){padding-right:9px}
+.fauto{display:inline-grid;min-width:0;max-width:100%;font:600 13px var(--fd)}
+.fauto{position:relative}
+.fauto>*{grid-area:1/1;min-width:0}
+.fauto>span{visibility:hidden;white-space:pre;overflow:hidden;padding-right:2px}
+.fauto>:is(input,select){position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:0;margin:0;background:transparent;font:inherit;color:var(--ink)}
+.fauto>input::-webkit-calendar-picker-indicator{display:none!important}
+.fauto>select{appearance:none;cursor:pointer}
+.fauto:has(select)::after{content:'▾';grid-area:1/2;padding-left:3px;color:var(--mut);pointer-events:none}
+.fauto option,.fauto optgroup{background:var(--bg2);color:var(--ink)}
+.fchip button,.fadd{border:0;background:transparent;line-height:1;color:var(--mut);cursor:pointer}
+.fchip button{width:22px;height:26px;padding:0}
+.fchip .fdel{font-size:10px}
+.fchip button:hover,.fadd:hover{color:var(--ac)}
+.fniv{display:inline-flex;align-items:center;margin-left:6px;border-left:1px solid var(--line)}
+.fniv b{min-width:16px;text-align:center;font:700 13px var(--fm)}
+.fpvpm{display:inline-flex;gap:6px;margin-left:4px;font:500 11px var(--fm);color:var(--mut)}
+.fpvpm input{width:44px;margin-left:3px;padding:1px 4px}
+.fadd{width:28px;height:28px;padding:0;font-size:15px;border-radius:8px}
+.fdicas{display:flex;flex-wrap:wrap;gap:6px}
+.fdicas .dica{margin:0;padding:3px 10px;border:1px solid var(--line);border-radius:20px}
+.fdicas .dica[open]{flex-basis:100%;border-radius:11px;padding:6px 10px}
+@media(max-width:700px){
+ .fsecs{grid-template-columns:minmax(0,1fr)}
+ .fid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fid .jog{grid-column:1/-1}
+ .lvl{width:56px;height:56px}
+ .lvl b{font-size:22px}
+ .ftopo{gap:8px}
+ .fauto{font-size:16px}
+ .fchip{min-height:34px}
+ .fchip button{width:28px;height:32px}
+ .fadd{width:34px;height:34px}
+}

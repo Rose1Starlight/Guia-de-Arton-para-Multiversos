@@ -70,8 +70,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'tab':UI.tab=id;renderFichas();break;
  case 'divadd':{const X=UI.divX||(UI.divX={});X[f.id]=(X[f.id]||0)+1;renderFichas();break}
  case 'divdel':{const tk=divToks(f),i=+id;if(i<tk.length){tk.splice(i,1);f.div=tk.join(', ');save()}else if(UI.divX&&UI.divX[f.id])UI.divX[f.id]--;renderFichas();break}
- case 'oadd':origensDe(f);f.oris.push('');save();renderFichas();break;
- case 'odel':f.oris.splice(+id,1);hbAuto(f);save();renderFichas();break;
+ case 'oadd':origensDe(f);f.oris.push('');save();renderFichas();document.querySelector(`#fx [data-p="oris.${f.oris.length-1}"]`)?.focus();break;
+ case 'odel':origensDe(f);if(+id<0)f.origem=f.oris.shift()||'';else f.oris.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'cadd':if(D.nivel<20){f.classes.push({n:'',niv:1,pv:0,pm:0});save();renderFichas()}break;
  case 'cdel':f.classes.splice(+id,1);hbAuto(f);save();renderFichas();break;
  case 'clv':{const c=f.classes[+id],n=c.niv+ +v;if(n>=1&&D.nivel+ +v<=20){c.niv=n;hbAuto(f);save();renderFichas()}break}

@@ -48,6 +48,7 @@
  let agenda=0;
  function botao(){const r=document.getElementById('fx');if(!r)return;const hd=r.querySelector('.fhead');if(!hd||hd.querySelector('#impb'))return;
   const b=document.createElement('button');b.id='impb';b.type='button';b.className='mini';b.title='Folha limpa para imprimir ou salvar em PDF';b.textContent='🖨️ Imprimir / PDF';b.addEventListener('click',imprime);
+  const topo=hd.querySelector('.ftopo');if(topo){topo.appendChild(b);return}
   const alvo=hd.querySelector('.fgrid');(alvo||hd).insertAdjacentElement(alvo?'afterend':'beforeend',b)}
  botao();new MutationObserver(()=>{if(agenda)return;agenda=setTimeout(()=>{agenda=0;botao()},300)}).observe(document.body,{childList:true,subtree:true});
 })();
