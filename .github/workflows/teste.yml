@@ -1,6 +1,6 @@
 # Roda em todo push e pull request: valida dados e abre o site num navegador de verdade (tests/smoke.mjs).
 name: Teste
-on: { push: {}, pull_request: {} }
+on: { push: {}, pull_request: {}, workflow_dispatch: {} }
 jobs:
   teste:
     runs-on: ubuntu-latest

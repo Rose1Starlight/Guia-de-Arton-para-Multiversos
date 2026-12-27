@@ -269,7 +269,9 @@ const lastAtq={};
 function atacar(f,D,id,o){const w=D.atq.find(x=>x.id==id);if(!w)return;
  if(w.bloq){logRoll('Ataque: '+w.n,'—','⚠️ A Espada-Deus só pode ser usada por quem tem 15 níveis em classes com Luta como perícia inicial: o ataque erra automaticamente.',0,'fail');return}
  const x=d20(rmodo(o&&o.modo),o&&o.pool,o&&o.max),r=x.r,crit=x.mx>=w.critA,e=rmExtra(o);lastAtq[id]=crit;
- logRoll('Ataque: '+w.n,`${x.f||'1d20'}${sgn(w.bAtq)}${e?e.f:''}`,`${x.txt}${crit?' · ameaça '+w.critA+'+':''}${e?' · mod. '+e.det:''}${o&&o.obs?' · '+o.obs:''}`,r+w.bAtq+(e?e.tot:0),crit?'crit':x.un&&r==1?'fail':'')}
+ const mu=window.armMunicao?armMunicao.gasta(f,w):'';
+ logRoll('Ataque: '+w.n,`${x.f||'1d20'}${sgn(w.bAtq)}${e?e.f:''}`,`${x.txt}${crit?' · ameaça '+w.critA+'+':''}${e?' · mod. '+e.det:''}${o&&o.obs?' · '+o.obs:''}${mu?' · '+mu:''}`,r+w.bAtq+(e?e.tot:0),crit?'crit':x.un&&r==1?'fail':'');
+ if(mu&&typeof render=='function')render()}
 function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)return toast('Esta arma não tem dano definido');
  let x=rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
  if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr));   /* rolar o dano várias vezes e ficar com o maior / menor total */

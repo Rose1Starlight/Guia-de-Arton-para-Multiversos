@@ -6,6 +6,17 @@
 (function(){
  'use strict';
  const Q={uma:1,duas:2,'três':3};
+ /* o limite é POR ALVO (ou é de outra criatura): um contador único estaria errado */
+ const POR_ALVO=new Set(['Alterar Programação','Cabeçada','Carícias Revigorantes','Curar o Espírito','Dominação Vampírica','Domar Criatura','Fragrância de Rosas','Inspirar Glória','Julgamento Divino: Autoridade','Medicina','Olhar Atordoante','Presença Aristocrática','Roubo de Mana','Salto Trovejante','Selo Impedidor','Senhor do Submundo','Sermão da Celeridade','Super Choque','Trovão Retumbante','Veterinário de Campo']);
+ const porAlvo=p=>POR_ALVO.has(p.n)||/(numa? |em um |contra um )mesm[oa] (criatura|alvo)|uma mesma criatura|em cada aliado|contra cada criatura/i.test(String(p.d||''));
+ /* apaga o contador criado sozinho (id “ap…”); os feitos à mão ficam */
+ function limpa(f,p){
+  if(!Array.isArray(f.cont)||!porAlvo(p))return;
+  const fora=new Set(f.cont.filter(c=>String(c.id).startsWith('ap')&&(c.n===p.n+' (por cena)'||c.n===p.n+' (por dia)')).map(c=>c.id));
+  if(!fora.size)return;
+  f.cont=f.cont.filter(c=>!fora.has(c.id));
+  for(const x of f.pod)if(x.gc){x.gc=x.gc.filter(g=>!fora.has(g.c));if(!x.gc.length)delete x.gc}
+ }
  function analisa(d){
   d=String(d||'').split(/Pré-requisito/)[0];
   const r={},u=d.match(/(uma|duas|três) vez(?:es)? por (cena|dia)/i);
@@ -26,8 +37,9 @@
  function sync(f){
   if(!f||!Array.isArray(f.pod)||!(f.aj&&f.aj.efauto===true))return;
   for(const p of f.pod){
+   limpa(f,p);
    if(p.ap||p.t==='escolha')continue;
-   const r=analisa(p.d);p.ap=1;
+   const r=analisa(p.d);if(porAlvo(p))delete r.u;p.ap=1;
    if(r.pm&&!(+p.c)){p.c=r.pm;p.apc=r.pm}
    if(r.u&&!p.gc){
     const L=Array.isArray(f.cont)?f.cont:(f.cont=[]),n=p.n+' (por '+r.u.por+')';

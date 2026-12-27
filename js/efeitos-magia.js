@@ -4,7 +4,8 @@ const CAR='ades atua dipl enga inti joga',RES='fort refl vont',PER='acro ades at
 /* m: [alvos, valor, condição] (vai para a tabela) · c: condições do token · def: bônus na Defesa · cor */
 const E={'Bênção':{m:[['atq dano',1]]},'Perdição':{m:[['atq dano',-1]],neg:1},
 'Oração':{m:[[PER+' dano',2]]},'Oração (inimigo)':{m:[[PER+' dano',-2]],neg:1,de:'Oração'},
-'Arma Mágica':{m:[['atq dano',1]]},'Arma de Jade':{m:[['atq dano',1]]},'Arsenal de Allihanna':{m:[['atq dano',1,'com a arma invocada']]},
+'Arma Mágica':{m:[['atq dano',1]]},'Dardo Gélido':{c:['lento'],neg:1},
+'Arma de Jade':{m:[['atq dano',1]]},'Arsenal de Allihanna':{m:[['atq dano',1,'com a arma invocada']]},
 'Heroísmo':{m:[['atq dano',4,'contra o inimigo de maior ND']]},'Piscar':{m:[['atq',2]]},'Percepção Rubra':{m:[['atq refl',1]],def:1},
 'Punho de Mitral':{m:[['atq ame',1,'ataque desarmado']]},'Euforia de Valkaria':{m:[['atq',1,'lutando em desvantagem']]},
 'Armamento da Natureza':{m:[['passo',1]]},'Controlar Madeira':{m:[['passo',1,'arma de madeira']]},'Controlar Fogo':{m:[['dano','1d6','arma afetada (fogo)']]},

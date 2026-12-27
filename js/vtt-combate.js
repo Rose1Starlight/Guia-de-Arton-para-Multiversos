@@ -87,7 +87,7 @@ const COND=[
  ['paralisado','🧊','Paralisado','Imóvel e indefeso.'],
  ['pasmo','😳','Pasmo','Não pode fazer ações.'],
  ['petrificado','🗿','Petrificado','Inconsciente e com resistência a dano.'],
- ['sangrando','🩸','Sangrando','Sofre 1d6 de dano no início de cada turno até estabilizar.',1],
+ ['sangrando','🩸','Sangrando','No início do turno: Constituição CD 15. Passou, estabiliza; falhou, perde 1d6 PV.',1],
  ['sobrecarregado','🎒','Sobrecarregado','Penalidades de carga: −5 em perícias com penalidade e −3 m no deslocamento.'],
  ['surdo','🔇','Surdo','Não escuta; −5 em Iniciativa e Percepção.'],
  ['surpreendido','❗','Surpreendido','Desprevenido e sem ações até o fim da surpresa.'],
@@ -101,6 +101,7 @@ function poeC(t,id,r,extra){if(!t.cond)t.cond=[];const c=temC(t,id);if(c){c.r=r;
 function tiraC(t,id){t.cond=(t.cond||[]).filter(c=>c.id!=id);if(!t.cond.length)delete t.cond}
 const sinc=()=>{try{vtSync()}catch(e){}};   // recalcula Defesa/deslocamento do token quando as condições mudam
 VX.poeCond=(t,id,r)=>{poeC(t,id,r);salvaT(t);sinc()};
+VX.tiraCond=(t,id)=>{tiraC(t,id);salvaT(t);sinc();vtDraw()};
 
 /* ---------- efeitos numéricos das condições (automáticos: mini-ficha, iniciativa, Defesa e deslocamento do token) ----------
    Resumo das regras de Tormenta20 — confira detalhes no livro. Condições “compostas” (Exausto, Fatigado, Paralisado…) já valem pelas que contêm. */
@@ -252,12 +253,14 @@ function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
 function inicioTurno(t){if(!t||!gmI())return;
  const ids=new Set((t.cond||[]).map(c=>c.id)),nm=nomeT(t);
  /* dano por turno vindo de magia (c.dd = [dados, faces]; c.nv = turnos que faltam) */
-  (t.cond||[]).filter(c=>c.dd).forEach(c=>{let r=0;for(let i=0;i<c.dd[0];i++)r+=dR(c.dd[1]);const tx=c.dd[0]+'d'+c.dd[1]+' = '+r;
+  (t.cond||[]).filter(c=>c.dd).forEach(c=>{let r=0;for(let i=0;i<c.dd[0];i++)r+=dR(c.dd[1]);let tx=c.dd[0]+'d'+c.dd[1]+' = '+r;
+   const R=window.vtmRD?vtmRD(t.id,{tp:/chamas|ígne/i.test(c.n)?'fogo':c.n,mg:true}):null;if(R&&R.tot){tx+=', RD '+R.tot;r=Math.max(0,r-R.tot)}
    if(!(+t.pvm>0&&typeof window.vtmPvMuda=='function'&&window.vtmPvMuda(t.id,r,'dano',c.n+' · '+tx)))VX.chat(`${c.ic} ${nm}: ${c.n}, perde ${r} PV`,tx,'−'+r,'fail');
    if(c.nv&&--c.nv<=0)tiraC(t,c.id);salvaT(t)});
-  (t.cond||[]).forEach(c=>{const d=defC(c);if(!d.dot)return;const r=dR(6);
+  (t.cond||[]).slice().forEach(c=>{const d=defC(c);if(!d.dot)return;if(c.id=='sangrando'&&window.acSangra){acSangra(t);return}let r=dR(6),rdt='';
+  const R=c.id=='chamas'&&window.vtmRD?vtmRD(t.id,{tp:'fogo'}):null;if(R&&R.tot){rdt=', RD '+R.tot;r=Math.max(0,r-R.tot)}
   /* dano automático (PV temporário primeiro); sem PV controlado no token, só avisa o resultado */
-  if(!(+t.pvm>0&&typeof window.vtmPvMuda=='function'&&window.vtmPvMuda(t.id,r,'dano',d.n+' · 1d6 = '+r)))VX.chat(`${d.ic} ${nm} está ${d.n.toLowerCase()}: sofre 1d6 de dano agora`,'1d6 = '+r,'−'+r,'fail')});
+  if(!(+t.pvm>0&&typeof window.vtmPvMuda=='function'&&window.vtmPvMuda(t.id,r,'dano',d.n+' · 1d6'+rdt+' = '+r)))VX.chat(`${d.ic} ${nm} está ${d.n.toLowerCase()}: sofre 1d6 de dano agora`,'1d6 = '+r,'−'+r,'fail')});
  if(ids.has('confuso')){const r=dR(6),tx=r==1?'move-se em direção aleatória':r<=3?'não pode fazer ações':r<=5?'ataca o ser mais próximo':'age normalmente';VX.chat(`🌀 ${nm} está confuso: ${tx}`,'1d6 = '+r+' (confira a tabela no livro)',String(r))}
  const SEM=['atordoado','inconsciente','pasmo','paralisado','petrificado','surpreendido','fascinado'].filter(x=>ids.has(x));
  if(SEM.length)VX.chat(`⛔ ${nm} não pode fazer ações (${SEM.map(x=>CPOR[x].n.toLowerCase()).join(', ')})`,'','','fail');
@@ -308,20 +311,22 @@ function abreArea(idPre){if(!gmI()){toast('Só o mestre aplica dano em área.');
   <div class="vxrow"><label>Dano <input id="vxdx" value="${esc2(PREF.expr)}" style="width:92px"></label><label>Tipo <input id="vxdt" value="${esc2(PREF.tipo)}" style="width:80px"></label></div>
   <div class="vxrow"><label>Resistência <select id="vxrs"><option value="">nenhuma</option>${Object.entries(SAVES).map(([k,v])=>`<option value="${k}"${PREF.res==k?' selected':''}>${v[0]}</option>`).join('')}</select></label><label>CD <input id="vxcd" type="number" value="${PREF.cd}" style="width:56px"></label></div>
   <label class="vxck"><input type="checkbox" id="vxmt"${PREF.meio?' checked':''}> Passou no teste: metade do dano (desmarque = nada)</label>
+  <label class="vxck"><input type="checkbox" id="vxrd"${PREF.rd!==false?' checked':''}> Descontar a RD de cada alvo (depois da resistência)</label>
   <div class="vxl"><b>Dentro da área (${L.length})</b>${L.map(t=>`<label class="vxck"><input type="checkbox" data-vxt="${t.id}" checked> ${esc2(nomeT(t))} <small class="mut">${t.pvm>0?t.pv+'/'+t.pvm+' PV':''}</small></label>`).join('')||'<small class="mut">Nenhum token dentro desta área.</small>'}</div>
   <div class="vxrow"><button type="button" data-vxap="1" class="pri">🎲 Rolar e aplicar</button><button type="button" data-vxsl="1">👥 Só selecionar</button></div>`};
- const lePref=()=>{const g=k=>w.querySelector(k);if(g('#vxdx')){PREF={expr:g('#vxdx').value.trim()||PREF.expr,tipo:g('#vxdt').value.trim(),res:g('#vxrs').value,cd:num(g('#vxcd').value,10),meio:g('#vxmt').checked}}};
+ const lePref=()=>{const g=k=>w.querySelector(k);if(g('#vxdx')){PREF={expr:g('#vxdx').value.trim()||PREF.expr,tipo:g('#vxdt').value.trim(),res:g('#vxrs').value,cd:num(g('#vxcd').value,10),meio:g('#vxmt').checked,rd:g('#vxrd').checked}}};
  corpo();w.onchange=e=>{if(e.target.id=='vxar'){lePref();esc=e.target.value;corpo()}};
  w.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.vxsl){MS.clear();lista().forEach(t=>MS.add(t.id));VT.sel=null;redesenha();toast('👥 '+MS.size+' token(s) selecionados.');return}
   if(!b.dataset.vxap)return;
   const expr=w.querySelector('#vxdx').value.trim(),tipo=w.querySelector('#vxdt').value.trim(),rs=w.querySelector('#vxrs').value,cd=num(w.querySelector('#vxcd').value,10),meio=w.querySelector('#vxmt').checked;
-  PREF={expr,tipo,res:rs,cd,meio};try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}
+  const usaRD=w.querySelector('#vxrd').checked;PREF={expr,tipo,res:rs,cd,meio,rd:usaRD};try{localStorage.setItem(PREF_K,JSON.stringify(PREF))}catch(e){}
   const ids=[...w.querySelectorAll('[data-vxt]:checked')].map(i=>i.dataset.vxt),A=area();
   let ps;try{ps=dxLinha(expr)}catch(er){toast('⚠️ '+er.message);return}const total=Math.max(0,somaTotais(ps));
   const linhas=[];let n=0;
   ids.forEach(id=>{const t=tokPor(id);if(!t)return;let dano=total,det='dano cheio';
    if(rs){const bn=bonusSave(t,rs),d20=dR(20),tot=d20+bn,ok=tot>=cd;det=`${SAVES[rs][0]} ${d20}${bn>=0?'+':''}${bn}=${tot} vs CD ${cd}: ${ok?'passou':'falhou'}`;if(ok)dano=meio?Math.floor(total/2):0}
+   if(usaRD&&dano>0&&window.vtmRD){const R=vtmRD(id,{tp:tipo});if(R.tot){det+=` · RD ${R.tot}`;dano=Math.max(0,dano-R.tot)}}
    linhas.push(`${nomeT(t)}: ${det} → ${dano}`);
    if(dano>0&&typeof vtmPvMuda=='function'){vtmPvMuda(id,dano,'dano',tipo||undefined);n++}});
   VX.chat(`🌀 ${expr}${tipo?' de '+tipo:''} em área — ${ids.length} alvo(s)`,linhas.join(' · '),String(total),'');
