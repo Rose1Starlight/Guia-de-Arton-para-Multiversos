@@ -257,6 +257,7 @@ function magModel(f,D){const M=f.calc.m,p=magSel(f),ci=clamp(Math.round(num(M.ci
  const macs=[];
  mods.forEach(m=>{if(cEhMac(m)){const r=cMacRes(f,m);if(!r)return;macs.push(r.m);const v=num(r.m.cpm);rows.push({l:'🎲 '+r.m.n,v,red:v<0});if(r.b)dx.push({expr:r.b,tipo:'',n:1});return}
   rows.push({l:m.n||'Modificador',v:num(m.v),red:num(m.v)<0});if(m.dice)dx.push({expr:m.dice,tipo:'',n:1})});
+ const sb=selBonus(f,p);if(sb){const ex=rows.slice(1).filter(r=>r.v>0).reduce((a,r)=>a+r.v,0);if(ex)rows.push({l:'📖 '+sb.n,v:-Math.min(sb.v,ex),red:true})}
  const bruto=rows.filter(r=>r.v>0).reduce((a,r)=>a+r.v,0),red=rows.filter(r=>r.v<0).reduce((a,r)=>a+r.v,0);
  const sub=bruto+red;let fin=Math.max(1,sub);const halfBefore=fin;if(M.half)fin=Math.max(1,Math.floor(fin/2));
  const limEf=num((D.E||{}).limpm),tl=typeof teuLim=='function'?teuLim(f,D,p):null,nvl=tl?tl.nv:D.nivel,lim=(nvl+num(M.limExtra)+limEf+mods.reduce((a,m)=>a+num(m.lim),0))*(M.ritual?2:1),cd=D.cd+mods.reduce((a,m)=>a+num(m.cd),0);

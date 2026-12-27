@@ -37,12 +37,13 @@ function recAtualiza(f){let c=null;try{c=cur()}catch(e){}if(f&&f===c){try{refres
 const gcChips=(f,o)=>gcMerge(f,o).map(g=>`<span class="cost ctcost" title="Gasta ${esc(contNome(g.c))}">${g.q} ${esc(contNome(g.c))}</span>`).join('');
 
 /* ---------- card da aba Principal ---------- */
-function contHTML(f){const L=contLista(f);
+function contHTML(f){usosSync(f);contSync(f);const L=contLista(f);
  const box=(c,i)=>`<div class="rs ct" data-ctid="${c.id}"><input type="text" class="ctn" data-p="cont.${i}.n" data-live="1" value="${esc(c.n)}" placeholder="Nome do contador (Chi, Carga marcial…)" aria-label="Nome do contador">
   <div class="big"><input type="number" min="0" data-p="cont.${i}.v" value="${c.v}" aria-label="${esc(contNome(c))}: valor atual"><span class="mx">/</span><input type="number" min="0" data-p="cont.${i}.max" value="${c.max}" aria-label="${esc(contNome(c))}: valor máximo"></div>
+  ${contFormulaHTML(f,c)}
   <div class="acao"><button data-ct="menos" data-id="${c.id}" aria-label="Menos um">−</button><button data-ct="mais" data-id="${c.id}" aria-label="Mais um">＋</button><button data-ct="encher" data-id="${c.id}" title="Volta ao máximo">↺ Encher</button><button data-ct="zerar" data-id="${c.id}">Zerar</button><button class="mini" data-ct="del" data-id="${c.id}" title="Remover este contador" aria-label="Remover contador">✕</button></div></div>`;
  return `<div class="card"><h3>Contadores <span class="acc"><button class="pri mini" data-ct="novo">＋ Contador</button></span></h3>
- ${L.length?`<div class="res ctg">${L.map(box).join('')}</div>`:'<p class="dica">Nenhum contador.</p>'}
+ ${usosBotoes(f)}${L.length?`<div class="res ctg">${L.map(box).join('')}</div>`:'<p class="dica">Nenhum contador.</p>'}
  </div>`}
 
 /* faixa compacta (abas Poderes e Magias) */
@@ -75,7 +76,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-ct]');if(
  else if(a=='menos')c.v=Math.max(0,num(c.v)-1);
  else if(a=='encher')c.v=num(c.max);
  else if(a=='zerar')c.v=0;
- else if(a=='del'){L.splice(k,1);save();renderFichas();toast('Contador removido: '+contNome(c),()=>{L.splice(Math.min(k,L.length),0,c);save();renderFichas()});return}
+ else if(a=='del'){const dono=c.pw&&f.pod.find(p=>p.id==c.pw);if(dono){dono.usoOff=true;dono.gc=(dono.gc||[]).filter(g=>g.c!=c.id)}L.splice(k,1);save();renderFichas();toast('Contador removido: '+contNome(c),()=>{if(dono){dono.usoOff=false;dono.gc=[{c:c.id,q:1}]}L.splice(Math.min(k,L.length),0,c);save();renderFichas()});return}
  save();contAtualiza(f)});
 
 /* ---------- mini-ficha do VTT ---------- */

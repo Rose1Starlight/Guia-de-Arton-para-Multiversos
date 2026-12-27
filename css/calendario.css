@@ -1,0 +1,62 @@
+/* 🗓️ Calendário de Arton (js/calendario.js). Usa as cores do tema atual. */
+body[data-view=calendario] #vista,body[data-view=calendario] #abrir{display:none}
+#calx{padding-top:14px;padding-bottom:30px}
+.cal{display:flex;flex-direction:column;gap:14px}
+.cal .card{margin:0}
+.cal h3{margin:0 0 8px;font-size:17px}
+.cal-ceu{position:relative;overflow:hidden;min-height:190px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:18px 20px;border-radius:18px;border:1px solid var(--line);color:#fff;text-shadow:0 1px 6px #000b}
+.cal-ceu.dia{background:linear-gradient(#1f6fd0,#69b7ee 65%,#9fd0ee)}
+.cal-ceu.aurora{background:linear-gradient(#2b2a6b,#b2588a 60%,#f0a468)}
+.cal-ceu.ocaso{background:linear-gradient(#1d1e55,#8a3f7a 55%,#e0683f)}
+.cal-ceu.noite{background:radial-gradient(1px 1px at 12% 22%,#fff,#0000),radial-gradient(1px 1px at 31% 48%,#fffb,#0000),radial-gradient(1.5px 1.5px at 57% 18%,#fff,#0000),radial-gradient(1px 1px at 73% 41%,#fffa,#0000),radial-gradient(1px 1px at 88% 14%,#fff,#0000),linear-gradient(#050616,#141a45 70%,#2a2f66)}
+.cal-ceu::after{content:"";position:absolute;inset:auto 0 0;height:60%;background:linear-gradient(#0000,#000a);pointer-events:none}
+.cal-ceu>*{position:relative;z-index:1}
+.cal-ceu>.cal-astro{position:absolute;transform:translate(-50%,50%);font-size:34px;line-height:1;text-shadow:0 0 22px #ffe9a8}
+.cal-astro .cal-lua{width:34px;height:34px}
+.cal-agora b{display:block;font:800 44px/1 var(--fm)}
+.cal-agora h2{margin:4px 0 0;font-size:clamp(17px,3.6vw,24px);color:inherit}
+.cal-ceu ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:13px}
+.cal-ceu li{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:99px;background:#0006;text-shadow:none}
+.cal-lua{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;background:#e8ecff;vertical-align:middle}
+.cal-lua.foice{background:#2a2e4a;box-shadow:inset 3px 0 #e8ecff}
+.cal-lua.arco{background:#2a2e4a;box-shadow:inset -3px 0 #e8ecff}
+.cal-lua.treva{background:#2a2e4a;box-shadow:0 0 0 1px #e8ecff66}
+.cal-astro .foice{box-shadow:inset 10px 0 #e8ecff}.cal-astro .arco{box-shadow:inset -10px 0 #e8ecff}
+.cal-tempo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.cal-tempo button{padding:9px 4px;font:700 13px var(--fm)}
+.cal-corpo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.cal-lado{display:flex;flex-direction:column;gap:14px}
+.cal-nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-nav h3{flex:1;margin:0;text-align:center;font-size:21px}
+.cal-nav h3 span{color:var(--mut);font-weight:500}
+.cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-grade>b{text-align:center;font:700 11px var(--fm);text-transform:uppercase;color:var(--mut);padding:2px 0}
+.cal-grade button,.cal-nimbs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;padding:2px;border-radius:10px}
+.cal-mes em{font:600 15px var(--fm);font-style:normal}
+.cal-mes .cal-lua{position:absolute;top:4px;right:4px;width:8px;height:8px}
+.cal-mes u{display:flex;gap:2px;height:5px;text-decoration:none}
+.cal-mes u i{width:5px;height:5px;border-radius:50%;background:var(--c)}
+.cal-mes button.hoje{background:color-mix(in srgb,var(--ac) 20%,var(--card));border-color:var(--ac);color:var(--ac);font-weight:800}
+.cal-mes button.sel{outline:2px solid var(--ac2);outline-offset:1px}
+.cal-nimbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font:600 12px var(--fm);color:var(--mut)}
+.cal-nimbs button{width:48px;border-style:dashed;border-color:var(--ac2)}
+.cal .ac{--c:var(--ac)}.cal .red{--c:#ff4d6d}.cal .gold{--c:#f0b429}.cal .green{--c:#2fbf71}.cal .violet{--c:#a78bfa}
+.cal-ev,.cal-prox{margin:0 0 10px;padding:0;list-style:none}
+.cal-ev li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 10px;margin-bottom:6px;border-left:3px solid var(--c,var(--line));border-radius:8px;background:color-mix(in srgb,var(--c,var(--mut)) 9%,transparent)}
+.cal-ev p{width:100%;margin:0;font-size:13.5px;color:var(--mut);white-space:pre-line;overflow-wrap:anywhere}
+.cal-ev p:empty{display:none}
+.cal-ev li span button{padding:0 6px}
+.cal-ev .vazio{color:var(--mut)}
+.cal-prox{margin:0}
+.cal-prox button{display:flex;justify-content:space-between;gap:8px;width:100%;margin-bottom:4px;padding:7px 10px;text-align:left}
+.cal-prox span{flex:none;color:var(--mut);font-size:12px}
+.cal-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cal-f{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:12px;color:var(--mut)}
+.cal-f input,.cal-f select,.cal-f textarea{width:100%;min-width:0}
+.cal-2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.cal-chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.cal-aj summary{cursor:pointer}
+#caldlg{width:min(980px,calc(100% - 16px));max-height:94vh;padding:12px;border-radius:20px}
+#caldlg .cal-x{position:absolute;top:20px;right:20px;z-index:3;background:#0008;color:#fff}
+@media(max-width:760px){.cal-corpo{grid-template-columns:minmax(0,1fr)}.cal-tempo{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:420px){.cal .cal-mes{padding:8px}.cal-grade{gap:3px}.cal-grade button{min-height:42px}.cal-agora b{font-size:34px}}

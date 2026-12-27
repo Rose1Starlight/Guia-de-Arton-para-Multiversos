@@ -172,6 +172,7 @@ function derive(f){
  const E=efSoma(f),A=f.aj;
  const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),meio=Math.floor(nivel/2),treino=nivel>14?6:nivel>6?4:2;
  const atr={};ATR.forEach(([k])=>{const a=f.attr[k];atr[k]=num(a.b)+num(a.r)+num(a.t)+(E['atr:'+k]||0)});
+ const PT=typeof paAplica=='function'?paAplica(f,E,atr):new Set();
  let pv=0,pm=0;
  f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr.con,1);pm+=num(c.pm)+num(A.pmNivel)}});
  /* atributo-chave no total de PM (Magias, Abençoado, Charme). Cada atributo soma uma vez só. aj.pmAtr=false desliga. */
@@ -191,10 +192,10 @@ function derive(f){
  if(!PR.includes('esc'))escs.forEach(x=>semProf.push({it:x,tipo:'escudo',k:'esc'}));
  const pdaAll=semProf.reduce((a,x)=>a+num(x.it.pen),0);
  const sk={};let trein=0;
- skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['satr:'+at]||0)+ax.reduce((a,k)=>a+(E['satr:'+k]||0),0);
+ skillList(f).forEach(s=>{const st=f.per[s.k]||{},at=st.at||s.at;const ax=Array.isArray(st.ax)?st.ax.filter(k=>k in atr&&k!=at):[];let t=meio+atr[at]+ax.reduce((a,k)=>a+atr[k],0)+(st.tr||PT.has(s.k)?treino:0)+num(st.o)+(E.per||0)+(E['sk:'+s.k]||0)+(E['satr:'+at]||0)+ax.reduce((a,k)=>a+(E['satr:'+k]||0),0);
   if(s.fl.includes('a'))t+=pda;else t+=pdaAll;if(s.fl.includes('s'))t+=TAMMOD[typeof rxTam=='function'?rxTam(f):f.tam]||0;
   if(s.k=='luta'||s.k=='pont')t+=E.atk||0;if(s.k=='fort'||s.k=='refl'||s.k=='vont')t+=E.res||0;
-  sk[s.k]={tot:t,at,ax,tr:!!st.tr};if(st.tr)trein++});
+  sk[s.k]={tot:t,at,ax,tr:!!st.tr||PT.has(s.k)};if(st.tr||PT.has(s.k))trein++});
  /* Inventário organizado (JdA p. 130): +Inteligência no limite de espaços; itens de 1/2 espaço ocupam 1/4 */
  const invOrg=podAuto(f,'Inventário organizado'),bIO=invOrg?atr.int:0;
  const vFor=atr.for,limite=num(A.cargaBase)+(vFor>0?vFor*2:vFor)+(E.carga||0)+bIO,max=limite*2;
