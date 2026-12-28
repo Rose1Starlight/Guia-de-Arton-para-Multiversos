@@ -126,10 +126,10 @@
    ir:[['Abrir Calendário',IR.aba('calendario')],['Abrir o VTT',IR.vtt('#vtpassa')]],
    q:{p:'Qual botão recupera também os usos “por dia”?',o:['Nova cena','Novo dia','Fim da cena'],c:1,e:'Novo dia vale para cena e dia.'}},
   {id:'m-apoio',ic:'🛡️',t:'Escudo e ambientação',r:'Referência e clima de mesa.',
-   p:['O Escudo do Mestre, no VTT, reúne regras e tabelas à mão.','A 🎵 Jukebox toca música, ambiência e efeitos para a cena.','Os escudos de campanha (Coração de Rubi, Vectora, Guerra Artoniana) ficam no grupo Referência.','Em ⚖️ Regras, ligue as regras opcionais que sua mesa usa.'],
+   p:['O Escudo do Mestre, no VTT, reúne regras e tabelas à mão.','A 🎵 Jukebox toca música, ambiência e efeitos para a cena.','Os escudos de campanha (Coração de Rubi, Vectora, Guerra Artoniana) ficam no grupo Referência.','Na tela da campanha, abra ⚖️ Regras da campanha e ligue uma por uma. A aba geral ⚖️ Regras vale só para fichas locais.'],
    d:[],
    ir:[['Abrir Jukebox',IR.botao('#jkb')],['Abrir Regras',IR.aba('regras')],['Abrir o VTT',IR.vtt('#vtescb')]],
-   q:{p:'Onde ligar regras opcionais da mesa?',o:['Mercado','⚖️ Regras','Temas'],c:1,e:'A aba Regras guarda as opções.'}}
+   q:{p:'Onde ligar regras opcionais para as fichas da campanha?',o:['Mercado','Na tela da campanha','Temas'],c:1,e:'Fichas de campanha só usam o que o mestre liga ali.'}}
  ]};
 
  /* ---------- exemplos de rolagem: [situação, comando] ---------- */

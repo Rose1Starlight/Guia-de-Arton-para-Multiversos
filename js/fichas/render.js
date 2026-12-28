@@ -33,7 +33,8 @@ function divHTML(f){
  const L=window.DEUSES_LISTA||{panteao:'Panteão',maiores:[],menores:[]},tk=divToks(f),ex=(UI.divX||(UI.divX={}))[f.id]||0,rows=tk.concat(Array(ex).fill(''));
  if(!rows.length)rows.push('');
  const conhecido=new Set([L.panteao,...L.maiores,...L.menores]);
- const op=(n,v)=>`<option value="${esc(n)}"${n==v?' selected':''}>${esc(n)}</option>`;
+ const veto=n=>window.DV?DV.motivo(f,n):'';
+ const op=(n,v)=>{const m=n!=v&&veto(n);return `<option value="${esc(n)}"${n==v?' selected':''}${m?' disabled':''}>${esc(n)}${m?' — não permitido':''}</option>`};
  const sel=(v,i)=>autoHTML(v||'Escolher…',`<select data-a2="divsel" data-id="${i}" aria-label="Divindade">
   <option value="">Escolher…</option>${op(L.panteao,v)}
   <optgroup label="Deuses maiores">${L.maiores.map(n=>op(n,v)).join('')}</optgroup>
@@ -41,7 +42,8 @@ function divHTML(f){
   <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`);
  return secHTML('divs',rows.length>1?'Divindades':'Divindade',
   rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join(''),
-  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')}
+  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')+tk.filter(veto).map(n=>`<p class="dica dv-aviso">⚠️ Devoção inválida: ${esc(veto(n))}. Os poderes concedidos de ${esc(n)} ficam bloqueados.</p>`).join('')+
+  (tk.some(n=>norm(n)=='drumak')?'<p class="dica">Drumak aceita quaisquer “combatentes”, a critério do mestre.</p>':'')+(tk.some(n=>norm(n)=='thwor')&&!(typeof rxOn=='function'&&rxOn('devo',f))?'<p class="dica">Thwor aceita apenas duyshidakk: confirme com o mestre.</p>':'')}
 function headHTML(f,D){
  const raca=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
  const oriDet=(o,rot)=>`<details class="dica"><summary>${rot}: ${esc(o.n)}${o.r?' ('+esc(o.r)+')':''}</summary><b>Benefício.</b> ${esc(o.b)}<br><b>Itens.</b> ${esc(o.i)}${o.x?`<br><b>${esc(o.x[0])}.</b> ${esc(o.x[1])}`:''}</details>`;
@@ -83,7 +85,7 @@ function headHTML(f,D){
 
 function atrHTML(f,D){const A=f.aj;
  const gasto=ATR.reduce((a,[k])=>a+(CUSTO_ATR[f.attr[k].b]??(f.attr[k].b>4?7+(f.attr[k].b-4)*3:f.attr[k].b)),0);
- return `<div class="card"><h3>Atributos <span class="acc"><span class="mut2">pontos: <b>${gasto}</b>/${rxPts()} (compra)</span> ${rxAtrBtn()}</span></h3><div class="atrs">${ATR.map(([k,n,ab])=>`<div class="atr"><h4 title="${n}">${ab}</h4><button class="v" data-a="rolla" data-id="${k}" title="Rolar teste de ${n}" data-out="atr.${k}"></button>
+ return `<div class="card"><h3>Atributos <span class="acc"><span class="mut2">pontos: <b>${gasto}</b>/${rxPts(f)} (compra)</span> ${rxAtrBtn(f)}</span></h3><div class="atrs">${ATR.map(([k,n,ab])=>`<div class="atr"><h4 title="${n}">${ab}</h4><button class="v" data-a="rolla" data-id="${k}" title="Rolar teste de ${n}" data-out="atr.${k}"></button>
   <div class="in"><label>base${nn('attr.'+k+'.b',f.attr[k].b)}</label>${A.showR?`<label>racial${nn('attr.'+k+'.r',f.attr[k].r)}</label>`:''}${A.showT?`<label>temp${nn('attr.'+k+'.t',f.attr[k].t)}</label>`:''}</div></div>`).join('')}</div>
   </div>`}
 
@@ -255,7 +257,7 @@ function nvBloq(f,p){
   if(rs.length&&!rs.some(x=>/^v[aá]rias/i.test(x))){
    if((p.t=='racial'||(CAT().rac||[]).some(r=>rs.some(x=>rqRaca(x,r.n))))&&!rs.some(x=>rqRaca(x,f.raca)))falhas.push('raça '+rs.join(' ou '))}}
  /* divindade */
- const deuses=divToks(f).map(d=>norm(d));
+ const deuses=(window.DV?DV.validos(f,divToks(f)):divToks(f)).map(d=>norm(d));
  if(p.t=='concedido'){
   const ds=String(p.s||'').split(',').map(x=>x.trim()).filter(Boolean);
   if(ds.length&&!ds.some(d=>deuses.includes(norm(d))))falhas.push('devoção a '+ds.join(' ou '))}

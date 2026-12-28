@@ -442,6 +442,7 @@ function nvHCamp(){
    <tr><td>Fichas de personagens (PCs) de outros jogadores</td><td>${chk('geral_ver_pcs','Ver PCs')}</td><td>${chk('geral_editar_pcs','Editar PCs')}</td></tr>
    <tr><td>Fichas de NPCs</td><td>${chk('geral_ver_npcs','Ver NPCs')}</td><td>${chk('geral_editar_npcs','Editar NPCs')}</td></tr></table>
    <p class="mut">Cada jogador sempre vê e edita a própria ficha. Para abrir exceções (liberar ou bloquear <i>um</i> jogador em <i>uma</i> ficha), use o botão 🔑 da ficha — a exceção vence a regra geral.</p></div>`:''}
+ ${typeof rcCardHTML=='function'?rcCardHTML(c,gm):''}
  <div class="card"><h3>Participantes</h3>
   <div class="nvgente"><span class="nvpess">👑 <b>${esc(nvNome(c.gm_id))}</b> <small>mestre</small></span>
   ${NV.membros.map(m=>`<span class="nvpess">${esc(nvNome(m.user_id))}${m.user_id==NV.user.id?' <small>(você)</small>':''}${gm?`<button data-nv="membro-rem" data-id="${m.user_id}" title="Expulsar da campanha" aria-label="Expulsar ${esc(nvNome(m.user_id))}">✕ expulsar</button>`:''}</span>`).join('')}</div>

@@ -218,7 +218,7 @@ function derive(f,tk){
  const rdtTx=rdTextoParse(f.rd&&f.rd.t),rdt={};RDT.forEach(([k])=>{const v=Math.max(0,num(f.rdt&&f.rdt[k])+(rdtTx[k]||0)+(E['rd:'+k]||0));if(v)rdt[k]=v});
  const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
  const atq=[desarmado(f),...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
-  const sk0=w.sk||w.atq||'luta';const lv=typeof rxLeve=='function'?rxLeve(w,sk0,atr):0,datr=lv&&rxOn('leves')?'des':w.datr;
+  const sk0=w.sk||w.atq||'luta';const lv=typeof rxLeve=='function'?rxLeve(w,sk0,atr,f):0,datr=lv&&rxOn('leves',f)?'des':w.datr;
   const sc=AE.filter(x=>efEscCasa(x.esc,w,sk0)),S=a=>sc.filter(x=>x.alvo==a).reduce((s,x)=>s+x.v,0);
   const dEf=(E.dano||0)+S('dano'),bonusD=(datr?atr[datr]:0)+num(w.bd)+dEf;
   const fp=[];if(datr&&atr[datr])fp.push([ATRN[datr][2],atr[datr]]);if(num(w.bd))fp.push(['bônus da arma',num(w.bd)]);if(dEf)fp.push(['efeitos',dEf]);

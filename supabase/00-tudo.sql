@@ -1359,3 +1359,6 @@ begin
 end $$;
 revoke all on function public.transferir_mestre(uuid, uuid) from public, anon;
 grant execute on function public.transferir_mestre(uuid, uuid) to authenticated;
+
+-- ⚖️ Regras opcionais por campanha. Rodar no SQL Editor do Supabase (depois de schema.sql). Pode repetir.
+alter table public.campaigns add column if not exists regras jsonb not null default '{}'::jsonb;

@@ -8,9 +8,19 @@ const RXK='arton_regras_v1';
 const RXD=()=>({on:{},attr:'heroica',mas:{ruido:'padrao',seg:0,cenas:0},dom:{niv:3,imp:1}});
 let RX=(()=>{try{return Object.assign(RXD(),JSON.parse(localStorage.getItem(RXK)||'null')||{})}catch(e){return RXD()}})();
 const rxSave=()=>{try{localStorage.setItem(RXK,JSON.stringify(RX))}catch(e){}};
-const rxOn=id=>!!RX.on[id];
+/* Fichas de campanha (nuvem ou vinculadas) NÃO usam a aba geral: só o que o mestre liberou na campanha. */
+const RXCK='arton_regras_camp_v1';
+let RXCACHE=(()=>{try{return JSON.parse(localStorage.getItem(RXCK)||'{}')||{}}catch(e){return {}}})();
+function rxCampDe(f){if(!f)return '';if(typeof NVMETA!='undefined'&&NVMETA[f.id])return NVMETA[f.id].camp;return f.vinc&&f.vinc.camp||''}
+const rxCampObj=id=>typeof NV=='undefined'?null:(NV.camp&&NV.camp.id==id?NV.camp:(NV.camps||[]).find(c=>c.id==id))||null;
+function rxCampRegras(id){const c=rxCampObj(id);
+ if(c){const r=c.regras||{},v={on:r.on||{},attr:r.attr||'heroica',nome:c.name||''};
+  if(JSON.stringify(RXCACHE[id])!==JSON.stringify(v)){RXCACHE[id]=v;try{localStorage.setItem(RXCK,JSON.stringify(RXCACHE))}catch(e){}}return v}
+ return RXCACHE[id]||{on:{},attr:'heroica',nome:''}}
+const rxCfg=f=>{const id=rxCampDe(f);return id?rxCampRegras(id):RX};
+const rxOn=(id,f)=>!!rxCfg(f).on[id];
 const d_=n=>dR(n),S=(v,...k)=>Object.fromEntries(k.map(x=>['sk:'+x,v]));
-const rxPts=()=>RX.attr=='pts5'?5:RX.attr=='pts15'?15:10;
+const rxPts=f=>{const a=rxCfg(f).attr;return a=='pts5'?5:a=='pts15'?15:10};
 
 /* ---------- catálogo de regras: [id, grupo, nome, página, resumo, pai] ---------- */
 const RULES=[
@@ -161,9 +171,9 @@ const PAPEIS={advogado:['Advogado','ajuda com regras','+1 PM',{pm:1}],arquivista
 
 /* ---------- ganchos usados por base.js ---------- */
 const TAMS=['min','peq','med','gra','eno','col'];
-function rxTam(f){if(rxOn('idade')&&f.rx.idade=='crianca'){const i=TAMS.indexOf(f.tam);return i>0?TAMS[i-1]:f.tam}return f.tam}
-function rxLeve(w,sk0,atr){if(w.des||sk0!='luta')return 0;
- const ag=rxOn('leves')&&/[áa]gil|arremess|Destreza em vez de/i.test((w.d||'')+' '+(w.n||'')),mais=rxOn('maisagil')&&/azagaia|bord[ãa]o|lan[çc]a/i.test(w.n||'');
+function rxTam(f){if(rxOn('idade',f)&&f.rx.idade=='crianca'){const i=TAMS.indexOf(f.tam);return i>0?TAMS[i-1]:f.tam}return f.tam}
+function rxLeve(w,sk0,atr,f){if(w.des||sk0!='luta')return 0;
+ const ag=rxOn('leves',f)&&/[áa]gil|arremess|Destreza em vez de/i.test((w.d||'')+' '+(w.n||'')),mais=rxOn('maisagil',f)&&/azagaia|bord[ãa]o|lan[çc]a/i.test(w.n||'');
  return (ag||mais)&&atr.des>atr.for?atr.des-atr.for:0}
 /* ---------- complicações personalizadas (f.rx.cust) ---------- */
 let RXCC=null;
@@ -189,18 +199,18 @@ function rxCcHTML(f){const R=f.rx,d=RXCC;if(!d)return '';
  <ul class="ap">${lin||'<li class="mut">Sem efeito numérico ainda.</li>'}</ul>
  <div class="row"><button type="button" class="pri" data-cc="save">Salvar complicação</button><button type="button" data-cc="cancel">Cancelar</button></div></div>`}
 function rxAtivos(f){const L=[],R=f.rx;
- if(rxOn('idade')){const F=FAIXAS[R.idade];const fx=F&&(R.rejuv?Object.fromEntries(Object.entries(F.fx).filter(([,v])=>v>0)):F.fx);
+ if(rxOn('idade',f)){const F=FAIXAS[R.idade];const fx=F&&(R.rejuv?Object.fromEntries(Object.entries(F.fx).filter(([,v])=>v>0)):F.fx);
   if(fx&&Object.keys(fx).length)L.push({n:'Faixa etária: '+F.n+(R.rejuv?' (rejuvenescido)':''),fx});
   (R.idc||[]).slice(0,F&&!R.rejuv?F.k:0).forEach(n=>{const c=COMPI.find(x=>x[0]==n);if(c)L.push({n:c[0],fx:c[2]||{},d:c[1]})})}
- if(rxOn('idadeb')){const B=IDB[R.idb]||IDB.normal;if(Object.keys(B.fx).length)L.push({n:'Envelhecimento: '+B.n,fx:B.fx})}
- if(rxOn('comp'))[...new Set(rxComps(R))].forEach(v=>{const c=rxCompAcha(R,v);if(c&&!(R.sup[v]&&rxOn('super')))L.push({n:'Complicação: '+c.nm,fx:c.fx})});
- if(rxOn('obj')&&R.obj.t&&OBJ[R.obj.t]){const o=OBJ[R.obj.t];if(R.obj.ok)L.push({n:'Objetivo concluído',fx:o[6]});else if(R.obj.ben)L.push({n:'Benefício de objetivo',fx:o[5]})}
- if(rxOn('papel')&&R.papel&&PAPEIS[R.papel])L.push({n:'Papel: '+PAPEIS[R.papel][0],fx:PAPEIS[R.papel][3]});
+ if(rxOn('idadeb',f)){const B=IDB[R.idb]||IDB.normal;if(Object.keys(B.fx).length)L.push({n:'Envelhecimento: '+B.n,fx:B.fx})}
+ if(rxOn('comp',f))[...new Set(rxComps(R))].forEach(v=>{const c=rxCompAcha(R,v);if(c&&!(R.sup[v]&&rxOn('super',f)))L.push({n:'Complicação: '+c.nm,fx:c.fx})});
+ if(rxOn('obj',f)&&R.obj.t&&OBJ[R.obj.t]){const o=OBJ[R.obj.t];if(R.obj.ok)L.push({n:'Objetivo concluído',fx:o[6]});else if(R.obj.ben)L.push({n:'Benefício de objetivo',fx:o[5]})}
+ if(rxOn('papel',f)&&R.papel&&PAPEIS[R.papel])L.push({n:'Papel: '+PAPEIS[R.papel][0],fx:PAPEIS[R.papel][3]});
  return L}
 function rxEfeitos(f,E){const niv=f.classes.reduce((a,c)=>a+(+c.niv||0),0);
  rxAtivos(f).forEach(x=>{for(const k in (x.fx||{})){const v=x.fx[k];if(k=='pvN')E.pv=(E.pv||0)+v*niv;else if(k=='pmN')E.pm=(E.pm||0)+v*niv;else E[k]=(E[k]||0)+v}});
- if(rxOn('defepica')&&!f.aj.meioDef)E.def=(E.def||0)+Math.floor(niv/2);
- if((rxOn('lesoes')||rxOn('morte'))&&f.rx.les>0)E.per=(E.per||0)-2*f.rx.les}
+ if(rxOn('defepica',f)&&!f.aj.meioDef)E.def=(E.def||0)+Math.floor(niv/2);
+ if((rxOn('lesoes',f)||rxOn('morte',f))&&f.rx.les>0)E.per=(E.per||0)-2*f.rx.les}
 
 /* ---------- tabelas e dados das ferramentas ---------- */
 const CRIT_LOC=['Perna','Tronco','Braço','Cabeça'],CRIT_SEV=['1–3','4–6','7–8','9–10','11–12','13+'];
@@ -220,7 +230,7 @@ function rxRenderG(){const root=$('rxg');if(!root)return;
  const n=RULES.filter(r=>rxOn(r[0])).length;
  const g=grp=>RULES.filter(r=>r[1]==grp).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">${typeof r[3]=='number'?'p. '+r[3]:r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
  root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+(typeof sxCardHTML=='function'?sxCardHTML():'')+(typeof cuCardHTML=='function'?cuCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
- <p class="dica">Conteúdo opcional de <i>Heróis de Arton</i> (cap. 4). O mestre tem a palavra final: ligue só o que o grupo aceitou. As escolhas valem para todas as fichas deste navegador e ficam salvas.</p>
+ <p class="dica">Conteúdo opcional de <i>Heróis de Arton</i> (cap. 4). O mestre tem a palavra final: ligue só o que o grupo aceitou. As escolhas valem para as fichas locais deste navegador e ficam salvas. <b>Fichas de campanha não usam esta aba:</b> nelas vale o que o mestre liberar na própria campanha.</p>
  <div class="row"><b>Estilos de jogo:</b>${Object.entries(PRESETS).map(([k,p])=>`<button class="mini" data-rx="preset" data-id="${k}" title="${esc(p.d)}">${p.n}</button>`).join('')}<button class="mini" data-rx="preset" data-id="">Desligar tudo</button></div>
  <div class="gh">Geração de atributos (p. 280)</div>
  <select data-rx="attr" aria-label="Geração de atributos">${optsOf(ATTRM,RX.attr)}</select><p class="dica">${RX.attr.startsWith('pts')?'Compra de pontos: o contador da ficha usa '+rxPts()+' pontos.':'Na ficha, o botão “🎲” da caixa Atributos usa este método.'}</p>
@@ -253,49 +263,51 @@ function rxCompsHTML(f){const R=f.rx,L=rxComps(R),cust=R.cust||[],linhas=L.lengt
   return `<div class="rxcomp"><div class="row"><label class="fld grow">Complicação${linhas.length>1?' '+(i+1):''}<select data-rx="comp" data-id="${i}">${lista(v)}</select></label>
    ${c&&c.cust?`<button type="button" class="mini" data-cc="edit" data-v="${esc(v)}">✎ Editar</button><button type="button" class="mini" data-cc="del" data-v="${esc(v)}">🗑 Excluir</button>`:''}${L.length?`<button type="button" class="mini" data-cc="tira" data-i="${i}" aria-label="Remover esta complicação">✕</button>`:''}</div>
   ${c?`<p class="dica"><b>${esc(c.nm)}${c.dag?' †':''}.</b> ${esc(c.txt||'')}${fx?' <i>('+fx+')</i>':''}${c.dag?' <i>(comportamental: violar = perde todos os PM até o próximo dia)</i>':''}</p>`:''}
-  ${rxOn('super')&&c?`<label class="chk"><input type="checkbox" data-rx="sup" data-id="${i}" ${R.sup[v]?'checked':''}> Complicação superada (11º nível; T$ 100 por nível + treinamento) — mantém o poder</label>`:''}</div>`}).join('')+
+  ${rxOn('super',f)&&c?`<label class="chk"><input type="checkbox" data-rx="sup" data-id="${i}" ${R.sup[v]?'checked':''}> Complicação superada (11º nível; T$ 100 por nível + treinamento) — mantém o poder</label>`:''}</div>`}).join('')+
   `<div class="row">${L.length&&L[L.length-1]?'<button type="button" data-cc="mais">＋ Outra complicação</button>':''}<button type="button" data-cc="novo">＋ Criar complicação personalizada</button></div>${rxCcHTML(f)}`}
 
 /* ---------- aba da ficha ---------- */
-function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0]));
+function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0],f)),camp=rxCampDe(f),cfg=rxCfg(f);
  const sec=(t,b)=>`<div class="card" style="margin-bottom:14px"><h3>${t}</h3>${b}</div>`,sel=(k,l,list,v,blank_)=>fld(l,`<select data-rx="set" data-id="${k}">${optsOf(list,v,blank_)}</select>`);
  let h='';
+ if(!ativas.length&&camp)return `<div class="card"><h3>⚖️ Regras do mestre</h3><p class="dica">O mestre ainda não liberou nenhuma regra opcional nesta campanha. A aba geral <b>⚖️ Regras</b> não vale para fichas de campanha.</p><button data-rx="ircamp">Ver campanha</button></div>`;
  if(!ativas.length)return `<div class="card"><h3>⚖️ Regras opcionais</h3><p class="dica">Nenhuma regra opcional ligada. Abra a aba <b>⚖️ Regras</b> no topo do site para ativar (complicações, idades, objetivos, papéis, lesões…).</p><button class="pri" data-rx="irregras">Ir para as regras da mesa</button></div>`;
+ if(camp)h+=sec('Regras do mestre'+(cfg.nome?' — '+esc(cfg.nome):''),`<p class="dica">Liberadas pelo mestre nesta campanha: <b>${ativas.map(r=>esc(r[2].replace('↳ ',''))).join(', ')}</b>.</p>`);
  const ef=rxAtivos(f);
- h+=sec('Efeitos automáticos das regras',ef.length||rxOn('defepica')||R.les?`<ul class="ap">${ef.map(x=>`<li><b>${esc(x.n)}</b> — ${Object.entries(x.fx||{}).map(([k,v])=>rxFxTxt(k,v)).join(', ')||'<i>sem efeito numérico</i>'}</li>`).join('')}${rxOn('defepica')&&!f.aj.meioDef?`<li><b>Defesa Épica</b> — Defesa +${D.meio}</li>`:''}${R.les&&(rxOn('lesoes')||rxOn('morte'))?`<li><b>Lesões</b> — −${2*R.les} em todas as perícias</li>`:''}</ul>`:'<p class="dica">Nada aplicado ainda.</p>');
- if(rxOn('idade')){const F=FAIXAS[R.idade]||FAIXAS.jovem,mx=rxMult(f.raca),n=F.k,opts=COMPI.map(c=>[c[0],c[0]]);
+ h+=sec('Efeitos automáticos das regras',ef.length||rxOn('defepica',f)||R.les?`<ul class="ap">${ef.map(x=>`<li><b>${esc(x.n)}</b> — ${Object.entries(x.fx||{}).map(([k,v])=>rxFxTxt(k,v)).join(', ')||'<i>sem efeito numérico</i>'}</li>`).join('')}${rxOn('defepica',f)&&!f.aj.meioDef?`<li><b>Defesa Épica</b> — Defesa +${D.meio}</li>`:''}${R.les&&(rxOn('lesoes',f)||rxOn('morte',f))?`<li><b>Lesões</b> — −${2*R.les} em todas as perícias</li>`:''}</ul>`:'<p class="dica">Nada aplicado ainda.</p>');
+ if(rxOn('idade',f)){const F=FAIXAS[R.idade]||FAIXAS.jovem,mx=rxMult(f.raca),n=F.k,opts=COMPI.map(c=>[c[0],c[0]]);
   h+=sec('Idade',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${sel('idade','Faixa etária',Object.entries(FAIXAS).map(([k,v])=>[k,`${v.n} (${rxFaixa(f,k)})`]),R.idade)}</div>
   <label class="chk"><input type="checkbox" data-rx="chk" data-id="rejuv" ${R.rejuv?'checked':''}> ✨ Rejuvenescer: remove penalidades e complicações de idade, mantém os bônus</label>
   <p class="dica">${R.rejuv?'<b>Rejuvenescido:</b> sem redutores de atributo, complicações, bloqueio de Aumento de Atributo nem fim da vida. Os bônus continuam. Regra da casa. Texto original da faixa: ':''}${esc(F.t)}${mx.m!=1?` <i>Faixas ajustadas para ${esc(f.raca)} (×${mx.m}${mx.de=='adulto'?' a partir de adulto':''}).</i>`:''}</p>
   ${F.niv?`<p class="dica">⬆ Comece com <b>+${F.niv} nível${F.niv>1?'s':''}</b> em relação ao grupo (ajuste a classe no topo da ficha).</p>`:''}
   ${n&&!R.rejuv?`<div class="gh">Complicações de idade (${n}${R.idade=='adulto'?', opcional':''})</div><div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${Array.from({length:n},(_,i)=>fld('Complicação '+(i+1),`<select data-rx="idc" data-id="${i}">${optsOf(opts,(R.idc||[])[i],'—')}</select>`)).join('')}</div>${(R.idc||[]).slice(0,n).filter(Boolean).map(x=>{const c=COMPI.find(y=>y[0]==x);return c?`<p class="dica"><b>${esc(c[0])}.</b> ${esc(c[1])}</p>`:''}).join('')}`:''}
-  ${!R.rejuv&&rxOn('velhice')&&['velho','anciao'].includes(R.idade)?`<div class="row" style="margin-top:8px"><button data-rx="velhice">🎲 Rolar fim da vida (início de aventura)</button><span class="mut2">${R.idade=='velho'?'1 = fim':'1 a 3 = fim'}</span></div>`:''}`)}
- if(rxOn('idadeb')){const B=IDB[R.idb]||IDB.normal,m=rxMult(f.raca).m;
+  ${!R.rejuv&&rxOn('velhice',f)&&['velho','anciao'].includes(R.idade)?`<div class="row" style="margin-top:8px"><button data-rx="velhice">🎲 Rolar fim da vida (início de aventura)</button><span class="mut2">${R.idade=='velho'?'1 = fim':'1 a 3 = fim'}</span></div>`:''}`)}
+ if(rxOn('idadeb',f)){const B=IDB[R.idb]||IDB.normal,m=rxMult(f.raca).m;
   h+=sec('Envelhecimento (Jogo do Ano)',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${sel('idb','Faixa etária',Object.entries(IDB).map(([k,v])=>[k,`${v.n} (${rxIdb(f,k)})`]),R.idb||'normal')}</div>
   <p class="dica"><b>${esc(B.n)}.</b> ${esc(B.t)}${m!=1?` <i>Idades ajustadas para ${esc(f.raca)} (×${m}).</i>`:''}</p>
   <p class="dica">Longevidade máxima: <b>${R.lmax?esc(String(R.lmax))+' anos':'70 + 2d20 anos'}</b>${m!=1&&!R.lmax?` (×${m} para ${esc(f.raca)})`:''}.</p>
   <div class="row"><button data-rx="lmax">🎲 Rolar longevidade máxima</button></div>`)}
- if(rxOn('comp'))h+=sec('Complicações',rxCompsHTML(f));
- if(rxOn('obj')){const o=OBJ[R.obj.t];
+ if(rxOn('comp',f))h+=sec('Complicações',rxCompsHTML(f));
+ if(rxOn('obj',f)){const o=OBJ[R.obj.t];
   h+=sec('Objetivo heroico',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${fld('Tipo',`<select data-rx="objt">${optsOf(Object.entries(OBJ).map(([k,v])=>[k,v[0]]),R.obj.t,'—')}</select>`)}${fld('Objetivo (grandioso e específico)',`<input data-rx="objx" value="${esc(R.obj.txt)}" placeholder="ex.: ser o rei de Bielefeld">`)}</div>
   ${o?`<p class="dica">${esc(o[1])}</p><div class="cfg"><label><input type="checkbox" data-rx="objc" data-id="ben" ${R.obj.ben?'checked':''}> Benefício ativo nesta cena: ${esc(o[2])}</label><label><input type="checkbox" data-rx="objc" data-id="pen" ${R.obj.pen?'checked':''}> Penalidade (até o fim da aventura): ${esc(o[3])}</label><label><input type="checkbox" data-rx="objc" data-id="ok" ${R.obj.ok?'checked':''}> Concluído: ${esc(o[4])}</label></div><p class="dica">Só 1 benefício por aventura. Cena que o aproxima ativa o benefício; cena que o afasta dá a penalidade. Cumprido, nunca se escolhe outro. O mestre julga se você abandonou o objetivo.</p>`:''}`)}
- if(rxOn('papel')){const p=PAPEIS[R.papel];
+ if(rxOn('papel',f)){const p=PAPEIS[R.papel];
   h+=sec('Papel no grupo',`${sel('papel','Papel',Object.entries(PAPEIS).map(([k,v])=>[k,v[0]]),R.papel,'—')}${p?`<p class="dica"><b>${p[0]}</b> — ${esc(p[1])}. Bônus: <b>${p[2]}</b> (aplicado).</p>`:''}`)}
- if(rxOn('racas')){const r=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),m=r?Object.entries(r.a).filter(([k,v])=>v):[];
+ if(rxOn('racas',f)){const r=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),m=r?Object.entries(r.a).filter(([k,v])=>v):[];
   h+=sec('Raças abertas',m.length?`<p class="dica">Distribua os modificadores de ${esc(r.n)} em atributos diferentes:</p><div class="row">${m.map(([k,v],i)=>`<label>${sgn(v)} em <select data-rx-ra="${i}" data-v="${v}">${optsOf(ATR.map(a=>[a[0],a[2]]),k)}</select></label>`).join('')}<button class="pri mini" data-rx="racasap">Aplicar no campo “racial”</button></div>`:'<p class="dica">Escolha uma raça com modificadores de atributo no topo da ficha.</p>')}
- if(rxOn('devo'))h+=sec('Devoções abertas',`<p class="dica">Você pode ser devoto de <b>qualquer</b> divindade (campo Divindade no topo), independente de raça ou classe.</p>`);
- if(rxOn('lesoes')||rxOn('morte')||rxOn('desafiando')){
-  h+=sec('Ferimentos e morte',`<div class="row">${rxOn('lesoes')||rxOn('morte')?`<b>${(rxOn('lesoes_fp')&&rxOn('lesoes'))||(rxOn('morte_fp')&&rxOn('morte'))?'Ferimentos permanentes':'Lesões'}: ${R.les}</b> <button class="mini" data-rx="les" data-id="-1">−</button><button class="mini" data-rx="les" data-id="1">+</button><span class="mut2">cada uma: −2 em perícias (aplicado). Descanso: −1 por noite.</span>`:''}</div>
-  ${rxOn('morte')?`<div class="row" style="margin-top:10px"><b>Moribundo (cena):</b><label>vezes<input type="number" min="0" style="width:60px" data-p="rx.mb.v" data-r="1" value="${R.mb.v}"></label><label>testes feitos<input type="number" min="0" style="width:60px" data-p="rx.mb.t" data-r="1" value="${R.mb.t}"></label><span class="mut2">CD ${10+2*Math.max(0,R.mb.v-1)+2*R.mb.t}</span><button class="pri" data-rx="morte">🎲 Teste de morte (Con ${sgn(D.atr.con)})</button><button class="mini" data-rx="mbzero">nova cena</button></div>`:''}
-  ${rxOn('desafiando')?`<div class="row" style="margin-top:10px"><button data-rx="desafiar">☠️ Desafiar a morte</button><span class="mut2">+2 no limite de PM e 2d6×${rxPat(D.nivel)} PM temporários até o fim da cena; se chegar ao limite negativo, morre de verdade. Nunca é obrigatório.</span></div>`:''}`)}
+ if(rxOn('devo',f))h+=sec('Devoções abertas',`<p class="dica">Você pode ser devoto de <b>qualquer</b> divindade (campo Divindade no topo), independente de raça ou classe.</p>`);
+ if(rxOn('lesoes',f)||rxOn('morte',f)||rxOn('desafiando',f)){
+  h+=sec('Ferimentos e morte',`<div class="row">${rxOn('lesoes',f)||rxOn('morte',f)?`<b>${(rxOn('lesoes_fp',f)&&rxOn('lesoes',f))||(rxOn('morte_fp',f)&&rxOn('morte',f))?'Ferimentos permanentes':'Lesões'}: ${R.les}</b> <button class="mini" data-rx="les" data-id="-1">−</button><button class="mini" data-rx="les" data-id="1">+</button><span class="mut2">cada uma: −2 em perícias (aplicado). Descanso: −1 por noite.</span>`:''}</div>
+  ${rxOn('morte',f)?`<div class="row" style="margin-top:10px"><b>Moribundo (cena):</b><label>vezes<input type="number" min="0" style="width:60px" data-p="rx.mb.v" data-r="1" value="${R.mb.v}"></label><label>testes feitos<input type="number" min="0" style="width:60px" data-p="rx.mb.t" data-r="1" value="${R.mb.t}"></label><span class="mut2">CD ${10+2*Math.max(0,R.mb.v-1)+2*R.mb.t}</span><button class="pri" data-rx="morte">🎲 Teste de morte (Con ${sgn(D.atr.con)})</button><button class="mini" data-rx="mbzero">nova cena</button></div>`:''}
+  ${rxOn('desafiando',f)?`<div class="row" style="margin-top:10px"><button data-rx="desafiar">☠️ Desafiar a morte</button><span class="mut2">+2 no limite de PM e 2d6×${rxPat(D.nivel)} PM temporários até o fim da cena; se chegar ao limite negativo, morre de verdade. Nunca é obrigatório.</span></div>`:''}`)}
  return h}
 const rxPat=n=>n>=17?4:n>=11?3:n>=5?2:1;
 function rxFxTxt(k,v){const s=sgn(v);if(k=='pvN')return s+' PV por nível';if(k=='pmN')return s+' PM por nível';if(k=='per')return s+' em perícias';if(k=='def')return s+' Defesa';if(k=='res')return s+' em resistências';if(k=='pm')return s+' PM';if(k=='pv')return s+' PV';if(k.startsWith('atr:'))return s+' '+ATRN[k.slice(4)][1];if(k.startsWith('sk:')){const p=PER.find(x=>x[0]==k.slice(3));return s+' '+(p?p[1]:k)}return s+' '+k}
-function rxAtrBtn(){const m=RX.attr;if(m.startsWith('pts'))return '';return `<button class="mini" data-rx="gerar" title="Método: ${esc(ATTRM.find(x=>x[0]==m)[1])}">🎲 ${m=='khalmyr'?'Distribuir':m=='valkaria'?'Rolar 7d6':'Gerar'}</button>`}
+function rxAtrBtn(f){const m=rxCfg(f).attr;if(m.startsWith('pts'))return '';return `<button class="mini" data-rx="gerar" title="Método: ${esc(ATTRM.find(x=>x[0]==m)[1])}">🎲 ${m=='khalmyr'?'Distribuir':m=='valkaria'?'Rolar 7d6':'Gerar'}</button>`}
 
 /* ---------- ações ---------- */
 const ORD=['for','des','con','int','sab','car'];
-function rxGerar(f){const m=RX.attr,res=[];
+function rxGerar(f){const m=rxCfg(f).attr,res=[];
  if(m=='valkaria'){const ds=Array.from({length:7},()=>d_(6));return rxAssign(f,'valkaria',ds)}
  if(m=='khalmyr')return rxAssign(f,'khalmyr',[3,3,2,1,0,-1]);
  let vals;
@@ -339,6 +351,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rx]');if(
  switch(a){
  case 'preset':{const p=PRESETS[id];RX.on={};if(p){RX.attr=p.attr||'heroica';p.on.forEach(k=>RX.on[k]=true)}rxSave();rxRenderG();break}
  case 'irregras':go('regras');break;
+ case 'ircamp':go('campanhas');break;
  case 'crit':{const t=$('rx-ct').value,lc=$('rx-cl').value,mod=+$('rx-cm').value,r=d_(10),loc=lc===''?(r==1||r==2?0:r<=7?1:r<=9?2:3):+lc,s=d_(10)+mod,b=sevBand(s);
   rxOut('rx-cout',`<b>${CRIT_LOC[loc]}${lc===''?' (1d10 = '+r+')':''}</b> · severidade <b>${s}</b> (${CRIT_SEV[b]}) → <b>${esc(CRIT[t][loc][b])}</b>${b>0?`<br><small class="mut2">Cumulativo com: ${CRIT[t][loc].slice(0,b).map(esc).join(' · ')}</small>`:''}<br><small class="mut2">Criaturas imunes a críticos também são imunes. Condições iguais usam a mais severa.</small>`);break}
  case 'enc':{const die=rxDie(RX.mas.ruido),r=d_(die);rxOut('rx-mout',`Encontro 1d${die}: <b>${r}</b> — ${r==1?'⚠️ <b>ENCONTRO ALEATÓRIO!</b> Role na tabela do mestre.':'sem encontro.'}`);break}
@@ -358,7 +371,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rx]');if(
  case 'les':f.rx.les=Math.max(0,f.rx.les+ +id);save();renderFichas();break;
  case 'mbzero':f.rx.mb={v:0,t:0};save();renderFichas();break;
  case 'morte':{const R=f.rx,cd=10+2*Math.max(0,R.mb.v-1)+2*R.mb.t,r=d_(20),tot=r+D.atr.con,dif=tot-cd;R.mb.t++;let res;
-  const fp=rxOn('morte_fp');
+  const fp=rxOn('morte_fp',f);
   if(dif<=-10)res='☠️ MORRE';else if(dif<=-5){res=fp?'Ferimento permanente (perde 1 ponto de atributo, 1d6)':'Sofre uma lesão';if(fp){const k=ORD[d_(6)-1];f.attr[k].b-=1;res+=': −1 '+ATRN[k][1]}else R.les++}
   else if(dif<0)res='Continua moribundo';else if(dif>=5)res='Perde moribundo e acorda com 1 PV';else res='Perde moribundo e acorda em 1d4 horas com 1 PV';
   save();renderFichas();logRoll('Teste de morte (CD '+cd+')','1d20'+sgn(D.atr.con),'d20='+r+' · '+res,tot,dif<-9?'fail':dif>=0?'crit':'');toast(res);break}

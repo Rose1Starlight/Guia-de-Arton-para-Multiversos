@@ -228,7 +228,7 @@ const TABP=(()=>{
  g('Destruidor (Bárbaro)','dano',0,'arma corpo a corpo de duas mãos',w=>corpo(w)&&w.id!='des',{rr:2});
  /* ---- troca de atributo ou perícia: a linha soma a diferença (some quando não melhora) ---- */
  const itemArma=(f,w)=>w.id=='des'?{datr:'for',...f.desarm}:(f.inv||[]).find(i=>i.id==w.id)||{};
- const desTrocada=(f,D,w)=>typeof rxLeve=='function'&&rxLeve(itemArma(f,w),w.sk,D.atr)>0;   /* regra de armas leves já trocou For por Des */
+ const desTrocada=(f,D,w)=>typeof rxLeve=='function'&&rxLeve(itemArma(f,w),w.sk,D.atr,f)>0;   /* regra de armas leves já trocou For por Des */
  const troca=(novo,w,D,f,dano)=>{const it=itemArma(f,w),datr=it.datr===undefined?'for':it.datr,l=desTrocada(f,D,w);
   if(dano&&!l&&datr!='for')return 0;
   return Math.max(0,D.atr[novo]-D.atr[l?'des':dano||w.sk!='pont'?'for':'des'])};

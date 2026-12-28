@@ -51,3 +51,4 @@
 @media(prefers-reduced-motion:reduce){.apr-luz{animation:none}.apr-barra i{transition:none}}
 #ini-visao[hidden],#ini-aprender[hidden],#ini-comandos[hidden]{display:none}
 @media(max-width:480px){.apr-abas{flex-wrap:nowrap;gap:6px}.apr-abas button{flex:1 1 auto;padding:9px 6px;font-size:13.5px;white-space:nowrap}}
+.dv-aviso{color:#ff3b5c;flex-basis:100%}

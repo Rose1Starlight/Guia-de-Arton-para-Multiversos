@@ -709,3 +709,9 @@ Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive varian
 
 ## Início: Aprender e Comandos
 As abas 🎓 Aprender (tutorial de jogador e mestre) e 🎲 Comandos (exemplos de rolagem e de fórmulas) ficam em `js/aprender.js` e `css/aprender.css`. Para incluir uma lição ou um exemplo, edite as listas `L`, `C` e `F` no início do arquivo.
+
+## Regras por campanha
+Fichas de campanha usam só as regras que o mestre liga na tela da campanha (`js/regras-campanha.js`). No Supabase, rode uma vez `supabase/regras-campanha.sql`.
+
+## Devoção
+Quem pode ser devoto de quem fica em `js/devocao.js` (Deuses de Arton p. 34, multiclasse, listas próprias do Mitos).

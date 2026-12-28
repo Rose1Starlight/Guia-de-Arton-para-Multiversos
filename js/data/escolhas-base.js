@@ -60,6 +60,7 @@
  const TODOS=MAIORES.concat((_DL.menores||[]).filter(d=>!MAIORES.includes(d)));
  const conc=deus=>C.pod.filter(p=>p.t==='concedido'&&String(p.s).split(/,\s*/).includes(deus)).map(p=>p.n);
  const PANTEAO='Cultuar o Panteão como um todo: você não recebe nenhum poder concedido, mas sua única obrigação e restrição é não usar armas cortantes ou perfurantes (porque derramam sangue, algo que os frades do Panteão consideram proibido). Sua arma preferida é a maça e você pode canalizar energia positiva ou negativa a sua escolha (uma vez feita, essa escolha não pode ser mudada). Cultuar o Panteão conta como sua devoção.';
+ const DRUIDICOS=["Allihanna", "Megalokk", "Oceano", "Tenebra", "Akok", "Altair", "Anilatir", "Apis", "Beluhga", "Benthos", "Caerdellach", "Drumak", "Escamandra", "Gratissa", "Hippion", "Inghlblhpholstgt", "Kurur Lianth", "Lupan", "Luvithy", "Marina", "Nerelim", "Piscigeros", "Sartan", "Sunnary", "Tamagrah", "Teldiskan", "Tukala", "Ur", "Zadbblein"];
  function devocao(cn,hab,deuses,opts){
   opts=opts||{};
   const ops=deuses.map(d=>({n:`Devoção (${cn}): ${d}`,d:`Devoto de ${d} (${hab}). ${opts.dois?'Ao contrário de devotos normais, você recebe dois poderes concedidos por se tornar devoto, em vez de apenas um. ':''}Poderes concedidos de ${d} no catálogo: ${conc(d).join(', ')||'—'}.`}));
@@ -67,8 +68,8 @@
   grupo(cn,{g:cn.toLowerCase()+'-devocao',n:'Devoção',a:hab,q:[[1,1]],nota:'Escolha o deus de quem você é devoto; uma vez feita, a devoção não é trocada.'},ops)}
  if(clsOf('Frade'))devocao('Frade','Devoto Fiel (Frade)',TODOS,{dois:true,panteao:true});
  devocao('Clérigo','Devoto Fiel (Clérigo)',TODOS,{dois:true,panteao:true});
- devocao('Druida','Devoto Fiel (Druida)',TODOS,{dois:true});
- devocao('Ermitão','Devoto Fiel',TODOS);
+ devocao('Druida','Devoto Fiel (Druida)',DRUIDICOS,{dois:true});
+ devocao('Ermitão','Devoto Fiel',DRUIDICOS);
  /* escolhas que dependem de outra escolha */
  const DANOS=['Ácido','Eletricidade','Fogo','Frio'];
  grupo('Arcanista',{g:'arcanista-dano',n:'Tipo de dano da linhagem',a:'Linhagem Dracônica',q:[[1,1]],rq:['Linhagem Dracônica'],nota:'Escolha um tipo de dano (ácido, eletricidade, fogo ou frio).'},
