@@ -34,15 +34,18 @@ function divHTML(f){
  if(!rows.length)rows.push('');
  const conhecido=new Set([L.panteao,...L.maiores,...L.menores]);
  const veto=n=>window.DV?DV.motivo(f,n):'';
- const op=(n,v)=>{const m=n!=v&&veto(n);return `<option value="${esc(n)}"${n==v?' selected':''}${m?' disabled':''}>${esc(n)}${m?' — não permitido':''}</option>`};
+ const op=(n,v)=>{const m=n!=v&&veto(n);if(m){ocultou=true;return ''}return `<option value="${esc(n)}"${n==v?' selected':''}>${esc(n)}</option>`};
+ let ocultou=false;
+ const abertas=typeof rxOn=='function'&&rxOn('devo',f);
  const sel=(v,i)=>autoHTML(v||'Escolher…',`<select data-a2="divsel" data-id="${i}" aria-label="Divindade">
   <option value="">Escolher…</option>${op(L.panteao,v)}
   <optgroup label="Deuses maiores">${L.maiores.map(n=>op(n,v)).join('')}</optgroup>
   <optgroup label="Deuses menores">${L.menores.map(n=>op(n,v)).join('')}</optgroup>
   <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`);
+ const linhas=rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join('');
  return secHTML('divs',rows.length>1?'Divindades':'Divindade',
-  rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join(''),
-  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')+tk.filter(veto).map(n=>`<p class="dica dv-aviso">⚠️ Devoção inválida: ${esc(veto(n))}. Os poderes concedidos de ${esc(n)} ficam bloqueados.</p>`).join('')+
+  linhas,
+  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')+(abertas?'<p class="dica dv-abertas">🔓 A regra <b>Devoções Abertas</b> está ligada: nada é filtrado.</p>':ocultou?'<p class="dica dv-lista">🙏 Só aparecem as divindades permitidas para a raça e a classe da ficha.</p>':'')+tk.filter(veto).map(n=>`<p class="dica dv-aviso">⚠️ Devoção inválida: ${esc(veto(n))}. Os poderes concedidos de ${esc(n)} ficam bloqueados.</p>`).join('')+
   (tk.some(n=>norm(n)=='drumak')?'<p class="dica">Drumak aceita quaisquer “combatentes”, a critério do mestre.</p>':'')+(tk.some(n=>norm(n)=='thwor')&&!(typeof rxOn=='function'&&rxOn('devo',f))?'<p class="dica">Thwor aceita apenas duyshidakk: confirme com o mestre.</p>':'')}
 function headHTML(f,D){
  const raca=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);

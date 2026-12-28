@@ -10,6 +10,11 @@
  /* deus: [raças, classes] · '*' = todas */
  const D={
   aharadak:['*','*'],
+  /* A Libertação de Valkaria, pp. 12–14 (Glórienn: apenas elfos, tratado em motivo) */
+  glorienn:['elfo',''],
+  keenn:['anao, minotauro','barbaro, guerreiro, lutador, nobre'],
+  ragnar:['bugbear, goblin, hobgoblin, ogro, orc','barbaro, cacador, guerreiro, ladino'],
+  tauron:['anao, elfo, medusa, minotauro','cavaleiro, guerreiro, lutador, paladino'],
   allihanna:['centauro, ceratops, dahllan, duende, eiradaan, elfo, elfo-do-mar, galokk, gnoll, nagah, ogro, orc, pteros, satiro, silfide, tabrachi, velocis, voracis','barbaro, cacador, druida, treinador'],
   arsenal:['anao, bugbear, ceratops, elfo-do-mar, galokk, hobgoblin, kallyanach, kaijin, minotauro, nezumi, ogro, orc, tengu, voracis, yidishan','barbaro, cavaleiro, guerreiro, lutador'],
   azgher:['aggelus, ceratops, qareen','arcanista, barbaro, cacador, cavaleiro, guerreiro, nobre, paladino'],
@@ -93,7 +98,8 @@
   "zadbblein":"centauro, dahllan, eiradaan, elfo, kallyanach, satiro, tabrachi, trog, arcanista, barbaro, cacador, druida, guerreiro, treinador",
   "zakharov":"anao, centauro, golem, minotauro, trog, barbaro, cavaleiro, guerreiro, lutador, paladino"};
  /* raças com lista própria no quadro de habilidades (vale para maiores e menores) */
- const PROPRIA={'elfo-do-gelo':'allihanna, beluhga, kallyadranoch, marah, megalokk',
+ const PROPRIA={envar:'azgher, khalmyr, lin-wu, thyatis',   /* vale mesmo com um arquivo antigo do Mitos ou Envar personalizado */
+  'elfo-do-gelo':'allihanna, beluhga, kallyadranoch, marah, megalokk',
   lamia:'canastra, hyninn, irione, kallyadranoch, sszzaas',
   manotauro:'allihanna, deus do medo, hippion, keenn, lamashtu, megalokk, sszzaas, tauron',
   salamandra:'azgher, kallyadranoch, klangor, kurur lianth, rhond, sckhar, thyatis',
@@ -134,6 +140,7 @@
   const g=nomeDeus(deus),C=classesDe(f);
   if(C.some(c=>c.x=='usurpador'))return 'o usurpador não pode ter devoção';
   const R=racaDe(f);
+  if(g=='glorienn')return !f.raca||k(racaBase(f.raca))=='elfo'?'':`apenas elfos podem ser devotos de ${deus}`;
   if(R.tipo=='nenhuma')return `${f.raca} é devoto apenas de si mesmo`;
   const presas=C.filter(c=>c.base=='druida'||c.base=='paladino');
   if(presas.length){const barra=presas.find(c=>!classePermite(c,g));return barra?`${barra.nome} não pode ser devoto de ${deus}`:''}
@@ -150,7 +157,8 @@
  function classePode(f,i,n,deuses){
   const outras=(f.classes||[]).filter((c,j)=>j!=i),com={...f,classes:[...outras,{n,niv:1}]},sem={...f,classes:outras};
   return deuses.every(d=>{
-   const g=nomeDeus(d);if(!D[g]&&!M[g])return true;          /* Panteão maior sem lista, ou personalizada: não filtra */
+   const g=nomeDeus(d);if(g=='glorienn'||!D[g]&&!M[g])return true;        /* Glórienn depende só da raça */
+             /* Panteão maior sem lista, ou personalizada: não filtra */
    if(!motivo(com,d))return true;
    /* se o bloqueio já vem de outra classe (druida, paladino, usurpador), não é culpa desta */
    const O=classesDe(sem);return O.some(c=>c.x=='usurpador'||((c.base=='druida'||c.base=='paladino')&&!classePermite(c,g)))})}

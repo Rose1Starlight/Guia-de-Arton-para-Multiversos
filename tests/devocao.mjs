@@ -17,5 +17,11 @@ export default async (page, ok) => {
   ok((await lista(1)).includes('Guerreiro'), 'multiclasse: uma classe que permite libera a segunda');
   await poe('Anão', '');
   ok((await lista()).length == todas && !(await page.$('#fx .dv-filtro')), 'sem divindade, todas as classes');
+  await poe('Envar', '', ['Inventor']);
+  const deuses = await page.$$eval('#fx select[data-a2="divsel"] option', o => o.map(x => x.value));
+  ok(['Azgher', 'Khalmyr', 'Hyninn'].every(d => deuses.includes(d)) && !deuses.includes('Allihanna') && !!(await page.$('#fx .dv-lista')), 'Envar inventor: divindades não permitidas somem (mesmo sem o Mitos)');
+  ok(['Keenn', 'Ragnar', 'Tauron', 'Glórienn'].every(d => !deuses.includes(d)), 'Envar inventor: deuses da Libertação também são filtrados');
+  await poe('Elfo', '', ['Guerreiro']);
+  ok(await page.evaluate(() => !DV.motivo(cur(), 'Glórienn') && !DV.motivo(cur(), 'Tauron') && !DV.motivo(cur(), 'Keenn')), 'elfo guerreiro: Glórienn, Tauron e Keenn');
   if (process.env.FOTOS) { await poe('Anão', 'Wynna'); await page.screenshot({ path: process.env.FOTOS + '/devocao.png' }) }
 };

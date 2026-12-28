@@ -719,4 +719,5 @@ Quem pode ser devoto de quem fica em `js/devocao.js` (Deuses de Arton p. 34, mul
 ### v153 — 🙏 Devoção em mão dupla (classe ↔ divindade)
 - Antes, raça e classe filtravam a lista de divindades. Agora a divindade escolhida também filtra o campo **Classe**: só aparecem as que mantêm a devoção válida com a raça da ficha (`DV.classePode`, em `js/devocao.js`).
 - Sem classe escolhida, a divindade não fica mais travada por causa da raça.
+- Divindades não permitidas também somem da lista (antes ficavam cinza). Com **Devoções Abertas** ligada, a ficha avisa que nada é filtrado.
 - Vale a regra do livro: se a raça já permite o deus, qualquer classe serve (druida e paladino continuam restritos).
