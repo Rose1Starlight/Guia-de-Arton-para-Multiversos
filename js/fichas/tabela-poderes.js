@@ -185,6 +185,15 @@ const TABP=(()=>{
  g('Golpe Divino','atq dano',0,'',corpo,OP(golpe));
  g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6'),'alvo desprevenido ou flanqueado, 1/rodada');
  /* Fúria Titânica (20º nível) dobra o bônus, sem mudar o custo */
+ /* Engenhosidade (inventor, alquimista, kliren): +Int em teste de perícia (inclusive Ofício), nunca em ataque.
+    Quem a recebe duas vezes paga 1 PM a menos e vê uma linha só. Golpe de Gênio: usa duas vezes no mesmo teste. */
+ const ENG=['Engenhosidade (Inventor)','Engenhosidade','Engenhosidade (Kliren)'];
+ ENG.forEach(nome=>g(nome,'acro ades atle atua cava conh cura dipl enga fort furt guer inic inti intu inve joga ladi mist nobr perc pilo refl reli sobr vont ofic',0,'',null,OP((f,D)=>{
+  const tem=ENG.filter(n=>(f.pod||[]).some(p=>p.n==n&&p.on!==false)),int=D.atr.int;
+  if(tem[0]!=nome||!(int>0))return[];
+  const pm=tem.length>1?1:2,ops=[{pm,v:int,rot:'+'+int+' (Int)'}];
+  if((f.pod||[]).some(p=>p.n=='Golpe de Gênio'&&p.on!==false))ops.push({pm:2*pm,v:2*int,rot:'+'+2*int+' (Golpe de Gênio, 1×/aventura)'});
+  return ops})));
  g('Fúria','atq dano',0,'',corpo,OP((f)=>{const x=(f.pod||[]).some(p=>p.n=='Fúria Titânica'&&p.on!==false)?2:1;
    return seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i,v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
  g('Duelo','atq dano',0,'contra o oponente do duelo',null,OP((f)=>seq(1+mais(nv(f,'Cavaleiro'),5,2),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
