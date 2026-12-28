@@ -1,0 +1,53 @@
+/* Início → Aprender e Comandos */
+.apr-abas,.apr-papel{display:flex;flex-wrap:wrap;gap:8px}
+.apr-abas{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:28px}
+.apr-abas button[aria-pressed=true],.apr-papel button[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 18%,var(--card));border-color:var(--ac);color:var(--ac);font-weight:700}
+#ini-aprender>h2,#ini-comandos>h2{margin:0 0 6px;font-size:clamp(26px,4vw,38px)}
+.apr-papel{margin:14px 0}.apr-papel button{flex:1 1 140px;max-width:240px}
+.apr-sub button{max-width:300px}
+.apr-prog{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card);margin-bottom:14px}
+.apr-barra{height:10px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:10px 0}
+.apr-barra i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .4s}
+.apr-busca{width:100%;box-sizing:border-box;margin-bottom:14px;font-size:16px}
+.apr-lic{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;scroll-margin-top:12px}
+.apr-lic.ab{border-color:var(--ac)}
+.apr-cab{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;padding:14px 16px}
+.apr-cab:active{transform:none}
+.apr-num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ac);font:800 15px var(--fm);color:var(--ac)}
+.apr-lic.feita .apr-num{background:var(--ac);color:var(--on)}
+.apr-tit{flex:1;min-width:0}.apr-tit b,.apr-tit small{display:block}.apr-tit small{color:var(--mut)}
+.apr-corpo{padding:0 16px 16px}
+.apr-passos{padding-left:0;list-style:none}.apr-passos li{margin:8px 0}
+.apr-passos label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.apr-passos input{flex:none;margin-top:3px;width:17px;height:17px;padding:0;accent-color:var(--ac)}
+.apr-passos input:checked+span{opacity:.6;text-decoration:line-through}
+.apr-dica{border-left:3px solid var(--ac2);padding:4px 14px;margin:12px 0;color:var(--mut)}.apr-dica ul{margin:4px 0;padding-left:18px}
+.apr-ir,.apr-bts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.apr-quiz{border:1px dashed var(--line);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:8px}
+.apr-quiz legend{font-weight:700;padding:0 6px}.apr-quiz p{flex-basis:100%;margin:4px 0 0}
+.apr-quiz .certa{border-color:#2bbf85;background:color-mix(in srgb,#2bbf85 22%,var(--card))}
+.apr-quiz .errada{border-color:#ff3b5c;background:color-mix(in srgb,#ff3b5c 22%,var(--card))}
+.apr-fim{display:flex;justify-content:flex-end;margin-top:12px}
+.apr-lab{margin:6px 0 14px}
+.apr-heroi{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.apr-heroi label{display:flex;flex-direction:column;font-size:12px;color:var(--mut)}
+.apr-heroi input{width:74px}
+#apr-form{display:flex;flex-wrap:wrap;gap:8px}#apr-form input{flex:1 1 220px;font:500 16px var(--fm)}
+.apr-res{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;background:var(--bg2)}
+.apr-res>div{min-width:0;overflow-wrap:anywhere}.apr-res b,.apr-res small{display:block}.apr-res small{color:var(--mut);font-family:var(--fm)}
+.apr-res output{font:800 28px var(--fm);color:var(--ac)}
+.apr-res.crit{border-color:#ffb020}.apr-res.crit output{color:#ffb020}
+.apr-res.fail{border-color:#ff3b5c}.apr-res.fail output{color:#ff3b5c}
+.apr-nota{color:var(--mut);font-size:14px}.apr-err{color:#ff3b5c}
+.apr-grupo h3{margin:26px 0 10px}
+.apr-exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.apr-ex{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);display:flex;flex-direction:column;min-width:0}
+.apr-ex p{margin:0 0 8px;font-weight:600}
+.apr-ex code{font-family:var(--fm);background:var(--bg2);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;color:var(--ac)}
+.apr-val{font:800 20px var(--fm);margin-top:8px}
+.apr-bts{margin:10px 0 0}.apr-bts button{padding:7px 11px;font-size:13.5px}
+.apr-luz{outline:3px solid var(--ac2)!important;outline-offset:3px;box-shadow:0 0 24px var(--ac2)!important;animation:apr-pisca .8s ease-in-out 4}
+@keyframes apr-pisca{50%{outline-color:var(--ac)}}
+@media(prefers-reduced-motion:reduce){.apr-luz{animation:none}.apr-barra i{transition:none}}
+#ini-visao[hidden],#ini-aprender[hidden],#ini-comandos[hidden]{display:none}
+@media(max-width:480px){.apr-abas{flex-wrap:nowrap;gap:6px}.apr-abas button{flex:1 1 auto;padding:9px 6px;font-size:13.5px;white-space:nowrap}}

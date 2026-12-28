@@ -706,3 +706,6 @@ Aba ⚖️ Regras → “Criador de conteúdo”: cria classes (inclusive varian
 ### v152 — correção do “☰ Ações” no celular
 - Depois de um zoom com dois dedos o toque era ignorado (o botão ficava em “Cancelar” e segurar o dedo também parava).
 - O toque que abria o menu não aperta mais uma opção sozinho (inclusive ao escolher o alvo do “Atacar…”).
+
+## Início: Aprender e Comandos
+As abas 🎓 Aprender (tutorial de jogador e mestre) e 🎲 Comandos (exemplos de rolagem e de fórmulas) ficam em `js/aprender.js` e `css/aprender.css`. Para incluir uma lição ou um exemplo, edite as listas `L`, `C` e `F` no início do arquivo.
