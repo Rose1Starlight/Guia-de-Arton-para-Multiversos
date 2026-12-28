@@ -207,7 +207,28 @@ function magHTML(f,D){const L=f.mag;return `<div class="card"><h3>Magias <span c
 
 /* ---- biografia / efeitos / ajustes ---- */
 function dstTabHTML(f){return `<div class="dst-wrap">${distBioHTML(f)}</div>`}
-function bioHTML(f){const P=f.prof;return `<div class="main2"><div class="col">${retratoHTML(f,true)}<div class="card"><h3>Biografia</h3>${[['apar','Aparência'],['pers','Personalidade'],['hist','História'],['obj','Objetivos'],['notas','Anotações']].map(([k,l])=>`<label class="fld" style="margin-bottom:10px">${l}<textarea data-p="bio.${k}" data-live="1">${esc(f.bio[k])}</textarea></label>`).join('')}</div></div>
+/* biografia: [chave, rótulo, exemplo, curto?] — os dados ficam em f.bio; campos do jogador em f.bio.extra */
+const BIO_GRUPOS=[
+ ['id','🪪 Identidade',[['apelido','Apelidos','',1],['idade','Idade','',1],['genero','Gênero e pronomes','',1],['altura','Altura','',1],['peso','Peso','',1],['olhos','Olhos','',1],['cabelo','Cabelos','',1],['pele','Pele','',1],['terra','Terra natal','',1],['mora','Onde vive','',1],['oficio','Ocupação','',1],['idiom','Sotaque ou jeito de falar','',1]]],
+ ['apar','👁️ Aparência',[['apar','Aparência geral'],['marcas','Marcas, cicatrizes e tatuagens'],['vestes','Roupas e objetos que sempre carrega']]],
+ ['pers','🎭 Personalidade',[['pers','Personalidade'],['qual','Qualidades'],['defeitos','Defeitos'],['ideais','Ideais e valores','No que acredita? O que nunca faria?'],['medos','Medos'],['manias','Manias e hábitos'],['gostos','Gosta de'],['desgostos','Não gosta de']]],
+ ['hist','📜 História',[['infancia','Origem e infância'],['hist','História'],['marco','Acontecimento que mudou tudo'],['aventura','Por que se tornou aventureiro?'],['segredo','Segredos','Quem abre a ficha consegue ler, inclusive o mestre']]],
+ ['lacos','🤝 Laços',[['familia','Família'],['aliados','Amigos e aliados'],['rivais','Rivais e inimigos'],['mentor','Mentor ou pessoa que inspira'],['grupos','Organizações e lealdades'],['fe','Fé e relação com os deuses']]],
+ ['obj','🎯 Objetivos',[['obj','Objetivos'],['sonho','Maior sonho'],['dividas','Promessas e dívidas']]],
+ ['extra','📝 Extras',[['frase','Frase marcante','',1],['musica','Música tema','',1],['notas','Anotações']]]];
+const bioAberto=k=>(UI.bioAb||(UI.bioAb={id:1,apar:1,pers:1,hist:1}))[k];
+function bioCampo(f,[k,l,ex,curto]){const v=esc(f.bio[k]||''),ph=ex?` placeholder="${ex}"`:'';
+ return `<label class="fld" style="margin-bottom:10px">${l}${curto?`<input type="text" data-p="bio.${k}" data-live="1" value="${v}"${ph}>`:`<textarea data-p="bio.${k}" data-live="1"${ph}>${v}</textarea>`}</label>`}
+function bioCartao(f,k){const [,t,cs]=BIO_GRUPOS.find(g=>g[0]==k),n=cs.filter(c=>String(f.bio[c[0]]||'').trim()).length;
+ return `<details class="card" data-biog="${k}"${bioAberto(k)?' open':''}><summary style="cursor:pointer"><b>${t}</b> <span class="mut">${n}/${cs.length}</span></summary><div class="${cs[0][3]&&k=='id'?'fgrid':''}" style="margin-top:10px">${cs.map(c=>bioCampo(f,c)).join('')}</div></details>`}
+function bioMeus(f){return `<div class="card"><h3>✨ Campos seus</h3><p class="dica">Crie o que quiser: “Companheiro”, “Profecia”, “Diário”…</p>${(f.bio.extra||[]).map((x,i)=>`<div style="margin-bottom:12px"><div class="row"><input type="text" data-p="bio.extra.${i}.t" data-live="1" value="${esc(x.t||'')}" placeholder="Título" aria-label="Título do campo" style="flex:1;min-width:0"><button type="button" class="mini" data-bio="del" data-i="${i}" aria-label="Apagar campo">🗑️</button></div><textarea data-p="bio.extra.${i}.v" data-live="1" aria-label="Texto do campo" style="width:100%;margin-top:4px">${esc(x.v||'')}</textarea></div>`).join('')}<button type="button" data-bio="add">＋ Novo campo</button></div>`}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.biog){bioAberto(d.dataset.biog);UI.bioAb[d.dataset.biog]=d.open?1:0}},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bio]'),f=b&&cur();if(!f)return;
+ const L=f.bio.extra||(f.bio.extra=[]),i=+b.dataset.i;
+ if(b.dataset.bio=='add')L.push({t:'',v:''});
+ else{if((L[i].t||L[i].v)&&!confirm('Apagar este campo e o que está escrito nele?'))return;L.splice(i,1)}
+ save();renderFichas()});
+function bioHTML(f){const P=f.prof;return `<div class="main2"><div class="col">${retratoHTML(f,true)}${bioCartao(f,'id')}${['apar','pers','hist','lacos','obj','extra'].map(g=>bioCartao(f,g)).join('')}${bioMeus(f)}</div>
  <div class="col"><div class="card"><h3>Traços</h3>${fld('Idiomas',ip('idiomas',f.idiomas,'data-live="1" placeholder="Comum, Élfico…"'))}<br>${fld('Resistências, imunidades e sentidos',`<textarea data-p="tracos" data-live="1" style="min-height:70px">${esc(f.tracos)}</textarea>`)}
  <div class="gh">Proficiências — armas</div><div class="tg">${[['simples','Simples'],['marcial','Marciais'],['exotica','Exóticas'],['fogo','De fogo']].map(([k,l])=>`<label><input type="checkbox" data-a2="prof" data-id="armas.${k}" ${P.armas.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
  <div class="gh">Proficiências — armaduras</div><div class="tg">${[['lev','Leves'],['pes','Pesadas'],['esc','Escudos']].map(([k,l])=>`<label><input type="checkbox" data-a2="prof" data-id="arm.${k}" ${P.arm.includes(k)?'checked':''}>${l}</label>`).join('')}</div></div></div></div>`}

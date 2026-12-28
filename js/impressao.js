@@ -36,7 +36,7 @@
   <h2>Perícias <span class="m" style="text-transform:none;letter-spacing:0">(● treinada)</span></h2><div class="g c2"><div>${col(sk.slice(0,meta))}</div><div>${col(sk.slice(meta))}</div></div>
   ${pods?`<h2>Poderes e habilidades</h2>${pods}`:''}${mags?`<h2>Magias</h2>${mags}`:''}
   <h2>Inventário</h2><div class="pb"><table>${inv||'<tr><td class="m">vazio</td></tr>'}</table><div class="m" style="margin-top:4px">T$ ${(typeof walletC=='function'?walletC(din)/10:0).toLocaleString('pt-BR')}</div></div>
-  ${f.bio&&(f.bio.hist||f.bio.notas)?`<h2>Notas</h2><div class="m">${esc(cut(f.bio.hist,600))} ${esc(cut(f.bio.notas,600))}</div>`:''}
+  ${(()=>{const b=f.bio||{},l=BIO_GRUPOS.flatMap(g=>g[2]).map(c=>[c[1],b[c[0]]]).concat((b.extra||[]).map(x=>[x.t||'Campo',x.v])).filter(x=>String(x[1]||'').trim());return l.length?`<h2>Biografia</h2>${l.map(([t,v])=>`<div class="m"><b>${esc(t)}:</b> ${esc(cut(v,600))}</div>`).join('')}`:''})()}
   </body></html>`}
  function imprime(){
   const f=typeof cur=='function'?cur():null;if(!f){if(typeof toast=='function')toast('Abra uma ficha primeiro.');return}
