@@ -432,7 +432,7 @@ window.VNQ_GRAFO=function(){
     i<0?L.push(r0):L[i]=r0;grava(r0);sel=r0.id;ed=null}
    agenda()});
   el.addEventListener('toggle',e=>{const t=e.target;if(!t.matches('.vn-pasta')||fil)return;const F=new Set(ui.fechadas||[]);t.open?F.delete(t.dataset.p):F.add(t.dataset.p);ui.fechadas=[...F];salvaUi()},true);
-  el.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-k][draggable]');if(c){arrasta=c.dataset.k;e.dataTransfer.setData('text/plain',arrasta)}});
+  el.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-k][draggable]');if(c){arrasta=c.dataset.k;e.dataTransfer.setData('text/plain','vnq:'+arrasta);e.dataTransfer.effectAllowed='copyMove'}});
   el.addEventListener('dragover',e=>{if(arrasta&&e.target.closest('.vn-pasta'))e.preventDefault()});
   el.addEventListener('drop',e=>{const p=e.target.closest('.vn-pasta');if(p&&arrasta){e.preventDefault();move(arrasta,p.dataset.p)}arrasta=null});
   el.addEventListener('keydown',e=>{if(e.key=='Escape'){ed?(ed=null,agenda()):fecha()}
@@ -446,5 +446,13 @@ window.VNQ_GRAFO=function(){
  function fecha(){if(!el)return;removeEventListener('paste',cola,true);Object.values(P).forEach(envia);   /* o que estava na fila sai na hora */
   if(canal){try{NV.sb.removeChannel(canal)}catch(e){}canal=null}
   cancelAnimationFrame(raf);raf=0;el.remove();el=null;ed=null}
+ /* arrastar um vínculo para o mapa cria o token (mestre, ou mesa local); vínculo oculto vira token oculto */
+ function noMapa(k,p){const g=L.filter(r=>visivel(r)&&chave(r.d)==k);if(!g.length)return;
+  const d=g[0].d,nome=d.n||'Sem nome',img=imgOk((g.find(r=>imgOk(r.d.img))||g[0]).d.img),x=Math.round(p.x-.5),y=Math.round(p.y-.5);
+  const ex=vtToks().find(t=>t.nome==nome);
+  if(ex){ex.x=x;ex.y=y;VT.sel=ex.id;vtMov(ex,true);vtSalvaT(ex,true);vtPainel();vtDraw();return toast(nome+' já estava no mapa e foi movido.')}
+  vtNovo({nome,img,x,y,oculto:g.every(r=>r.oculto)});toast('💞 '+nome+' entrou no mapa')}
+ document.addEventListener('drop',e=>{const s=e.dataTransfer&&e.dataTransfer.getData('text/plain')||'';
+  if(!s.startsWith('vnq:')||e.target.id!='vtcv'||!(VT.gm||!VT.cid))return;e.preventDefault();e.target.classList.remove('vtdrop');noMapa(s.slice(4),vtPt(e))});
  window.VNQ={alterna(){el?fecha():mostra()},fecha,abre:mostra};
 })();
