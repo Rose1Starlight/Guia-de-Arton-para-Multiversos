@@ -56,7 +56,7 @@
   if(!r||!r.ok){ESP.fim=true;clearInterval(ESP.tm);document.querySelectorAll('.espjan,#espchatb').forEach(x=>x.remove());tela('Transmissão encerrada','O mestre desligou ou trocou o link de espectador.');return}
   if(r.same)return;ESP.stamp=r.stamp;camps();
   const ant=VT.mesa&&VT.mesa.ativa;
-  VT.mesa=vtMesaNorm(r.mesa);VT.tokens=(r.tokens||[]).map(vtDeRow);VT.sel=null;VT.mf=null;
+  VT.mesa=vtMesaNorm(r.mesa);VT.tokens=(r.tokens||[]).map(vtDeRow);VT.sel=null;if(!VT.tokens.some(t=>t.id==VT.mf))VT.mf=null;
   if(ant&&ant!=VT.mesa.ativa)toast('🗺️ Nova cena: '+(VT.cena.nome||'Cena'));
   vtPainel(true);vtDraw()}
 
@@ -111,27 +111,27 @@
   b.onclick=()=>{if(typeof MV!='undefined'&&MV.sw===b)return;if(aberta('espchat')){document.getElementById('espchat').hidden=true;return}
    const c=janela('espchat','💬 Chat da mesa');if(!chStamp)c.textContent='Carregando…';chStamp=null;chat()}}
 
- let mfTok=null,mfH='';
- const sg=n=>(n>=0?'+':'')+n;
- function fichaHTML(r,id){
-  const f=fill(JSON.parse(JSON.stringify(r.ficha)),blank()),d=derive(f,VT.tokens.find(t=>t.id==id)),cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
-  const lista=(t,L)=>L&&L.length?`<details data-s="${t}"><summary>${t} (${L.length})</summary><ul>${L.map(i=>`<li>${esc2(i.n||i.nome||'?')}</li>`).join('')}</ul></details>`:'';
-  return `<p><small>${esc2([f.raca,cl].filter(Boolean).join(' · '))}</small></p>
-  <p>PV <b>${r.hPV?'?':esc2(f.pv.v)+' / '+d.pvMax}</b> · PM <b>${r.hPM?'?':esc2(f.pm.v)+' / '+d.pmMax}</b></p>
-  <p>🛡 Defesa <b>${r.hDef?'?':d.def}</b> · 👟 <b>${vtDesl(f,d)} m</b> · ✨ CD <b>${d.cd}</b></p>
-  <div class="espatr">${ATR.map(([k,n,s])=>`<span>${s}<b>${sg(d.atr[k])}</b></span>`).join('')}</div>
-  ${(d.atq||[]).length?`<details data-s="Ataques" open><summary>Ataques</summary><ul>${d.atq.map(a=>`<li>${esc2(a.n||'Ataque')}: ${sg(a.bAtq)} · ${esc2(a.danoF||'—')}</li>`).join('')}</ul></details>`:''}
-  <details data-s="Perícias"><summary>Perícias</summary><ul>${PER.filter(p=>d.sk[p[0]]).map(p=>`<li>${esc2(p[1])} ${sg(d.sk[p[0]].tot)}</li>`).join('')}</ul></details>
-  ${lista('Poderes',f.pod)}${lista('Magias',f.mag)}${lista('Itens',f.inv)}
-  <p><small>🔒 Somente leitura</small></p>`}
+ /* mini-ficha: a mesma dos jogadores (vtMF), em modo somente leitura. A ficha fica só na memória. */
+ ESP.fichas={};let pedido=null;
  /* devolve true se o token tem mini-ficha para mostrar */
  async function ficha(id){
   try{const {data,error}=await NV.sb.rpc('vtt_esp_ficha',{p_token:ESP.tok,p_tok:id});if(error)throw error;
-   if(!data||!data.ok){if(mfTok==id){const p=document.getElementById('espmf');if(p)p.hidden=true}return false}
-   if(mfTok!=id)return false;const h=fichaHTML(data,id);if(h==mfH&&aberta('espmf'))return true;mfH=h;
-   const c=janela('espmf',data.ficha.nome||'Personagem',()=>{mfTok=null}),ab={},sc=c.scrollTop;c.querySelectorAll('details').forEach(x=>ab[x.dataset.s]=x.open);
-   c.innerHTML=h;c.querySelectorAll('details').forEach(x=>{if(x.dataset.s in ab)x.open=ab[x.dataset.s]});c.scrollTop=sc;return true}
+   if(!data||!data.ok){delete ESP.fichas[id];if(VT.mf==id){VT.mf=null;vtMF()}return false}
+   const f=fill(JSON.parse(JSON.stringify(data.ficha)),blank());f.id='esp:'+id;f.oc={pv:data.hPV,pm:data.hPM,def:data.hDef};
+   ESP.fichas[id]=f;return true}
   catch(e){console.warn('Mini-ficha indisponível',e);if(falta(e))toast('O mestre precisa atualizar o banco (vtt-espectador.sql).');return false}}
+ async function atualizaFichas(){for(const id of Object.keys(ESP.fichas))await ficha(id);vtMF()}
+ /* PV, PM e Defesa escondidos pelo mestre aparecem como “?” */
+ window.espOculta=(c,f)=>{const o=f.oc||{};
+  for(const k of ['pv','pm'])if(o[k]){const i=c.querySelector(`[data-vtmf="${k}"]`);if(i){i.type='text';i.value='?';const m=i.parentNode.querySelector('small');if(m)m.textContent='/ ?'}}
+  if(o.def){const b=c.querySelector('.vtstat b');if(b)b.textContent='?'}};
+ /* na mini-ficha só passam: abas, tamanho da letra, minimizar, fechar e abrir/fechar listas */
+ const naMF=e=>e.target.closest&&e.target.closest('.vtmfjan');
+ const LIVRE='[data-vtb="mf-tab"],[data-vtb="mf-fs+"],[data-vtb="mf-fs-"],[data-vtb="mf-min"],[data-vtb="mf-x"]';
+ function soLeitura(){
+  document.addEventListener('click',e=>{if(!naMF(e))return;const b=e.target.closest('button,a,[data-emg],[data-emgon],[data-vtb]');
+   if(b&&!b.matches(LIVRE)){e.stopImmediatePropagation();e.preventDefault()}},true);
+  ['dragstart','drop'].forEach(k=>document.addEventListener(k,e=>{if(naMF(e)){e.stopImmediatePropagation();e.preventDefault()}},true))}
 
  /* só arrastar/zoom; clique em token = analisar; nada mais chega ao código do mestre/jogador */
  function trava(){
@@ -145,8 +145,8 @@
      VT.pan={x:e.clientX,y:e.clientY,px:VT.px,py:VT.py};try{e.target.setPointerCapture(e.pointerId)}catch(_){}return}}
    dn=null},true);
   document.addEventListener('pointerup',e=>{if(!dn)return;const d=dn;dn=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
-   const t=VT.tokens.find(z=>z.id==d.id);if(!t)return;const x=e.clientX,y=e.clientY;mfTok=t.id;mfH='';
-   ficha(t.id).then(tem=>{if(tem){const p=document.getElementById('espana');if(p)p.hidden=true}else if(mfTok==t.id){mfTok=null;analisa(t,x,y)}})},true);
+   const t=VT.tokens.find(z=>z.id==d.id);if(!t)return;const x=e.clientX,y=e.clientY;pedido=t.id;
+   ficha(t.id).then(tem=>{if(pedido!=t.id)return;if(tem){const p=document.getElementById('espana');if(p)p.hidden=true;VT.mf=t.id;VT.mfH='';vtMF()}else analisa(t,x,y)})},true);
   document.addEventListener('pointercancel',()=>{dn=null},true);
   document.addEventListener('dblclick',e=>{if(e.target.id=='vtcv')e.stopImmediatePropagation()},true);
   document.addEventListener('contextmenu',e=>{e.preventDefault()},true);
@@ -162,7 +162,7 @@
   Object.assign(ESP,{tok:TOK,cid:r.cid,nome:r.nome,gm:r.gm,stamp:r.stamp});VT.esp=true;camps();
   window.chCid=()=>ESP.cid;window.mesaCidDe=()=>ESP.cid;
   window.vtCarrega=()=>consulta(false);
-  trava();arrastaJanelas();
+  trava();soLeitura();arrastaJanelas();
   await vtAbrir();
   document.querySelectorAll('[data-vtb="scriptorium"]').forEach(b=>b.hidden=true);
   const tt=document.getElementById('vttit');if(tt){VT.tit='👁 Assistindo — '+ESP.nome;tt.textContent=VT.tit}
@@ -170,7 +170,7 @@
   try{if(typeof jbSync=='function'){JB.sel='auto';jbSync()}}catch(_){}
   botaoChat();
   let vez=0;
-  ESP.tm=setInterval(()=>{if(!document.hidden){if(++vez%3==0)atualizaExtras();camps();consulta(false);chat();if(mfTok&&aberta('espmf'))ficha(mfTok)}},4000)}
+  ESP.tm=setInterval(()=>{if(!document.hidden){if(++vez%3==0)atualizaExtras();camps();consulta(false);chat();if(vez%2==0)atualizaFichas()}},4000)}
  const go=()=>setTimeout(inicia,0);
  if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();

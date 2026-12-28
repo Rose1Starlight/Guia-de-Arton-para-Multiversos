@@ -476,8 +476,8 @@ const vtImgKey=f=>['q256',f.imgv||f.img.length,f.img.slice(-20),imgP(f.imgPos).x
 async function vtPuxaImg(f,t){if(!f||!f.img)return;const key=vtImgKey(f);let u=await vtRedu(f.img,imgP(f.imgPos),256,imgZ(f));if(!u&&/^https?:/.test(f.img))u=f.img;if(u){t.img=u;t.imgF=true;t.imgK=key;vtSalvaT(t,true);vtPainel(true);vtDraw()}}
 
 /* ---------- ficha ↔ token ---------- */
-const vtFicha=t=>t&&t.char?(vtFichas().find(f=>f.id==t.char)||null):null;
-const vtFichaEd=f=>!!f&&(!ehNuvem(f)||!!NVMETA[f.id].edit);
+const vtFicha=t=>VT.esp?(t&&window.ESP&&ESP.fichas[t.id])||null:t&&t.char?(vtFichas().find(f=>f.id==t.char)||null):null;
+const vtFichaEd=f=>!!f&&!VT.esp&&(!ehNuvem(f)||!!NVMETA[f.id].edit);
 const vtSg=n=>(n>=0?'+':'')+n;
 /* deslocamento total = base da ficha + efeitos de Automação/Efeitos (alvo “desl”) */
 const vtDesl=(f,d)=>vtN(f.desl,9)+(d&&d.E?num(d.E.desl):0);
@@ -485,7 +485,7 @@ function vtLe(f,t){let d=null;try{d=derive(f)}catch(e){}const r={pv:vtN(f.pv&&f.
  if(t&&window.VX&&VX.condDef){try{r.def+=VX.condDef(t).v+(VX.efxSoma?VX.efxSoma(t,f,'def'):0);r.desl=VX.condDesl(t,r.desl+(VX.efxSoma?VX.efxSoma(t,f,'desl'):0));if(VX.efxSoma){r.pvm+=VX.efxSoma(t,f,'pv');r.pmm+=VX.efxSoma(t,f,'pm')}}catch(e){}}   // condições do token mexem na Defesa e no deslocamento
  return r}
 function vtPush(t){const f=vtFicha(t);if(!f||!vtFichaEd(f))return;f.pv.v=t.pv;f.pm.v=t.pm;f.pv.t=vtN(t.pvt,0);f.pm.t=vtN(t.pmt,0);save();VT.vis[t.id]=JSON.stringify(vtLe(f,t))}   // token → ficha (PV e PM atuais)
-function vtSync(){let mud=false;
+function vtSync(){if(VT.esp)return;let mud=false;
  if(VT.cid&&!VT.gm&&Date.now()-VT.askT>8000){const k=vtFaltam()[0];if(k)vtPedeBg(k)}   // ficha → token (PV, PM, máximos, Defesa, deslocamento)
  VT.tokens.forEach(t=>{const f=vtFicha(t);if(!f)return;const v=vtLe(f,t),k=JSON.stringify(v),prim=VT.vis[t.id]===undefined;if(VT.vis[t.id]===k)return;VT.vis[t.id]=k;
   if(prim&&VT.cid){v.pv=t.pv;v.pm=t.pm;v.pvt=vtN(t.pvt,0);v.pmt=vtN(t.pmt,0);if(vtFichaEd(f)&&(t.pv!=vtN(f.pv.v,0)||t.pm!=vtN(f.pm.v,0)||vtN(t.pvt,0)!=vtN(f.pv.t,0)||vtN(t.pmt,0)!=vtN(f.pm.t,0)))vtPush(t)}   // online: o token compartilhado vale na 1ª leitura
@@ -588,7 +588,7 @@ function vtTokCampos(t){const pd=vtPode(t),dis=pd?'':' disabled',ed=VT.gm||!VT.c
 function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(t);if(!f||(t.oculto&&!VT.gm&&VT.cid)){w.hidden=true;return}
  if(soft&&w.contains(document.activeElement)&&document.activeElement.matches('input'))return;
  let d;try{d=derive(f)}catch(e){w.hidden=true;return}const ex=a=>window.VX&&VX.efxSoma?VX.efxSoma(t,f,a):0,ed=vtFichaEd(f),dis=ed?'':' disabled',tdis=vtPode(t)?'':' disabled',U=VT.ui,cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
- const tab=VT_TABS.some(x=>x[0]==U.mfTab)?U.mfTab:'res',cnt={pod:(f.pod||[]).length,mag:(f.mag||[]).length,mac:(f.macros||[]).length,inv:(f.inv||[]).length,sit:window.EMG?(EMG.miniHTML(t,f).match(/class="emg[ "]/g)||[]).length:0};
+ const tab=VT_TABS.some(x=>x[0]==U.mfTab)&&!(VT.esp&&/^(tok|fab|aut)$/.test(U.mfTab))?U.mfTab:'res',cnt={pod:(f.pod||[]).length,mag:(f.mag||[]).length,mac:(f.macros||[]).length,inv:(f.inv||[]).length,sit:window.EMG?(EMG.miniHTML(t,f).match(/class="emg[ "]/g)||[]).length:0};
  let corpo;
  if(tab=='res')corpo=`<div class="vtg"><label>PV <small>/ ${d.pvMax+ex('pv')}</small><input data-vtmf="pv" type="number" value="${vtN(f.pv.v,0)}"${dis}></label><label>PM <small>/ ${d.pmMax+ex('pm')}</small><input data-vtmf="pm" type="number" value="${vtN(f.pm.v,0)}"${dis}></label>
  <label class="vttl">PV temp.<input data-vtmf="pvt" type="number" min="0" value="${vtN(f.pv.t,0)}"${dis}></label><label class="vttl">PM temp.<input data-vtmf="pmt" type="number" min="0" value="${vtN(f.pm.t,0)}"${dis}></label></div>${vtCtHTML(f,ed)}
@@ -608,7 +608,7 @@ function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.t
   <button data-vtb="mf-rm" aria-pressed="${RMOD.on}" title="Janela de modificadores antes de rolar (bônus, vantagem, observação): ${RMOD.on?'ligada':'desligada'}">🪟</button><button data-vtb="mf-min" title="${U.mfMin?'Expandir':'Minimizar'} a mini-ficha">${U.mfMin?'▢':'▁'}</button><button data-vtb="mf-full" title="Abrir a ficha completa">📜</button><button data-vtb="mf-x" title="Fechar">✕</button></div>
  <div class="vtabs" role="tablist">${VT_TABS.map(([k,l])=>`<button role="tab" data-vtb="mf-tab" data-k="${k}" aria-selected="${k==tab}">${l}${k!='res'&&cnt[k]?` <small>${cnt[k]}</small>`:''}</button>`).join('')}</div>
  <div class="vtmfb">${corpo}${ed?'':'<small class="mut">🔒 Somente leitura: você não pode editar esta ficha.</small>'}</div>`;
- if(h===VT.mfH&&!w.hidden)return;VT.mfH=h;const sc=c.scrollTop;w.hidden=false;c.innerHTML=h;c.scrollTop=sc;if(tab!='res'&&VT.mfQ)vtMfFiltra();vtUiAplica()}
+ if(h===VT.mfH&&!w.hidden)return;VT.mfH=h;const sc=c.scrollTop;w.hidden=false;c.innerHTML=h;if(VT.esp&&window.espOculta)espOculta(c,f);c.scrollTop=sc;if(tab!='res'&&VT.mfQ)vtMfFiltra();vtUiAplica()}
 function vtMfFiltra(){const c=$('vtmfc');if(!c)return;const q=norm(String(VT.mfQ||'').trim());c.querySelectorAll('.vtit').forEach(i=>i.hidden=!!q&&!i.dataset.nm.includes(q));
  c.querySelectorAll('.vtlista .vtpst').forEach(p=>p.hidden=!!q&&![...p.querySelectorAll('.vtit')].some(i=>!i.hidden))}
 /* usar um poder / lançar uma magia direto da mini-ficha (gasta PM; magias rolam o dano) */

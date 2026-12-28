@@ -1,6 +1,6 @@
 -- 👁 ESPECTADORES da mesa tática: cada campanha pode ter um LINK (?assistir=TOKEN) que deixa qualquer pessoa, sem conta,
 -- ASSISTIR a mesa: ver o mapa e os tokens, mexer o mapa (arrastar/zoom), ouvir a jukebox e "analisar" criaturas (só nome e tipo).
--- Não pode mover tokens, rolar dados, abrir fichas nem ver tokens ocultos. PV/PM/Defesa e a ficha vinculada NÃO saem do servidor.
+-- Não pode mover tokens, rolar dados, abrir fichas nem ver tokens ocultos. PV/PM seguem as mesmas opções de esconder dos jogadores; Defesa e a ficha vinculada do token NÃO saem do servidor.
 -- Rode UMA vez no SQL Editor do Supabase (idempotente). Pré-requisitos: schema.sql e vtt.sql.
 -- O mestre liga/desliga e gera um link novo (o antigo deixa de valer na hora) em  Mesa ▸ 👁 Link de espectador.
 
@@ -30,6 +30,23 @@ begin
   return query select e.ativo, e.token from public.vtt_espectador e where e.campaign_id = p_camp;
 end $$;
 
+-- barra de PV (k = 'pv') ou PM (k = 'pm') como um jogador que não é dono do token a vê:
+--   barra escondida (hPV/hPM) = nada sai; "PV/PM ocultos" (hN) = sai só a proporção (0 a 100), sem os valores reais.
+create or replace function public.vtt_esp_barra(d jsonb, k text)
+returns jsonb
+language sql immutable as $$
+  select case
+    when coalesce((d->>(case k when 'pv' then 'hPV' else 'hPM' end))::boolean, false) then '{}'::jsonb
+    when not coalesce((d->>'hN')::boolean, false) then
+      jsonb_strip_nulls(jsonb_build_object(k, d->k, k || 'm', d->(k || 'm'), k || 't', d->(k || 't')))
+    when coalesce((d->>(k || 'm'))::numeric, 0) > 0 then jsonb_build_object(
+      k || 'm', 100,
+      k, ceil(greatest(coalesce((d->>k)::numeric, 0), 0) * 100 / (d->>(k || 'm'))::numeric),
+      k || 't', ceil(greatest(coalesce((d->>(k || 't'))::numeric, 0), 0) * 100 / (d->>(k || 'm'))::numeric))
+    else '{}'::jsonb end
+$$;
+revoke all on function public.vtt_esp_barra(jsonb, text) from public;
+
 -- espectador (sem login): devolve a mesa SÓ se o link estiver ativo. p_stamp = "carimbo" da última resposta: se nada mudou, volta {same:true} (leve).
 create or replace function public.vtt_esp_ver(p_token text, p_stamp text default null)
 returns jsonb
@@ -53,6 +70,7 @@ begin
       'd', case when coalesce((t.d->>'hNome')::boolean, false)
                 then (t.d - 'pv' - 'pvm' - 'pvt' - 'pm' - 'pmm' - 'pmt' - 'def' - 'desl' - 'char' - 'am' - 'nome')
                 else (t.d - 'pv' - 'pvm' - 'pvt' - 'pm' - 'pmm' - 'pmt' - 'def' - 'desl' - 'char') end
+           || public.vtt_esp_barra(t.d, 'pv') || public.vtt_esp_barra(t.d, 'pm')
     )), '[]'::jsonb) into toks
   from public.vtt_tokens t where t.campaign_id = cid and not t.oculto;
   return jsonb_build_object('ok', true, 'stamp', stamp, 'cid', cid, 'nome', nm, 'gm', gm, 'mesa', coalesce(cena, '{}'::jsonb), 'tokens', toks);
@@ -77,7 +95,7 @@ begin
   return jsonb_build_object('ok', true, 'stamp', stamp, 'msgs', msgs);
 end $$;
 
--- mini-ficha (só leitura): apenas personagem de JOGADOR com token visível e nome não escondido; sem história, anotações e macros
+-- mini-ficha (só leitura): apenas personagem de JOGADOR com token visível e nome não escondido; sem história e anotações
 create or replace function public.vtt_esp_ficha(p_token text, p_tok text)
 returns jsonb
 language plpgsql security definer set search_path = public stable as $$
@@ -88,7 +106,7 @@ begin
   select t.d into td from public.vtt_tokens t
   where t.campaign_id = cid and t.id::text = p_tok and not t.oculto and not coalesce((t.d->>'hNome')::boolean, false);
   if td is null then return jsonb_build_object('ok', false); end if;
-  select c.data - 'bio' - 'bioImg' - 'hist' - 'macros' - 'plano' - 'jog' - 'img' into f
+  select c.data - 'bio' - 'bioImg' - 'hist' - 'plano' - 'jog' - 'img' into f
   from public.characters c where c.campaign_id = cid and c.kind = 'pc' and c.id::text = td->>'char';
   if f is null then return jsonb_build_object('ok', false); end if;
   if coalesce((td->>'hPV')::boolean, false) then f := f - 'pv'; end if;

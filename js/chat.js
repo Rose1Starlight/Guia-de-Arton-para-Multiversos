@@ -124,7 +124,7 @@ function chAssina(cid){
   ch.on('postgres_changes',{event:'INSERT',schema:'public',table:'rolagens',filter:'campaign_id=eq.'+cid},p=>{if(p.new)chAdd(p.new)});
   ch.on('postgres_changes',{event:'DELETE',schema:'public',table:'rolagens',filter:'campaign_id=eq.'+cid},()=>chCarrega(cid));
   ch.subscribe();CH.canal=ch}catch(e){}
- CH.poll=setInterval(async()=>{if(document.hidden||CH.cid!=cid)return;   // plano B: busca o que chegou depois da última mensagem
+ CH.poll=setInterval(async()=>{if(document.hidden||CH.cid!=cid||(typeof VT!='undefined'&&VT.esp))return;   // plano B: busca o que chegou depois da última mensagem
   const ult=[...CH.msgs].reverse().find(m=>!m.local);let q=NV.sb.from('rolagens').select('*').eq('campaign_id',cid).order('created_at');const de=ult?ult.created_at:chCorte(cid);if(de)q=q.gt('created_at',de);
   try{const {data}=await q.limit(50);(data||[]).forEach(chAdd)}catch(e){}},15000)}
 
