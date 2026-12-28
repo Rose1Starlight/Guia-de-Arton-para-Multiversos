@@ -1,0 +1,14 @@
+/* janela da ficha completa sobre a mesa tática */
+#vtfw{position:fixed;z-index:40;left:6vw;top:6vh;width:min(880px,88vw);height:84vh;min-width:300px;min-height:200px;max-width:100vw;max-height:100vh;display:flex;flex-direction:column;resize:both;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 50px #000a}
+#vtfw>header{display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:move;touch-action:none;user-select:none;border-bottom:1px solid var(--line);background:var(--bg2)}
+#vtfw>header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#vtfw>header button{min-width:34px;padding:3px 8px}
+#vtfw .vtfwb{flex:1;overflow:auto;overscroll-behavior:contain}
+#vtfw .fside,#vtfw .sidebtn{display:none}
+#vtfw .fl{display:block}
+#vtfw #v-fichas .wrap{max-width:none;margin:0;padding:10px}
+#vtfw #fx{padding-bottom:40px}
+#vtfw.min{height:auto!important;width:260px!important;min-height:0;resize:none;top:auto!important;bottom:8px;left:8px!important}
+#vtfw.min .vtfwb{display:none}
+#vtfw.max,#vtfw.max.min{inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}
+@media (max-width:700px){#vtfw:not(.min){inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}#vtfw [data-fw=max]{display:none}}

@@ -88,7 +88,7 @@ function auGrantSync(f){
   const np=src?{...JSON.parse(JSON.stringify(src)),id:uid()}:{id:uid(),n:w.nm,c:0,e:'passive',d:'',f:'Concedido por automação',t:'custom',s:''};
   delete np.auto;delete np.cx;np.gr=k;np.or=w.org;f.pod.push(np);mud=true});
  return mud}
-function efBase(f,at){const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),B={nivel,meio:Math.floor(nivel/2),treino:nivel>14?6:nivel>6?4:2,patamar:nivel>=17?3:nivel>=11?2:nivel>=5?1:0};
+function efBase(f,at){const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),B={nivel,meio:Math.floor(nivel/2),treino:nivel>14?6:nivel>6?4:2,patamar:nivel>=17?3:nivel>=11?2:nivel>=5?1:0,impar:Math.ceil(nivel/2),par:Math.floor(nivel/2)};
  ATR.forEach(([k])=>{const a=f.attr[k];B[k]=num(a.b)+num(a.r)+num(a.t)+(at?num(at[k]):0)});return B}
 /* bônus de atributo vindos de efeitos (aba Efeitos, regras da raça/mesa e automação de poderes/itens…): {for:+2, con:+1…}.
    As fórmulas dos próprios efeitos de atributo usam só base+racial+temp (evita laço); todos os outros efeitos (PV, PM, Defesa…)
@@ -102,6 +102,8 @@ function efAtrBonus(f){const T={},B0=efBase(f),add=(alvo,v)=>{const k=efAtrDe(al
   o.au.forEach(e=>{if(efAtrDe(e.alvo)&&autAtivoEf(t,o,e))add(e.alvo,efVal(f,e.v,B2))})});
  return T}
 function efVal(f,v,B){if(typeof v=='number')return isFinite(v)?v:0;let s=String(v??'').trim();if(!s)return 0;B=B||efBase(f,efAtrBonus(f));
+ /* aceita acentos (@nível, @ímpar) e as frases “N por nível”, “N por nível ímpar/par” */
+ s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d+)\s*(?:por|\/)\s*nivel(\s+(impar|par))?(?![a-z])/gi,(m,n,x,t)=>'('+n+')*@'+(t?t.toLowerCase():'nivel'));
  s=s.replace(/(\d+(?:[.,]\d+)?)\s*(?:por|\/)\s*patamar/gi,'($1)*@patamar');s=s.replace(/,/g,'.').replace(/[−–]/g,'-').replace(/@([a-z]+)/gi,(m,k)=>'('+(B[k.toLowerCase()]??0)+')');
  if(!/^[\d+\-*\/().\s]+$/.test(s))return 0;try{const r=Function('"use strict";return ('+s+')')();return isFinite(r)?(r<0?Math.ceil(r):Math.floor(r)):0}catch(e){return 0}}
 const AU_L=Object.fromEntries(EFALVO);
