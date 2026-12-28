@@ -118,7 +118,7 @@
   if(LIVRES.includes(b)||b=='suraggel')return {tipo:'livre'};
   if(temRaca(b)||b=='lefou')return {tipo:'livro',n:b};
   return {tipo:'livre'}}   /* raça própria ou sem lista publicada */
- const classesDe=f=>(f.classes||[]).filter(c=>c.n&&+c.niv>0).map(c=>{const x=k(c.n);return {nome:c.n,x,base:VARC[x]||x,cat:(CAT().cls||[]).find(o=>o.n==c.n)}});
+ const classesDe=f=>(f.classes||[]).filter(c=>c.n&&+c.niv>0).map(c=>{const x=k(c.n);const cat=(CAT().cls||[]).find(o=>o.n==c.n);return {nome:c.n,x,base:VARC[x]||k(cat&&cat.v)||x,cat}});
  function classePermite(c,g){
   const mit=doTexto(c.cat,/Devotos\. ([^."\\]+)/);if(mit)return L(k(mit)).map(nomeDeus).includes(g);
   if(M[g])return M[g]=='*'||L(M[g]).includes(c.base);
@@ -142,8 +142,17 @@
   if(g=='aharadak'||g=='valkaria'||g=='thwor')return '';
   if(R.tipo=='livre'||(R.tipo=='lista'&&R.l.includes(g))||(R.tipo=='livro'&&racaNaLista(g,R.n)))return '';
   if(M[g]=='*')return '';
+  if(!C.length)return '';                                    /* sem classe ainda: a escolha da classe é que será filtrada */
   if(C.some(c=>classePermite(c,g)))return '';
   if((f.pod||[]).some(p=>{const n=k(p.n);return n=='linhagem abencoada: '+g||(n.startsWith('heranca de ')&&HER[n.slice(11)]==g)}))return '';
   return `nem a raça nem as classes da ficha permitem ${deus}`}
- window.DV={motivo,M,validos:(f,l)=>l.filter(d=>!motivo(f,d)),D};
+ /* mão dupla: a classe 'n' pode ocupar a posição 'i' sem invalidar a(s) divindade(s) da ficha? */
+ function classePode(f,i,n,deuses){
+  const outras=(f.classes||[]).filter((c,j)=>j!=i),com={...f,classes:[...outras,{n,niv:1}]},sem={...f,classes:outras};
+  return deuses.every(d=>{
+   const g=nomeDeus(d);if(!D[g]&&!M[g])return true;          /* Panteão maior sem lista, ou personalizada: não filtra */
+   if(!motivo(com,d))return true;
+   /* se o bloqueio já vem de outra classe (druida, paladino, usurpador), não é culpa desta */
+   const O=classesDe(sem);return O.some(c=>c.x=='usurpador'||((c.base=='druida'||c.base=='paladino')&&!classePermite(c,g)))})}
+ window.DV={motivo,classePode,M,validos:(f,l)=>l.filter(d=>!motivo(f,d)),D};
 })();

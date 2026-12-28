@@ -50,8 +50,11 @@ function headHTML(f,D){
  const oriNomes=[f.origem,...f.oris];
  const oriLinhas=oriNomes.map((o,i)=>{const ph=i?'Outra origem…':'Escolher…';return linhaHTML(autoHTML(o||ph,ip(i?'oris.'+(i-1):'origem',o,`list="dl-origens" data-r="1" size="1" placeholder="${ph}" aria-label="Origem${i?' '+(i+1):''}" oninput="this.previousElementSibling.textContent=this.value||this.placeholder"`)),
   oriNomes.length>1||o?`data-a="odel" data-id="${i-1}" title="Remover esta origem" aria-label="Remover origem ${i+1}"`:'')}).join('');
+ /* divindade escolhida → cada campo de classe só lista as que mantêm a devoção válida (a atual continua à vista) */
+ const deuses=divToks(f);let filtrou=false;
+ const clsDe=(c,i)=>CAT().cls.filter(k=>{const ok=!window.DV||!deuses.length||k.n==c.n||DV.classePode(f,i,k.n,deuses);if(!ok)filtrou=true;return ok});
  const clsLinhas=f.classes.map((c,i)=>{const custom=c.n&&!CAT().cls.some(k=>k.n==c.n),k=CAT().cls.find(k=>k.n==c.n),rot=custom?'Outra…':k?k.n+(k.v?' ('+k.v+')':''):'Escolher…';
-  return linhaHTML(autoHTML(rot,`<select data-a2="cls" data-id="${i}" aria-label="Classe">${`<option value="">Classe…</option>`+CAT().cls.map(k=>`<option value="${esc(k.n)}"${k.n==c.n?' selected':''}>${k.n}${k.v?' ('+k.v+')':''}</option>`).join('')+`<option value="__outra"${custom?' selected':''}>Outra…</option>`}</select>`)+
+  return linhaHTML(autoHTML(rot,`<select data-a2="cls" data-id="${i}" aria-label="Classe">${`<option value="">Classe…</option>`+clsDe(c,i).map(k=>`<option value="${esc(k.n)}"${k.n==c.n?' selected':''}>${k.n}${k.v?' ('+k.v+')':''}</option>`).join('')+`<option value="__outra"${custom?' selected':''}>Outra…</option>`}</select>`)+
    `<span class="fniv" title="Nível nesta classe"><button type="button" data-a="clv" data-id="${i}" data-v="-1" aria-label="Diminuir nível">−</button><b>${c.niv}</b><button type="button" data-a="clv" data-id="${i}" data-v="1" aria-label="Aumentar nível">+</button></span>`+
    (custom?`<span class="fpvpm"><label>PV<input type="number" data-p="classes.${i}.pv" value="${c.pv}" title="PV por nível"></label><label>PM<input type="number" data-p="classes.${i}.pm" value="${c.pm}" title="PM por nível"></label></span>`:''),
    f.classes.length>1?`data-a="cdel" data-id="${i}" title="Remover esta classe" aria-label="Remover classe"`:'')}).join('');
@@ -76,6 +79,7 @@ function headHTML(f,D){
   <datalist id="dl-origens">${[...new Set([...(CAT().ori||[]).map(o=>o.n),...CAT().pod.filter(p=>p.t=='origem'&&p.s).map(p=>p.s)])].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="fsecs">
    ${secHTML('clss',f.classes.length>1?'Classes':'Classe',clsLinhas,'data-a="cadd"','Adicionar classe')}
+   ${filtrou?`<p class="dica dv-filtro">🙏 Classes filtradas pela devoção a ${esc(deuses.join(' e '))}${f.raca?' e pela raça '+esc(racaNome(f.raca)):''}. Para ver todas, remova a divindade.</p>`:''}
    ${secHTML('oris',oriNomes.length>1?'Origens':'Origem',oriLinhas,oriNomes.every(Boolean)?'data-a="oadd"':'','Adicionar outra origem')}
    ${divHTML(f)}
    ${typeof distHTML=='function'?distHTML(f):''}

@@ -715,3 +715,8 @@ Fichas de campanha usam só as regras que o mestre liga na tela da campanha (`js
 
 ## Devoção
 Quem pode ser devoto de quem fica em `js/devocao.js` (Deuses de Arton p. 34, multiclasse, listas próprias do Mitos).
+
+### v153 — 🙏 Devoção em mão dupla (classe ↔ divindade)
+- Antes, raça e classe filtravam a lista de divindades. Agora a divindade escolhida também filtra o campo **Classe**: só aparecem as que mantêm a devoção válida com a raça da ficha (`DV.classePode`, em `js/devocao.js`).
+- Sem classe escolhida, a divindade não fica mais travada por causa da raça.
+- Vale a regra do livro: se a raça já permite o deus, qualquer classe serve (druida e paladino continuam restritos).
