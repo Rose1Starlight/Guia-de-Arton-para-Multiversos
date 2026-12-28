@@ -29,6 +29,7 @@ const autoHTML=(txt,campo)=>`<span class="fauto"><span aria-hidden="true">${esc(
 /* ---------- Divindade(s): lista (Panteão · maiores · menores) + "＋" para várias devoções ----------
    f.div guarda os nomes separados por ", " (compatível com fichas antigas); linhas vazias ficam em UI.divX[f.id]. */
 const divToks=f=>String(f.div||'').split(/\s*,\s*/).filter(Boolean);
+let DV_NOTAS='';   /* avisos de devoção: mostrados no rodapé do cartão */
 function divHTML(f){
  const L=window.DEUSES_LISTA||{panteao:'Panteão',maiores:[],menores:[]},tk=divToks(f),ex=(UI.divX||(UI.divX={}))[f.id]||0,rows=tk.concat(Array(ex).fill(''));
  if(!rows.length)rows.push('');
@@ -43,10 +44,10 @@ function divHTML(f){
   <optgroup label="Deuses menores">${L.menores.map(n=>op(n,v)).join('')}</optgroup>
   <option value="__outra">✎ Outra (digitar)…</option>${v&&!conhecido.has(v)?`<optgroup label="Personalizada">${op(v,v)}</optgroup>`:''}</select>`);
  const linhas=rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join('');
- return secHTML('divs',rows.length>1?'Divindades':'Divindade',
-  linhas,
-  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')+(abertas?'<p class="dica dv-abertas">🔓 A regra <b>Devoções Abertas</b> está ligada: nada é filtrado.</p>':ocultou?'<p class="dica dv-lista">🙏 Só aparecem as divindades permitidas para a raça e a classe da ficha.</p>':'')+tk.filter(veto).map(n=>`<p class="dica dv-aviso">⚠️ Devoção inválida: ${esc(veto(n))}. Os poderes concedidos de ${esc(n)} ficam bloqueados.</p>`).join('')+
-  (tk.some(n=>norm(n)=='drumak')?'<p class="dica">Drumak aceita quaisquer “combatentes”, a critério do mestre.</p>':'')+(tk.some(n=>norm(n)=='thwor')&&!(typeof rxOn=='function'&&rxOn('devo',f))?'<p class="dica">Thwor aceita apenas duyshidakk: confirme com o mestre.</p>':'')}
+ DV_NOTAS=(abertas?'<p class="dica dv-abertas">🔓 A regra <b>Devoções Abertas</b> está ligada: nada é filtrado.</p>':ocultou?'<p class="dica dv-lista">🙏 Só aparecem as divindades permitidas para a raça e a classe da ficha.</p>':'')+tk.filter(veto).map(n=>`<p class="dica dv-aviso">⚠️ Devoção inválida: ${esc(veto(n))}. Os poderes concedidos de ${esc(n)} ficam bloqueados.</p>`).join('')+
+  (tk.some(n=>norm(n)=='drumak')?'<p class="dica">Drumak aceita quaisquer “combatentes”, a critério do mestre.</p>':'')+(tk.some(n=>norm(n)=='thwor')&&!(typeof rxOn=='function'&&rxOn('devo',f))?'<p class="dica">Thwor aceita apenas duyshidakk: confirme com o mestre.</p>':'');
+ return secHTML('divs',rows.length>1?'Divindades':'Divindade',linhas,
+  rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')}
 function headHTML(f,D){
  const raca=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
  const oriDet=(o,rot)=>`<details class="dica"><summary>${rot}: ${esc(o.n)}${o.r?' ('+esc(o.r)+')':''}</summary><b>Benefício.</b> ${esc(o.b)}<br><b>Itens.</b> ${esc(o.i)}${o.x?`<br><b>${esc(o.x[0])}.</b> ${esc(o.x[1])}`:''}</details>`;
@@ -82,12 +83,12 @@ function headHTML(f,D){
   <datalist id="dl-origens">${[...new Set([...(CAT().ori||[]).map(o=>o.n),...CAT().pod.filter(p=>p.t=='origem'&&p.s).map(p=>p.s)])].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="fsecs">
    ${secHTML('clss',f.classes.length>1?'Classes':'Classe',clsLinhas,'data-a="cadd"','Adicionar classe')}
-   ${filtrou?`<p class="dica dv-filtro">🙏 Classes filtradas pela devoção a ${esc(deuses.join(' e '))}${f.raca?' e pela raça '+esc(racaNome(f.raca)):''}. Para ver todas, remova a divindade.</p>`:''}
    ${secHTML('oris',oriNomes.length>1?'Origens':'Origem',oriLinhas,oriNomes.every(Boolean)?'data-a="oadd"':'','Adicionar outra origem')}
    ${divHTML(f)}
    ${typeof distHTML=='function'?distHTML(f):''}
   </div>
   ${dicas?`<div class="fdicas">${dicas}</div>`:''}
+  ${filtrou?`<p class="dica dv-filtro">🙏 Classes filtradas pela devoção a ${esc(deuses.join(' e '))}${f.raca?' e pela raça '+esc(racaNome(f.raca)):''}. Para ver todas, remova a divindade.</p>`:''}${DV_NOTAS}
  </div>`}
 
 function atrHTML(f,D){const A=f.aj;
