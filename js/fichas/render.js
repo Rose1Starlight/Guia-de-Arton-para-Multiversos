@@ -216,20 +216,22 @@ const BIO_GRUPOS=[
  ['lacos','🤝 Laços',[['familia','Família'],['aliados','Amigos e aliados'],['rivais','Rivais e inimigos'],['mentor','Mentor ou pessoa que inspira'],['grupos','Organizações e lealdades'],['fe','Fé e relação com os deuses']]],
  ['obj','🎯 Objetivos',[['obj','Objetivos'],['sonho','Maior sonho'],['dividas','Promessas e dívidas']]],
  ['extra','📝 Extras',[['frase','Frase marcante','',1],['musica','Música tema','',1],['notas','Anotações']]]];
-const bioAberto=k=>(UI.bioAb||(UI.bioAb={id:1,apar:1,pers:1,hist:1}))[k];
+/* uma seção por vez: a escolhida fica em UI.bioSec */
+const bioFeitos=(f,k)=>k=='meus'?(f.bio.extra||[]).filter(x=>x.t||x.v).length:BIO_GRUPOS.find(g=>g[0]==k)[2].filter(c=>String(f.bio[c[0]]||'').trim()).length;
 function bioCampo(f,[k,l,ex,curto]){const v=esc(f.bio[k]||''),ph=ex?` placeholder="${ex}"`:'';
- return `<label class="fld" style="margin-bottom:10px">${l}${curto?`<input type="text" data-p="bio.${k}" data-live="1" value="${v}"${ph}>`:`<textarea data-p="bio.${k}" data-live="1"${ph}>${v}</textarea>`}</label>`}
-function bioCartao(f,k){const [,t,cs]=BIO_GRUPOS.find(g=>g[0]==k),n=cs.filter(c=>String(f.bio[c[0]]||'').trim()).length;
- return `<details class="card" data-biog="${k}"${bioAberto(k)?' open':''}><summary style="cursor:pointer"><b>${t}</b> <span class="mut">${n}/${cs.length}</span></summary><div class="${cs[0][3]&&k=='id'?'fgrid':''}" style="margin-top:10px">${cs.map(c=>bioCampo(f,c)).join('')}</div></details>`}
-function bioMeus(f){return `<div class="card"><h3>✨ Campos seus</h3><p class="dica">Crie o que quiser: “Companheiro”, “Profecia”, “Diário”…</p>${(f.bio.extra||[]).map((x,i)=>`<div style="margin-bottom:12px"><div class="row"><input type="text" data-p="bio.extra.${i}.t" data-live="1" value="${esc(x.t||'')}" placeholder="Título" aria-label="Título do campo" style="flex:1;min-width:0"><button type="button" class="mini" data-bio="del" data-i="${i}" aria-label="Apagar campo">🗑️</button></div><textarea data-p="bio.extra.${i}.v" data-live="1" aria-label="Texto do campo" style="width:100%;margin-top:4px">${esc(x.v||'')}</textarea></div>`).join('')}<button type="button" data-bio="add">＋ Novo campo</button></div>`}
-document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.biog){bioAberto(d.dataset.biog);UI.bioAb[d.dataset.biog]=d.open?1:0}},true);
+ return `<label class="bio-f">${l}${curto?`<input type="text" data-p="bio.${k}" data-live="1" value="${v}"${ph}>`:`<textarea rows="3" data-p="bio.${k}" data-live="1"${ph}>${v}</textarea>`}</label>`}
+function bioMeus(f){return `<p class="dica">Crie o que quiser: “Companheiro”, “Profecia”, “Diário”…</p>${(f.bio.extra||[]).map((x,i)=>`<div class="bio-meu"><div><input type="text" data-p="bio.extra.${i}.t" data-live="1" value="${esc(x.t||'')}" placeholder="Título" aria-label="Título do campo"><button type="button" class="mini" data-bio="del" data-i="${i}" aria-label="Apagar campo">🗑️</button></div><textarea rows="3" data-p="bio.extra.${i}.v" data-live="1" aria-label="Texto do campo">${esc(x.v||'')}</textarea></div>`).join('')}<button type="button" data-bio="add">＋ Novo campo</button>`}
+function bioPainel(f){
+ const abas=BIO_GRUPOS.map(g=>[g[0],g[1]]).concat([['meus','✨ Meus campos']]),k=abas.some(a=>a[0]==UI.bioSec)?UI.bioSec:'id',g=BIO_GRUPOS.find(x=>x[0]==k);
+ return `<div class="card bio-p"><nav class="bio-nav" aria-label="Seções da biografia">${abas.map(([a,t])=>{const [ic,...n]=t.split(' '),q=bioFeitos(f,a);return `<button type="button" data-bio="sec" data-i="${a}" aria-pressed="${a==k}"><span aria-hidden="true">${ic}</span>${n.join(' ')}${q?`<small title="${q} preenchidos">${q}</small>`:''}</button>`}).join('')}</nav>
+ <h3>${abas.find(a=>a[0]==k)[1]}</h3>${g?`<div class="bio-campos${k=='id'||k=='extra'?' curtos':''}">${g[2].map(c=>bioCampo(f,c)).join('')}</div>`:bioMeus(f)}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bio]'),f=b&&cur();if(!f)return;
+ if(b.dataset.bio=='sec'){UI.bioSec=b.dataset.i;renderFichas();return}
  const L=f.bio.extra||(f.bio.extra=[]),i=+b.dataset.i;
  if(b.dataset.bio=='add')L.push({t:'',v:''});
  else{if((L[i].t||L[i].v)&&!confirm('Apagar este campo e o que está escrito nele?'))return;L.splice(i,1)}
  save();renderFichas()});
-function bioHTML(f){const P=f.prof;return `<div class="main2"><div class="col">${retratoHTML(f,true)}${bioCartao(f,'id')}${['apar','pers','hist','lacos','obj','extra'].map(g=>bioCartao(f,g)).join('')}${bioMeus(f)}</div>
- <div class="col"><div class="card"><h3>Traços</h3>${fld('Idiomas',ip('idiomas',f.idiomas,'data-live="1" placeholder="Comum, Élfico…"'))}<br>${fld('Resistências, imunidades e sentidos',`<textarea data-p="tracos" data-live="1" style="min-height:70px">${esc(f.tracos)}</textarea>`)}
+function bioHTML(f){const P=f.prof;return `<div class="bio-grid"><div class="bio-foto">${retratoHTML(f,true)}</div>${bioPainel(f)}<div class="bio-tracos"><div class="card"><h3>Traços</h3>${fld('Idiomas',ip('idiomas',f.idiomas,'data-live="1" placeholder="Comum, Élfico…"'))}<br>${fld('Resistências, imunidades e sentidos',`<textarea data-p="tracos" data-live="1" style="min-height:70px">${esc(f.tracos)}</textarea>`)}
  <div class="gh">Proficiências — armas</div><div class="tg">${[['simples','Simples'],['marcial','Marciais'],['exotica','Exóticas'],['fogo','De fogo']].map(([k,l])=>`<label><input type="checkbox" data-a2="prof" data-id="armas.${k}" ${P.armas.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
  <div class="gh">Proficiências — armaduras</div><div class="tg">${[['lev','Leves'],['pes','Pesadas'],['esc','Escudos']].map(([k,l])=>`<label><input type="checkbox" data-a2="prof" data-id="arm.${k}" ${P.arm.includes(k)?'checked':''}>${l}</label>`).join('')}</div></div></div></div>`}
 function efHTML(f){return `<div class="card"><h3>Efeitos e modificadores <span class="acc"><button class="pri mini" data-a="efadd">＋ Novo efeito</button></span></h3>

@@ -277,3 +277,19 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .ctaut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;padding:4px 0}
 .ctaut :is(input,select){width:100%;min-width:0}
 .ctaut>span{justify-self:end}
+
+/* aba Biografia */
+.bio-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);grid-template-areas:"foto bio" "tracos bio";grid-template-rows:auto 1fr;gap:14px;align-items:start}
+.bio-foto{grid-area:foto;min-width:0}.bio-p{grid-area:bio;min-width:0}.bio-tracos{grid-area:tracos;min-width:0}
+.bio-nav{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.bio-nav button{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px}
+.bio-nav button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.bio-nav small{color:var(--ac);font-weight:700}
+.bio-p h3{margin:14px 0 10px}
+.bio-campos{display:grid;gap:14px}.bio-campos.curtos{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.bio-f{display:flex;flex-direction:column;gap:5px;font:600 14px var(--fd);color:var(--ink);justify-content:flex-end}
+.bio-f input,.bio-f textarea,.bio-meu input,.bio-meu textarea{width:100%;font:400 15px/1.5 var(--fd);color:var(--ink);padding:8px 10px}
+.bio-p textarea{min-height:84px;resize:vertical;field-sizing:content}
+.bio-meu{margin-bottom:14px}.bio-meu>div{display:flex;gap:6px;margin-bottom:6px}
+@media(max-width:900px){.bio-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"foto" "bio" "tracos"}
+ .bio-nav{display:grid;grid-template-columns:1fr 1fr}}
