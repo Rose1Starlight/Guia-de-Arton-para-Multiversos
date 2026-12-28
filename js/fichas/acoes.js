@@ -114,7 +114,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'mkt':go('mercado');break;
  case 'estorno':if(confirm('Estornar a última compra? Os itens saem do inventário e o valor volta para a bolsa.'))estornar(f);break;
  /* poderes e magias */
- case 'cat':UI.cat=id;UI.mq='';UI.mf={};modal(catHTML());break;
+ case 'cat':UI.cat=id;UI.mq='';UI.mf={};UI.catpg=0;modal(catHTML());break;
+ case 'catpg':{UI.catpg=+id;modal(catHTML());const l=document.querySelector('#modal .mlist');if(l){l.scrollTop=0;l.scrollIntoView({block:'nearest'})}break}
  case 'catadd':{const C=CAT(),src=C[UI.cat=='pod'?'pod':'mag'][+id],lst=UI.cat=='pod'?f.pod:f.mag;if(lst.some(p=>p.n==src.n))break;lst.push({...JSON.parse(JSON.stringify(src)),id:uid()});save();const sc=document.querySelector('#modal .mlist')?.scrollTop||0;renderFichas();modal(catHTML());document.querySelector('#modal .mlist').scrollTop=sc;toast(src.n+' adicionado');break}
  case 'pnew':novoPModal(id);break;
  case 'psave':{const n=$v('n-n').trim();if(!n)break;const b={id:uid(),n,c:Math.max(0,Math.round(num($v('n-c')))),e:$v('n-e'),d:$v('n-d'),f:'Personalizado',gc:lerGC()||[]};{const o=$v('n-or').trim().slice(0,60);if(o)b.or=o}
@@ -146,7 +147,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if(!f)return;
  if(el.id=='skf'){UI.sk=el.value;skFilter();return}
  if(el.id=='q-rd'){UI.rdOn=el.checked;return}
- if(d.mf!==undefined){UI.mf[d.mf]=el.type=='checkbox'?el.checked:el.value===''?'':(d.mf=='c'?+el.value:el.value);if(d.mf=='t'&&UI.cat=='pod')UI.mf.s='';const sc=0;modal(catHTML());return}
+ if(d.mf!==undefined){UI.catpg=0;UI.mf[d.mf]=el.type=='checkbox'?el.checked:el.value===''?'':(d.mf=='c'?+el.value:el.value);if(d.mf=='t'&&UI.cat=='pod')UI.mf.s='';const sc=0;modal(catHTML());return}
  if(d.a2=='divsel'){const tk=divToks(f),i=+d.id,X=UI.divX||(UI.divX={});let v=el.value;if(v=='__outra'){v=(prompt('Nome da divindade:')||'').trim();if(!v){renderFichas();return}}
   if(i<tk.length){if(v)tk[i]=v;else tk.splice(i,1)}else if(v){tk.push(v);if(X[f.id])X[f.id]--}
   f.div=[...new Set(tk)].join(', ');save();renderFichas();return}
@@ -162,7 +163,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,f=cur();if
  refresh()});
 document.addEventListener('input',e=>{const el=e.target,d=el.dataset;
  if(el.id=='skq'){UI.q=el.value;skFilter();return}
- if(el.id=='mq'){UI.mq=el.value;const t=document.createElement('div');t.innerHTML=catHTML();const m=$('modal');m.querySelector('.mlist').replaceWith(t.querySelector('.mlist'));m.querySelector('h2 .badge').replaceWith(t.querySelector('h2 .badge'));return}
+ if(el.id=='mq'){UI.mq=el.value;UI.catpg=0;const t=document.createElement('div');t.innerHTML=catHTML();const m=$('modal');m.querySelector('.mlist').replaceWith(t.querySelector('.mlist'));m.querySelector('h2 .badge').replaceWith(t.querySelector('h2 .badge'));return}
  if(el.id=='s-q'||el.id=='s-pct'){const f=cur();const it=f&&f.inv.find(i=>$('modal').querySelector('[data-a=isellok]')?.dataset.id==i.id);if(it)sellPrev(it);return}
  if(d.live&&d.p){const f=cur();if(f){setp(f,d.p,el.value);save();if(d.p=='nome'){fbarRender()}}}
  else if(d.p&&el.type=='number'&&el.closest('#fx')){const f=cur();if(f&&!d.r){setp(f,d.p,d.ty=='int'?Math.max(0,Math.round(num(el.value))):num(el.value));save();refresh()}}   // números ao vivo

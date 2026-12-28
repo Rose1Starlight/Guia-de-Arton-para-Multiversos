@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="css/base.css?v=8dd1ae01">
 <link rel="stylesheet" href="css/navegacao-carrinho.css?v=87d5e8c8">
 <link rel="stylesheet" href="css/fichas.css?v=3ca5f00f">
-<link rel="stylesheet" href="css/modal.css?v=47fffc1c">
+<link rel="stylesheet" href="css/modal.css?v=52ad363c">
 <link rel="stylesheet" href="css/calc.css?v=df9d6547">
 <link rel="stylesheet" href="css/macros.css?v=db163d53"><link rel="stylesheet" href="css/rolmod.css?v=49c3368d"><link rel="stylesheet" href="css/magia-janela.css?v=83bdd395"><link rel="stylesheet" href="css/poder-dano.css?v=16476e3c">
 <link rel="stylesheet" href="css/contadores.css?v=110e537b">
@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="css/distincoes.css?v=ab88c78f"><link rel="stylesheet" href="css/economia.css?v=8deee9e2"><link rel="stylesheet" href="css/rubi.css?v=aa68b0b4"><link rel="stylesheet" href="css/valkaria.css?v=acd05577"><link rel="stylesheet" href="css/guerra.css?v=fb923484"><link rel="stylesheet" href="css/vectora.css?v=1c5a8855"><link rel="stylesheet" href="css/ameacas-aba.css?v=bc17cf62"><link rel="stylesheet" href="css/vtt-tokens.css?v=09ae1676"><link rel="stylesheet" href="css/vtt-ameaca.css?v=5203a33b"><link rel="stylesheet" href="css/ameacas-criador.css?v=d8f18e7c"><link rel="stylesheet" href="css/inicio.css?v=aa1ac19c">
 <link rel="stylesheet" href="css/vtt-busca.css?v=3881259d"><link rel="stylesheet" href="css/vtt-pausa.css?v=d6f464c5"><link rel="stylesheet" href="css/vtt-tema.css?v=33c6596e">
 <link rel="stylesheet" href="css/vtt-mobile.css?v=16ee796e"><link rel="stylesheet" href="css/sync-contas.css?v=c684eaf7"><link rel="stylesheet" href="css/ficha-codigo.css?v=4b35509b"><link rel="stylesheet" href="css/vtt-espectador.css?v=127f4f52"><link rel="stylesheet" href="css/missoes.css?v=1ba719ea"><link rel="stylesheet" href="css/vtt-foundry.css?v=825b8452"><link rel="stylesheet" href="css/fichas-campanha.css?v=dd70b696">
+<link rel="stylesheet" href="css/topo.css?v=a636151e">
 </head><body data-view="inicio">
 <header class="wrap"><div class="hl"><div class="marca"><button class="selo" data-ir="inicio" title="Ir para o Início" aria-label="Ir para o Início"><img src="img/pena.png" alt=""></button><div><div class="eyebrow">Tormenta20 // guia, mercado &amp; fichas</div><h1>Guia de Arton <span class="h1sub">para Multiversos</span></h1><div class="mut" id="cont"></div></div></div><div class="hbtn"><button id="vista" title="Alternar visualização">☰ Compacto</button><button id="vttb" title="Mesa tática (mapa, tokens e réguas)">🗺️ VTT</button><button id="jkb" title="Jukebox da mesa (música, ambiência e efeitos)">🎵 Jukebox</button><button id="temas" title="Escolher tema">🎨 Temas</button><button id="tema" title="Alternar escuro/claro">◐ Modo</button></div></div>
 <nav class="nav" id="nav" aria-label="Seções"><button data-nav="inicio" aria-pressed="true">🏠 Início</button><button data-nav="mercado" aria-pressed="false">🛒 Mercado</button><button data-nav="compendio" aria-pressed="false">📚 Compêndio</button><button data-nav="ameacas" aria-pressed="false">🐉 Ameaças</button><button data-nav="regras" aria-pressed="false">⚖️ Regras</button><button data-nav="deuses" aria-pressed="false">🌟 Deuses Menores</button><button data-nav="fichas" aria-pressed="false">📜 Fichas</button><button data-nav="campanhas" aria-pressed="false">🏰 Campanhas</button><button data-nav="calendario" aria-pressed="false">🗓️ Calendário</button></nav></header>
@@ -107,10 +108,10 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <!-- aplicação (a ordem importa) -->
 <script src="js/mercado.js?v=6763cbb6"></script>
 <script src="js/fichas/base.js?v=1f8e789b"></script>
-<script src="js/fichas/render.js?v=3e407ed8"></script>
+<script src="js/fichas/render.js?v=27c8649b"></script>
 <script src="js/fichas/auto.js?v=a949306d"></script>
 <script src="js/fichas/foundry.js?v=b68eaeef"></script>
-<script src="js/fichas/acoes.js?v=e36eb22f"></script>
+<script src="js/fichas/acoes.js?v=4911c533"></script>
 <script src="js/fichas/escolhas.js?v=ceb4227b"></script>
 <script src="js/fichas/retrato.js?v=4b074ebf"></script>
 <script src="js/fichas/calc.js?v=f6733218"></script>
@@ -174,4 +175,5 @@ try{Object.keys(localStorage).forEach(k=>{const v=localStorage.getItem(k),n=v.re
 <script>if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(e){console.warn("[pwa]",e)})})}</script>
 <div id="toast" role="status"></div><script src="js/auto-turno-reacao.js?v=169ff66f"></script><script src="js/passar-cena.js?v=4c425969"></script><script src="js/calendario.js?v=a9aebb6a"></script>
 <script src="js/flutuantes.js?v=8eff2015"></script>
+<script src="js/topo.js?v=6d3fb880"></script>
 </body></html>

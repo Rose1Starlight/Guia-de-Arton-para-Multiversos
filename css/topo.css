@@ -1,0 +1,44 @@
+/* topo organizado: título + 🎨, e uma única barra de seções */
+header.wrap .tp-fora{display:none!important}
+header.wrap .hl{flex-wrap:nowrap;align-items:center}
+header.wrap .hbtn{flex:none;margin:0 0 0 auto;width:auto}
+html body header.wrap .nav{display:flex;flex-wrap:nowrap;overflow:visible;margin:14px 0 0;padding:0;gap:6px}
+.nav .tp-ic{margin-right:6px}
+.tp-caixa{position:relative;margin-left:auto;display:flex}
+.tp-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0008}
+.tp-menu[hidden],.tp-sub[hidden]{display:none}
+.tp-menu button{text-align:left}
+.tp-menu .tp-ic,.tp-apar .tp-ic{display:inline-block;width:26px}
+.tp-sub{display:flex;gap:6px;margin-bottom:10px}
+.tp-sub button[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.tp-apar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.tp-lic{margin-bottom:10px}
+@media (max-width:640px){
+ .tp-mesa .tp-tx{font-size:9px}
+ header.wrap{padding-top:14px}
+ header.wrap .marca .eyebrow,header.wrap .marca #cont{display:none}
+ header.wrap .hbtn #temas{font-size:0;width:42px;height:42px;padding:0}
+ header.wrap .hbtn #temas::before{content:"🎨";font-size:19px}
+ html body header.wrap .nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:10px}
+ html body header.wrap .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-width:0;height:50px;padding:4px 0;letter-spacing:0;text-transform:none}
+ .nav .tp-ic{margin:0;font-size:18px}
+ .nav .tp-tx{font-size:9.5px;white-space:nowrap}
+ .tp-caixa{margin:0}
+ .tp-sub button{flex:1;padding:8px 2px;font-size:12px}
+}
+header.wrap .hbtn>button:not(#temas){display:none!important}
+html body .tp-sub.wrap{margin-top:10px;margin-bottom:10px;padding-top:0;padding-bottom:0}
+@media (max-width:640px){
+ html body header.wrap .nav .tp-menu button{flex-direction:row;justify-content:flex-start;gap:8px;height:40px;padding:0 10px}
+ html body header.wrap .nav .tp-menu .tp-tx{font-size:13px}
+ html body .tp-sub.wrap button{height:38px;min-height:0;flex:1 1 0}
+ header.wrap .marca h1{font-size:26px}
+}
+
+/* ficha: grupos de abas */
+#v-fichas .tp-fora{display:none!important}
+.tp-grupos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 6px}
+.tp-grupos button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:7px 2px;font-size:12px}
+.tp-grupos .tp-ic{font-size:18px}
+.tp-grupos button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--card))}
+@media (max-width:640px){html body #v-fichas .ftabs{display:flex;flex-wrap:wrap;overflow:visible}html body #v-fichas .ftabs button{flex:1 1 auto}}

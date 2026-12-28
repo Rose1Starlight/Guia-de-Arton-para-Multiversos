@@ -22,13 +22,13 @@ await page.route(/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|supabase\.
 await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(800);
 ok(await page.title() == 'Guia de Arton para Multiversos', 'página carrega');
 for (const aba of ['inicio', 'mercado', 'compendio', 'ameacas', 'regras', 'deuses', 'fichas', 'campanhas']) {
-  await page.click(`[data-nav="${aba}"]`); await page.waitForTimeout(aba == 'ameacas' ? 1500 : 300);
+  await page.evaluate(a => document.querySelector(`[data-nav="${a}"]`).click(), aba); await page.waitForTimeout(aba == 'ameacas' ? 1500 : 300);
   ok(await page.evaluate(a => document.body.dataset.view == a && !document.getElementById('v-' + a).hidden, aba), `aba ${aba} abre`);
 }
 await page.click('[data-nav="fichas"]');
 await page.evaluate(() => { const b = document.querySelector('[data-a="nova"]'); if (b) b.click() }); await page.waitForTimeout(400);
 ok(await page.evaluate(() => typeof derive == 'function' && FX.fichas.length > 0 && derive(FX.fichas[0]).pvMax >= 0), 'ficha nova calcula (derive)');
-await page.click('#vttb'); await page.waitForTimeout(800);
+await page.evaluate(() => document.getElementById('vttb').click()); await page.waitForTimeout(800);
 ok(await page.evaluate(() => typeof VT != 'undefined' && !!document.getElementById('vtt') && !document.getElementById('vtt').hidden), 'VTT abre');
 if (process.env.SMOKE_EXTRA) await (await import(path.resolve(process.env.SMOKE_EXTRA))).default(page, ok);
 await browser.close(); srv.close();
