@@ -7,7 +7,7 @@ const der=f=>{try{return derive(f)}catch(e){return {atr:{}}}};
 const nvClasse=(f,n)=>(f.classes||[]).filter(c=>norm(c.n||'').includes(n)).reduce((a,c)=>a+(+c.niv||0),0);
 function coloca(f,t,c){
  if(c.k=='corin')corin(f,c);if(c.k=='amigo'&&c.am)amigo(f,c);
- vtNovo({nome:c.n,img:c.img||'',invk:f.id+':'+c.k,pv:c.pv,pvm:c.pv,def:c.def||0,desl:c.desl||9,tam:c.tam||1,x:t.x+(t.tam||1),y:t.y,owner:t.owner});
+ vtNovo({nome:c.n,img:c.img||'',invk:f.id+':'+c.k,...(c.pv?{pv:c.pv,pvm:c.pv}:{}),def:c.def||0,desl:c.desl??9,tam:c.tam||1,x:t.x+(t.tam||1),y:t.y,owner:t.owner});
  if(c.nota&&window.VX&&VX.chat)VX.chat('🐾 '+c.n,c.nota)}
 /* mantém o nome e a imagem escolhidos quando a criatura é recalculada ou conjurada de novo */
 function guarda(f,c){f.invoc=f.invoc||[];c.k=c.k||'x'+Date.now().toString(36);const i=f.invoc.findIndex(x=>x.k==c.k);
@@ -63,12 +63,28 @@ function formAmigo(f,w){const c=(f.invoc||[]).find(x=>x.k=='amigo')||{},m=c.am||
  <div class="vxrow">Ajuste de atributos (Condicionamento etc.): ${['for','des','con','sab','car'].map(k=>`<label>${k} <input data-aj="${k}" type="number" value="${(m.aj||{})[k]||0}" style="width:44px"></label>`).join('')}</div>
  <textarea id="amo" rows="3" style="width:100%" placeholder="Magia Inata, manobra, sopro, equipamento, aparência…">${h(m.obs)}</textarea>
  <div class="vxrow"><button type="button" class="pri" data-iv="salvaam">Guardar melhor amigo</button></div>`}
+/* outros poderes e magias (tabela em invocacoes-poderes.js) */
+const meus=f=>(window.INV_EXTRA||[]).flatMap(e=>{const p=((e.magia?f.mag:f.pod)||[]).find(p=>e.re.test(p.n||''));return p?[{e,p}]:[]});
+function dados(f){const D=der(f),A=D.atr||{};return {def:+(D.def&&D.def.tot!=null?D.def.tot:D.def)||0,car:+A.car||0,sab:+A.sab||0}}
+const campos=(f,{e,p})=>e.campos?e.campos(f,p,dados(f)):[];
+function criarExtra(f,t,{e,p},op,pronto){
+ const x={f,p,op,ap:[],der:dados(f)};
+ const fim=()=>{const n=Math.max(1,t.tam||1);
+  e.criar(x).forEach((c,i)=>{c.k=p.n+':'+(c.k||i);c.tam=c.tam||1;c.src=p.n;c.op=op;guarda(f,c);coloca(f,{...t,x:t.x+(i%4)*c.tam,y:t.y+Math.floor(i/4)*c.tam},c)});pronto()};
+ if(!e.magia){const pm=e.pm?e.pm(x):0;if(pm&&gastarPM(f,pm)===false)return;if(pm&&typeof renderFichas=='function')renderFichas();return fim()}
+ if(typeof MJ!='undefined')MJ.M=null;
+ const r=typeof RMOD!='undefined'?RMOD:null,on=r&&r.on;if(r)r.on=true;
+ mjLancar(f,p,()=>{x.ap=(p.ap||[]).map((a,i)=>({a,q:Math.round(+((MJ.M&&MJ.M.ap||{})[i])||0)})).filter(u=>u.q>0);fim()});
+ if(r)r.on=on}
+function htmlExtra(f){return meus(f).map((m,j)=>{const {e,p}=m;
+ return `<details class="vxdet" data-ex="${j}"><summary>${e.magia?'✨':'💠'} ${h(p.n)}</summary>${campos(f,m).map(([k,r,L])=>`<div class="vxrow"><label style="flex:1">${h(r)} ${L?`<select data-op="${k}">${L.map(o=>`<option>${h(o)}</option>`).join('')}</select>`:`<input data-op="${k}">`}</label></div>`).join('')}<div class="vxrow"><button type="button" class="pri" data-iv="extra" data-i="${j}">${e.magia?'Conjurar (PM e aprimoramentos)':e.pm?'Invocar (gasta PM)':'Colocar na cena'}</button></div></details>`}).join('')}
 function abre(){
  const t=VT.tokens.find(x=>x.id==VT.sel),f=t&&vtFicha(t);
  if(!f||!vtFichaEd(f)){toast('Selecione um token ligado a uma ficha sua (o do invocador).');return}
  const w=VX.janela('vxw-inv','🐾 Invocações — '+h(f.nome||t.nome),'',360),mag=achaMonstro(f);
  const desenha=()=>{w.querySelector('.vxb').innerHTML=
   (mag?'<div class="vxrow"><button type="button" class="pri" data-iv="conj">✨ Conjurar Monstro (escolher aprimoramentos e gastar PM)</button></div>':'<small class="mut">A magia Conjurar Monstro não está nesta ficha.</small>')+
+  htmlExtra(f)+
   ((f.invoc||[]).map((c,i)=>`<div class="vxrow" title="${h(c.nota)}">${c.img?`<img src="${h(c.img)}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`:'🐾'}<input data-nm="${i}" value="${h(c.n)}" aria-label="Nome" style="flex:1;min-width:0"><label title="Trocar imagem" style="cursor:pointer">🖼️<input type="file" accept="image/*" data-img="${i}" hidden></label><button type="button" data-iv="pôr" data-i="${i}">➕</button><button type="button" data-iv="del" data-i="${i}">✕</button></div>`).join('')||'<small class="mut">Nada guardado ainda.</small>')+
   `<details class="vxdet"><summary>🤖 Corin (usa Des e Int da ficha)</summary><div class="vxrow"><label>Nível <input id="ivn" type="number" min="1" max="20" value="${nvClasse(f,'piloto')||1}" style="width:54px"></label><select id="ivt"><option value="2">Grande</option><option value="3">Enorme</option></select><button type="button" data-iv="corin">Guardar</button></div></details>
   <div class="vxrow"><button type="button" data-iv="amigo">🐕 Montar / editar melhor amigo</button></div>
@@ -81,7 +97,11 @@ function abre(){
    if(!r)return toast('Não consegui ler essa imagem.');c.img=r.d;save();atualizaTokens(f,c);desenha()}};
  w.onclick=e=>{const b=e.target.closest('[data-iv]');if(!b)return;const a=b.dataset.iv,i=+b.dataset.i,v=id=>w.querySelector(id).value,n=id=>Math.round(+v(id)||0);
   if(a=='conj')return conjura(f,t,mag);
-  if(a=='pôr'){const c=f.invoc[i];if(c.k!='conj')return coloca(f,t,c);
+  if(a=='extra'){const op={};b.closest('[data-ex]').querySelectorAll('[data-op]').forEach(el=>op[el.dataset.op]=el.value.trim());return criarExtra(f,t,meus(f)[i],op,desenha)}
+  if(a=='pôr'){const c=f.invoc[i];
+   /* criatura já guardada: repete o poder com as mesmas escolhas, recriando o grupo todo (cobra o custo de novo) */
+   if(c.src){const m=meus(f).find(m=>m.p.n==c.src);if(!m)return toast(c.src+' não está mais nesta ficha.');
+    if(!m.e.magia&&!m.e.pm)return coloca(f,t,c);return criarExtra(f,t,m,c.op,desenha)}if(c.k!='conj')return coloca(f,t,c);
    return mag?conjura(f,t,mag):toast('A magia Conjurar Monstro não está mais nesta ficha.')}
   if(a=='del'){f.invoc.splice(i,1);save()}
   if(a=='corin'){const c={k:'corin',n:'Corin',nv:Math.min(20,Math.max(1,n('#ivn'))),tam:n('#ivt')};corin(f,c);guarda(f,c)}

@@ -2,6 +2,10 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## 🐾 Mais invocações (`js/invocacoes-poderes.js`)
+- A janela 🐾 lista os poderes e magias de invocação da ficha, cada um com suas opções (tipo de parceiro, montaria, familiar, elemento, tamanho, PM extra).
+- Magias abrem a janela de magia (PM e aprimoramentos); poderes descontam o PM. Fica de fora: Domar Criatura (controla uma criatura que já está na cena).
+
 ## 🆕 Ajustes recentes
 - **🩸 Automação de combate (`js/auto-combate.js`):** o dano em área desconta a RD (há uma caixa para desligar) e o fogo contínuo também; **Sangrando** testa Constituição CD 15 no início do turno; personagem que cai a 0 PV fica inconsciente e sangrando, qualquer cura estabiliza e o limite de morte é avisado; botão direito traz **Apagar o fogo** e **Estabilizar**; **munição** é gasta a cada ataque (equipe a que quer usar; desligar: `armMunicao.liga(false)`); **manobras** vencidas aplicam a condição; mais 18 poderes com efeito automático. Teste: `SMOKE_EXTRA=tests/combate.mjs node tests/smoke.mjs`.
 - **📜 Várias origens e complicações:** botão **＋ Origem** na ficha (substitui o ajuste da 2ª origem) e **＋ Outra complicação** na aba ⚖️ Regras da ficha, cada uma com sua superação. Fichas antigas são convertidas sozinhas.
