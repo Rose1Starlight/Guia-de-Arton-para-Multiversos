@@ -218,7 +218,8 @@ function cfgHTML(f){const A=f.aj,ck=(p,l,r)=>`<label><input type="checkbox" data
  return `<div class="card"><h3>Ajustes da ficha</h3><div class="cfg">${ck('aj.showR','Mostrar atributo racial',1)}${ck('aj.auto','Habilidades automáticas de raça e classe')}${ck('aj.efauto','Efeitos automáticos nos poderes (bônus numéricos simples do catálogo)')}${ck('aj.showT','Mostrar bônus temporário de atributo',1)}${ck('aj.platina','Mostrar platina (TP)',1)}${ck('aj.meioDef','Somar meio nível à Defesa (defesa progressiva)')}${ck('aj.multEsc','Permitir equipar mais de um escudo (soma Defesa e penalidade de cada um)')}${ck('aj.manual','PV/PM máximos manuais',1)}</div>
  <div class="gh">PV / PM automáticos</div><div class="cfg">${fld('PV extra por nível',nn('aj.pvNivel',A.pvNivel))}${fld('PM extra por nível',nn('aj.pmNivel',A.pmNivel))}${fld('PV extra total',nn('aj.pvBonus',A.pvBonus))}${fld('PM extra total',nn('aj.pmBonus',A.pmBonus))}${fld('Carga base',nn('aj.cargaBase',A.cargaBase))}</div>
  
- <div class="gh">Abas</div><div class="row"><button data-abas="reset">↺ Voltar à ordem padrão</button></div>
+ <div class="gh">🎨 Tema desta ficha</div>${typeof temaFichaHTML=='function'?temaFichaHTML(f):''}
+  <div class="gh">Abas</div><div class="row"><button data-abas="reset">↺ Voltar à ordem padrão</button></div>
  <div class="gh">Dados</div><div class="row"><button data-a="exp">⇩ Exportar esta ficha</button><button data-a="imp" title="Ficha do site ou do Foundry VTT (.json)">⇪ Importar (site ou Foundry)</button></div><div class="row"><button data-fc="gerar" title="Gera um código de 6 caracteres (vale 15 min) para outra pessoa importar uma cópia">🔢 Gerar código</button><button data-fc="importar">🔢 Importar por código</button></div></div>`}
 
 /* ---------- atualização leve (sem recriar inputs → foco e Tab preservados) ---------- */

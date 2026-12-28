@@ -109,8 +109,30 @@ const animLigada=()=>{const a=animEscolha();return a=='on'||(a!='off'&&!reduzMov
 const SKIN_ANTIGO={tenebra:'carmesim'};
 const skinAtual=()=>{let k=lerLS('arton_skin','neon');if(SKIN_ANTIGO[k]){k=SKIN_ANTIGO[k];gravaLS('arton_skin',k)}return SKINS.some(s=>s[0]==k)?k:'neon'};
 
+/* ----- tema por ficha (f.tema; vazio = tema geral) -----
+   Vale enquanto a ficha está aberta, na janela de ficha do VTT, ou num VTT em que o token dela está. */
+const temaValido=f=>f&&SKINS.some(s=>s[0]==f.tema)?f.tema:'';
+function temaDaVez(){
+  try{
+    if(typeof VT!='undefined'&&VT.open){
+      const jan=$('v-fichas').closest('.vtfwb');
+      if(jan&&!jan.parentElement.classList.contains('min'))return temaValido(cur());
+      /* só os meus tokens: o mestre clicar na ficha de um jogador não troca o tema dele */
+      const meu=t=>!VT.cid||(!!vtMe()&&t.owner==vtMe()),tema=t=>t&&meu(t)?temaValido(vtFicha(t)):'';
+      const foco=VT.tokens.find(t=>t.id==(VT.sel||VT.mf));
+      if(foco&&meu(foco)&&vtFicha(foco))return tema(foco);
+      const l=[...new Set(vtToks().map(tema).filter(Boolean))];
+      return l.length==1?l[0]:'';
+    }
+    return view=='fichas'?temaValido(cur()):'';
+  }catch(e){return ''}   /* durante o carregamento, antes das fichas/VTT existirem */
+}
+const skinEfetivo=()=>temaDaVez()||skinAtual();
+function temaFichaHTML(f){
+  return `<select data-temaficha="${f.id}" aria-label="Tema desta ficha" style="width:100%"><option value="">Usar o tema geral do site</option>${SKINS.map(([k,n])=>`<option value="${k}"${f.tema==k?' selected':''}>${n}</option>`).join('')}</select>`}
+
 function aplicaTema(){
- const r=document.documentElement;r.dataset.skin=skinAtual();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';if(animEscolha()=='on')r.dataset.animx='1';else r.removeAttribute('data-animx');r.dataset.fxc=lerLS('arton_fxc','on')=='off'?'off':'on';
+ const r=document.documentElement;r.dataset.skin=skinEfetivo();r.dataset.theme=modoEfetivo();r.dataset.anim=animLigada()?'on':'off';if(animEscolha()=='on')r.dataset.animx='1';else r.removeAttribute('data-animx');r.dataset.fxc=lerLS('arton_fxc','on')=='off'?'off':'on';
  const mt=document.querySelector('meta[name=theme-color]');
  if(mt)mt.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07070f'}
 
@@ -120,7 +142,8 @@ function temasModal(){
  const ef=modoEfetivo(),pref=modoPref(),sk=skinAtual();
  const btnSkin=([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}" title="${d}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`;
  modal(`<div class="tm-wrap"><div class="topo"><h2>🎨 Temas</h2><button data-fechar>✕</button></div>
- <div class="mut2">Modo</div>
+ ${(()=>{let f=null;try{f=(view=='fichas'||(typeof VT!='undefined'&&VT.open))&&cur()}catch(e){}return f?`<div class="mut2">📜 Tema só de ${esc(f.nome||'esta ficha')}</div>${temaFichaHTML(f)}<p class="dica">Os botões abaixo mudam o tema geral. Uma ficha com tema próprio continua com o dela.</p>`:''})()}
+  <div class="mut2">Modo</div>
  <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
  <div class="mut2" style="margin-top:12px">Animações do fundo</div>
  <div class="modos" role="group" aria-label="Animações">${[['on','✨ Ligadas'],['off','⏸️ Desligadas']].map(([v,l])=>`<button data-tm="anim" data-v="${v}" aria-pressed="${(animLigada()?'on':'off')==v}">${l}</button>`).join('')}</div>
@@ -151,6 +174,10 @@ document.addEventListener('click',e=>{
  if(b.dataset.tm=='d3do')gravaLS('arton_d3d_o',b.dataset.v);
  aplicaTema();temasModal()});
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-tmsel=d3dm]');if(!s)return;gravaLS('arton_d3d_m',s.value);if(window.D3D)D3D.testar()});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-temaficha]');if(!s)return;
+  const f=FX.fichas.find(x=>x.id==s.dataset.temaficha);if(!f)return;f.tema=s.value;save();aplicaTema()});
+/* acompanha troca de ficha, de tela, de token e de mesa */
+setInterval(()=>{if(document.documentElement.dataset.skin!=skinEfetivo())aplicaTema()},300);
 $('temas').onclick=temasModal;
 $('tema').onclick=()=>{gravaLS('arton_mode',modoEfetivo()=='dark'?'light':'dark');aplicaTema()};
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(modoPref()=='auto')aplicaTema()});

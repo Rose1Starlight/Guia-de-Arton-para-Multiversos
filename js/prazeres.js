@@ -9,6 +9,14 @@
 const PZK='arton_prazeres_v1',PZ_URL_PADRAO='prazeres/prazeres-de-arton.js';
 let PZ=(()=>{try{return Object.assign({on:false,url:PZ_URL_PADRAO},JSON.parse(localStorage.getItem(PZK)||'null')||{})}catch(e){return {on:false,url:PZ_URL_PADRAO}}})();
 const pzSave=()=>{try{localStorage.setItem(PZK,JSON.stringify(PZ))}catch(e){}};
+/* senha para ativar (ignora maiúsculas e espaços sobrando). Guardada só como código (FNV-1a) para não ficar escrita no arquivo */
+const PZ_SENHA_H=2581338216;
+const pzHash=t=>{let h=0x811c9dc5;for(const c of String(t).trim().replace(/\s+/g,' ').toLowerCase())h=Math.imul(h^c.codePointAt(0),0x01000193)>>>0;return h};
+function pzSenha(){
+ const v=prompt('Digite a senha para ativar o Prazeres de Arton:');
+ if(v===null)return false;
+ if(pzHash(v)!=PZ_SENHA_H){toast('🔒 Senha incorreta');return false}
+ PZ.okSenha=true;pzSave();return true}
 /* estado: off | carregando | ok | erro */
 const PZS={estado:'off',msg:'',add:[],info:null,undo:[]};
 const PZ_CATS=['rac','pod','mag','cls','ori'];
@@ -97,11 +105,12 @@ function pzCardHTML(){
   <div class="row"><input type="text" id="pz-url" value="${esc(PZ.url)}" spellcheck="false" aria-label="Endereço do arquivo de Prazeres de Arton"><button class="mini" data-pz="url">Salvar e recarregar</button><button class="mini" data-pz="padrao">Padrão</button></div>
   </details></div>`}
 
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.pz=='tog'){if(el.checked){if(!PZ.ok18&&!confirm('Prazeres de Arton é conteúdo adulto (proibido para menores de 18 anos). Confirma que você tem 18 anos ou mais e que sua mesa concorda em usar este conteúdo?')){el.checked=false;return}PZ.ok18=true;pzSave();pzLigar()}else pzDesligar()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.pz=='tog'){if(el.checked){if(!pzSenha()){el.checked=false;return}if(!PZ.ok18&&!confirm('Prazeres de Arton é conteúdo adulto (proibido para menores de 18 anos). Confirma que você tem 18 anos ou mais e que sua mesa concorda em usar este conteúdo?')){el.checked=false;return}PZ.ok18=true;pzSave();pzLigar()}else pzDesligar()}});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-pz]');if(!el||el.tagName=='INPUT')return;
  const a=el.dataset.pz;
  if(a=='url'){const v=($('pz-url').value||'').trim();PZ.url=v||PZ_URL_PADRAO;pzSave();if(PZ.on)pzLigar();else{pzRefresh();toast('Endereço salvo')}}
  if(a=='padrao'){PZ.url=PZ_URL_PADRAO;pzSave();if(PZ.on)pzLigar();else pzRefresh()}});
 
-/* ligado na última visita: carrega de novo ao abrir */
+/* ligado na última visita: carrega de novo ao abrir. Quem já usava antes de existir a senha não precisa digitar */
+if(!PZ.okSenha&&(PZ.on||PZ.ok18)){PZ.okSenha=true;pzSave()}
 if(PZ.on)pzLigar();

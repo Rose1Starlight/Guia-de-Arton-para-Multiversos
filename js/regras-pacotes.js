@@ -23,7 +23,7 @@
   const m=on?[!!on.px_mitos,!!on.px_mitosa]:[!!MT.on,!!MT.antigo];
   if(m[0]!=mtPedido[0]||m[1]!=mtPedido[1]){
    const a=MT.on,b=MT.antigo;MT.on=m[0];MT.antigo=m[1];mtLigar();MT.on=a;MT.antigo=b;mtSave()}
-  const pz=!menor&&(on?!!(on.px_prazeres&&PZ.ok18):!!PZ.on);
+  const pz=!menor&&(on?!!(on.px_prazeres&&PZ.ok18&&PZ.okSenha):!!PZ.on);
   if(pz!=(PZS.estado!='off')){const a=PZ.on;pz?pzLigar():pzDesligar();PZ.on=a;pzSave()}
   if(temSX()){
    const sx=!menor&&!!SX.on&&(!on||!!on.px_secretos);
@@ -41,9 +41,9 @@
   if(gm)return `<div class="gh">Pacotes opcionais</div>${LISTA.filter(visivel).map(([id,n,d])=>`<div class="rxi"><label class="rxr"><input type="checkbox" data-rcp="${id}" ${on[id]?'checked':''}> <b>${n}</b></label><p class="dica">${d}</p></div>`).join('')}`;
   const l=LISTA.filter(x=>visivel(x)&&on[x[0]]);
   if(!l.length)return '';
-  return `<ul class="ap">${l.map(x=>`<li><b>${x[1]}</b> — ${x[2]}</li>`).join('')}</ul>${on.px_prazeres&&!PZ.ok18?'<button class="mini" data-rcp18>Tenho 18+ e aceito usar Prazeres de Arton</button>':''}${on.px_secretos&&temSX()&&!SX.on?'<p class="dica">Para usar o Prazeres Secretos, ative-o também na aba ⚖️ Regras.</p>':''}`};
+  return `<ul class="ap">${l.map(x=>`<li><b>${x[1]}</b> — ${x[2]}</li>`).join('')}</ul>${on.px_prazeres&&!(PZ.ok18&&PZ.okSenha)?'<button class="mini" data-rcp18>Tenho 18+ e aceito usar Prazeres de Arton</button>':''}${on.px_secretos&&temSX()&&!SX.on?'<p class="dica">Para usar o Prazeres Secretos, ative-o também na aba ⚖️ Regras.</p>':''}`};
 
- const conf18=()=>PZ.ok18||(confirm('Conteúdo adulto (proibido para menores de 18 anos). Confirma que você tem 18 anos ou mais e que a mesa concorda?')&&(PZ.ok18=true,pzSave(),true));
+ const conf18=()=>(PZ.okSenha||pzSenha())&&(PZ.ok18||confirm('Conteúdo adulto (proibido para menores de 18 anos). Confirma que você tem 18 anos ou mais e que a mesa concorda?')&&(PZ.ok18=true,pzSave(),true));
  document.addEventListener('change',async e=>{const el=e.target,id=el.dataset&&el.dataset.rcp;if(!id)return;
   let liga=el.checked;
   if(liga&&id=='px_prazeres')liga=!!conf18();

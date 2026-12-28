@@ -272,7 +272,7 @@ window.VNQ_GRAFO=function(){
    const n=nos.get(k)||{id:k,k,rid:r.id,nome:d.n||'?',img:'',cor:corDe(d),org:d.tipo=='o',raio:19,pasta:pastaDe(k),rk:''};
    n.img=n.img||imgOk(d.img);n.raio=Math.max(n.raio,19+w*13);if((d.sts||[]).includes('mo'))n.morto=1;
    if(!todos){n.rk='· '+rotuloRk(d);n.rid=r.id}else if(r.d.de==dono)n.rid=r.id;
-   nos.set(k,n);E.push({a:'pc:'+d.de,b:k,w,neg:d.neg,cor:corDe(d)})});
+   nos.set(k,n);if(!L.some(x=>x.d.solto&&chave(x.d)==k))E.push({a:'pc:'+d.de,b:k,w,neg:d.neg,cor:corDe(d)})});
   grafo.dados([...nos.values()],E,{abre:n=>{if(n.pc){if(donos().some(f=>f.id==n.pc)){dono=ui.dono=n.pc;todos=false;salvaUi();agenda()}}else abre(n.rid)},move:(n,p)=>{move(n.k,p);toast(n.nome+' → '+p)}});
   grafo.espaco(+ui.esp||1.6);grafo.busca(fil)}
 
@@ -294,7 +294,8 @@ window.VNQ_GRAFO=function(){
   ${(()=>{if(gm())return '';const t=descGrupo(chave(d));return t&&t!==(d.bio||'').trim()?`<div class="vn-gmd"><b>📜 Descrição do mestre</b><p>${h(t)}</p></div>`:''})()}
   <label>Sobre<textarea name="bio" rows="4" maxlength="2000"${ro}>${h(d.bio)}</textarea></label>
   <fieldset${ro}><legend>Situação</legend>${STS.map(s=>`<label class="vn-ck"><input type="checkbox" name="sts" value="${s[0]}"${d.sts.includes(s[0])?' checked':''}> ${s[1]} ${s[2]}</label>`).join('')}</fieldset>
-  <label class="vn-ck"><input type="checkbox" name="oculto"${r.oculto?' checked':''}${ro}> 🙈 Só eu e o mestre vemos este vínculo</label>
+  <label class="vn-ck"><input type="checkbox" name="solto"${(d.solto??L.some(x=>x.d.solto&&chave(x.d)==chave(d)))?' checked':''}${ro}> ✂️ Sem ligação: não mostrar a cordinha no mapa</label>
+   <label class="vn-ck"><input type="checkbox" name="oculto"${r.oculto?' checked':''}${ro}> 🙈 Só eu e o mestre vemos este vínculo</label>
   <div class="vn-dia"><b>📖 Diário</b>${pd?'<div class="vn-2l"><input data-nota maxlength="200" placeholder="Anotar o que aconteceu…"><button data-a="nota">Registrar</button></div>':''}
    <ul>${d.log.map((e,i)=>`<li><time>${new Date(e.t).toLocaleDateString('pt-BR')}</time> ${h(e.tx)}${pd?` <button data-a="rm" data-i="${i}" aria-label="Apagar anotação">✕</button>`:''}</li>`).join('')||'<li class="mut">Sem registros.</li>'}</ul></div>
   <div class="vn-ac"><button class="pri" data-a="salva"${ro}>Salvar</button><button data-a="volta">Voltar</button>${pd&&L.some(x=>x.id==r.id)?'<button class="vn-pe" data-a="apaga">🗑️ Apagar</button>':''}</div></div>`}
@@ -304,6 +305,7 @@ window.VNQ_GRAFO=function(){
    if(k=='sts'){return}
    if(k=='geral')d.geral=e.checked?1:0;
    else if(k=='oculto')ed.oculto=e.checked;
+   else if(k=='solto')d.solto=e.checked?1:0;
    else if(k=='cat')d.cat=num(e.value,0,CAT.length-1,0);
    else if(k=='neg')d.neg=e.value=='1'?1:0;
    else if(k=='n'||k=='bio'||k=='pasta')d[k]=e.value;
@@ -427,7 +429,7 @@ window.VNQ_GRAFO=function(){
    else if(a=='apaga'){if(confirm('Apagar o vínculo com “'+(ed.d.n||'?')+'”?')){const r0=ed;ed=null;apaga(r0);return}}
    else if(a=='salva'){if(!ed.d.n.trim())return toast('Dê um nome ao vínculo.');
     const i=L.findIndex(x=>x.id==ed.id),r0=ed;
-    if(i>=0){const k=chave(L[i].d);L.forEach(x=>{if(x.id!=r0.id&&chave(x.d)==k&&pode(x)){x.d.n=r0.d.n;x.d.img=r0.d.img;x.d.pasta=r0.d.pasta=(r0.d.pasta||'').trim();if(r0.d.geral){x.d.cat=r0.d.cat;x.d.geral=1}else x.d.geral=0;grava(x)}})}
+    if(i>=0){const k=chave(L[i].d);L.forEach(x=>{if(x.id!=r0.id&&chave(x.d)==k&&pode(x)){x.d.n=r0.d.n;x.d.img=r0.d.img;x.d.solto=r0.d.solto;x.d.pasta=r0.d.pasta=(r0.d.pasta||'').trim();if(r0.d.geral){x.d.cat=r0.d.cat;x.d.geral=1}else x.d.geral=0;grava(x)}})}
     const f=donos().find(x=>String(x.id)==String(r0.d.de))||fichaDe(r0.d.de);if(f)r0.d.den=f.nome;
     i<0?L.push(r0):L[i]=r0;grava(r0);sel=r0.id;ed=null}
    agenda()});
