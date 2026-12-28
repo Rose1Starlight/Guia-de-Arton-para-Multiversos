@@ -43,7 +43,7 @@ function divHTML(f){
   rows.map((v,i)=>linhaHTML(sel(v,i),rows.length>1||v?`data-a="divdel" data-id="${i}" title="Remover esta devoção" aria-label="Remover devoção"`:'')).join(''),
   rows.every(Boolean)?'data-a="divadd"':'','Adicionar outra devoção')}
 function headHTML(f,D){
- const raca=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
+ const raca=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),oris=origensDe(f).map(n=>(CAT().ori||[]).find(o=>norm(o.n)==norm(n))).filter(Boolean);
  const oriDet=(o,rot)=>`<details class="dica"><summary>${rot}: ${esc(o.n)}${o.r?' ('+esc(o.r)+')':''}</summary><b>Benefício.</b> ${esc(o.b)}<br><b>Itens.</b> ${esc(o.i)}${o.x?`<br><b>${esc(o.x[0])}.</b> ${esc(o.x[1])}`:''}</details>`;
  const oriNomes=[f.origem,...f.oris];
  const oriLinhas=oriNomes.map((o,i)=>{const ph=i?'Outra origem…':'Escolher…';return linhaHTML(autoHTML(o||ph,ip(i?'oris.'+(i-1):'origem',o,`list="dl-origens" data-r="1" size="1" placeholder="${ph}" aria-label="Origem${i?' '+(i+1):''}" oninput="this.previousElementSibling.textContent=this.value||this.placeholder"`)),
@@ -70,7 +70,7 @@ function headHTML(f,D){
    <div class="fld">Raça<span class="fraca">${ip('raca',f.raca,'list="dl-racas" data-r="1" aria-label="Raça"')}${raca&&Object.values(raca.a).some(Boolean)?`<button type="button" class="mini" data-a="racial" title="Aplicar bônus de ${esc(raca.n)}: preenche o campo 'racial' dos atributos">＋atr</button>`:''}</span></div>
    ${fld('Tamanho',`<select data-p="tam">${optsOf(Object.entries(TAM),f.tam)}</select>`)}
   </div>
-  <datalist id="dl-racas">${CAT().rac.map(r=>`<option value="${esc(r.n)}">`).join('')}</datalist>
+  <datalist id="dl-racas">${CAT().rac.map(r=>`<option value="${esc(racaNome(r.n))}">`).join('')}</datalist>
   <datalist id="dl-origens">${[...new Set([...(CAT().ori||[]).map(o=>o.n),...CAT().pod.filter(p=>p.t=='origem'&&p.s).map(p=>p.s)])].sort((a,b)=>a.localeCompare(b,'pt',AZO)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="fsecs">
    ${secHTML('clss',f.classes.length>1?'Classes':'Classe',clsLinhas,'data-a="cadd"','Adicionar classe')}
@@ -229,29 +229,55 @@ function refresh(){const f=cur();if(!f)return;const D=derive(f),O={nivel:D.nivel
 function modal(h){$('modal').classList.remove('dlg-temas');$('modal').innerHTML=h;if(!$('modal').open)$('modal').showModal()}
 const closeModal=()=>{$('modal').open&&$('modal').close()};
 
-/* trava por nível: devolve o motivo do bloqueio ('' = a ficha pode pegar). Só olha o nível, não os outros pré-requisitos. */
+/* trava por requisito: devolve o motivo do bloqueio ('' = a ficha pode pegar).
+   Olha nível, classe, raça e divindade; atributos, perícias e outros poderes não são conferidos. */
 const NV_VARIANTES={arcanista:['necromante'],barbaro:['machado de pedra'],bardo:['magimarcialista'],bucaneiro:['duelista'],cacador:['seteiro'],cavaleiro:['vassalo'],clerigo:['usurpador'],druida:['ermitao'],inventor:['alquimista','inovador'],ladino:['ventanista'],lutador:['atleta'],nobre:['burgues'],paladino:['santo']};
+/* a raça da ficha atende o nome citado no poder? "Suraggel" vale para Aggelus e Sulfure; "Suraggel (Sulfure)" só para Sulfure */
+const rqRaca=(pede,minha)=>{const k=norm(pede),m=norm(minha||'');if(!m)return false;
+ const sub=(k.match(/suraggel \((\w+)\)/)||[])[1];if(sub)return m.includes(sub);
+ if(k=='aggelus'||k=='sulfure')return m.includes(k);
+ if(k=='suraggel')return /suraggel|aggelus|sulfure/.test(m);
+ if(/^(sereia|tritao)/.test(k))return /sereia|tritao/.test(m);
+ const base=x=>x.replace(/\(.*?\)/g,'').trim().replace(/s$/,'');
+ return base(k)==base(m)||base(m).startsWith(base(k)+' ')};
 function nvBloq(f,p){
  if(!f||!p)return '';
  const cls=(CAT().cls||[]),tot=(f.classes||[]).reduce((a,c)=>a+num(c.niv),0),
   daClasse=n=>{const k=norm(n),ok=[k,...(NV_VARIANTES[k]||[])];return (f.classes||[]).filter(c=>ok.includes(norm(c.n||''))).reduce((a,c)=>a+num(c.niv),0)},
-  dona=cls.find(c=>norm(c.n)==norm(p.s||''));
- if(p.t=='ability'){if(!dona)return '';const n=hbNivel(p,dona);return daClasse(dona.n)<n?`requer ${n}º nível de ${dona.n.toLowerCase()}`:''}
+  donas=String(p.s||'').split(',').map(x=>cls.find(c=>norm(c.n)==norm(x.trim()))).filter(Boolean),
+  dona=donas.find(c=>daClasse(c.n)>0)||donas[0],
+  falhas=[];
+ /* classe */
+ if(['classe','ability','escolha'].includes(p.t)&&dona&&!daClasse(dona.n))falhas.push('classe '+donas.map(c=>c.n).join(' ou '));
+ /* raça */
+ if(p.t=='racial'||(p.t=='escolha'&&!dona)){
+  const rs=String(p.s||'').split(/,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
+  if(rs.length&&!rs.some(x=>/^v[aá]rias/i.test(x))){
+   if((p.t=='racial'||(CAT().rac||[]).some(r=>rs.some(x=>rqRaca(x,r.n))))&&!rs.some(x=>rqRaca(x,f.raca)))falhas.push('raça '+rs.join(' ou '))}}
+ /* divindade */
+ const deuses=divToks(f).map(d=>norm(d));
+ if(p.t=='concedido'){
+  const ds=String(p.s||'').split(',').map(x=>x.trim()).filter(Boolean);
+  if(ds.length&&!ds.some(d=>deuses.includes(norm(d))))falhas.push('devoção a '+ds.join(' ou '))}
  const txt=(String(p.d||'').split(/Pr[eé]-requisitos?:/i)[1]||'').split(/[.\n]/)[0];
- const R=[...txt.matchAll(/(\d+)\s*[º°ª]?\s*nível(?:\s+de\s+(?:e\s+)?([a-zà-ú]+))?/gi)].map(m=>{
-  const quem=m[2]&&norm(m[2]),c=quem?cls.find(c=>norm(c.n)==quem):(p.t=='classe'?dona:null);
-  return {n:+m[1],tem:c?daClasse(c.n):tot,txt:`${m[1]}º nível${c?' de '+c.n.toLowerCase():' de personagem'}`}});
- if(!R.length)return '';
- const falta=R.filter(r=>r.tem<r.n);
- /* "6º nível de X ou 8º nível de Y": basta um */
- if(/\bou\b[^,]*nível/i.test(txt)&&falta.length<R.length)return '';
- return falta.length?'requer '+falta.map(r=>r.txt).join(' e '):''}
+ if(/devoto de um deus/i.test(txt)&&!deuses.length)falhas.push('ser devoto de um deus');
+ /* nível */
+ if(p.t=='ability'){if(dona){const n=hbNivel(p,dona);if(daClasse(dona.n)<n)falhas.splice(0,falhas.length,`${n}º nível de ${dona.n.toLowerCase()}`)}}
+ else{
+  const R=[...txt.matchAll(/(\d+)\s*[º°ª]?\s*nível(?:\s+de\s+(?:e\s+)?([a-zà-ú]+))?/gi)].map(m=>{
+   const quem=m[2]&&norm(m[2]),c=quem?cls.find(c=>norm(c.n)==quem):(p.t=='classe'?dona:null);
+   return {n:+m[1],tem:c?daClasse(c.n):tot,txt:`${m[1]}º nível${c?' de '+c.n.toLowerCase():' de personagem'}`}});
+  let falta=R.filter(r=>r.tem<r.n);
+  /* "6º nível de X ou 8º nível de Y": basta um */
+  if(/\bou\b[^,]*nível/i.test(txt)&&falta.length<R.length)falta=[];
+  if(falta.length){const i=falhas.findIndex(x=>x.startsWith('classe '));if(i>=0)falhas.splice(i,1);falhas.push(...falta.map(r=>r.txt))}}
+ return falhas.length?'requer '+falhas.join(' e '):''}
 function catHTML(){const f=cur(),C=CAT(),t=UI.cat,q=norm(UI.mq||''),F=UI.mf||{};let L;
  if(t=='pod'){L=C.pod.filter(p=>(!q||norm(p.n).includes(q))&&(!F.t||p.t==F.t)&&(!F.s||sTem(p.s,F.s))&&!(f&&typeof chOculta=='function'&&chOculta(f,p))&&(F.todos||!nvBloq(f,p)))}
  else{L=C.mag.filter(p=>(!q||norm(p.n).includes(q))&&(!F.t||p.t==F.t)&&(!F.c||p.ci==F.c)&&(!F.e||p.es==F.e))}
  const tem=new Set((t=='pod'?f.pod:f.mag).map(p=>p.n)),subs=sOpcoes(C.pod.filter(p=>!F.t||p.t==F.t));
  return `<div class="topo"><h2>${t=='pod'?'Catálogo de poderes':'Catálogo de magias'} <span class="badge">${L.length}</span></h2><button data-fechar>✕</button></div>
- <div class="mfil"><input type="search" id="mq" placeholder="Buscar pelo nome…" value="${esc(UI.mq||'')}" autofocus>${t=='pod'?`<select data-mf="t">${optsOf(Object.entries(PTIPO).filter(x=>x[0]!='custom'),F.t,'Todos os tipos')}</select>${subs.length||F.s?`<select data-mf="s">${optsOf(subs.map(s=>[s,s]),F.s,subPh(F.t))}</select>`:''}<label><input type="checkbox" data-mf="todos"${F.todos?' checked':''}> Mostrar bloqueados por nível</label>`:
+ <div class="mfil"><input type="search" id="mq" placeholder="Buscar pelo nome…" value="${esc(UI.mq||'')}" autofocus>${t=='pod'?`<select data-mf="t">${optsOf(Object.entries(PTIPO).filter(x=>x[0]!='custom'),F.t,'Todos os tipos')}</select>${subs.length||F.s?`<select data-mf="s">${optsOf(subs.map(s=>[s,racaNome(s)]),F.s,subPh(F.t))}</select>`:''}<label><input type="checkbox" data-mf="todos"${F.todos?' checked':''}> Mostrar bloqueados por requisito</label>`:
   `<select data-mf="t">${optsOf(Object.entries(MTIPO),F.t,'Todas as espécies')}</select><select data-mf="c">${optsOf([1,2,3,4,5].map(c=>[c,c+'º círculo']),F.c,'Todos os círculos')}</select><select data-mf="e">${optsOf(Object.entries(ESC),F.e,'Todas as escolas')}</select>`}</div>
  <div class="mlist">${L.slice(0,80).map((p,i)=>{const bl=t=='pod'?nvBloq(f,p):'';return `<details class="pw"${bl?' style="opacity:.55"':''}><summary><b>${esc(p.n)}</b>${p.c?`<span class="cost">${p.c} PM</span>`:''}<small>${t=='pod'?esc(p.s||PTIPO[p.t]||''):p.ci+'º · '+(MTIPO[p.t]||'')}</small>${tem.has(p.n)?'<span class="badge">na ficha</span>':`<button class="pri mini" data-a="catadd" data-id="${C[t=='pod'?'pod':'mag'].indexOf(p)}">＋${bl?' mesmo assim':''}</button>`}${bl?`<small>🔒 ${esc(bl)}</small>`:''}</summary><div class="corpo"><p>${esc(p.d)}</p>${apHTML(p)}<small class="mut2">${esc(p.f||'')}</small></div></details>`}).join('')||'<p class="dica">Nada encontrado.</p>'}${L.length>80?`<p class="dica">Mostrando 80 de ${L.length} — refine a busca.</p>`:''}</div>`}
 

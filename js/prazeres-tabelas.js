@@ -52,7 +52,7 @@ function pzCondOk(cond,m){
    const r=/\s+ou\s+(maior|menor)$/i.exec(v),tam=PZ_TAMN[pzNz(r?v.slice(0,r.index):v)];
    if(!tam)return false;const a=PZ_TAMR[m.porte||'normal'],b=PZ_TAMR[tam];
    return !r?a==b:(r[1].toLowerCase()=='maior'?a>=b:a<=b)}
-  if(k=='raca'){if(!f)return false;const rc=pzNz(f.raca);return v.split(/\s+ou\s+/).some(x=>pzNz(x)==rc)}
+  if(k=='raca'){if(!f)return false;const rc=pzNz(racaBase(f.raca));return v.split(/\s+ou\s+/).some(x=>pzNz(x)==rc)}
   if(k=='sexo')return (m.sexo||'f')==PZ_SEXN[pzNz(v)];
   return false})}
 /* uma parte do texto (sem vírgula) vira 0 ou 1 efeito. Escolha: a opção salva em m.esc[chave] (padrão: a primeira) */

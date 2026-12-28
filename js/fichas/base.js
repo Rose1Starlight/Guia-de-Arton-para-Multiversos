@@ -28,6 +28,10 @@ const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontar
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
 const CAT=()=>CATALOGO;
 
+/* Suraggel é a raça; Aggelus e Sulfure são as divisões. Internamente o catálogo usa o nome da divisão;
+   a ficha e as listas mostram "Suraggel (Divisão)". */
+const racaNome=n=>/^(aggelus|sulfure)$/i.test(n||'')?`Suraggel (${n})`:n;
+const racaBase=n=>String(n||'').replace(/^\s*suraggel\s*\(\s*(aggelus|sulfure)\s*\)\s*$/i,'$1');
 /* ---------- campo "s" com vários valores (ex.: "Lena, Thyatis", "Anão, Hobgoblin") ----------
    sToks('Lena, Thyatis') → ['Lena','Thyatis'] · sTem(s,'Lena') → true · sOpcoes(lista) → opções únicas p/ filtros.
    Também reconhece "Suraggel (Aggelus)" como Suraggel e Aggelus, e "Qareen da Luz" como Qareen. */
@@ -39,6 +43,7 @@ function sToks(s){
   const par=t.match(/^(.+?)\s*\(([^)]+)\)$/);
   if(par){out.push(par[1]);if(/^[A-ZÀ-Ý]/.test(par[2]))out.push(par[2])}
   else out.push(t);
+  if(/^(Aggelus|Sulfure)$/.test(t))out.push('Suraggel');
   const fam=t.match(/^(Qareen|Moreau)\s+(da|das|do|dos)\b/);if(fam)out.push(fam[1])});
  return out}
 const sTem=(s,v)=>{v=norm(v||'');return sToks(s).some(t=>norm(t)==v)};
@@ -48,7 +53,7 @@ const subPh=t=>SUBPH[t]||'Classe / raça / origem / divindade';
 function sOpcoes(lista){
  const m=new Map();
  lista.forEach(p=>sToks(p.s).forEach(t=>{const k=norm(t);if(!m.has(k))m.set(k,t)}));
- return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt',AZO))}
+ return[...m.values()].sort((a,b)=>racaNome(a).localeCompare(racaNome(b),'pt',AZO))}
 
 /* ---------- utilitários ---------- */
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);

@@ -281,7 +281,7 @@ function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0]));
   ${o?`<p class="dica">${esc(o[1])}</p><div class="cfg"><label><input type="checkbox" data-rx="objc" data-id="ben" ${R.obj.ben?'checked':''}> Benefício ativo nesta cena: ${esc(o[2])}</label><label><input type="checkbox" data-rx="objc" data-id="pen" ${R.obj.pen?'checked':''}> Penalidade (até o fim da aventura): ${esc(o[3])}</label><label><input type="checkbox" data-rx="objc" data-id="ok" ${R.obj.ok?'checked':''}> Concluído: ${esc(o[4])}</label></div><p class="dica">Só 1 benefício por aventura. Cena que o aproxima ativa o benefício; cena que o afasta dá a penalidade. Cumprido, nunca se escolhe outro. O mestre julga se você abandonou o objetivo.</p>`:''}`)}
  if(rxOn('papel')){const p=PAPEIS[R.papel];
   h+=sec('Papel no grupo',`${sel('papel','Papel',Object.entries(PAPEIS).map(([k,v])=>[k,v[0]]),R.papel,'—')}${p?`<p class="dica"><b>${p[0]}</b> — ${esc(p[1])}. Bônus: <b>${p[2]}</b> (aplicado).</p>`:''}`)}
- if(rxOn('racas')){const r=CAT().rac.find(r=>norm(r.n)==norm(f.raca||'#')),m=r?Object.entries(r.a).filter(([k,v])=>v):[];
+ if(rxOn('racas')){const r=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca)||'#')),m=r?Object.entries(r.a).filter(([k,v])=>v):[];
   h+=sec('Raças abertas',m.length?`<p class="dica">Distribua os modificadores de ${esc(r.n)} em atributos diferentes:</p><div class="row">${m.map(([k,v],i)=>`<label>${sgn(v)} em <select data-rx-ra="${i}" data-v="${v}">${optsOf(ATR.map(a=>[a[0],a[2]]),k)}</select></label>`).join('')}<button class="pri mini" data-rx="racasap">Aplicar no campo “racial”</button></div>`:'<p class="dica">Escolha uma raça com modificadores de atributo no topo da ficha.</p>')}
  if(rxOn('devo'))h+=sec('Devoções abertas',`<p class="dica">Você pode ser devoto de <b>qualquer</b> divindade (campo Divindade no topo), independente de raça ou classe.</p>`);
  if(rxOn('lesoes')||rxOn('morte')||rxOn('desafiando')){
@@ -352,7 +352,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rx]');if(
   if(m=='valkaria'){ORD.forEach(k=>{const v=8+dados.reduce((s,d,i)=>c[i]==k?s+d:s,0);f.attr[k].b=Math.min(4,rxConv(v))})}
   else{if(c.some(x=>x===''))return toast('Atribua um valor a cada atributo');const V=[3,3,2,1,0,-1],usados=c.map(x=>+x);if(new Set(usados).size!=6)return toast('Use cada valor uma única vez (os dois 3 são valores diferentes)');ORD.forEach((k,i)=>f.attr[k].b=V[+c[i]])}
   closeModal();save();renderFichas();toast('Atributos aplicados');break}
- case 'racasap':{const r=CAT().rac.find(r=>norm(r.n)==norm(f.raca)),sel=[...document.querySelectorAll('[data-rx-ra]')],usados=sel.map(s=>s.value);
+ case 'racasap':{const r=CAT().rac.find(r=>norm(r.n)==norm(racaBase(f.raca))),sel=[...document.querySelectorAll('[data-rx-ra]')],usados=sel.map(s=>s.value);
   if(new Set(usados).size<usados.length)return toast('Não pode aplicar mais de um modificador no mesmo atributo');
   ATR.forEach(([k])=>f.attr[k].r=0);sel.forEach(s=>f.attr[s.value].r=+s.dataset.v);if(r&&r.tam)f.tam=r.tam;save();renderFichas();toast('Modificadores raciais aplicados');break}
  case 'les':f.rx.les=Math.max(0,f.rx.les+ +id);save();renderFichas();break;

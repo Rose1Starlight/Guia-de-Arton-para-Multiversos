@@ -14,7 +14,7 @@ function hbNivel(p,cl){
  const m=String(p.d||'').slice(0,170).match(/(?:\b[Nn]o|[Aa] partir do|[Aa]o alcançar o|[Aa]o chegar ao)\s+(\d+)[ºª°]\s*nível/);
  return m?+m[1]:1}
 function hbDesejadas(f){
- const C=CAT(),out=[],raca=norm(f.raca||'');
+ const C=CAT(),out=[],raca=norm(racaBase(f.raca));
  const rs=new Set([raca]);if(/^(aggelus|sulfure)$/.test(raca))rs.add('suraggel');/* Aggelus e Sulfure são suraggels (Herança Divina) */
  if(raca)C.pod.forEach(p=>{if(p.t=='racial'&&!p.o&&!/^Heróis/.test(p.f||'')&&!/Pr[eé]-requisitos?:/.test(p.d||'')&&rs.has(norm(p.s)))out.push(p)});/* poder com “Pré-requisito:” é opcional por natureza: nunca entra sozinho */
  const vistos=new Set();

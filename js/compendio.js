@@ -27,11 +27,11 @@ function optsDin(cat,key,dict,somente){
 const SPEC={
  pod:()=>[
   {k:'t',tipo:'sel',ph:'Todos os tipos',opts:()=>Object.entries(PTIPO).filter(x=>x[0]!='custom'),test:(o,v)=>o.t==v},
-  {k:'s',tipo:'sel',get ph(){return subPh(CP.f.pod.t)},opts:()=>sOpcoes(CAT().pod).map(x=>[x,x]),test:(o,v)=>sTem(o.s,v)},
+  {k:'s',tipo:'sel',get ph(){return subPh(CP.f.pod.t)},opts:()=>sOpcoes(CAT().pod).map(x=>[x,racaNome(x)]),test:(o,v)=>sTem(o.s,v)},
   {k:'e',tipo:'sel',ph:'Qualquer execução',opts:()=>optsDin('pod','e',EXEC,EXEC_FILTRO),test:(o,v)=>o.e==v},
   {k:'c',tipo:'sel',ph:'Qualquer custo',opts:()=>[['0','Sem custo (0 PM)'],['1','1 PM'],['2','2 PM'],['3','3 PM'],['4','4 PM ou mais']],test:(o,v)=>v=='4'?o.c>=4:o.c==+v},
   {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>LIVROS,test:(o,v)=>livroDe(o.f)==v},
-  {k:'nv',tipo:'chk',lbl:'Só o que o nível da ficha atual permite',test:o=>!nvBloq(cur(),o)}],
+  {k:'nv',tipo:'chk',lbl:'Só o que a ficha atual pode pegar',test:o=>!nvBloq(cur(),o)}],
  mag:()=>[
   {k:'ci',tipo:'pills',lbl:'Círculo',opts:()=>[1,2,3,4,5].map(c=>[c,c+'º']),test:(o,v)=>v.includes(o.ci)},
   {k:'t',tipo:'pills',lbl:'Espécie',opts:()=>Object.entries(MTIPO),test:(o,v)=>v.includes(o.t)},
@@ -146,7 +146,7 @@ function clsCard(x){
   <div class="row cplinks">${ab?atalho(`Habilidades de classe (${ab})`,{cat:'pod',f:{t:'ability',s:o.n}}):''}${pc?atalho(`Poderes de classe (${pc})`,{cat:'pod',f:{t:'classe',s:o.n}}):''}${ec?atalho(`Escolhas da classe (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div><div class="row cpacoes"><button data-cpchat="cls" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div></article>`}
 function racCard(x){
  const o=x.o,rx=CPRX,at=ATR.filter(a=>o.a[a[0]]),pr=podConta('racial',o.n),ec=podConta('escolha',o.n);
- return `<article class="cpc"><div class="cpch"><b>${hl(o.n,rx)}</b>${o.tam=='gra'?'<span class="badge">Grande</span>':''}</div>
+ return `<article class="cpc"><div class="cpch"><b>${hl(racaNome(o.n),rx)}</b>${o.tam=='gra'?'<span class="badge">Grande</span>':''}</div>
   <div class="cpattrs">${at.length?at.map(a=>`<span class="${o.a[a[0]]>0?'pos2':'neg2'}">${sgn(o.a[a[0]])} ${a[2]}</span>`).join(''):'<span class="mut2">Bônus de atributo especiais (veja as habilidades)</span>'}</div>
   ${o.d?`<p>${hl(o.d,rx)}</p>`:''}${(o.x||[]).map(x=>`<p class="mut2"><b>${esc(x[0])}.</b> ${hl(x[1],rx)}</p>`).join('')}${o.ch&&o.ch.length&&typeof chResumo=='function'?`<details class="cpq"><summary>Escolhas da raça (${o.ch.length})</summary>${chResumo(o,true)}</details>`:''}${o.f?`<small class="mut2">${esc(o.f)}</small>`:''}
   <div class="row cplinks">${pr?atalho(`Poderes raciais (${pr})`,{cat:'pod',f:{t:'racial',s:o.n}}):''}${ec?atalho(`Escolhas da raça (${ec})`,{cat:'pod',f:{t:'escolha',s:o.n}}):''}</div><div class="row cpacoes"><button data-cpchat="rac" data-i="${x.i}" title="Envia o texto ao chat, em letra pequena">💬 Enviar ao chat</button></div></article>`}

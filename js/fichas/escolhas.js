@@ -30,7 +30,7 @@ function chFontes(f){
  const C=CAT(),out=[],niveis={};let tot=0;
  (f.classes||[]).forEach(c=>{const n=+c.niv||0;tot+=n;if(c.n)niveis[c.n]=(niveis[c.n]||0)+n});
  Object.entries(niveis).forEach(([nome,niv])=>{const cl=C.cls.find(k=>k.n==nome);if(cl&&cl.ch)out.push({nome,niv,src:cl,raca:false})});
- const r=f.raca?(C.rac||[]).find(k=>norm(k.n)==norm(f.raca)):null;
+ const r=f.raca?(C.rac||[]).find(k=>norm(k.n)==norm(racaBase(f.raca))):null;
  if(r&&r.ch)out.push({nome:r.n,niv:Math.max(1,tot),src:r,raca:true});
  chExtra(f).forEach(x=>out.push({nome:x.nome,niv:1,src:x,raca:false,extra:true}));
  return out}
@@ -55,7 +55,7 @@ const chPend=f=>{try{return chInfo(f).filter(x=>x.falta>0)}catch(e){return[]}};
 const chMarca=f=>chPend(f).length?' ●':'';
 /* tira da ficha as escolhas (feitas pelo botão) cuja classe/raça saiu ou cujo pré-requisito sumiu */
 function chLimpa(f){
- const C=CAT(),cls=new Set((f.classes||[]).map(c=>c.n).filter(Boolean)),rc=norm(f.raca||'#');let tot=0,mudou=true;
+ const C=CAT(),cls=new Set((f.classes||[]).map(c=>c.n).filter(Boolean)),rc=norm(racaBase(f.raca)||'#');let tot=0,mudou=true;
  while(mudou){mudou=false;
   f.pod=f.pod.filter(p=>{
    if(p.t!='escolha'||!p.cx)return true;
@@ -132,7 +132,9 @@ function chResumo(cl,raca){
    Fichas antigas com a raça “Mashin” são convertidas sem perder poderes: a raça passa a Golem,
    as maravilhas mecânicas viram escolhas do Golem e entra o Chassi Mashin. (Falta só a fonte de energia: o aviso ✨ pede.) */
 function hbMigraMashin(f){
- if(!f||norm(f.raca||'')!='mashin')return false;
+ /* fichas antigas com "Aggelus"/"Sulfure" passam a mostrar a raça completa */
+ let sur=false;if(f&&/^(aggelus|sulfure)$/i.test(String(f.raca||'').trim())){const d=String(f.raca).trim().toLowerCase();f.raca=racaNome(d[0].toUpperCase()+d.slice(1));sur=true}
+ if(!f||norm(f.raca||'')!='mashin')return sur;
  const C=CAT(),cp=o=>JSON.parse(JSON.stringify(o)),chassi=C.pod.find(p=>p.t=='escolha'&&p.s=='Golem'&&p.n=='Chassi Mashin');
  f.raca='Golem';
  f.pod=(f.pod||[]).filter(p=>!(p.s=='Mashin'&&(p.n=='Mashin (Chassi)'||p.n=='Maravilha Mecânica (Mashin)'))).map(p=>{
