@@ -19,10 +19,10 @@ html body header.wrap .nav{display:flex;flex-wrap:nowrap;overflow:visible;margin
  header.wrap .marca .eyebrow,header.wrap .marca #cont{display:none}
  header.wrap .hbtn #temas{font-size:0;width:42px;height:42px;padding:0}
  header.wrap .hbtn #temas::before{content:"🎨";font-size:19px}
- html body header.wrap .nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:10px}
+ html body header.wrap .nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:10px}
  html body header.wrap .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-width:0;height:50px;padding:4px 0;letter-spacing:0;text-transform:none}
  .nav .tp-ic{margin:0;font-size:18px}
- .nav .tp-tx{font-size:9.5px;white-space:nowrap}
+ .nav .tp-tx{font-size:9px;white-space:nowrap}
  .tp-caixa{margin:0}
  .tp-sub button{flex:1;padding:8px 2px;font-size:12px}
 }
@@ -42,3 +42,4 @@ html body .tp-sub.wrap{margin-top:10px;margin-bottom:10px;padding-top:0;padding-
 .tp-grupos .tp-ic{font-size:18px}
 .tp-grupos button[aria-pressed=true]{border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--card))}
 @media (max-width:640px){html body #v-fichas .ftabs{display:flex;flex-wrap:wrap;overflow:visible}html body #v-fichas .ftabs button{flex:1 1 auto}}
+@media (max-width:380px){html body header.wrap .nav{gap:1px}.nav .tp-tx{font-size:7.5px}}

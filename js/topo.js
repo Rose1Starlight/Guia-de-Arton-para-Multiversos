@@ -2,7 +2,7 @@
    os novos lugares apenas "clicam" neles.
    · Compêndio: Biblioteca / Ameaças / Deuses Menores   · Ferramentas ▾: VTT, Jukebox, Encontro, Diário, Calendário
    · 🎨 (canto do título): Temas, com Modo claro/escuro, Econômico e Compacto   · Licantropia: ficha → Regras
-   · Início: clique na pena */
+   · Início: primeiro botão da barra */
 (()=>{
  const q=s=>document.querySelector(s),hl=q('header.wrap .hl'),nav=q('#nav'),hbtn=q('header.wrap .hbtn');
  if(!hl||!nav||!hbtn)return;
@@ -15,7 +15,7 @@
 
  /* seções */
  nav.querySelectorAll('[data-nav]').forEach(b=>{const v=b.dataset.nav;
-  if(['inicio','ameacas','deuses','calendario'].includes(v))b.classList.add('tp-fora');
+  if(['ameacas','deuses','calendario'].includes(v))b.classList.add('tp-fora');
   const m=b.textContent.trim().match(/^(\S+)\s+(.+)$/);if(m)b.innerHTML=rot(m[1],m[2])});
  ['fichas','compendio','mercado','regras','campanhas'].forEach(v=>{const b=nav.querySelector(`[data-nav="${v}"]`);if(b)nav.append(b)});
 
