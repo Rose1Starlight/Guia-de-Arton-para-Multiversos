@@ -1,4 +1,4 @@
-/* Carregador do cofre: 3 cliques no canto superior esquerdo → senha → libera conteúdo opcional cifrado. */
+/* Carregador do cofre: 6 cliques no canto superior direito → senha → libera conteúdo opcional cifrado. */
 (function(){
  var ARQ='prazeres/cofre.js',SK='arton_cf_s',n=0,t=0,aberto=false,busy=false;
  var b64=function(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -34,13 +34,13 @@
   var fim=function(){d.remove();css.remove();busy=false};
   d.querySelector('#cf-x').onclick=fim;d.addEventListener('pointerdown',function(e){if(e.target===d)fim()});d.addEventListener('keydown',function(e){if(e.key=='Escape')fim()});
   f.onsubmit=async function(e){e.preventDefault();if(ocupado)return;ocupado=true;m.style.color='inherit';m.textContent='Verificando…';
-   var ok=await tentar(i.value,false);ocupado=false;
+   var v=i.value.trim(),ok=await tentar(v,false)||await tentar(v.toLowerCase().replace(/\S+/g,function(w){return w=='de'?w:w[0].toUpperCase()+w.slice(1)}),false);ocupado=false;
    if(ok){fim();try{if(typeof toast=='function')toast('🔓 Aberto. Veja na aba Regras.')}catch(x){}}
    else{m.style.color='#ff7a90';m.textContent='Senha incorreta.';i.select()}};
   i.focus()}
  window.addEventListener('pointerdown',function(e){
   if(aberto||busy||(e.pointerType=='mouse'&&e.button!==0))return;
   var v=window.visualViewport,sc=v&&v.scale||1,x=(e.clientX-(v?v.offsetLeft:0))*sc,y=(e.clientY-(v?v.offsetTop:0))*sc,agora=Date.now();
-  if(x<72&&y<72){n=(agora-t<2000)?n+1:1;t=agora;if(n==1)carregar().catch(function(){});if(n>=3){n=0;try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}pedir()}}else n=0},true);
+  if(x>(v?v.width*sc:innerWidth)-72&&y<72){n=(agora-t<2000)?n+1:1;t=agora;if(n==1)carregar().catch(function(){});if(n>=6){n=0;try{navigator.vibrate&&navigator.vibrate(15)}catch(z){}pedir()}}else n=0},true);
  try{var g=sessionStorage.getItem(SK)||localStorage.getItem(SK);if(g)tentar(g,true)}catch(e){}
 })();

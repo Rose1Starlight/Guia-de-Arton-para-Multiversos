@@ -162,5 +162,11 @@
    if(!motivo(com,d))return true;
    /* se o bloqueio já vem de outra classe (druida, paladino, usurpador), não é culpa desta */
    const O=classesDe(sem);return O.some(c=>c.x=='usurpador'||((c.base=='druida'||c.base=='paladino')&&!classePermite(c,g)))})}
- window.DV={motivo,classePode,M,validos:(f,l)=>l.filter(d=>!motivo(f,d)),D};
+ /* raça escolhida e ainda sem classe: a lista mostra só quem aceita a raça (só filtra a lista, não invalida a ficha) */
+ function foraDaRaca(f,deus){
+  if(!f||!f.raca||classesDe(f).length||(typeof rxOn=='function'&&rxOn('devo',f)))return false;
+  const g=nomeDeus(deus),R=racaDe(f);
+  if(!D[g]&&!M[g]||M[g]=='*'||g=='aharadak'||g=='valkaria'||g=='thwor')return false;
+  return R.tipo=='livro'&&!racaNaLista(g,R.n)}   /* listas próprias já são barradas por motivo() */
+ window.DV={foraDaRaca,motivo,classePode,M,validos:(f,l)=>l.filter(d=>!motivo(f,d)),D};
 })();
