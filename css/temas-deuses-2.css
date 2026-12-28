@@ -9,7 +9,7 @@
 /* --- as camadas animadas antigas saem de cena; as texturas estáticas ficam --- */
 html[data-fx=on][data-skin^=deus-] body::before{display:none}
 html[data-fx=on][data-skin^=deus-]::before{animation:none!important}
-html[data-fx=on]:is([data-skin=deus-aharadak],[data-skin=deus-allihanna],[data-skin=deus-azgher],[data-skin=deus-lena],[data-skin=deus-linwu],[data-skin=deus-marah],[data-skin=deus-megalokk],[data-skin=deus-nimb],[data-skin=deus-oceano],[data-skin=deus-tenebra],[data-skin=deus-thwor],[data-skin=deus-thyatis],[data-skin=deus-wynna])::before{display:none}
+html[data-fx=on]:is([data-skin=deus-aharadak],[data-skin=deus-allihanna],[data-skin=deus-azgher],[data-skin=deus-lena],[data-skin=deus-linwu],[data-skin=deus-marah],[data-skin=deus-megalokk],[data-skin=deus-nimb],[data-skin=deus-oceano],[data-skin=deus-tenebra],[data-skin=deus-thwor],[data-skin=deus-thyatis],[data-skin=deus-wynna],[data-skin=deus-gloria])::before{display:none}
 html[data-fx=on][data-skin=deus-sszzaas]::before,html[data-fx=on][data-skin=deus-hyninn]::before,html[data-fx=on][data-skin=deus-kallyadranoch]::before{opacity:.55}
 
 /* --- vinheta e grão: dá profundidade a qualquer tela --- */

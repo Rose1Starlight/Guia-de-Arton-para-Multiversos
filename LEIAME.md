@@ -2,6 +2,9 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## 🌟 Tema de Glória (Deuses Menores)
+- Nova seção em 🎨 Temas. Para outro deus menor: paleta em `css/temas-deuses-menores.css`, símbolo e efeitos em `js/deuses-menores-fx.js`, e o nome em `SKINS` e `MENORES` (`js/temas.js`).
+
 ## 🔒 Poderes travados por nível
 - O catálogo de poderes da ficha esconde o que o nível ainda não permite (classe ou personagem); “Mostrar bloqueados por nível” exibe o motivo e permite adicionar mesmo assim. O Compêndio tem o mesmo filtro, desligado por padrão. Variantes de classe: `NV_VARIANTES` em `js/fichas/render.js`.
 

@@ -1,0 +1,21 @@
+/* Temas dos Deuses Menores — usa o mesmo motor (data-skin="deus-…") dos maiores. */
+[data-skin=deus-gloria][data-theme=dark]{color-scheme:dark;--bg:#0c1527;--bg2:#121f38;--card:#172743;--ink:#f4f7fc;--mut:#a9bcd8;--line:#2e4670;--ac:#f6c454;--ac2:#9fd0f0;--on:#1a1304;--sh:0 0 0 1px #f6c45440,0 18px 40px #f6c45418}
+[data-skin=deus-gloria][data-theme=light]{color-scheme:light;--bg:#e9f0f8;--bg2:#d9e5f2;--card:#fbfdff;--ink:#14233f;--mut:#4d6284;--line:#b7cbe2;--ac:#855600;--ac2:#1f5f8a;--on:#ffffff;--sh:0 0 0 1px #85560033,0 18px 40px #1f5f8a1f}
+[data-skin=deus-gloria]{--fh:'Cinzel',Georgia,serif;--bgx:radial-gradient(75% 55% at 50% -10%,color-mix(in srgb,var(--ac) 30%,transparent),transparent),radial-gradient(60% 45% at 100% 100%,color-mix(in srgb,var(--ac2) 18%,transparent),transparent)}
+html[data-skin=deus-gloria][data-theme] body{background:var(--bgx),var(--bg);background-attachment:fixed}
+/* cartões em forma de estandarte: filete dourado no topo, base arredondada como um escudo */
+html[data-skin=deus-gloria] :is(.card,.item),.skin[data-skin=deus-gloria] .pv{border:1px solid var(--line);border-top:3px solid var(--ac);border-radius:3px 3px 22px 22px;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 14%,transparent),transparent 56px),color-mix(in srgb,var(--card) 90%,transparent);box-shadow:inset 0 4px 0 -2px color-mix(in srgb,var(--ac2) 60%,transparent)}
+html[data-skin=deus-gloria] :is(.card,.item):hover{transform:translateY(-6px);box-shadow:0 -10px 30px -12px var(--ac),0 18px 36px -14px var(--ac2)}
+html[data-skin=deus-gloria] h1{--dz-title:linear-gradient(95deg,var(--ac),#fff4cf,var(--ac2),var(--ac))}
+html[data-skin=deus-gloria][data-theme=light] h1{--dz-title:linear-gradient(95deg,#855600,#b07a00,#1f5f8a,#855600)}
+/* brilho de lâmina que atravessa botões e abas ao passar o mouse; aba ativa como estandarte */
+html[data-skin=deus-gloria] :is([data-nav],button.pri){background-image:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--ac) 12%,transparent),transparent);background-size:300% 100%,100% 100%;background-position:120% 0,0 0;transition:background-position .6s ease}
+html[data-skin=deus-gloria] button.pri{background-image:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.65) 50%,transparent 60%),linear-gradient(95deg,var(--ac),var(--ac2))}
+html[data-skin=deus-gloria] :is([data-nav],button.pri):hover{background-position:-20% 0,0 0}
+html[data-skin=deus-gloria] [data-nav][aria-current],html[data-skin=deus-gloria] [data-nav].on{border-radius:3px 3px 16px 16px;border-top:3px solid var(--ac)}
+html[data-anim=off][data-skin=deus-gloria] :is([data-nav],button.pri){transition:none}
+/* um reflexo de ouro atravessa o estandarte sob o cursor; botões e campos acompanham */
+html[data-anim=on][data-skin=deus-gloria] :is(.card,.item):hover{background-image:linear-gradient(115deg,transparent 35%,color-mix(in srgb,var(--ac) 28%,transparent) 50%,transparent 65%),linear-gradient(180deg,color-mix(in srgb,var(--ac) 14%,transparent),transparent 56px);background-size:260% 100%,100% 100%;animation:gloria-reflexo 1.1s ease-out 1 both}
+@keyframes gloria-reflexo{from{background-position:120% 0,0 0}to{background-position:-20% 0,0 0}}
+html[data-skin=deus-gloria] :is(button,input,select):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+html[data-skin=deus-gloria] button.pri{box-shadow:0 0 0 1px var(--ac),0 6px 18px -8px var(--ac)}

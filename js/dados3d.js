@@ -159,7 +159,7 @@ const MAT={
  holo:{nome:'Holográfico',spec:.9,shin:20,amb:.46,dif:.7,alfa:1,env:.35,rim:.3,gloss:.9,bis:.8,glow:.35,tex:'irid',num:'pint'}};
 /* qual material cada tema usa (o resto cai em "resina polida"); entradas "id:brilho" acrescentam um brilho interno suave */
 const POR={
- metal:'steampunk ferro cruzado realeza deco egito nordico jade deus-arsenal deus-thwor deus-azgher deus-khalmyr deus-linwu',
+ metal:'deus-gloria steampunk ferro cruzado realeza deco egito nordico jade deus-arsenal deus-thwor deus-azgher deus-khalmyr deus-linwu',
  pedra:'castelo sumeria maia marte grafite deserto deus-aharadak',
  marmore:'roma olimpo deus-marah deus-lena',
  cristal:'gelo vitral aero atlantida mare persia deus-oceano deus-kallyadranoch',

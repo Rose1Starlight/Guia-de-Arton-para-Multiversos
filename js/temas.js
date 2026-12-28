@@ -92,7 +92,9 @@ const SKINS=[
  ['deus-thwor','Thwor','Punho de Ferro: verde, vermelho e marrom; pintura de guerra, faíscas e placas rebitadas.'],
  ['deus-thyatis','Thyatis','Deus da Ressurreição: laranja, ouro e amarelo; chamas de fênix e brasas subindo.'],
  ['deus-valkaria','Valkaria','Deusa da Ambição: vermelho e púrpura; seis faixas entrelaçadas e um halo que nasce no horizonte.'],
- ['deus-wynna','Wynna','Deusa da Magia: cinza e as seis cores da magia; anel girando, faíscas e borda arco-íris.']
+ ['deus-wynna','Wynna','Deusa da Magia: cinza e as seis cores da magia; anel girando, faíscas e borda arco-íris.'],
+// --- Deuses Menores (css/temas-deuses-menores.css) ---
+ ['deus-gloria','Glória','Deusa da Vitória: ouro, azul-aço e branco; águia sagrada, raios de alvorada, penas e asas no cursor.']
 ];
 const lerLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const gravaLS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -113,6 +115,7 @@ function aplicaTema(){
  if(mt)mt.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07070f'}
 
 const ehDeus=k=>k.startsWith('deus-');
+const MENORES=['deus-gloria'];
 function temasModal(){
  const ef=modoEfetivo(),pref=modoPref(),sk=skinAtual();
  const btnSkin=([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}" title="${d}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`;
@@ -130,7 +133,9 @@ function temasModal(){
  ${ehDeus(sk)?`<div class="mut2" style="margin-top:12px">Efeitos do cursor e do clique (temas dos deuses)</div>
  <div class="modos" role="group" aria-label="Efeitos do cursor">${[['on','🪄 Ligados'],['off','🚫 Desligados']].map(([v,l])=>`<button data-tm="fxc" data-v="${v}" aria-pressed="${(fxcLigado()?'on':'off')==v}">${l}</button>`).join('')}</div>`:''}
  <div class="mut2" style="margin-top:14px">🕯️ Deuses de Arton</div>
- <div class="skins" role="group" aria-label="Temas dos deuses">${SKINS.filter(x=>ehDeus(x[0])).map(btnSkin).join('')}</div>
+ <div class="skins" role="group" aria-label="Temas dos deuses">${SKINS.filter(x=>ehDeus(x[0])&&!MENORES.includes(x[0])).map(btnSkin).join('')}</div>
+ <div class="mut2" style="margin-top:14px">🌟 Deuses Menores</div>
+ <div class="skins" role="group" aria-label="Temas dos deuses menores">${SKINS.filter(x=>MENORES.includes(x[0])).map(btnSkin).join('')}</div>
  <div class="mut2" style="margin-top:14px">Outros temas</div>
  <div class="skins" role="group" aria-label="Paleta">${SKINS.filter(x=>!ehDeus(x[0])).map(btnSkin).join('')}</div>
  </div>`);$('modal').classList.add('dlg-temas')}
