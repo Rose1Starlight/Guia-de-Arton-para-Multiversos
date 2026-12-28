@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GUIA DE ARTON — TUDO DE UMA VEZ (gerado por tools/build-sql.mjs — não edite à mão)
 -- Cole no SQL Editor do Supabase e clique em RUN. Pode repetir sem problema.
--- Inclui: schema, mesa-rolagens, vtt, vtt-espectador, vtt-aliados, vinculos, entregas, missoes, calendario, scriptorium, fichas-conta, ficha-codigo, camp-pastas, papeis.
+-- Inclui: schema, mesa-rolagens, vtt, vtt-espectador, vtt-aliados, vinculos, entregas, missoes, calendario, scriptorium, fichas-conta, ficha-codigo, camp-pastas, papeis, regras-campanha.
 -- Não inclui (opcionais): jukebox.sql, jukebox-limpeza.sql.
 -- =====================================================================
 
@@ -1360,5 +1360,6 @@ end $$;
 revoke all on function public.transferir_mestre(uuid, uuid) from public, anon;
 grant execute on function public.transferir_mestre(uuid, uuid) to authenticated;
 
+-- >>>>>>>>>> regras-campanha.sql <<<<<<<<<<
 -- ⚖️ Regras opcionais por campanha. Rodar no SQL Editor do Supabase (depois de schema.sql). Pode repetir.
 alter table public.campaigns add column if not exists regras jsonb not null default '{}'::jsonb;
