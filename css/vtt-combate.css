@@ -47,3 +47,9 @@
 #vtt #vxprev{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:40;padding:6px 14px;border-radius:999px;background:#7a1fa2;color:#fff;border:2px solid #ffd24a;font:700 12px var(--fm);cursor:pointer;box-shadow:0 4px 18px #000a}
 #vtt #vxprev[hidden]{display:none}
 @media (max-width:760px){#vtt #vxtb{bottom:60px}#vtt .vxw{max-width:calc(100vw - 16px)}}
+
+/* barra do token: acima dos botões de cena e com "Invocar" fácil de tocar */
+#vtt #vxtb{z-index:41}
+#vtt #vxtb button{min-height:40px;touch-action:manipulation}
+#vtt #vxtb button[data-vxb="inv"]{order:-1;min-height:46px;padding:8px 18px;font-size:15px;font-weight:700;border:2px solid var(--ac)}
+#vtt:has(#vxtb:not([hidden])) #vtpassa{bottom:calc(170px + env(safe-area-inset-bottom,0px))}

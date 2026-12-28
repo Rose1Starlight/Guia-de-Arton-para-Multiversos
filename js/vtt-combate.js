@@ -442,18 +442,19 @@ document.addEventListener('pointermove',e=>{const cv=$('vtcv');if(!VT.open||!cv|
 /* =====================================================================
    BARRAS: do token (🎛️) e da seleção/alvos
    ===================================================================== */
+const poe=(b,x)=>{if(b._x!==x){b._x=x;b.innerHTML=x}};
 function barra(){const T=VX.selecionados(),A=[...ALV].length,n=T.length;
  let b=$('vxtb');if(!VT.open){if(b)b.hidden=true;return}
  if(!b){b=document.createElement('div');b.id='vxtb';$('vtt').appendChild(b);b.addEventListener('click',barraClick)}
  const t=sel1();
  if(!t&&n<2&&!A){b.hidden=true;return}
  const gm=gmI(),pode=T.some(vtPode),alvo=VX.alvoLista();
- if(n>1||A){b.innerHTML=`<span class="vxn">${A?'🎯 '+A+' alvo(s)':'👥 '+n+' tokens'}</span>
+ if(n>1||A){poe(b,`<span class="vxn">${A?'🎯 '+A+' alvo(s)':'👥 '+n+' tokens'}</span>
   ${gm?'<button data-vxb="dano" title="Aplicar dano em todos">💥 Dano</button><button data-vxb="cura" title="Curar todos">✚ Cura</button>':''}
   ${pode?'<button data-vxb="cond" title="Condições em todos">🩹 Condição</button><button data-vxb="efx" title="Efeitos temporários em todos">⏳ Efeitos</button>':''}
   ${gm?'<button data-vxb="ini" title="Adicionar à iniciativa">⚔️</button><button data-vxb="oc" title="Ocultar/mostrar">🙈</button>':''}
-  <button data-vxb="limpa" title="Limpar seleção e alvos">✕</button>`}
- else b.innerHTML=`<span class="vxn">${esc2(nomeT(t))}</span><button data-vxb="cond" title="Condições (com duração em rodadas)">🩹 Condições</button><button data-vxb="efx" title="Efeitos temporários (por rodada ou até o fim da cena)">⏳ Efeitos</button><button data-vxb="inv" title="Invocações e companheiros guardados na ficha">🐾 Invocar</button><button data-vxb="tok" title="Aura, luz, visão, elevação, direção, travar">🎛️ Token+</button><button data-vxb="alvo" title="Marcar como alvo (T)">🎯</button>`;
+  <button data-vxb="limpa" title="Limpar seleção e alvos">✕</button>`)}
+ else poe(b,`<span class="vxn">${esc2(nomeT(t))}</span><button data-vxb="cond" title="Condições (com duração em rodadas)">🩹 Condições</button><button data-vxb="efx" title="Efeitos temporários (por rodada ou até o fim da cena)">⏳ Efeitos</button><button data-vxb="inv" title="Invocações e companheiros guardados na ficha">🐾 Invocar</button><button data-vxb="tok" title="Aura, luz, visão, elevação, direção, travar">🎛️ Token+</button><button data-vxb="alvo" title="Marcar como alvo (T)">🎯</button>`)
  b.hidden=false}
 function barraClick(e){const b=e.target.closest('[data-vxb]');if(!b)return;const a=b.dataset.vxb,T=VX.alvoLista();
  if(a=='cond')abreCond();else if(a=='efx')abreEfx();else if(a=='tok')abreTok();else if(a=='inv')invAbrir();

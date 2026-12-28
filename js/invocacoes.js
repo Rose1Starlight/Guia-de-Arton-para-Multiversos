@@ -19,6 +19,7 @@ const achaMonstro=f=>Object.values(f).filter(Array.isArray).flat().find(x=>x&&x.
 /* abre a janela da magia (desconta os PM de quem conjurou) e depois cria o monstro */
 function conjura(f,t,p){
  if(typeof MJ!='undefined')MJ.M=null;
+ const r=typeof RMOD!='undefined'?RMOD:null,on=r&&r.on;if(r)r.on=true;
  mjLancar(f,p,()=>{
   const usados=p.ap.map((a,i)=>({a,q:Math.round(+((typeof MJ!='undefined'&&MJ.M&&MJ.M.ap||{})[i])||0)})).filter(x=>x.q>0);
   const c={k:'conj',n:'Monstro Conjurado',pv:20,desl:9,tam:1,atq:'2d4+2'};let D;try{D=derive(f)}catch(e){}
@@ -30,7 +31,8 @@ function conjura(f,t,p){
   usados.forEach(({a,q})=>{if(/aumenta o deslocamento do monstro em \+3m/i.test(a))c.desl+=3*q;
    if(/aumenta os PV do monstro em \+10/i.test(a))c.pv+=10*(c.tam+(c.atq=='2d4+2'?0:1))*q});
   c.nota=`PV ${c.pv} · Def ${c.def} · ${c.desl}m · ataque ${c.atq}`+usados.map(x=>` | ${x.q>1?x.q+'× ':''}${x.a}`).join('');
-  coloca(f,t,guarda(f,c));VX.fecha('vxw-inv')})}
+  coloca(f,t,guarda(f,c));VX.fecha('vxw-inv')});
+ if(r)r.on=on}
 /* Melhor amigo do Treinador (Heróis de Arton p. 20-21) */
 const TIPOS={animal:{for:1,des:1,sab:1},construto:{con:2},'espírito':{sab:1,car:1},monstro:{for:1,des:1},'morto-vivo':{con:2}};
 const PER={Acrobacia:'des',Atletismo:'for',Fortitude:'con',Furtividade:'des',Luta:'for','Percepção':'sab',Pontaria:'des',Reflexos:'des','Sobrevivência':'sab',Vontade:'sab'};
@@ -79,7 +81,8 @@ function abre(){
    if(!r)return toast('Não consegui ler essa imagem.');c.img=r.d;save();atualizaTokens(f,c);desenha()}};
  w.onclick=e=>{const b=e.target.closest('[data-iv]');if(!b)return;const a=b.dataset.iv,i=+b.dataset.i,v=id=>w.querySelector(id).value,n=id=>Math.round(+v(id)||0);
   if(a=='conj')return conjura(f,t,mag);
-  if(a=='pôr')return coloca(f,t,f.invoc[i]);
+  if(a=='pôr'){const c=f.invoc[i];if(c.k!='conj')return coloca(f,t,c);
+   return mag?conjura(f,t,mag):toast('A magia Conjurar Monstro não está mais nesta ficha.')}
   if(a=='del'){f.invoc.splice(i,1);save()}
   if(a=='corin'){const c={k:'corin',n:'Corin',nv:Math.min(20,Math.max(1,n('#ivn'))),tam:n('#ivt')};corin(f,c);guarda(f,c)}
   if(a=='amigo')return formAmigo(f,w);
