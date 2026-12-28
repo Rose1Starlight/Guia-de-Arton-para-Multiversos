@@ -261,5 +261,6 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 /* chegar ao fim da lista não arrasta o que está atrás */
 .vtmfcorpo,.vtamwc{overscroll-behavior:contain}
 #vtpassa{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:6px;white-space:nowrap}
+@media(max-width:600px){#vtpassa{width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}}
 #vtpassa[hidden]{display:none}
 #vtpassa button{padding:8px 12px;border-radius:999px;font-size:13px;box-shadow:0 2px 8px #0006}

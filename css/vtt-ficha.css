@@ -8,7 +8,7 @@
 #vtfw .fl{display:block}
 #vtfw #v-fichas .wrap{max-width:none;margin:0;padding:10px}
 #vtfw #fx{padding-bottom:40px}
-#vtfw.min{height:auto!important;width:260px!important;min-height:0;resize:none;top:auto!important;bottom:8px;left:8px!important}
+#vtfw.min{height:auto!important;width:260px!important;min-height:0;resize:none;top:auto!important;bottom:132px;left:8px!important}
 #vtfw.min .vtfwb{display:none}
 #vtfw.max,#vtfw.max.min{inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}
 @media (max-width:700px){#vtfw:not(.min){inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}#vtfw [data-fw=max]{display:none}}

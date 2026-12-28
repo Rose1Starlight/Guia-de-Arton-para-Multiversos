@@ -60,7 +60,7 @@
  }
  window.apGrupo={abre,guarda,restaura,sobe,divide,ler};
  setInterval(()=>guarda(ficha()),300000);
- const b=document.createElement('button');b.type='button';b.textContent='🧭';b.title='Favoritos, nível, histórico e grupo';b.setAttribute('aria-label',b.title);
+ const b=document.createElement('button');b.type='button';b.id='apgbtn';b.textContent='🧭';b.title='Favoritos, nível, histórico e grupo';b.setAttribute('aria-label',b.title);
  b.style.cssText='position:fixed;left:64px;bottom:12px;z-index:50;width:44px;height:44px;border-radius:50%;background:#1c1232;border:1px solid #f5d;cursor:pointer';
  b.onclick=abre;document.body.appendChild(b);
 })();
