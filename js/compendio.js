@@ -30,7 +30,8 @@ const SPEC={
   {k:'s',tipo:'sel',get ph(){return subPh(CP.f.pod.t)},opts:()=>sOpcoes(CAT().pod).map(x=>[x,x]),test:(o,v)=>sTem(o.s,v)},
   {k:'e',tipo:'sel',ph:'Qualquer execução',opts:()=>optsDin('pod','e',EXEC,EXEC_FILTRO),test:(o,v)=>o.e==v},
   {k:'c',tipo:'sel',ph:'Qualquer custo',opts:()=>[['0','Sem custo (0 PM)'],['1','1 PM'],['2','2 PM'],['3','3 PM'],['4','4 PM ou mais']],test:(o,v)=>v=='4'?o.c>=4:o.c==+v},
-  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>LIVROS,test:(o,v)=>livroDe(o.f)==v}],
+  {k:'l',tipo:'sel',ph:'Todos os livros',opts:()=>LIVROS,test:(o,v)=>livroDe(o.f)==v},
+  {k:'nv',tipo:'chk',lbl:'Só o que o nível da ficha atual permite',test:o=>!nvBloq(cur(),o)}],
  mag:()=>[
   {k:'ci',tipo:'pills',lbl:'Círculo',opts:()=>[1,2,3,4,5].map(c=>[c,c+'º']),test:(o,v)=>v.includes(o.ci)},
   {k:'t',tipo:'pills',lbl:'Espécie',opts:()=>Object.entries(MTIPO),test:(o,v)=>v.includes(o.t)},

@@ -2,6 +2,9 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## 🔒 Poderes travados por nível
+- O catálogo de poderes da ficha esconde o que o nível ainda não permite (classe ou personagem); “Mostrar bloqueados por nível” exibe o motivo e permite adicionar mesmo assim. O Compêndio tem o mesmo filtro, desligado por padrão. Variantes de classe: `NV_VARIANTES` em `js/fichas/render.js`.
+
 ## 🐾 Mais invocações (`js/invocacoes-poderes.js`)
 - A janela 🐾 lista os poderes e magias de invocação da ficha, cada um com suas opções (tipo de parceiro, montaria, familiar, elemento, tamanho, PM extra).
 - Magias abrem a janela de magia (PM e aprimoramentos); poderes descontam o PM. Fica de fora: Domar Criatura (controla uma criatura que já está na cena).

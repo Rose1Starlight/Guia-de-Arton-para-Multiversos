@@ -229,14 +229,31 @@ function refresh(){const f=cur();if(!f)return;const D=derive(f),O={nivel:D.nivel
 function modal(h){$('modal').classList.remove('dlg-temas');$('modal').innerHTML=h;if(!$('modal').open)$('modal').showModal()}
 const closeModal=()=>{$('modal').open&&$('modal').close()};
 
+/* trava por nível: devolve o motivo do bloqueio ('' = a ficha pode pegar). Só olha o nível, não os outros pré-requisitos. */
+const NV_VARIANTES={arcanista:['necromante'],barbaro:['machado de pedra'],bardo:['magimarcialista'],bucaneiro:['duelista'],cacador:['seteiro'],cavaleiro:['vassalo'],clerigo:['usurpador'],druida:['ermitao'],inventor:['alquimista','inovador'],ladino:['ventanista'],lutador:['atleta'],nobre:['burgues'],paladino:['santo']};
+function nvBloq(f,p){
+ if(!f||!p)return '';
+ const cls=(CAT().cls||[]),tot=(f.classes||[]).reduce((a,c)=>a+num(c.niv),0),
+  daClasse=n=>{const k=norm(n),ok=[k,...(NV_VARIANTES[k]||[])];return (f.classes||[]).filter(c=>ok.includes(norm(c.n||''))).reduce((a,c)=>a+num(c.niv),0)},
+  dona=cls.find(c=>norm(c.n)==norm(p.s||''));
+ if(p.t=='ability'){if(!dona)return '';const n=hbNivel(p,dona);return daClasse(dona.n)<n?`requer ${n}º nível de ${dona.n.toLowerCase()}`:''}
+ const txt=(String(p.d||'').split(/Pr[eé]-requisitos?:/i)[1]||'').split(/[.\n]/)[0];
+ const R=[...txt.matchAll(/(\d+)\s*[º°ª]?\s*nível(?:\s+de\s+(?:e\s+)?([a-zà-ú]+))?/gi)].map(m=>{
+  const quem=m[2]&&norm(m[2]),c=quem?cls.find(c=>norm(c.n)==quem):(p.t=='classe'?dona:null);
+  return {n:+m[1],tem:c?daClasse(c.n):tot,txt:`${m[1]}º nível${c?' de '+c.n.toLowerCase():' de personagem'}`}});
+ if(!R.length)return '';
+ const falta=R.filter(r=>r.tem<r.n);
+ /* "6º nível de X ou 8º nível de Y": basta um */
+ if(/\bou\b[^,]*nível/i.test(txt)&&falta.length<R.length)return '';
+ return falta.length?'requer '+falta.map(r=>r.txt).join(' e '):''}
 function catHTML(){const f=cur(),C=CAT(),t=UI.cat,q=norm(UI.mq||''),F=UI.mf||{};let L;
- if(t=='pod'){L=C.pod.filter(p=>(!q||norm(p.n).includes(q))&&(!F.t||p.t==F.t)&&(!F.s||sTem(p.s,F.s))&&!(f&&typeof chOculta=='function'&&chOculta(f,p)))}
+ if(t=='pod'){L=C.pod.filter(p=>(!q||norm(p.n).includes(q))&&(!F.t||p.t==F.t)&&(!F.s||sTem(p.s,F.s))&&!(f&&typeof chOculta=='function'&&chOculta(f,p))&&(F.todos||!nvBloq(f,p)))}
  else{L=C.mag.filter(p=>(!q||norm(p.n).includes(q))&&(!F.t||p.t==F.t)&&(!F.c||p.ci==F.c)&&(!F.e||p.es==F.e))}
  const tem=new Set((t=='pod'?f.pod:f.mag).map(p=>p.n)),subs=sOpcoes(C.pod.filter(p=>!F.t||p.t==F.t));
  return `<div class="topo"><h2>${t=='pod'?'Catálogo de poderes':'Catálogo de magias'} <span class="badge">${L.length}</span></h2><button data-fechar>✕</button></div>
- <div class="mfil"><input type="search" id="mq" placeholder="Buscar pelo nome…" value="${esc(UI.mq||'')}" autofocus>${t=='pod'?`<select data-mf="t">${optsOf(Object.entries(PTIPO).filter(x=>x[0]!='custom'),F.t,'Todos os tipos')}</select>${subs.length||F.s?`<select data-mf="s">${optsOf(subs.map(s=>[s,s]),F.s,subPh(F.t))}</select>`:''}`:
+ <div class="mfil"><input type="search" id="mq" placeholder="Buscar pelo nome…" value="${esc(UI.mq||'')}" autofocus>${t=='pod'?`<select data-mf="t">${optsOf(Object.entries(PTIPO).filter(x=>x[0]!='custom'),F.t,'Todos os tipos')}</select>${subs.length||F.s?`<select data-mf="s">${optsOf(subs.map(s=>[s,s]),F.s,subPh(F.t))}</select>`:''}<label><input type="checkbox" data-mf="todos"${F.todos?' checked':''}> Mostrar bloqueados por nível</label>`:
   `<select data-mf="t">${optsOf(Object.entries(MTIPO),F.t,'Todas as espécies')}</select><select data-mf="c">${optsOf([1,2,3,4,5].map(c=>[c,c+'º círculo']),F.c,'Todos os círculos')}</select><select data-mf="e">${optsOf(Object.entries(ESC),F.e,'Todas as escolas')}</select>`}</div>
- <div class="mlist">${L.slice(0,80).map((p,i)=>`<details class="pw"><summary><b>${esc(p.n)}</b>${p.c?`<span class="cost">${p.c} PM</span>`:''}<small>${t=='pod'?esc(p.s||PTIPO[p.t]||''):p.ci+'º · '+(MTIPO[p.t]||'')}</small>${tem.has(p.n)?'<span class="badge">na ficha</span>':`<button class="pri mini" data-a="catadd" data-id="${C[t=='pod'?'pod':'mag'].indexOf(p)}">＋</button>`}</summary><div class="corpo"><p>${esc(p.d)}</p>${apHTML(p)}<small class="mut2">${esc(p.f||'')}</small></div></details>`).join('')||'<p class="dica">Nada encontrado.</p>'}${L.length>80?`<p class="dica">Mostrando 80 de ${L.length} — refine a busca.</p>`:''}</div>`}
+ <div class="mlist">${L.slice(0,80).map((p,i)=>{const bl=t=='pod'?nvBloq(f,p):'';return `<details class="pw"${bl?' style="opacity:.55"':''}><summary><b>${esc(p.n)}</b>${p.c?`<span class="cost">${p.c} PM</span>`:''}<small>${t=='pod'?esc(p.s||PTIPO[p.t]||''):p.ci+'º · '+(MTIPO[p.t]||'')}</small>${tem.has(p.n)?'<span class="badge">na ficha</span>':`<button class="pri mini" data-a="catadd" data-id="${C[t=='pod'?'pod':'mag'].indexOf(p)}">＋${bl?' mesmo assim':''}</button>`}${bl?`<small>🔒 ${esc(bl)}</small>`:''}</summary><div class="corpo"><p>${esc(p.d)}</p>${apHTML(p)}<small class="mut2">${esc(p.f||'')}</small></div></details>`}).join('')||'<p class="dica">Nada encontrado.</p>'}${L.length>80?`<p class="dica">Mostrando 80 de ${L.length} — refine a busca.</p>`:''}</div>`}
 
 
 /* lembra categorias recolhidas do inventário */
