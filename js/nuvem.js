@@ -302,6 +302,16 @@ function nvCopiarLocal(){
  FX.fichas.push(c);FX.ativa=c.id;save();renderFichas();toast('Cópia criada nas suas fichas locais.')}
 
 /* ---------- ações em campanhas ---------- */
+/* apelido da campanha: fica nos dados da própria conta (user_metadata), então só o jogador vê e vale em todos os aparelhos */
+const nvApelidos=()=>(NV.user&&NV.user.user_metadata&&NV.user.user_metadata.apelidos_camp)||{};
+const nvNomeCamp=c=>c?((c.gm_id!=(NV.user&&NV.user.id)&&nvApelidos()[c.id])||c.name||'Campanha'):'Campanha';
+async function nvApelidarCamp(cid){
+ const c=NV.camps.find(x=>x.id==cid)||(NV.camp&&NV.camp.id==cid?NV.camp:null);if(!c)return;
+ let n=prompt('Apelido para "'+c.name+'" (só você vê; deixe vazio para voltar ao nome original):',nvApelidos()[cid]||'');
+ if(n===null)return;n=n.trim().slice(0,80);
+ await nvAcao(async()=>{const todos={...nvApelidos()};if(n&&n!=c.name)todos[cid]=n;else delete todos[cid];
+  const {data,error}=await NV.sb.auth.updateUser({data:{apelidos_camp:todos}});if(error)throw error;
+  if(data&&data.user)NV.user=data.user;nvRender()},n&&n!=c.name?'Apelido salvo.':'Voltou ao nome original.')}
 async function nvAcao(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){toast(nvMsg(e))}}
 function nvUuid(){return crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))}
 async function nvCriarCamp(){
@@ -420,8 +430,8 @@ function nvHLista(){
   <button class="mini" data-nv="renomear" title="Mudar seu nome">✎</button><button class="mini" data-nv="conta" title="Login, e-mail, senha e Discord">👤 Conta</button><button class="mini" data-nv="sair">Sair</button></div>
  ${NV.conta?nvHConta():''}
  ${NV.erro?`<div class="nverr">${esc(NV.erro)}</div>`:''}
- <div class="nvgrid">${NV.camps.map(c=>{const gm=c.gm_id==NV.user.id;return `<div class="nvcartao"><button class="nvcamp" data-nv="camp" data-id="${c.id}"><b>${esc(c.name)}</b><span><span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span></span></button>
-  <button class="nvx" data-nv="${gm?'camp-del':'camp-sair'}" data-id="${c.id}">${gm?'🗑 Excluir':'🚪 Sair'}</button></div>`}).join('')||'<div class="nvvazio">Você ainda não está em nenhuma campanha.</div>'}</div>
+ <div class="nvgrid">${NV.camps.map(c=>{const gm=c.gm_id==NV.user.id;return `<div class="nvcartao"><button class="nvcamp" data-nv="camp" data-id="${c.id}"><b>${esc(nvNomeCamp(c))}</b><span><span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span></span></button>
+  <button class="nvx" data-nv="${gm?'camp-del':'camp-sair'}" data-id="${c.id}">${gm?'🗑 Excluir':'🚪 Sair'}</button>${gm?'':`<button class="nvx nvap" data-nv="camp-apelido" data-id="${c.id}" title="Dar um apelido (só você vê)">🏷️ Apelido</button>`}</div>`}).join('')||'<div class="nvvazio">Você ainda não está em nenhuma campanha.</div>'}</div>
  <div class="card" style="margin-top:16px"><h3>Criar campanha (você será o mestre)</h3><div class="nvinline"><input id="nv-cnome" maxlength="80" placeholder="Nome da campanha"><button class="pri" data-nv="camp-nova">＋ Criar</button></div></div>
  <div class="card"><h3>Entrar com código de convite</h3><div class="nvinline"><input id="nv-codigo" maxlength="20" placeholder="código do mestre" autocapitalize="off"><button data-nv="camp-entrar">Entrar</button></div></div>`}
 function nvLinha(r,caminho){
@@ -435,7 +445,7 @@ function nvLinha(r,caminho){
 function nvHCamp(){
  const c=NV.camp,gm=nvEhMestre(),L=NV.lista;
  const chk=(k,l)=>`<input type="checkbox" data-nvg="${k}" ${c[k]?'checked':''} aria-label="${l}">`;
- return `<div class="nvtop"><button data-nv="voltar-lista">← Campanhas</button><h2>${esc(c.name)}</h2>${gm?`<button class="mini" data-nv="camp-ren" title="Renomear a campanha" aria-label="Renomear a campanha">✎</button>`:''}<span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span><span class="grow"></span><button class="nvperigo leve" data-nv="${gm?'camp-del':'camp-sair'}" data-id="${c.id}">${gm?'🗑 Excluir campanha':'🚪 Sair da campanha'}</button><button class="pri" data-nv="vtt">🗺️ Mesa tática</button>
+ return `<div class="nvtop"><button data-nv="voltar-lista">← Campanhas</button><h2>${esc(nvNomeCamp(c))}</h2>${gm?'':`<button class="mini" data-nv="camp-apelido" data-id="${c.id}" title="Dar um apelido (só você vê)" aria-label="Dar um apelido à campanha">🏷️</button>`}${gm?`<button class="mini" data-nv="camp-ren" title="Renomear a campanha" aria-label="Renomear a campanha">✎</button>`:''}<span class="nvbadge${gm?' gm':''}">${gm?'Mestre':'Jogador'}</span><span class="grow"></span><button class="nvperigo leve" data-nv="${gm?'camp-del':'camp-sair'}" data-id="${c.id}">${gm?'🗑 Excluir campanha':'🚪 Sair da campanha'}</button><button class="pri" data-nv="vtt">🗺️ Mesa tática</button>
   <span class="mut nvstat">${nvStatTxt()}</span></div>
  ${NV.ocupado?'<p class="mut">Carregando…</p>':''}
  ${gm?`<div class="card"><h3>Convite</h3><div class="nvinline"><span class="nvcode">${esc(c.invite_code)}</span><button data-nv="copiar-codigo">Copiar</button><button data-nv="novo-codigo">Gerar outro</button>
@@ -503,7 +513,7 @@ function nvDlgPerm(id){
 function nvPosRender(){
  const f=cur();if(!f||!ehNuvem(f))return;const m=NVMETA[f.id],main=document.querySelector('#fx .fmain');if(!main)return;
  const camp=NV.camps.find(c=>c.id==m.camp),quem=m.kind=='npc'?'NPC':'PC'+(m.owner?' de '+esc(nvNome(m.owner)):'');
- main.insertAdjacentHTML('afterbegin',`<div class="nvbanner ${m.edit?'ed':'ro'}"><span>☁️ <b>${esc(camp?camp.name:'Campanha')}</b> · ${quem} · ${m.edit?'<b>você pode editar</b> (salva sozinho)':'🔒 <b>somente leitura</b>'} <small class="nvstat">${nvStatTxt()}</small></span>
+ main.insertAdjacentHTML('afterbegin',`<div class="nvbanner ${m.edit?'ed':'ro'}"><span>☁️ <b>${esc(nvNomeCamp(camp))}</b> · ${quem} · ${m.edit?'<b>você pode editar</b> (salva sozinho)':'🔒 <b>somente leitura</b>'} <small class="nvstat">${nvStatTxt()}</small></span>
   <span class="nvbtns"><button class="mini" data-nv="voltar">← Campanha</button>${typeof vcBannerBtns=='function'?vcBannerBtns(f):''}<button class="mini" data-nv="copiar" title="Cria uma cópia só sua, nas fichas locais (sem sincronizar)">⬇ Copiar para minhas fichas</button></span></div>`);
  if(!m.edit){main.classList.add('nvro');main.querySelectorAll('input,select,textarea').forEach(i=>{if(!i.closest('.nvbanner'))i.disabled=true})}
 }
@@ -538,6 +548,7 @@ document.addEventListener('click',e=>{
   case 'camp-entrar':nvEntrarCamp();break;
   case 'voltar-lista':nvFecharCamp();break;
   case 'vtt':vtAbrir();break;
+  case 'camp-apelido':nvApelidarCamp(id);break;
   case 'camp-ren':nvRenomearCamp();break;
   case 'camp-del':nvDlgExcluirCamp(id);break;
   case 'camp-del-ok':nvExcluirCamp(id);break;

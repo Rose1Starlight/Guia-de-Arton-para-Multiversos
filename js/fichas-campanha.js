@@ -16,7 +16,7 @@
   const todas=lista.filter(r=>r.campaign_id==c.id),d=(typeof CPD!='undefined'&&CPD[c.id])||{},P=d.p||[],M=d.m||{};
   const sec=r=>r.kind=='npc'?'npc':r.owner_id==NV.user.id?'meus':'pcs';
   const ficha=r=>`<button type="button" class="fcf" data-fcf="${esc(r.id)}" data-fcc="${esc(c.id)}">${r.kind=='npc'?'👹':'🧙'} ${esc(r.nome||'Sem nome')}</button>`;
-  return no(c.id,c.name||'Campanha',todas.length,()=>Object.keys(CP_SEC).map(s=>{
+  return no(c.id,nvNomeCamp(c),todas.length,()=>Object.keys(CP_SEC).map(s=>{
    const F=todas.filter(r=>sec(r)==s),ps=P.filter(p=>p.s==s);if(!F.length&&!ps.length)return '';
    const ids=new Set(ps.map(p=>p.id)),onde=r=>ids.has(M[r.id])?M[r.id]:'',vistos=new Set();
    const conta=id=>F.filter(r=>onde(r)==id).length+ps.filter(p=>p.p==id).reduce((a,p)=>a+conta(p.id),0);

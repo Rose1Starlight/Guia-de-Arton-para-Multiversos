@@ -20,7 +20,7 @@ function chCid(){
  if(typeof VT!='undefined'&&VT.alvo!==undefined)return VT.alvo||null;   /* mesa escolhida no seletor do VTT ('' = pessoal) */
  try{const f=(typeof view!='undefined'&&view=='fichas')?cur():null;if(f&&ehNuvem(f))return NVMETA[f.id].camp}catch(e){}
  return NV.camp?NV.camp.id:null}
-const chCampNome=cid=>{try{return (NV.camps.find(c=>c.id==cid)||{}).name||(NV.camp&&NV.camp.id==cid?NV.camp.name:'')||'Campanha'}catch(e){return 'Campanha'}};
+const chCampNome=cid=>{try{return nvNomeCamp(NV.camps.find(c=>c.id==cid)||(NV.camp&&NV.camp.id==cid?NV.camp:null))}catch(e){return 'Campanha'}};
 const chGmId=cid=>{try{return (NV.camps.find(c=>c.id==cid)||{}).gm_id}catch(e){return null}};
 
 
@@ -32,7 +32,7 @@ function mesaCidDe(sel){if(typeof NV=='undefined'||!NV.sb||!NV.user)return null;
 const chMesaCid=()=>mesaCidDe(CH.sel);
 function mesaOpcoes(nl){nl=nl||{};const C=(typeof NV!='undefined'&&NV.camps)||[],me=typeof NV!='undefined'&&NV.user?NV.user.id:null;
  return '<option value="auto">🔄 Automática (campanha aberta)</option><option value="local">💻 Só local (sem mesa)</option>'+
-  C.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${c.gm_id==me?'Mestre':'Jogador'}${nl[c.id]?' 🔴 '+nl[c.id]+' nova(s)':''}</option>`).join('')}
+  C.map(c=>`<option value="${esc(c.id)}">${esc(nvNomeCamp(c))} · ${c.gm_id==me?'Mestre':'Jogador'}${nl[c.id]?' 🔴 '+nl[c.id]+' nova(s)':''}</option>`).join('')}
 function mesaSelFill(el,sel,nl){if(!el)return;const h=mesaOpcoes(nl);if(el._h!==h){el._h=h;el.innerHTML=h}
  const v=sel=='auto'||sel=='local'||mesaSelValida(sel)?sel:'auto';if(el.value!=v)el.value=v;
  el.disabled=typeof NV=='undefined'||!NV.user;el.title=el.disabled?'Entre na sua conta (aba Campanhas) para escolher uma mesa':'Escolha a mesa'}

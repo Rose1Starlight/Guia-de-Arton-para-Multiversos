@@ -882,7 +882,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
 /* seletor de mesa: 🏠 pessoal (local) + as campanhas em que você está. vtAbrir('') = pessoal · vtAbrir(idDaCampanha) = campanha · vtAbrir() = automático (campanha da ficha/aba aberta) */
 function vtCtxMonta(){const s=$('vtctx');if(!s)return;let L=[];try{L=(typeof NV!='undefined'&&NV.user&&Array.isArray(NV.camps))?NV.camps:[]}catch(e){}
  s.hidden=!L.length;if(!L.length)return;
- s.innerHTML='<option value="">🏠 Pessoal (local)</option>'+L.map(c=>`<option value="${esc(c.id)}">🏰 ${esc(c.name||'Campanha')}${c.gm_id==vtMe()?' ★':''}</option>`).join('');
+ s.innerHTML='<option value="">🏠 Pessoal (local)</option>'+L.map(c=>`<option value="${esc(c.id)}">🏰 ${esc(nvNomeCamp(c))}${c.gm_id==vtMe()?' ★':''}</option>`).join('');
  s.value=VT.cid&&L.some(c=>c.id==VT.cid)?VT.cid:''}
 function vtTrocar(cid){if(!VT.open)return;vtLocalSalvaSeLocal();VT.alvo=cid||'';const r=vtAbrir(VT.alvo);if(typeof chSync=='function')try{chSync()}catch(e){}
  return r}

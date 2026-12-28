@@ -16,7 +16,7 @@ const entRecebidas=()=>ENT.lista.filter(e=>e.to_user==entEu()&&e.status=='penden
 const entEnviadas=()=>ENT.lista.filter(e=>e.from_user==entEu()&&e.status=='pendente');
 const entDevolvidas=()=>ENT.lista.filter(e=>e.from_user==entEu()&&!e.devolvida&&(e.status=='recusada'||e.status=='cancelada'));
 const entTotal=()=>entRecebidas().length+entDevolvidas().length;
-const entCampNome=id=>((NV.camps||[]).find(c=>c.id==id)||{}).name||'campanha';
+const entCampNome=id=>nvNomeCamp((NV.camps||[]).find(c=>c.id==id));
 const entMsg=e=>{const m=String((e&&e.message)||e||'');return /relation .*entregas|schema cache|PGRST205|42P01/i.test(m+(e&&e.code||''))?'A tabela de entregas ainda não existe: rode supabase/entregas.sql no Supabase (veja COMO-CONFIGURAR.md, passo 6).':nvMsg(e)};
 
 /* ---------- carregar + tempo real ---------- */
@@ -161,7 +161,7 @@ async function entTelaEnviar(f,it,camps){
  if(ENT.tela!='enviar')return;ENT.membros=L;
  entDlg('🎁 Entregar '+esc(it.n),`<div class="nvform" style="max-width:none">
   <p class="mut" style="margin:0">De <b>${esc(f.nome||'esta ficha')}</b>. O item sai da ficha agora e só entra na do jogador quando ele aceitar (e escolher a ficha). Se ele recusar, você pode receber de volta.</p>
-  ${camps.length>1?`<label>Campanha<select id="ent-camp" data-ent="camp">${camps.map(c=>`<option value="${c.id}"${c.id==ENT.env.camp?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`:`<p class="mut" style="margin:0">Campanha: <b>${esc(camps[0].name)}</b></p>`}
+  ${camps.length>1?`<label>Campanha<select id="ent-camp" data-ent="camp">${camps.map(c=>`<option value="${c.id}"${c.id==ENT.env.camp?' selected':''}>${esc(nvNomeCamp(c))}</option>`).join('')}</select></label>`:`<p class="mut" style="margin:0">Campanha: <b>${esc(nvNomeCamp(camps[0]))}</b></p>`}
   ${L.length?`<label>Para quem<select id="ent-para">${L.map(p=>`<option value="${p.id}">${esc(p.nome)}${p.gm?' (mestre)':''}</option>`).join('')}</select></label>
   <label>Quantidade (você tem ${it.q})<input id="ent-q" type="number" min="1" max="${it.q}" value="1"></label>
   <label>Recado (opcional)<input id="ent-nota" maxlength="200" placeholder="Ex.: achei isto no baú, é a sua cara!"></label>

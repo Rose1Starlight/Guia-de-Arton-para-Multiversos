@@ -61,6 +61,8 @@
 .nvcartao .nvcamp{padding-right:96px}
 .nvx{position:absolute;right:10px;bottom:10px;padding:3px 9px;font-size:12px;border-radius:8px;color:var(--mut)}
 .nvx:hover,.nvperigo{color:#ff6b81;border-color:#ff6b8166}
+.nvx.nvap{top:10px;bottom:auto}
+.nvx.nvap:hover{color:inherit;border-color:currentColor}
 .nvperigo.leve{padding:5px 11px;font-size:13px;background:transparent}
 .nvacoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #nvdlg .nvd p{margin:0}

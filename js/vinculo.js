@@ -36,7 +36,7 @@ const vcHash=f=>hash53(canon(locDados(f)));
 function vcCanonNuvem(row){const d=fill(JSON.parse(JSON.stringify(row.data||{})),blank());delete d.id;delete d.pasta;delete d.vinc;return canon(d)}
 const vcLinks=()=>FX.fichas.filter(f=>!ehNuvem(f)&&f.vinc&&f.vinc.c);
 const vcDe=cid=>FX.fichas.find(f=>!ehNuvem(f)&&f.vinc&&f.vinc.c==cid);
-const vcNomeCamp=id=>{const c=(NV.camps||[]).find(x=>x.id==id);return c?c.name:'campanha'};
+const vcNomeCamp=id=>{const c=(NV.camps||[]).find(x=>x.id==id);return c?nvNomeCamp(c):'campanha'};
 
 /* posso editar a ficha da campanha? (cache de 20 s por campanha) */
 async function vcPode(camp,charId){
