@@ -143,6 +143,7 @@ function temasModal(){
  const btnSkin=([k,n,d])=>`<button class="skin" data-skin="${k}" data-theme="${ef}" data-tm="skin" data-v="${k}" aria-pressed="${sk==k}" title="${d}"><span class="pv"><i></i><i></i><i></i><em></em></span><b>${n}</b></button>`;
  modal(`<div class="tm-wrap"><div class="topo"><h2>🎨 Temas</h2><button data-fechar>✕</button></div>
  ${(()=>{let f=null;try{f=(view=='fichas'||(typeof VT!='undefined'&&VT.open))&&cur()}catch(e){}return f?`<div class="mut2">📜 Tema só de ${esc(f.nome||'esta ficha')}</div>${temaFichaHTML(f)}<p class="dica">Os botões abaixo mudam o tema geral. Uma ficha com tema próprio continua com o dela.</p>`:''})()}
+  <button type="button" data-ct="abrir">🛠️ Criar meu tema (importar e exportar)</button>
   <div class="mut2">Modo</div>
  <div class="modos" role="group" aria-label="Modo">${[['dark','🌙 Escuro'],['light','☀️ Claro'],['auto','🖥️ Automático']].map(([v,l])=>`<button data-tm="modo" data-v="${v}" aria-pressed="${pref==v}">${l}</button>`).join('')}</div>
  <div class="mut2" style="margin-top:12px">Animações do fundo</div>

@@ -293,3 +293,30 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 .bio-meu{margin-bottom:14px}.bio-meu>div{display:flex;gap:6px;margin-bottom:6px}
 @media(max-width:900px){.bio-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"foto" "bio" "tracos"}
  .bio-nav{display:grid;grid-template-columns:1fr 1fr}}
+
+/* criador de temas */
+#tm-bg{display:none;position:fixed;inset:-14px;z-index:-1;pointer-events:none}
+#tm-fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9000}#tm-fx>*{position:absolute;opacity:.8;line-height:1}
+#tm-ed{position:fixed;z-index:9500;right:0;top:0;bottom:0;width:min(360px,100%);overflow:auto;padding:12px;background:var(--bg2);color:var(--ink);border-left:2px solid var(--ac);display:flex;flex-direction:column;gap:10px}
+#tm-ed>*{flex:none}
+.tm-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-12px;background:var(--bg2);padding:6px 0;z-index:1}
+.tm-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tm-l{display:flex;flex-direction:column;gap:4px;font-size:14px;margin-top:8px}.tm-l input,.tm-l select{width:100%}.tm-l input[type=color]{height:38px;padding:2px}
+.tm-i{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tm-i img{max-width:64px;max-height:44px}
+#tm-ed summary{cursor:pointer;font-weight:700;padding:6px 0}
+@media(max-width:700px){#tm-ed{top:auto;height:58dvh;width:100%;border-left:0;border-top:2px solid var(--ac)}}
+@keyframes tm-cair{from{transform:translateY(-110vh)}to{transform:translateY(110vh) rotate(360deg)}}
+@keyframes tm-subir{from{transform:translateY(110vh)}to{transform:translateY(-110vh)}}
+@keyframes tm-flutuar{0%,100%{transform:none}50%{transform:translate(30px,-50px) rotate(15deg)}}
+@keyframes tm-piscar{0%,100%{opacity:0;transform:scale(.5)}50%{opacity:.9;transform:scale(1.2)}}
+@keyframes tm-cruzar{from{transform:translateX(-110vw)}to{transform:translateX(110vw)}}
+@keyframes tm-redemoinho{from{transform:rotate(0) translateX(90px) rotate(0)}to{transform:rotate(360deg) translateX(90px) rotate(360deg)}}
+@keyframes tm-zoom{to{transform:scale(1.15)}}
+@keyframes tm-passeio{from{transform:scale(1.15) translate(-5%,-3%)}to{transform:scale(1.15) translate(5%,3%)}}
+@keyframes tm-brilho{50%{text-shadow:0 0 18px var(--ac),0 0 32px var(--ac2)}}
+@keyframes tm-arco{to{filter:hue-rotate(360deg)}}
+@keyframes tm-tremor{25%{transform:translate(1px,-1px)}75%{transform:translate(-1px,1px)}}
+@keyframes tm-flutua{50%{transform:translateY(-5px)}}
+@keyframes tm-pulso{50%{box-shadow:0 0 26px var(--ac2)}}
+@keyframes tm-surgir{from{opacity:0;transform:translateY(14px)}}
+#tm-ed textarea{width:100%;min-height:180px;font:13px/1.5 var(--fm);color:var(--ink);padding:8px;white-space:pre;resize:vertical}
