@@ -17,6 +17,10 @@ const AX=(()=>{
   escudo:(f,D)=>{const w=D.atq.find(x=>/escudo/i.test(x.n));if(w)return {f,D,ids:[w.id]};const e=escudo(f);if(!e)return null;
    return virtual(f,{id:'ax-escudo',n:e.n,dano:/pesado/i.test(e.n)?'1d6':'1d4',tdano:'Impacto',mel:e.mel,enc:e.enc})}};
  function virtual(f,arma){const f2=comArma(f,arma);return {f:f2,D:derive(f2),ids:[arma.id]}}
+ /* Escudo Heroico: o escudo vira arma de arremesso (teste de Pontaria, Força no dano) */
+ function arremesso(f){const e=escudo(f);if(!e)return null;
+  return virtual(f,{id:'ax-arremesso',n:e.n,dano:/pesado/i.test(e.n)?'1d6':'1d4',tdano:'Impacto',atq:'pont',datr:'for',alc:'curto',mel:e.mel,enc:e.enc})}
+ const empunhadas=(f,D)=>({f,D,ids:fim(D.atq.filter(w=>w.id!='des'&&!/escudo/i.test(w.n)))});
  /* a arma equipada vem antes do ataque desarmado */
  const fim=L=>L.sort((x,y)=>(x.id=='des')-(y.id=='des')).map(w=>w.id);
  const luta=(f,D)=>({f,D,ids:fim(D.atq.filter(w=>w.sk=='luta'))}),todas=(f,D)=>({f,D,ids:fim([...D.atq])});
@@ -26,6 +30,9 @@ const AX=(()=>{
   ['mordida','Mordida',1,'ao agredir com outra arma, 1/rodada',(f,D)=>ARMAS.natural(f,D,'Mordida',/mordida/i,'Perfuração')],
   ['chifres','Chifres',1,'ao agredir com outra arma, 1/rodada',(f,D)=>ARMAS.natural(f,D,'Chifres',/chifre/i,'Perfuração')],
   ['escudo','Ataque com Escudo',1,'ao agredir, 1/rodada',ARMAS.escudo],
+  ['heroico','Arremessar Escudo',1,'arremesso, alcance curto; 1 PM para voltar ou ricochetear',arremesso,'Escudo Heroico'],
+  ['investida','Investida com Escudo',1,'na investida (+2 no ataque, –2 Defesa); o mesmo resultado vale para derrubar',ARMAS.escudo],
+  ['derrubou','Golpe após a Investida',2,'se a investida derrubou o alvo',empunhadas,'Investida com Escudo'],
   ['frenesi','Frenesi',2,'em fúria, ao agredir corpo a corpo ou com arremesso, 1/rodada',todas],
   ['trocacao','Trocação',0,'após acertar desarmado; PM = ataques já feitos na rodada',desarm],
   ['trespassar','Trespassar',1,'após derrubar um alvo com ataque corpo a corpo',luta],
@@ -36,7 +43,7 @@ const AX=(()=>{
  const REA=[
   ['espiritual','Arma Espiritual','ao sofrer um ataque corpo a corpo, 1/rodada',['corte','perfuração','impacto','essência'],c=>c],
   ['elemental','Armadura Elemental','criatura adjacente acertou você corpo a corpo',['fogo','frio','ácido','eletricidade','essência'],c=>Math.max(0,c-2)]];
- const lista=f=>({atq:ATQ.filter(a=>tem(f,a[1])&&(a[0]!='escudo'||escudo(f))),rea:REA.filter(r=>mag(f,r[1]))});
+ const lista=f=>({atq:ATQ.filter(a=>tem(f,a[5]||a[1])&&(!['escudo','heroico','investida'].includes(a[0])||escudo(f))),rea:REA.filter(r=>mag(f,r[1]))});
 
  const sel=(f,k)=>(f.axsel||{})[k]||{};
  const ops=(L,v)=>L.map(([x,t])=>`<option value="${esc(x)}"${x==v?' selected':''}>${esc(t)}</option>`).join('');
@@ -50,6 +57,7 @@ const AX=(()=>{
    const a=arma(f,D);if(!a||!a.ids.length)continue;
    const W=a.ids.map(id=>a.D.atq.find(x=>x.id==id)).filter(Boolean);
    let c=W.length>1?campo(f,k,'w',W.map(w=>[w.id,w.n]),'Arma'):'';
+   if(k=='heroico')c=campo(f,k,'r',[['0','1º arremesso (1 PM)'],['s','Sem retorno (0 PM)'],['1','Ricochete –5'],['2','Ricochete –10'],['3','Ricochete –15'],['4','Ricochete –20']],'Arremesso');
    if(k=='trocacao')c=`<label class="axn">PM<input type="number" min="1" value="${+sel(f,k).pm||1}" data-axs="pm" data-ax="${k}" data-f="${esc(f.id)}"></label>`;
    out.push({n,info:(pm?pm+' PM · ':'')+quando,ctl:c+(k=='aparar'?bt(f,k,'atq','🛡️ Aparar','Teste de ataque + nível'):bt(f,k,'atq','🎲 Atacar','Ataque extra')+bt(f,k,'dano','💥 Dano','Dano deste ataque'))})}
   const maxC=TABP.maxCirc(f,D);
@@ -74,13 +82,16 @@ const AX=(()=>{
   const a=A[4](f,derive(f));if(!a)return;
   const id=a.ids.includes(sel(f,k).w)?sel(f,k).w:a.ids[0],w=a.D.atq.find(x=>x.id==id);if(!w)return;
   if(acao=='dano')return rmDano(a.f,a.D,id,!!lastAtq[id]);
-  const pm=k=='trocacao'?Math.max(1,Math.round(+sel(f,k).pm)||1):A[2],nome=A[1]==w.n?w.n+' (extra)':A[1]+' ('+w.n+')';
+  /* arremesso: só o 1º com retorno custa PM; ricochetes têm –5 cumulativo */
+  const r=k=='heroico'?sel(f,k).r||'0':'0',ric=+r||0,aj=k=='investida'?2:-5*ric;
+  const pm=k=='trocacao'?Math.max(1,Math.round(+sel(f,k).pm)||1):k=='heroico'&&r!='0'?0:A[2],nome=A[1]==w.n?w.n+' (extra)':A[1]+' ('+w.n+')';
   if(pm>recDisp(f.pm))return toast('PM insuficientes');
-  const nivel=a.D.nivel,apara=k=='aparar',mod=w.bAtq+(apara?nivel:0);
+  const nivel=a.D.nivel,apara=k=='aparar',mod=w.bAtq+(apara?nivel:0)+aj;
   rmPedir({titulo:(apara?'':'Ataque extra: ')+nome,base:'1d20'+sgn(mod),d20:true,f:a.f,tab:{tipo:'atq',w,chave:'atq:'+id},depois:()=>depois(f),
    run:o=>{const g=paga(f,pm);if(g===false)return;const gasto='gasto: '+g;
     if(apara)return teste(nome,mod,'evita o ataque se superar o do inimigo',{...o,obs:[o.obs,gasto].filter(Boolean).join(' · ')});
-    const D2=rmArma(a.D,id,o);D2.atq=D2.atq.map(x=>x.id==id?{...x,n:nome}:x);
+    if(k=='investida')toast('Compare o mesmo resultado no teste de derrubar');
+    const D2=rmArma(a.D,id,o);D2.atq=D2.atq.map(x=>x.id==id?{...x,n:nome,bAtq:x.bAtq+aj}:x);
     atacar(a.f,D2,id,{...o,obs:[o.obs,gasto].filter(Boolean).join(' · ')})}})}
 
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-axa]');if(!b)return;e.preventDefault();
