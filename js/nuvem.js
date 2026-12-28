@@ -303,9 +303,13 @@ function nvCopiarLocal(){
 
 /* ---------- ações em campanhas ---------- */
 async function nvAcao(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){toast(nvMsg(e))}}
+function nvUuid(){return crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))}
 async function nvCriarCamp(){
  const n=(($('nv-cnome')||{}).value||'').trim();if(!n)return toast('Dê um nome à campanha.');
- await nvAcao(async()=>{const {data,error}=await NV.sb.from('campaigns').insert({name:n}).select('*').single();if(error)throw error;
+ await nvAcao(async()=>{
+  /* grava e só depois lê: pedir a linha no mesmo comando esbarra na regra de leitura (RLS), que ainda não enxerga a campanha nova */
+  const id=nvUuid(),ins=await NV.sb.from('campaigns').insert({id,name:n});if(ins.error)throw ins.error;
+  const {data,error}=await NV.sb.from('campaigns').select('*').eq('id',id).single();if(error)throw error;
   NV.camps.push(data);await nvAbrirCamp(data.id)})}
 async function nvEntrarCamp(){
  const c=(($('nv-codigo')||{}).value||'').trim();if(!c)return toast('Digite o código de convite.');

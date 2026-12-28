@@ -263,7 +263,7 @@ create policy profiles_upd on public.profiles for update to authenticated using 
 
 -- campanhas
 drop policy if exists camp_sel on public.campaigns;
-create policy camp_sel on public.campaigns for select to authenticated using (public.is_member(id));
+create policy camp_sel on public.campaigns for select to authenticated using (gm_id = auth.uid() or public.is_member(id));
 drop policy if exists camp_ins on public.campaigns;
 create policy camp_ins on public.campaigns for insert to authenticated with check (gm_id = auth.uid());
 drop policy if exists camp_upd on public.campaigns;
