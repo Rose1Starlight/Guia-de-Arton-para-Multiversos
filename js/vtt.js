@@ -774,7 +774,7 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
  if(a.startsWith('arq-')){VT.arq=a.slice(4);VT.arqK=id;$('vtfile').click();return}
  if(a=='ini-abrir'){if(!gm)return;const I=vtIni();I.on=!I.on;vtIniSalva();return}
  if(a.startsWith('ini-')){if(!gm)return;const I=vtIni();
-  if(a=='ini-add1'){if(t)vtIniAdd([t.id]);else toast('Selecione um token primeiro.')}
+  if(a=='ini-add1'){const L=window.VX&&VX.selecionados?VX.selecionados():t?[t]:[];if(L.length)vtIniAdd(L.map(x=>x.id));else toast('Selecione um token primeiro.')}
   else if(a=='ini-todos')vtIniAdd(vtToks().map(x=>x.id));
   else if(a=='ini-prox')vtIniTurno(1);else if(a=='ini-ant')vtIniTurno(-1);else if(a=='ini-rp')vtIniRodada(1);else if(a=='ini-rm')vtIniRodada(-1);
   else if(a=='ini-rolar')vtIniRola();else if(a=='ini-ord')vtIniOrdena();

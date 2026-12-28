@@ -161,7 +161,7 @@ function mjOk(){const f=MJ.f,p=MJ.p;if(!f||!p)return;
  const g=gastarCusto(f,{pm:mm.tot,pv,gc});if(g===false)return;          /* tudo ou nada */
  try{if(f.calc&&Array.isArray(f.calc.log))logPM(f,mm.nome,mm.tot,tp)}catch(e){}
  const D=derive(f),notas=[];
- (p.ap||[]).forEach((a,i)=>{const n=Math.max(0,Math.round(num(MJ.M.ap[i])));if(n)notas.push('aprimoramento '+(i+1)+(n>1?' ×'+n:''))});
+ (p.ap||[]).forEach((a,i)=>{const n=Math.max(0,Math.round(num(MJ.M.ap[i])));if(n)notas.push((n>1?n+'× ':'')+(typeof a=='string'?a:'aprimoramento '+(i+1)))});
  MJ.M.mods.filter(m=>m.on).forEach(m=>notas.push(m.n||'modificador'));
  if(L.aj)notas.push('ajuste '+(L.aj>0?'+':'−')+Math.abs(L.aj)+' PM');
  if(L.cd)notas.push('CD '+(L.cd>0?'+':'−')+Math.abs(L.cd));

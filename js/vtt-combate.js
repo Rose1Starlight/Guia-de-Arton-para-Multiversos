@@ -453,10 +453,10 @@ function barra(){const T=VX.selecionados(),A=[...ALV].length,n=T.length;
   ${pode?'<button data-vxb="cond" title="Condições em todos">🩹 Condição</button><button data-vxb="efx" title="Efeitos temporários em todos">⏳ Efeitos</button>':''}
   ${gm?'<button data-vxb="ini" title="Adicionar à iniciativa">⚔️</button><button data-vxb="oc" title="Ocultar/mostrar">🙈</button>':''}
   <button data-vxb="limpa" title="Limpar seleção e alvos">✕</button>`}
- else b.innerHTML=`<span class="vxn">${esc2(nomeT(t))}</span><button data-vxb="cond" title="Condições (com duração em rodadas)">🩹 Condições</button><button data-vxb="efx" title="Efeitos temporários (por rodada ou até o fim da cena)">⏳ Efeitos</button><button data-vxb="tok" title="Aura, luz, visão, elevação, direção, travar">🎛️ Token+</button><button data-vxb="alvo" title="Marcar como alvo (T)">🎯</button>`;
+ else b.innerHTML=`<span class="vxn">${esc2(nomeT(t))}</span><button data-vxb="cond" title="Condições (com duração em rodadas)">🩹 Condições</button><button data-vxb="efx" title="Efeitos temporários (por rodada ou até o fim da cena)">⏳ Efeitos</button><button data-vxb="inv" title="Invocações e companheiros guardados na ficha">🐾 Invocar</button><button data-vxb="tok" title="Aura, luz, visão, elevação, direção, travar">🎛️ Token+</button><button data-vxb="alvo" title="Marcar como alvo (T)">🎯</button>`;
  b.hidden=false}
 function barraClick(e){const b=e.target.closest('[data-vxb]');if(!b)return;const a=b.dataset.vxb,T=VX.alvoLista();
- if(a=='cond')abreCond();else if(a=='efx')abreEfx();else if(a=='tok')abreTok();
+ if(a=='cond')abreCond();else if(a=='efx')abreEfx();else if(a=='tok')abreTok();else if(a=='inv')invAbrir();
  else if(a=='alvo'){const t=sel1();if(t){ALV.has(t.id)?ALV.delete(t.id):ALV.add(t.id);redesenha();barra()}}
  else if(a=='limpa'){MS.clear();ALV.clear();redesenha();barra()}
  else if(a=='dano'||a=='cura'){const v=prompt((a=='dano'?'Dano':'Cura')+' em '+T.length+' token(s):','');const n=parseInt(v,10);if(!(n>0))return;T.forEach(t=>typeof vtmPvMuda=='function'&&vtmPvMuda(t.id,n,a))}
