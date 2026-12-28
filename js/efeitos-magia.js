@@ -117,8 +117,8 @@ for(const c of 'abalado apavorado alquebrado atordoado cego confuso debilitado e
 const op=(de,rot,x)=>{E[de+' · '+rot]={de,...x}};
 const ATR={for:'Força',des:'Destreza',con:'Constituição',int:'Inteligência',sab:'Sabedoria',car:'Carisma'};
 for(const [n,L] of [['Físico Divino',['for','des','con']],['Mente Divina',['int','sab','car']]]){
- L.forEach(a=>{const k=n+' · '+ATR[a];E[k]={de:n};AP[k]=v=>({atr:[[a,v[3]?4:2]]})});
- const k=n+' · os três (aprimorado)';E[k]={de:n};AP[k]=v=>({atr:L.map(a=>[a,v[4]?4:2])})}
+ L.forEach(a=>{const k=n+' · '+ATR[a];E[k]={de:n,unico:1};AP[k]=v=>({atr:[[a,v[3]?4:2]]})});
+ const k=n+' · os três (aprimorado)';E[k]={de:n,unico:1};AP[k]=v=>({atr:L.map(a=>[a,v[4]?4:2])})}
 for(const [id,nm] of [['acido','ácido'],['eletr','eletricidade'],['fogo','fogo'],['frio','frio'],['luz','luz'],['trevas','trevas']]){
  const k='Resistência à Energia · '+nm;E[k]={de:'Resistência à Energia'};AP[k]=v=>({rd:{['rd:'+id]:10+5*(v[1]||0)}})}
 ['Potência Divina','Imagem Espelhada','Vitalidade Fantasma'].forEach(n=>E[n]={});E['Voo']={c:['x:Voando']};
@@ -194,11 +194,12 @@ const duracao=(n,ap)=>{const du=duAp(n,ap);
  const r=du.match(/^(\d*)(d?)(\d+) (?:rodada|turno)/i);
  return !r?null:r[2]?dR(+r[3]):+(r[1]+r[3])};
 function tick(t,n){(t.emg||[]).filter(x=>x.r!=null).forEach(x=>{x.r-=n;if(x.r<=0)tira(t,x.n);else vtSalvaT(t,true)})}
-/* bônus em atributo: perícias, ataque e dano que usam o atributo */
-function atributos(f,q,vivos,out){let D;vivos.forEach(x=>(def(x).atr||[]).forEach(([a,v])=>{D=D||derive(f);
- const sk=q.tipo=='teste'?q.sk:q.w&&q.w.sk,usa=q.tipo=='dano'?a=='for'&&q.w.sk!='pont':D.sk&&D.sk[sk]&&D.sk[sk].at==a;
- const vl=typeof v=='function'?v(D):v;
- if(usa)out.push({n:'✨ '+x.n,ame:0,mult:0,passo:0,bonus:'+'+vl,pm:0,cond:'',fonte:'Efeito ativo',id:q.chave+'|atr|'+x.n+a,on:true})}))}
+/* bônus em atributo dos efeitos ativos no token (derive() soma na ficha, na mini-ficha e nas rolagens; não dá PV nem PM) */
+function atrBonus(f,base,tk){const out={};if(!f||typeof VT=='undefined')return out;
+ const L=(tk?[tk]:VT.tokens||[]).filter(t=>(t.emg||[]).some(x=>def(x).atr));if(!L.length)return out;
+ const t=tk||L.find(t=>{try{const x=vtFicha(t);return x&&x.id==f.id}catch(e){return false}});if(!t)return out;
+ (t.emg||[]).forEach(x=>(def(x).atr||[]).forEach(([a,v])=>{out[a]=(out[a]||0)+(typeof v=='function'?v({atr:base}):v)}));
+ return out}
 /* janela de modificadores desligada: soma os efeitos ativos e as condições direto */
 addEventListener('load',()=>{if(typeof rmPedir!='function')return;const orig=rmPedir;
  window.rmPedir=function(cfg){const f=cfg.f||(typeof cur=='function'?cur():null);
@@ -242,7 +243,7 @@ function pede(t,n,ap){if(typeof chEnvia!='function')return toast('Peça ao mestr
  const det=Object.entries(ap||{}).map(([i,v])=>'aprimoramento '+i+' ×'+v);det.push('pedido para '+(t.nome||'um token'));
  chEnvia('roll',[{titulo:'Magia: '+(E[n].de||n),formula:'',detalhe:det.join(' · '),total:'🙏'}],'',false,'');toast('Pedido enviado ao mestre.')}
 function linhas(f,q){const out=[],marc=f.tabp||{},vivos=new Map(toks(f).flatMap(t=>(t.emg||[]).map(x=>[x.n,x])));
- condicoes(f,q,out);atributos(f,q,vivos,out);
+ condicoes(f,q,out);
  vivos.forEach((x,n)=>(def(x).m||[]).forEach(([alvos,v,cond,arma],i)=>{if((arma&&q.w&&!arma(q.w))||(window.REQ&&REQ(cond,f,q)===false))return;
   const a=alvos.split(' ');
   const l={n:'✨ '+rotulo(x),ame:0,mult:0,passo:0,bonus:0,pm:0,cond:cond||'',fonte:'Efeito ativo',id:q.chave+'|emg|'+n+'|'+i};
@@ -267,7 +268,7 @@ function escolher(T,key){const {n,ap}=dec(key),L=nomes(n).filter(k=>!k.endsWith(
  if(L.length==1)return vai(L[0]);
  const d=document.createElement('dialog');d.className='emgesc';
  d.innerHTML=`<b>✨ ${n}</b>${L.map((k,i)=>`<button type="button" class="emg${E[k].neg?' neg':''}" data-i="${i}">${E[k].rot||(k==n?'aliado':k.startsWith(n+' · ')?k.slice(n.length+3):'inimigo')}</button>`).join('')}<button type="button">Cancelar</button>`;
- d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)vai(L[+b.dataset.i]);d.close()};
+ d.onclick=e=>{const b=e.target.closest('button');if(!b)return;d.close();if(b.dataset.i)vai(L[+b.dataset.i])};
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
 /* tira da lista os efeitos de condição cujas rodadas já acabaram */
 function faxina(t){if(!t.emg)return;t.emg=t.emg.filter(x=>{const d=def(x);return d.m||d.def||d.atr||d.rd||d.pvt||d.desl||d.pm||x.r>0||!(x.c||[]).length||x.c.some(id=>(t.cond||[]).some(c=>c.id==id))});if(!t.emg.length)delete t.emg}
@@ -289,18 +290,18 @@ function aplica(t,n,ap){const x0={n,...(ap&&Object.keys(ap).length?{ap}:{})},d=d
  if(!vtFicha(t))(d.m||[]).forEach(([a,v,cond])=>{if(cond||typeof v!='number')return;   /* ameaça sem ficha: vira efeito do token */
   if(a==RES)ef.push(['res',v]);else{if(a.startsWith(PER))ef.push(['per',v]);else if(a.split(' ').includes('atq'))ef.push(['atk',v]);if(a.split(' ').includes('dano'))ef.push(['dano',v])}});
  ef.forEach(([alvo,v],i)=>(t.efx=t.efx||[]).push({id:'emg'+Date.now()+i,n,alvo,v,r:null,c:1,src:'emg'}));
- const fa=vtFicha(t);(d.atr||[]).forEach(([a,v])=>{if(a=='des'&&!(fa&&(fa.inv||[]).some(i=>i.eq&&i.tipo=='armadura'&&i.pesada)))(t.efx=t.efx||[]).push({id:'emg'+Date.now()+'d',n,alvo:'def',v,r:null,c:1,src:'emg'})});
+ const fa=vtFicha(t);(d.atr||[]).forEach(([a,v])=>{if(a=='des'&&!fa&&typeof v=='number')(t.efx=t.efx||[]).push({id:'emg'+Date.now()+'d',n,alvo:'def',v,r:null,c:1,src:'emg'})});
  if(longa(n,ap))(t.efx||[]).forEach(e=>{if(e.src=='emg'&&e.n==n)e.c=0});
  const pv0=d.pvt?[+t.pvt||0,+(vtFicha(t)?.pv?.t)||0]:null;
  if(d.pvt){t.pvt=Math.max(+t.pvt||0,d.pvt);const f=vtFicha(t);if(f&&f.pv){f.pv.t=Math.max(+f.pv.t||0,d.pvt);if(typeof save=='function')save()}}
  const dur=d.fixo?null:duracao(d.de||n,ap);
- (t.emg=t.emg||[]).push({...x0,c,...(dur?{r:dur}:{}),...(pv0?{pv0}:{})});vtSalvaT(t,true);toast('✨ '+rotulo(x0)+' aplicado');if(typeof vtDraw=='function')vtDraw()}
+ (t.emg=t.emg||[]).push({...x0,c,...(dur?{r:dur}:{}),...(pv0?{pv0}:{})});vtSalvaT(t,true);toast('✨ '+rotulo(x0)+' aplicado');if(typeof vtDraw=='function')vtDraw();redesenha()}
 function tira(t,n){const x=(t.emg||[]).find(e=>e.n==n);if(!x||!vtPode(t))return;
  t.emg=t.emg.filter(e=>e!=x);
  if(x.pv0){t.pvt=Math.min(+t.pvt||0,x.pv0[0]);const f=vtFicha(t);if(f&&f.pv){f.pv.t=Math.min(+f.pv.t||0,x.pv0[1]);if(typeof save=='function')save()}}const outros=new Set(t.emg.flatMap(e=>e.c||[]));if(!t.emg.length)delete t.emg;
  if(t.cond){t.cond=t.cond.filter(c=>!(x.c||[]).includes(c.id)||outros.has(c.id));if(!t.cond.length)delete t.cond}
  if(t.efx){t.efx=t.efx.filter(e=>!(e.src=='emg'&&e.n==n));if(!t.efx.length)delete t.efx}
- vtSalvaT(t,true);if(typeof vtDraw=='function')vtDraw()}
+ vtSalvaT(t,true);if(typeof vtDraw=='function')vtDraw();redesenha()}
 const limpa=t=>(t.emg||[]).slice().forEach(x=>tira(t,x.n));
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-emg]');if(c){e.dataTransfer.setData('text/plain','emg:'+c.dataset.emg);e.dataTransfer.setData('application/x-emg',c.dataset.emg)}});
 document.addEventListener('click',e=>{const off=e.target.closest&&e.target.closest('[data-emgon]');
@@ -321,4 +322,4 @@ const naMini=e=>e.target.closest&&e.target.closest('#vtmf,.vtmfx');
 const arrasta=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes('application/x-emg');
 document.addEventListener('dragover',e=>{if(arrasta(e)&&naMini(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
 document.addEventListener('drop',e=>{if(!arrasta(e)||!naMini(e))return;e.preventDefault();const t=miniTok();if(t){escolher([t],e.dataTransfer.getData('application/x-emg'));redesenha()}});
-return{temToken,miniHTML,E,chip,linhas,ativos,aplica,tira,tick,limpa,fim,solta,errou,faxina,escolher}})();
+return{atrBonus,temToken,miniHTML,E,chip,linhas,ativos,aplica,tira,tick,limpa,fim,solta,errou,faxina,escolher}})();

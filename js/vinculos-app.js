@@ -88,7 +88,8 @@ window.VNQ_GRAFO=function(){
  try{Object.assign(ui,JSON.parse(localStorage.getItem(UK)||'{}'))}catch(e){}
  const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const num=(v,a,b,d)=>{v=Math.floor(+v);return isFinite(v)?Math.min(b,Math.max(a,v)):d};
- const gm=()=>window.VX&&VX.previa?false:!cid||!!(window.papPode&&papPode(cid,'vinculos'));
+ const esp=()=>typeof VT!='undefined'&&!!VT.esp;
+ const gm=()=>esp()||window.VX&&VX.previa?false:!cid||!!(window.papPode&&papPode(cid,'vinculos'));
  const eu=()=>cid&&typeof NV!='undefined'&&NV.user?NV.user.id:'local';
  const aviso=e=>toast('Vínculos: '+(e&&e.message||e)+(/vtt_vinculos/.test(e&&e.message||'')?' — rode supabase/vinculos.sql':''));
  const salvaUi=()=>{try{localStorage.setItem(UK,JSON.stringify(ui))}catch(e){}};
@@ -96,11 +97,11 @@ window.VNQ_GRAFO=function(){
  const visivel=r=>!r.oculto||gm()||r.owner_id==eu();
  const fichas=()=>{try{return typeof vtFichas=='function'?vtFichas().filter(f=>!cid||gm()||vtFichaEd(f)):[]}catch(e){return[]}};
  /* donos possíveis dos vínculos: local = fichas; campanha = os JOGADORES da campanha (mestre: todos; jogador: só os dele) */
- const donos=()=>cid?PL.filter(p=>gm()||p.uid==eu()).map(p=>({id:p.id,nome:p.nome})):fichas();
+ const donos=()=>cid?PL.filter(p=>esp()||gm()||p.uid==eu()).map(p=>({id:p.id,nome:p.nome})):fichas();
  const fichaDe=id=>{try{return(typeof FX!='undefined'?FX.fichas:[]).find(f=>f.id==id)}catch(e){}};
  /* descrição escrita pelo mestre (campo “Sobre”) — aparece para todos os jogadores que veem o vínculo */
  const descGrupo=k=>{const g=L.filter(r=>visivel(r)&&chave(r.d)==k&&(r.d.bio||'').trim());if(!g.length)return '';
-  const gid=cid&&typeof NV!='undefined'&&NV.camp?NV.camp.gm_id:null,m=gid?g.find(r=>r.owner_id==gid):(cid?null:g[0]);
+  const gid=esp()?ESP.gm:cid&&typeof NV!='undefined'&&NV.camp?NV.camp.gm_id:null,m=gid?g.find(r=>r.owner_id==gid):(cid?null:g[0]);
   return ((m||(cid&&!gid?g[0]:null)||{d:{}}).d.bio||'').trim()};
  const meus=()=>L.filter(r=>r.d.de==dono&&visivel(r));
  const novo=tipo=>({id:crypto.randomUUID(),campaign_id:cid,owner_id:eu(),oculto:false,
@@ -115,6 +116,8 @@ window.VNQ_GRAFO=function(){
  const localSalva=()=>{try{localStorage.setItem(KEY,JSON.stringify(L.map(r=>({id:r.id,owner_id:r.owner_id,oculto:r.oculto,d:r.d}))));return true}catch(e){aviso('sem espaço no navegador; use menos imagens');return false}};
  async function carrega(){
   if(!cid){try{L=(JSON.parse(localStorage.getItem(KEY))||[]).filter(r=>r&&r.d)}catch(e){L=[]}}
+  else if(esp()){const r=await espExtra('vinculos',carrega);if(r.error)return aviso(r.error);
+   PL=r.pl||[];L=r.data.map(x=>Object.assign({campaign_id:cid},x))}
   else{await jogadores();const {data,error}=await NV.sb.from('vtt_vinculos').select('id,owner_id,oculto,d').eq('campaign_id',cid);
    if(error)return aviso(error);L=data.map(r=>Object.assign({campaign_id:cid},r))}
   agenda()}
@@ -137,7 +140,7 @@ window.VNQ_GRAFO=function(){
  async function envia(r){delete P[r.id];clearTimeout(T[r.id]);delete T[r.id];
   if(!cid){localSalva();return}
   const {error}=await NV.sb.from('vtt_vinculos').upsert({id:r.id,campaign_id:cid,owner_id:r.owner_id,oculto:r.oculto,d:r.d});if(error)aviso(error)}
- function grava(r){P[r.id]=r;clearTimeout(T[r.id]);T[r.id]=setTimeout(()=>envia(r),350)}   /* cliques seguidos viram uma escrita só */
+ function grava(r){if(esp())return;P[r.id]=r;clearTimeout(T[r.id]);T[r.id]=setTimeout(()=>envia(r),350)}   /* cliques seguidos viram uma escrita só */
  async function apaga(r){L=L.filter(x=>x.id!=r.id);delete P[r.id];clearTimeout(T[r.id]);delete T[r.id];
   if(cid){const {error}=await NV.sb.from('vtt_vinculos').delete().eq('id',r.id);if(error)aviso(error)}else localSalva();agenda()}
  function aplicaRemoto(p){const id=(p.new&&p.new.id)||(p.old&&p.old.id);if(!id)return;
@@ -335,7 +338,7 @@ window.VNQ_GRAFO=function(){
    <div class="vn-bar"><div class="vn-tabs"><button data-a="v" data-v="blocos" aria-pressed="${vista=='blocos'}">▤ Blocos</button><button data-a="v" data-v="quadro" aria-pressed="${vista=='quadro'}">▦ Quadro</button><button data-a="v" data-v="lista" aria-pressed="${vista=='lista'}">☰ Lista</button><button data-a="v" data-v="mapa" aria-pressed="${vista=='mapa'}">✦ Mapa</button></div>
    <input type="search" data-fil placeholder="${vista=='mapa'?'Procurar no mapa…':'Filtrar…'}" value="${h(fil)}" aria-label="Filtrar vínculos"></div>
    ${vista=='quadro'&&gm()?`<button data-a="rapida" aria-pressed="${rapida}">${rapida?'✓ Concluir edição':'✎ Editar várias afinidades'}</button>`:''}
-   ${vista=='blocos'?`<div class="vn-bar"><button data-a="selm" aria-pressed="${selm}">${selm?'✕ Cancelar seleção':'☑ Selecionar vários'}</button>${gm()?'<button data-a="novaP">＋ Pasta</button>':''}</div>`:''}
+   ${vista=='blocos'&&!esp()?`<div class="vn-bar"><button data-a="selm" aria-pressed="${selm}">${selm?'✕ Cancelar seleção':'☑ Selecionar vários'}</button>${gm()?'<button data-a="novaP">＋ Pasta</button>':''}</div>`:''}
    <div class="vn-cx">${vista=='blocos'?blocos():vista=='quadro'?quadro():vista=='lista'?lista():mapa()}</div>`}
  function desenha(){raf=0;if(!el)return;
   const foco=document.activeElement,fn=foco&&foco.matches&&foco.matches('[data-fil]'),pos=fn?foco.selectionStart:0,sc=el.querySelector('.vn-cx'),y=sc?sc.scrollTop:0;
@@ -439,7 +442,7 @@ window.VNQ_GRAFO=function(){
 
  async function mostra(){
   if(el)return;cid=(typeof VT!='undefined'&&VT.cid)||null;L=[];PL=[];ed=null;monta();desenha();await carrega();
-  if(cid&&NV.sb.channel&&el)canal=NV.sb.channel('vinc-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_vinculos',filter:'campaign_id=eq.'+cid},aplicaRemoto).subscribe()}
+  if(cid&&!esp()&&NV.sb.channel&&el)canal=NV.sb.channel('vinc-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_vinculos',filter:'campaign_id=eq.'+cid},aplicaRemoto).subscribe()}
  function fecha(){if(!el)return;removeEventListener('paste',cola,true);Object.values(P).forEach(envia);   /* o que estava na fila sai na hora */
   if(canal){try{NV.sb.removeChannel(canal)}catch(e){}canal=null}
   cancelAnimationFrame(raf);raf=0;el.remove();el=null;ed=null}

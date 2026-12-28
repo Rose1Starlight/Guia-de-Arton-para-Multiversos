@@ -172,7 +172,7 @@ function estornar(f){const h=f.hist.shift();if(!h)return;
 
 /* ---------- cálculo derivado (espelha o sistema do Foundry) ---------- */
 const skillList=f=>[...PER.map(p=>({k:p[0],l:p[1],at:p[2],fl:p[3]})),...Object.entries(f.per).filter(([k,v])=>v.custom).map(([k,v])=>({k,l:v.n||'Perícia',at:v.at0||'int',fl:'',custom:true}))].sort((a,b)=>AZ(a.l,b.l));
-function derive(f){
+function derive(f,tk){
  if(typeof dstEnriquecer=='function')dstEnriquecer(f);
  const E=efSoma(f),A=f.aj;
  const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),meio=Math.floor(nivel/2),treino=nivel>14?6:nivel>6?4:2;
@@ -187,6 +187,8 @@ function derive(f){
   (A.pmAtrX||[]).forEach(k=>ks.add(k));   /* atributos marcados na ficha importada do Foundry */
   ks.forEach(k=>pm+=atr[k]||0)}
  const pvMax=A.manual?num(f.pv.max):Math.floor(pv+num(A.pvBonus)+(E.pv||0)),pmMax=A.manual?num(f.pm.max):Math.floor(pm+num(A.pmBonus)+(E.pm||0));
+ /* magias que aumentam atributo (Mente/Físico Divino…): somadas depois de PV e PM, que não mudam */
+ if(window.EMG&&EMG.atrBonus)for(const [k,v] of Object.entries(EMG.atrBonus(f,{...atr},tk)))atr[k]+=v;
  const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),escAll=f.inv.filter(i=>i.eq&&i.tipo=='escudo'),esc=escAll[0],escs=A.multEsc?escAll:(esc?[esc]:[]);   // aj.multEsc: vários escudos equipados somam Defesa e penalidade
  const defAtr=f.def.atr?(arm&&arm.pesada?0:atr[f.def.atr]):0;
  const def=10+(A.meioDef?meio:0)+defAtr+(arm?num(arm.def):0)+escs.reduce((a,x)=>a+num(x.def),0)+num(f.def.o)+(E.def||0);

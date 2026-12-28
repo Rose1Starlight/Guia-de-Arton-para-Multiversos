@@ -742,6 +742,54 @@ revoke all on function public.vtt_esp_ver(text, text) from public;
 grant execute on function public.vtt_esp_gerenciar(uuid, text) to authenticated;
 grant execute on function public.vtt_esp_ver(text, text) to anon, authenticated;
 
+-- calendário, quadro de missões e vínculos (só leitura). Evento privado e vínculo oculto nunca saem daqui.
+create or replace function public.vtt_esp_extra(p_token text, p_qual text, p_stamp text default null)
+returns jsonb
+language plpgsql security definer set search_path = public stable as $$
+declare cid uuid; gm uuid; linhas jsonb := '[]'::jsonb; pl jsonb := '[]'::jsonb; stamp text;
+begin
+  select e.campaign_id, c.gm_id into cid, gm
+  from public.vtt_espectador e join public.campaigns c on c.id = e.campaign_id
+  where e.token = p_token and e.ativo;
+  if cid is null then return jsonb_build_object('ok', false); end if;
+
+  if p_qual = 'calendario' then
+    if exists (select 1 from public.vtt_calendario where campaign_id = cid and id = 'estado' and coalesce((d->>'oculto')::boolean, false)) then
+      linhas := '[{"id":"estado","d":{"v":2,"oculto":true}}]'::jsonb;
+    else
+      select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'd', v.d) order by v.id), '[]'::jsonb) into linhas
+      from public.vtt_calendario v where v.campaign_id = cid and (v.id = 'estado' or v.publico);
+    end if;
+
+  elsif p_qual = 'missoes' then
+    -- assinaturas: só os nomes dos personagens, sem o id de quem assinou
+    select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'd', (m.d - 'ass') || jsonb_build_object('ass',
+             coalesce((select jsonb_object_agg(md5(a.key), a.value) from jsonb_each(m.d->'ass') a), '{}'::jsonb))) order by m.criada), '[]'::jsonb) into linhas
+    from public.vtt_missoes m where m.campaign_id = cid;
+
+  elsif p_qual = 'vinculos' then
+    select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'oculto', false,
+             'owner_id', case when v.owner_id = gm then gm end,
+             'd', case when v.d->>'de' like 'u:%' then jsonb_set(v.d, '{de}', to_jsonb('u:' || md5(substr(v.d->>'de', 3)))) else v.d end) order by v.id), '[]'::jsonb) into linhas
+    from public.vtt_vinculos v where v.campaign_id = cid and not v.oculto;
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nome', x.nome) order by x.nome), '[]'::jsonb) into pl from (
+      select c.id::text as id, coalesce(nullif(trim(c.data->>'nome'), ''), 'Sem nome') as nome
+      from public.characters c where c.campaign_id = cid and c.kind = 'pc'
+      union all
+      select 'u:' || md5(substr(v.d->>'de', 3)), coalesce(max(v.d->>'den'), 'Jogador')
+      from public.vtt_vinculos v where v.campaign_id = cid and not v.oculto and v.d->>'de' like 'u:%' group by v.d->>'de'
+    ) x;
+  else
+    return jsonb_build_object('ok', false);
+  end if;
+
+  stamp := md5(linhas::text || pl::text);
+  if p_stamp = stamp then return jsonb_build_object('ok', true, 'same', true); end if;
+  return jsonb_build_object('ok', true, 'stamp', stamp, 'linhas', linhas, 'pl', pl);
+end $$;
+revoke all on function public.vtt_esp_extra(text, text, text) from public;
+grant execute on function public.vtt_esp_extra(text, text, text) to anon, authenticated;
+
 -- >>>>>>>>>> vtt-aliados.sql <<<<<<<<<<
 -- 💥 Dano/cura em tokens de aliados (rode UMA vez no SQL Editor do Supabase, depois de vtt.sql)
 -- Hoje a política de UPDATE de vtt_tokens só deixa o mestre e o dono alterar um token. Esta função deixa

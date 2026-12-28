@@ -5,6 +5,7 @@
 #jkmini.pan:not(.hasyt){display:none}
 #jkmini.pan{width:240px;left:12px;transform:none;bottom:12px}
 #jkmini{touch-action:manipulation}
+.jkmh{cursor:grab;touch-action:none;user-select:none}
 #jkmini.closed{left:-3000px!important;transform:none!important;opacity:0;pointer-events:none}
 .jkmh{display:flex;align-items:center;gap:4px}.jkmh .grow{flex:1}
 .jkgrip{cursor:grab;touch-action:none;user-select:none;font-size:12px;color:var(--mut);padding:2px 6px;border-radius:7px}.jkgrip:active{cursor:grabbing}

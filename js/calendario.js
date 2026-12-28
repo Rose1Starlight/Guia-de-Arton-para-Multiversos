@@ -104,10 +104,11 @@
   if(cid)canal=NV.sb.channel('calendario-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_calendario',filter:'campaign_id=eq.'+cid},()=>{clearTimeout(rec);rec=setTimeout(carrega,300)}).subscribe();
   return carregando=carrega()}
  let carregando=Promise.resolve(),rec=0;
+ const VT_ESP=()=>typeof VT!='undefined'&&!!VT.esp;
  async function carrega(){const c=cid,s=++seq;
   if(!c){try{const o=JSON.parse(localStorage.getItem('arton_calendario'));if(o){S=salvo(o.S);N=o.N||[];memo={}}else local()}catch(e){}pronto=true;return muda()}
   if(tg||voando)return;                                    /* há alteração local ainda não enviada */
-  const {data,error}=await NV.sb.from('vtt_calendario').select('id,d').eq('campaign_id',c);
+  const {data,error}=VT_ESP()?await espExtra('calendario',carrega):await NV.sb.from('vtt_calendario').select('id,d').eq('campaign_id',c);
   if(s!=seq||c!=cid||tg||voando)return;if(error){falha(error);return muda()}
   const antes=pronto&&reg(S.ano,S.m,S.d);
   const e=data.find(r=>r.id=='estado');S=salvo(e&&e.d,{sem:c.slice(0,8)});memo={};

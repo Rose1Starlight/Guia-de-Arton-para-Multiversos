@@ -52,7 +52,8 @@ function fichaItem(k){const i=byKey[k];$('ficha').style.setProperty('--gc',getCo
  (i.txt?`<div class="texto-desc">${esc(i.txt)}</div>`:'')+
  (u?`<a href="${u}" target="_blank" style="color:var(--ac)">Abrir página no PDF</a><iframe src="${u}" title="Página do livro"></iframe>`:(!i.txt?`<p>Para ver a descrição original, selecione seu PDF de <b>${BOOKS[i.b].nome}</b>:</p><input type="file" accept="application/pdf" data-pdf="${i.b}" data-item="${esc(k)}">`:''));
  if(!$('ficha').open)$('ficha').showModal()}
-let tt;function toast(m,undo){const t=$('toast');const host=document.querySelector('dialog[open]:last-of-type')||document.body;host.append(t);t.textContent=m;
+let tt,toastEl;function toast(m,undo){const t=toastEl=toastEl||$('toast');   /* guarda a referência: a janela onde o aviso está pode ser removida */
+ const host=document.querySelector('dialog[open]:last-of-type')||document.body;host.append(t);t.textContent=m;
  if(undo){const b=document.createElement('button');b.className='undo';b.textContent='Desfazer';b.onclick=()=>{undo();t.classList.remove('on')};t.append(b)}
  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?5000:1800)}
 

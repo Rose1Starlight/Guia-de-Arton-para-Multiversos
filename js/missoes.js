@@ -7,14 +7,14 @@
  const KEY='arton_missoes';
  let L=[],sel=null,filtro='todas',ed=null,dlg=null,canal=null,cid=null;
  const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const gm=()=>window.VX&&VX.previa?false:typeof VT=='undefined'||!VT.cid||!!(window.papPode&&papPode(VT.cid,'missoes'));
+ const gm=()=>VT.esp||window.VX&&VX.previa?false:typeof VT=='undefined'||!VT.cid||!!(window.papPode&&papPode(VT.cid,'missoes'));
  const eu=()=>cid&&NV.user?NV.user.id:'local';
  const aviso=e=>toast('Missões: '+(e&&e.message||e)+(/vtt_missoes|missao_assina/.test(e&&e.message)?' — rode supabase/missoes.sql':''));
  const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(L));return true}catch(e){aviso('sem espaço no navegador; use menos imagens');return false}};
 
  async function carrega(){
   if(!cid){try{L=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){L=[]}}
-  else{const {data,error}=await NV.sb.from('vtt_missoes').select('id,d').eq('campaign_id',cid).order('criada');
+  else{const {data,error}=VT.esp?await espExtra('missoes',carrega):await NV.sb.from('vtt_missoes').select('id,d').eq('campaign_id',cid).order('criada');
    if(error)return aviso(error);L=data.map(r=>Object.assign({},r.d,{id:r.id}))}
   if(!ed)desenha()}
 
@@ -96,7 +96,7 @@
      if(!await grava(ed))return;sel=ed.id;ed=null;return carrega()}
     desenha()})}
   cid=VT.cid||null;L=[];sel=null;ed=null;dlg.showModal();desenha();carrega();
-  if(cid)canal=NV.sb.channel('missoes-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_missoes'},carrega).subscribe()}
+  if(cid&&!VT.esp)canal=NV.sb.channel('missoes-'+cid).on('postgres_changes',{event:'*',schema:'public',table:'vtt_missoes'},carrega).subscribe()}
 
  const lay=vtLayout;
  vtLayout=function(){const r=lay.apply(this,arguments),l=$('vtfl-left');

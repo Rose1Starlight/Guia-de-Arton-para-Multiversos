@@ -525,7 +525,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matche
 document.addEventListener('pointerup',()=>{if(JB.drag){JB.drag=false;jbUiNow()}},true);
 document.addEventListener('pointercancel',()=>{if(JB.drag){JB.drag=false;jbUiNow()}},true);
 /* mover (⠿) e redimensionar (canto) a janelinha */
-document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('#jkgrip,#jkrs');if(!g)return;jbMiniFix();if(!JB.mpos)return;const M=jb$('jkmini');
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('#jkgrip,#jkrs,.jkmh');if(!g||e.target.closest('button'))return;jbMiniFix();if(!JB.mpos)return;const M=jb$('jkmini');
  JB.mv={k:g.id=='jkrs'?'rs':'mv',x:e.clientX,y:e.clientY,l:JB.mpos.x,b:JB.mpos.b,w:M.offsetWidth};e.preventDefault();try{g.setPointerCapture(e.pointerId)}catch(_){}},true);
 document.addEventListener('pointermove',e=>{const v=JB.mv;if(!v)return;const dx=e.clientX-v.x,dy=e.clientY-v.y;
  if(v.k=='rs')JB.mw=v.w+dx;else JB.mpos={x:v.l+dx,b:v.b-dy};jbMiniStyle()});

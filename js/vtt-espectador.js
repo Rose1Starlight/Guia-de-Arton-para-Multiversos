@@ -32,7 +32,7 @@
     corpo.innerHTML=`<p>${r.ativo?'🟢 <b>Ligado</b> — quem tiver este link pode assistir:':'⚪ <b>Desligado</b> — o link abaixo não funciona até você ligar de novo.'}</p>
      <input class="fcin" style="font-size:12px;letter-spacing:0" readonly value="${esc2(L)}" aria-label="Link de espectador">
      <div class="fcrow"><button type="button" class="pri" data-a="copiar">⧉ Copiar link</button>${r.ativo?'<button type="button" data-a="desligar">⏻ Desligar</button>':'<button type="button" data-a="ligar">⏻ Ligar</button>'}<button type="button" data-a="novo" title="O link atual deixa de funcionar e quem estava assistindo é desconectado">🔄 Gerar novo link</button></div>
-     <small class="mut">Espectadores veem o mapa e tokens visíveis, ouvem a jukebox, leem o chat público e veem a mini-ficha dos personagens dos jogadores. Não interagem com a mesa.</small>`;
+     <small class="mut">Espectadores veem o mapa e tokens visíveis, ouvem a jukebox, leem o chat público, o calendário, as missões, os vínculos não ocultos e a mini-ficha dos personagens dos jogadores. Não interagem com a mesa.</small>`;
     const inp=corpo.querySelector('input');inp.onfocus=()=>inp.select()}}
   corpo.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
    if(a=='copiar'){const t=corpo.querySelector('input').value;try{await navigator.clipboard.writeText(t);toast('Link copiado')}catch(_){corpo.querySelector('input').select()}return}
@@ -68,6 +68,25 @@
   p.style.left=Math.min(Math.max(8,x+12),innerWidth-190)+'px';p.style.top=Math.min(Math.max(8,y+12),innerHeight-70)+'px';
   clearTimeout(p._t);p._t=setTimeout(()=>{p.hidden=true},4500)}
 
+ /* ---------- calendário, missões e vínculos: SÓ LEITURA, no mesmo formato das tabelas ---------- */
+ const ext={},ouvintes={};
+ async function busca(qual){
+  const x=await NV.sb.rpc('vtt_esp_extra',{p_token:ESP.tok,p_qual:qual,p_stamp:ext[qual]?ext[qual].stamp:null});
+  if(x.error)throw falta(x.error)?new Error('o mestre precisa atualizar o banco (supabase/vtt-espectador.sql)'):x.error;
+  if(!x.data||!x.data.ok)throw new Error('transmissão encerrada');
+  if(x.data.same)return false;ext[qual]=x.data;return true}
+ window.espExtra=async(qual,recarrega)=>{ouvintes[qual]=recarrega;
+  try{await busca(qual);return{data:ext[qual].linhas,pl:ext[qual].pl,error:null}}catch(e){return{data:null,error:e}}};
+ async function atualizaExtras(){for(const q in ouvintes){try{if(await busca(q))ouvintes[q]()}catch(e){}}}
+
+ /* janelas arrastáveis pelo cabeçalho */
+ function arrastaJanelas(){
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.espjan>header,#jkbx>header');if(!h||e.button>0||e.target.closest('button,input,select'))return;
+   const p=h.parentNode,r=p.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;e.preventDefault();
+   const mv=v=>{p.style.left=Math.max(0,Math.min(innerWidth-r.width,v.clientX-dx))+'px';p.style.top=Math.max(0,Math.min(innerHeight-50,v.clientY-dy))+'px';p.style.right=p.style.bottom='auto'};
+   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)})}
+
  /* ---------- chat e mini-ficha: SÓ LEITURA (nenhum botão de rolar, usar ou editar) ---------- */
  const falta=e=>/Could not find the function|does not exist/i.test(String(e&&e.message));
  const janela=(id,titulo,aoFechar)=>{let p=document.getElementById(id);if(!p){p=document.createElement('section');p.id=id;p.className='espjan';
@@ -88,13 +107,14 @@
    c.innerHTML=data.msgs.length?data.msgs.map(msgHTML).join(''):'<p>Nenhuma mensagem ainda.</p>';if(fim)c.scrollTop=c.scrollHeight}
   catch(e){if(falta(e))c.textContent='O mestre precisa atualizar o banco (supabase/vtt-espectador.sql).'}}
  function botaoChat(){const b=document.createElement('button');b.id='espchatb';b.type='button';b.textContent='💬 Chat';document.body.appendChild(b);
-  b.onclick=()=>{if(aberta('espchat')){document.getElementById('espchat').hidden=true;return}
+  if(typeof mvArrasta=='function')mvArrasta(b,'espchatb');
+  b.onclick=()=>{if(typeof MV!='undefined'&&MV.sw===b)return;if(aberta('espchat')){document.getElementById('espchat').hidden=true;return}
    const c=janela('espchat','💬 Chat da mesa');if(!chStamp)c.textContent='Carregando…';chStamp=null;chat()}}
 
  let mfTok=null,mfH='';
  const sg=n=>(n>=0?'+':'')+n;
- function fichaHTML(r){
-  const f=fill(JSON.parse(JSON.stringify(r.ficha)),blank()),d=derive(f),cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
+ function fichaHTML(r,id){
+  const f=fill(JSON.parse(JSON.stringify(r.ficha)),blank()),d=derive(f,VT.tokens.find(t=>t.id==id)),cl=(f.classes||[]).filter(c=>c.n).map(c=>c.n+' '+c.niv).join(' / ');
   const lista=(t,L)=>L&&L.length?`<details data-s="${t}"><summary>${t} (${L.length})</summary><ul>${L.map(i=>`<li>${esc2(i.n||i.nome||'?')}</li>`).join('')}</ul></details>`:'';
   return `<p><small>${esc2([f.raca,cl].filter(Boolean).join(' · '))}</small></p>
   <p>PV <b>${r.hPV?'?':esc2(f.pv.v)+' / '+d.pvMax}</b> · PM <b>${r.hPM?'?':esc2(f.pm.v)+' / '+d.pmMax}</b></p>
@@ -108,7 +128,7 @@
  async function ficha(id){
   try{const {data,error}=await NV.sb.rpc('vtt_esp_ficha',{p_token:ESP.tok,p_tok:id});if(error)throw error;
    if(!data||!data.ok){if(mfTok==id){const p=document.getElementById('espmf');if(p)p.hidden=true}return false}
-   if(mfTok!=id)return false;const h=fichaHTML(data);if(h==mfH&&aberta('espmf'))return true;mfH=h;
+   if(mfTok!=id)return false;const h=fichaHTML(data,id);if(h==mfH&&aberta('espmf'))return true;mfH=h;
    const c=janela('espmf',data.ficha.nome||'Personagem',()=>{mfTok=null}),ab={},sc=c.scrollTop;c.querySelectorAll('details').forEach(x=>ab[x.dataset.s]=x.open);
    c.innerHTML=h;c.querySelectorAll('details').forEach(x=>{if(x.dataset.s in ab)x.open=ab[x.dataset.s]});c.scrollTop=sc;return true}
   catch(e){console.warn('Mini-ficha indisponível',e);if(falta(e))toast('O mestre precisa atualizar o banco (vtt-espectador.sql).');return false}}
@@ -142,14 +162,15 @@
   Object.assign(ESP,{tok:TOK,cid:r.cid,nome:r.nome,gm:r.gm,stamp:r.stamp});VT.esp=true;camps();
   window.chCid=()=>ESP.cid;window.mesaCidDe=()=>ESP.cid;
   window.vtCarrega=()=>consulta(false);
-  trava();
+  trava();arrastaJanelas();
   await vtAbrir();
   document.querySelectorAll('[data-vtb="scriptorium"]').forEach(b=>b.hidden=true);
   const tt=document.getElementById('vttit');if(tt){VT.tit='👁 Assistindo — '+ESP.nome;tt.textContent=VT.tit}
   VT.mesa=vtMesaNorm(r.mesa);VT.tokens=(r.tokens||[]).map(vtDeRow);vtPainel(true);vtDraw();
   try{if(typeof jbSync=='function'){JB.sel='auto';jbSync()}}catch(_){}
   botaoChat();
-  ESP.tm=setInterval(()=>{if(!document.hidden){camps();consulta(false);chat();if(mfTok&&aberta('espmf'))ficha(mfTok)}},4000)}
+  let vez=0;
+  ESP.tm=setInterval(()=>{if(!document.hidden){if(++vez%3==0)atualizaExtras();camps();consulta(false);chat();if(mfTok&&aberta('espmf'))ficha(mfTok)}},4000)}
  const go=()=>setTimeout(inicia,0);
  if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
