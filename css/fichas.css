@@ -320,3 +320,22 @@ details.dica summary{cursor:pointer;color:var(--ac)}
 @keyframes tm-pulso{50%{box-shadow:0 0 26px var(--ac2)}}
 @keyframes tm-surgir{from{opacity:0;transform:translateY(14px)}}
 #tm-ed textarea{width:100%;min-height:180px;font:13px/1.5 var(--fm);color:var(--ink);padding:8px;white-space:pre;resize:vertical}
+#tm-palco,#tm-veu{position:fixed;inset:0;pointer-events:none;overflow:hidden}#tm-palco{z-index:9100}#tm-veu{z-index:8900;display:none}#tm-veu[class^=c-]{display:block}
+.tm-peca,.tm-anel{position:absolute;left:0;top:0;line-height:1;will-change:transform}.tm-anel{border:2px solid var(--ac);border-radius:50%;box-shadow:0 0 12px var(--ac2)}
+#tm-veu.c-vinheta{background:radial-gradient(transparent 45%,#000)}
+#tm-veu.c-neblina::before,#tm-veu.c-aurora::before{content:'';position:absolute;inset:-30%;animation:tm-passeio 18s ease-in-out infinite alternate}
+#tm-veu.c-neblina::before{background:radial-gradient(closest-side at 25% 75%,#cdd6e066,transparent),radial-gradient(closest-side at 70% 85%,#cdd6e055,transparent),radial-gradient(closest-side at 55% 30%,#cdd6e033,transparent)}
+#tm-veu.c-aurora::before{background:radial-gradient(closest-side at 30% 25%,color-mix(in srgb,var(--ac) 40%,transparent),transparent),radial-gradient(closest-side at 70% 20%,color-mix(in srgb,var(--ac2) 40%,transparent),transparent);mix-blend-mode:screen}
+#tm-veu.c-linhas{background:repeating-linear-gradient(transparent 0 2px,#0006 2px 4px)}
+#tm-veu.c-estrelas{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 60%,#fff,transparent),radial-gradient(2px 2px at 50% 10%,#fff,transparent);background-size:170px 190px,130px 150px,230px 260px;animation:tm-pisca 3s ease-in-out infinite alternate}
+#tm-veu.c-raios{background:#dbe8ff;animation:tm-raio 7s infinite;filter:opacity(.6)}
+#tm-veu.c-lanterna{background:radial-gradient(circle 170px at var(--mx) var(--my),transparent,#000e)}
+#tm-fx>[data-gira]{transform-origin:center}
+@keyframes tm-gira{to{rotate:360deg}}
+@keyframes tm-direcao{from{transform:translate(calc(var(--dx)*-110vmax),calc(var(--dy)*-110vmax))}to{transform:translate(calc(var(--dx)*110vmax),calc(var(--dy)*110vmax))}}
+@keyframes tm-deslizar{from{opacity:0;translate:-60px 0}}
+@keyframes tm-virar{from{opacity:0;transform:perspective(700px) rotateY(60deg)}}
+@keyframes tm-saltar{0%{opacity:0;scale:.6}70%{opacity:1;scale:1.04}}
+@keyframes tm-pisca{from{filter:brightness(.4)}}
+@keyframes tm-raio{0%,92%,95%,100%{visibility:hidden}93%,96%{visibility:visible}}
+@media(prefers-reduced-motion:reduce){#tm-veu,#tm-veu::before{animation:none!important}#tm-veu.c-raios{display:none}}
