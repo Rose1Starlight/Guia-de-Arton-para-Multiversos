@@ -180,8 +180,10 @@ const TABP=(()=>{
  const especial=(f,D,q)=>seq(1+mais(nv(f,'Guerreiro'),4),k=>{const b=4*k,m=b/2;
    return q.tipo=='atq'?[{pm:k,v:b,rot:`+${b} no ataque`},{pm:k,v:0,dano:b,rot:`+${b} no dano`},{pm:k,v:m,dano:m,rot:`+${m} no ataque e +${m} no dano`}]:[{pm:k,v:b,rot:`+${b} no dano`}]}).flat();
  g('Ataque Especial','atq dano',0,'',null,OP(especial));
- const golpe=(f,D,q)=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=k+'d8',c=D.atr.car,pm=2+i;
-   return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano`}:{pm,v:d,rot:`+${d} no dano`}});
+ /* Arma Sagrada: com a arma preferida da divindade o dado vira d12. O site não sabe qual é a arma de cada deus, então o jogador escolhe a opção. */
+ const golpe=(f,D,q)=>{const sagrada=(f.pod||[]).some(p=>p.n=='Arma Sagrada'&&p.on!==false);
+  return (sagrada?['d8','d12']:['d8']).flatMap(dado=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=k+dado,c=D.atr.car,pm=2+i,ex=dado=='d12'?' · arma preferida (Arma Sagrada)':'';
+   return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano${ex}`}:{pm,v:d,rot:`+${d} no dano${ex}`}}))};
  g('Golpe Divino','atq dano',0,'',corpo,OP(golpe));
  g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6'),'alvo desprevenido ou flanqueado, 1/rodada');
  /* Fúria Titânica (20º nível) dobra o bônus, sem mudar o custo */
