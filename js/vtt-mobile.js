@@ -50,3 +50,15 @@
  document.addEventListener('pointercancel',solta,true);
 })();
 
+
+/* 📱 Passagem de tempo num botão só (Nova cena, Novo dia e Descanso) */
+(function(){
+ /* #vtt só existe depois que a mesa é aberta pela primeira vez */
+ const põe=()=>{const v=document.getElementById('vtt');if(!v||document.getElementById('vt-tempo'))return;
+  const b=document.createElement('button');b.type='button';b.id='vt-tempo';b.textContent='⏳';b.title='Passagem de tempo';b.setAttribute('aria-label','Passagem de tempo');b.setAttribute('aria-expanded','false');v.append(b)};
+ põe();new MutationObserver(põe).observe(document.body,{childList:true});
+ document.addEventListener('click',e=>{
+  const v=document.getElementById('vtt');if(!v)return;
+  const b=e.target.closest&&e.target.closest('#vt-tempo'),abre=!!b&&!v.classList.contains('vt-tempo');
+  v.classList.toggle('vt-tempo',abre);const t=document.getElementById('vt-tempo');if(t)t.setAttribute('aria-expanded',abre)});
+})();

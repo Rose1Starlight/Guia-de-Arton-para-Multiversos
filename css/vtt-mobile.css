@@ -72,3 +72,90 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
  #vtt.vtfl :is(#vtmf,.vtmfjan){top:72px}
  #vtesc{top:72px!important}
 }
+
+/* ---- 📱 celular em pé: barra de ferramentas embaixo, ao alcance do polegar; mapa livre nas laterais ---- */
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ #vtt{--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+ /* topo: fechar + uma faixa de ações que rola de lado */
+ #vtt.vtfl #vtfl-tl{left:8px!important;top:calc(8px + var(--st))!important;height:48px;box-sizing:border-box;padding:2px}
+ #vtt.vtfl #vtfl-top{left:102px!important;right:8px!important;top:calc(8px + var(--st))!important;width:auto!important;transform:none!important;margin:0;height:48px;box-sizing:border-box;padding:2px 6px;display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;gap:2px}
+ #vtt.vtfl #vtfl-top>*{flex:none;min-height:42px;min-width:42px}
+ #vtt.vtfl #vtfl-top select{max-width:130px}
+ /* atalhos de consulta: fileira fina logo abaixo */
+ #vtt.vtfl #vtfl-left{left:8px!important;top:calc(62px + var(--st))!important;bottom:auto!important;right:auto!important;transform:none!important;width:auto!important;height:auto!important;max-width:calc(100% - 16px);flex-direction:row!important;padding:3px;gap:2px;border-radius:14px}
+ #vtt #vtfl-left .vtrh,#vtt #vtfl-right .vtrh{display:none}
+ #vtt #vtfl-left .vtrg{margin:0;padding:0;border:0}
+ #vtt #vtfl-left button{width:40px;height:40px;min-height:40px}
+ #vtt #vtbqb{top:calc(116px + var(--st))!important;left:8px!important}
+ /* ferramentas do mapa: barra inferior */
+ #vtt.vtfl #vtfl-right{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + var(--sb))!important;transform:none!important;width:auto!important;height:54px!important;box-sizing:border-box;flex-direction:row!important;align-items:center;justify-content:flex-start;padding:4px;gap:2px;overflow-x:auto;scrollbar-width:none;border-radius:16px}
+ #vtt #vtfl-right>*{flex:none;margin:0;padding:0;border:0}
+ #vtt #vtfl-right .vtzoom{display:flex;flex-direction:row}
+ #vtt #vtfl-right .vtferr:empty{display:none}
+ #vtt #vtfl-right button{width:44px;height:44px;min-height:44px}
+ /* segunda linha: chat, ajustes e ações */
+ body:has(#vtt:not([hidden])) #chatbtn{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;left:8px!important;height:44px}
+ body:has(#vtt:not([hidden])) #apbtn{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;left:112px!important}
+ body:has(#vtt:not([hidden])) #apgbtn{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;left:162px!important}
+ #vtt #vtmacoes{left:auto!important;right:8px!important;top:auto!important;bottom:calc(68px + var(--sb))!important;transform:none!important}
+ /* passagem de tempo: botões pequenos, numa linha só */
+ #vtt #vtpassa{bottom:calc(120px + var(--sb))!important;left:8px;right:8px;display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;pointer-events:none}
+ #vtt #vtpassa button{pointer-events:auto;margin:0;padding:6px 10px;min-height:34px;font-size:12px;white-space:nowrap}
+ /* bandeja, barra do token e janelas ficam acima das duas linhas */
+ #vtt.vtfl #vtband{bottom:calc(120px + var(--sb))!important;left:8px;right:8px;max-height:30vh;overflow-y:auto}
+ #vtt #vxtb{bottom:calc(120px + var(--sb))!important}
+ #vtt:has(#vtband:not([hidden]):not(:empty)) #vtpassa,#vtt:has(#vxtb:not([hidden])) #vtpassa{display:none}
+ #vtt.vtfl #vtpan{left:8px;right:8px;width:auto;top:calc(116px + var(--st));bottom:calc(120px + var(--sb))}
+ #vtt.vtfl :is(#vtmf,.vtmfjan){top:calc(116px + var(--st));max-height:calc(100% - 236px)}
+}
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ html body:has(#vtt:not([hidden])) :is(#apbtn,#apgbtn){top:auto!important;bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+ /* zoom é por pinça: fica só o "centralizar" */
+ #vtt #vtfl-right .vtzoom>:not(:nth-child(2)){display:none}
+ /* submenus: abrem sempre acima da barra, dentro da tela */
+ html #vtt #vtrfly{left:8px!important;right:auto!important;top:auto!important;bottom:calc(120px + var(--sb))!important;max-width:calc(100vw - 16px);max-height:50vh;overflow-y:auto;z-index:20}
+ #vtt #vtpassa{justify-content:safe center;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+}
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ html #vtt #vtpassa{left:8px!important;right:8px!important;width:auto!important;transform:none!important;margin:0}
+}
+
+#vt-tempo{display:none}
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ /* passagem de tempo: um botão só, que abre as três opções */
+ #vtt:has(#vtpassa) #vt-tempo{display:block;position:absolute;left:212px;bottom:calc(68px + var(--sb));width:44px;height:44px;border-radius:50%;z-index:13;font-size:20px;padding:0}
+ html #vtt:not(.vt-tempo) #vtpassa{display:none}
+ /* token da ficha: só o ícone; a lista abre ao tocar */
+ #vtt #vtfl-top #vtfic{width:44px;min-width:44px;padding:0;color:transparent;-webkit-appearance:none;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='19' font-size='19'%3E📜%3C/text%3E%3C/svg%3E") center no-repeat}
+ #vtt #vtfic option{color:initial}
+ /* barra do token: baixa, numa linha que rola de lado */
+ html #vtt #vxtb{left:8px!important;right:8px!important;width:auto!important;transform:none!important;display:flex;flex-wrap:nowrap;align-items:center;justify-content:safe center;gap:4px;padding:4px;overflow-x:auto;scrollbar-width:none}
+ #vtt #vxtb[hidden]{display:none}
+ #vtt #vxtb>*{flex:none;width:auto;margin:0}
+ #vtt #vxtb button{min-height:40px;padding:4px 9px;font-size:12px;border-width:1px}
+ /* fichas: busca no topo, ações numa linha */
+ html #vtt #vtband .vtbh{display:flex;flex-wrap:wrap!important;gap:6px;overflow:visible;white-space:normal}
+ #vtt #vtband .vtbh>b,#vtt #vtband .vtbh>.grow{display:none}
+ #vtt #vtband .vtbh>input{order:-2;flex:1 1 calc(100% - 52px)!important;min-height:40px;width:auto}
+ #vtt #vtband .vtbh>button:last-child{order:-1;width:44px;min-height:40px}
+ #vtt #vtband .vtbh>select{flex:1 1 40%!important;min-height:38px}
+ #vtt #vtband .vtbh>button:not(:last-child){flex:1 0 auto;min-height:38px;font-size:12px}
+}
+/* deitado: uma fileira em cima e uma embaixo */
+@media(max-height:520px) and (pointer:coarse){
+ #vtt #vtfl-tl :is(.vtlogo,#vtfd-btn,#vtctx){display:none}
+ #vtt.vtfl #vtfl-left{left:104px!important;top:calc(8px + var(--st))!important;height:48px!important;box-sizing:border-box}
+ #vtt.vtfl #vtfl-top{left:auto!important;right:8px!important;max-width:calc(100% - 390px)}
+ #vtt #vtbqb{top:calc(62px + var(--st))!important}
+ #vtt.vtfl #vtfl-right{left:376px!important}
+ body:has(#vtt:not([hidden])) #chatbtn,html body:has(#vtt:not([hidden])) :is(#apbtn,#apgbtn),#vtt:has(#vtpassa) #vt-tempo{bottom:calc(13px + env(safe-area-inset-bottom,0px))!important}
+ html #vtt #vtmacoes{left:262px!important;right:auto!important;bottom:calc(13px + var(--sb))!important}
+ html #vtt #vtpassa,html #vtt #vtrfly,html #vtt.vtfl #vtband,html #vtt #vxtb{bottom:calc(68px + var(--sb))!important}
+ html #vtt.vtfl #vtband{max-height:calc(100% - 132px)}
+ #vtt.vtfl #vtpan{top:62px;bottom:68px;left:auto;width:300px}
+}
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ html #vtt #vxtb>.vxn{display:none}
+ html #vtt #vxtb>button{flex:0 0 auto!important;width:auto!important;order:0!important;margin:0!important;white-space:nowrap}
+}
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){html #vtt #vxtb>button{font-size:12px!important;min-height:40px!important;padding:4px 9px!important}}
