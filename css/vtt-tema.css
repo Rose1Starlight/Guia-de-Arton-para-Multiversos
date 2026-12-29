@@ -1,8 +1,6 @@
-/* VTT — veste o tema em uso (fundo, texturas e painéis translúcidos) */
-#vtt{isolation:isolate;background:var(--bgx,linear-gradient(transparent,transparent)),var(--bg2)}
-#vtt::before,#vtt::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-repeat:var(--l1r);mask-repeat:var(--l1r)}
-#vtt::before{background:var(--l1c);opacity:min(.8,calc(var(--l1o) * 1.4));-webkit-mask-image:var(--l1);mask-image:var(--l1);-webkit-mask-size:calc(var(--l1n) * 1px) calc(var(--l1h) * 1px);mask-size:calc(var(--l1n) * 1px) calc(var(--l1h) * 1px);-webkit-mask-position:var(--l1p);mask-position:var(--l1p)}
-#vtt::after{background:var(--l2c);opacity:min(.8,calc(var(--l2o) * 1.4));-webkit-mask-image:var(--l2);mask-image:var(--l2);-webkit-mask-size:calc(var(--l2n) * 1px) calc(var(--l2h) * 1px);mask-size:calc(var(--l2n) * 1px) calc(var(--l2h) * 1px);-webkit-mask-position:var(--l2p);mask-position:var(--l2p);-webkit-mask-repeat:var(--l2r);mask-repeat:var(--l2r)}
+/* VTT — o mapa fica liso, só com a cor do tema: os desenhos de fundo (pontos, texturas) brigavam com a grade e os tokens.
+   Painéis e barras continuam vestindo o tema. */
+#vtt{isolation:isolate;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ac) 7%,transparent),transparent 70%),var(--bg2)}
 #vtcv{background:transparent}
 html[data-skin]:not([data-skin=contraste]) :is(#vtt .vtbar,#vtt .vtdica,#vtpan){background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 html[data-skin]:not([data-skin=contraste]) #vtband{background:color-mix(in srgb,var(--ac) 6%,color-mix(in srgb,var(--bg) 88%,transparent))}
