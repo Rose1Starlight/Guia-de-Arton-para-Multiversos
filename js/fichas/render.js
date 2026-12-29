@@ -224,7 +224,7 @@ function bioMeus(f){return `<p class="dica">Crie o que quiser: “Companheiro”
 function bioPainel(f){
  const abas=BIO_GRUPOS.map(g=>[g[0],g[1]]).concat([['meus','✨ Meus campos']]),k=abas.some(a=>a[0]==UI.bioSec)?UI.bioSec:'id',g=BIO_GRUPOS.find(x=>x[0]==k);
  return `<div class="card bio-p"><nav class="bio-nav" aria-label="Seções da biografia">${abas.map(([a,t])=>{const [ic,...n]=t.split(' '),q=bioFeitos(f,a);return `<button type="button" data-bio="sec" data-i="${a}" aria-pressed="${a==k}"><span aria-hidden="true">${ic}</span>${n.join(' ')}${q?`<small title="${q} preenchidos">${q}</small>`:''}</button>`}).join('')}</nav>
- <h3>${abas.find(a=>a[0]==k)[1]}</h3>${g?`<div class="bio-campos${k=='id'||k=='extra'?' curtos':''}">${g[2].map(c=>bioCampo(f,c)).join('')}</div>`:bioMeus(f)}</div>`}
+ <h3>${abas.find(a=>a[0]==k)[1]}</h3>${g?`<div class="bio-campos${k=='id'?' curtos':''}">${g[2].map(c=>bioCampo(f,c)).join('')}</div>`:bioMeus(f)}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bio]'),f=b&&cur();if(!f)return;
  if(b.dataset.bio=='sec'){UI.bioSec=b.dataset.i;renderFichas();return}
  const L=f.bio.extra||(f.bio.extra=[]),i=+b.dataset.i;
