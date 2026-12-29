@@ -202,3 +202,5 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
  /* o chat fica na mesma fileira, mesmo se já foi arrastado antes */
  html body:has(#vtt:not([hidden])) #chatbtn{top:auto!important;right:auto!important;transform:none!important}
 }
+/* 🚀 desfoque atrás dos painéis pesa muito ao arrastar o mapa no celular */
+@media(pointer:coarse){#vtt,#vtt *,body:has(#vtt:not([hidden])) :is(#chatbtn,#apbtn,#apgbtn){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}

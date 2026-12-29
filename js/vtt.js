@@ -168,7 +168,7 @@ function vtCamLacoFim(cancelado){const k=VT.claco;VT.claco=null;
 /* luz ambiente da cena: cor multiplicada sobre o mapa e os tokens (nomes, réguas e janelas ficam de fora) */
 const VT_AMB={'':['Dia (sem filtro)'],tarde:['🌇 Entardecer','#ffb066'],noite:['🌙 Noite','#4a5ca8'],verm:['🔴 Vermelho','#ff4a3d'],verde:['🧪 Verde (tóxico)','#6fdc6a'],frio:['❄️ Frio','#8fd0ff'],roxo:['🔮 Roxo (mágico)','#b070ff'],cor:['🎨 Cor personalizada']};
 function vtAmbiente(g,C,w,h){const c=C.amb=='cor'?C.ambC||'#ff4a3d':(VT_AMB[C.amb]||[])[1];if(!c)return;g.save();g.globalCompositeOperation='multiply';g.globalAlpha=Math.max(.1,Math.min(1,vtN(C.ambF,70)/100));g.fillStyle=c;g.fillRect(0,0,w,h);g.restore()}
-function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:3);
  if(cv.width!=Math.round(r.width*d)||cv.height!=Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
  const S=vtS(),C=VT.cena,X=x=>x*S+VT.px,Y=y=>y*S+VT.py;

@@ -71,3 +71,28 @@
   t=setTimeout(()=>{delete b.dataset.toque;if(b.dataset.pend){delete b.dataset.pend;vtIniHtml(true)}},600)};
  ['touchend','touchcancel'].forEach(n=>document.addEventListener(n,solta,{passive:true,capture:true}));
 })();
+
+/* 🚀 No máximo um desenho por quadro: o arraste dispara vários eventos entre um quadro e outro */
+addEventListener('load',()=>{const real=window.vtDraw;if(!real)return;let q=0;
+ window.vtDraw=function(){if(!q)q=requestAnimationFrame(()=>{q=0;real()})}});
+
+/* 🎯 Câmera no mapa: ao abrir a mesa, ao trocar de cena e no botão ⌖ */
+(function(){
+ function caixa(){const C=VT.cena;if(!C)return null;
+  let B=(C.cam||[]).map(L=>{const d=vtCamDim(L,C);return d&&[L.x,L.y,L.x+d.w,L.y+d.h]});
+  const falta=B.some(b=>!b);B=B.filter(Boolean);const mapa=B.length>0;
+  if(!mapa)B=(VT.tokens||[]).map(t=>[t.x,t.y,t.x+t.tam,t.y+t.tam]);
+  if(!B.length)return{falta:true};
+  return{falta:falta||!mapa,x:Math.min(...B.map(b=>b[0])),y:Math.min(...B.map(b=>b[1])),X:Math.max(...B.map(b=>b[2])),Y:Math.max(...B.map(b=>b[3]))}}
+ function enquadra(){const cv=document.getElementById('vtcv'),k=caixa();if(!cv||!k||k.x===undefined)return false;
+  const r=cv.getBoundingClientRect();if(!r.width)return false;
+  VT.zoom=Math.min(4,Math.max(.2,Math.min(r.width/((k.X-k.x)*50),r.height/((k.Y-k.y)*50))*.95));
+  const S=50*VT.zoom;VT.px=r.width/2-(k.x+k.X)/2*S;VT.py=r.height/2-(k.y+k.Y)/2*S;vtDraw();return!k.falta}
+ let chave='',resta=0;
+ setInterval(()=>{if(typeof VT=='undefined'||!VT.open){chave='';return}
+  const c=VT.cid+'|'+vtVerId();if(c!=chave){chave=c;resta=40}
+  if(resta>0){resta--;if(enquadra())resta=0}},250);
+ /* quem já mexeu no mapa não é puxado de volta */
+ ['pointerdown','wheel'].forEach(n=>document.addEventListener(n,e=>{if(e.target.id=='vtcv')resta=0},{passive:true,capture:true}));
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vtb="zcentro"]')&&caixa()?.x!==undefined){e.stopPropagation();enquadra()}},true);
+})();
