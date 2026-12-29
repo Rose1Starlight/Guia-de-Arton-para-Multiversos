@@ -14,7 +14,7 @@
 if(typeof VT=='undefined'||typeof vtLigaCanvas!='function'||!window.VX||!VX.janela)return;
 const esc2=VX.esc,num=VX.num,gmI=VX.gm,L=VX.lista,uid=VX.uid;
 const edita=()=>gmI()&&!VX.previa;
-const ST={par:{t:'p',del:false},luz:{r:9,d:9,cor:'#ffd9a0'},nev:{forma:'r',acao:1},des:{forma:'l',cor:'#ff4d4d',w:3,fill:false,del:false},pin:{},til:{src:'',w:2},reg:{c:2,cor:'#9a6a2b',n:'Terreno difícil'}};
+const ST={par:{t:'p',del:false},luz:{r:9,d:9,cor:'#ffd9a0',i:100},nev:{forma:'r',acao:1},des:{forma:'l',cor:'#ff4d4d',w:3,fill:false,del:false},pin:{},til:{src:'',w:2},reg:{c:2,cor:'#9a6a2b',n:'Terreno difícil'}};
 const FERR=[['par','🧱','Paredes e portas'],['luz','💡','Luzes'],['nev','🌫️','Névoa de guerra'],['des','✏️','Desenhar'],['pin','📌','Notas no mapa'],['til','🪑','Objetos'],['reg','🟫','Terreno difícil']];
 const FIDS=FERR.map(f=>f[0]);
 const sn=(p,e)=>e&&e.shiftKey?{x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100}:{x:Math.round(p.x*2)/2,y:Math.round(p.y*2)/2};
@@ -54,8 +54,8 @@ const cvs=(k,w,h)=>{let c=CV[k];if(!c)c=CV[k]=document.createElement('canvas');i
 function ov(){let o=$('vxfog');if(o)return o;const t=$('vtt');if(!t)return null;o=document.createElement('canvas');o.id='vxfog';t.appendChild(o);return o}
 const fontes=()=>{const eu=typeof vtMe=='function'?vtMe():null,m=gmI()||!!VT.esp;   /* espectador vê o que o conjunto dos jogadores vê */
  return vtToks().filter(t=>t.vz||(VT.cid?(m?!!t.owner:(!!eu&&t.owner==eu)):!!t.char))};
-const luzes=()=>{const C=mesh(),A=(C.luz||[]).filter(l=>l.on!==false).map(l=>({x:l.x,y:l.y,r:l.r,d:l.d,cor:l.cor}));
- vtToks().forEach(t=>{if(t.luz&&(t.luz.r>0||t.luz.d>0)&&(!t.oculto||VT.gm))A.push({x:t.x+t.tam/2,y:t.y+t.tam/2,r:t.luz.r,d:t.luz.d,cor:t.luz.cor})});return A.map(l=>({x:l.x,y:l.y,r:Math.max(0,l.r)/C.m,d:Math.max(0,l.d)/C.m,cor:okCor(l.cor,'#ffd9a0')}))};
+const luzes=()=>{const C=mesh(),A=(C.luz||[]).filter(l=>l.on!==false).map(l=>({x:l.x,y:l.y,r:l.r,d:l.d,cor:l.cor,i:l.i}));
+ vtToks().forEach(t=>{if(t.luz&&(t.luz.r>0||t.luz.d>0)&&(!t.oculto||VT.gm))A.push({x:t.x+t.tam/2,y:t.y+t.tam/2,r:t.luz.r,d:t.luz.d,cor:t.luz.cor,i:t.luz.i})});return A.map(l=>({x:l.x,y:l.y,r:Math.max(0,l.r)/C.m,d:Math.max(0,l.d)/C.m,cor:okCor(l.cor,'#ffd9a0'),i:Math.max(.1,Math.min(2,num(l.i,100)/100))}))};
 function polyPath(g,pts,X,Y){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.y)):g.moveTo(X(p.x),Y(p.y)));g.closePath()}
 function formaPath(g,o,X,Y,S){g.beginPath();
  if(o.t=='r'){g.rect(X(o.x),Y(o.y),o.w*S,o.h*S)}
@@ -92,7 +92,7 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
  if(N.esc){Lm=cvs('Lm',W,H);const lg=Lm.getContext('2d');lg.setTransform(d,0,0,d,0,0);lg.globalCompositeOperation='source-over';lg.clearRect(0,0,r.width,r.height);
   LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);lg.save();polyPath(lg,pts,X,Y);lg.clip();
    lg.beginPath();lg.arc(X(l.x),Y(l.y),R*S,0,7);lg.clip();   /* a luz é um CÍRCULO: o polígono de visão é um quadrado de lado 2R e, sem este recorte, os cantos ficavam acesos */
-   const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');
+   const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);const a='rgba(255,255,255,'+Math.min(1,l.i)+')';gr.addColorStop(0,a);gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),a);gr.addColorStop(1,'rgba(255,255,255,0)');
    lg.fillStyle=gr;lg.fillRect(0,0,r.width,r.height);lg.restore()})}
  /* máscara do que NÃO escurece: luzes + a visão (visão no escuro; mín. 1,1 casa) de cada token-fonte, com paredes bloqueando — igual ao que a névoa dinâmica já enxerga */
  let Ld=Lm;
@@ -119,7 +119,7 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
     Pintado por cima, no canvas da névoa, ele virava um véu leitoso. A névoa continua por cima e esconde o que não foi revelado. */
  if(N.esc){const m=cv.getContext('2d');m.save();m.setTransform(d,0,0,d,0,0);LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);m.save();polyPath(m,pts,X,Y);m.clip();m.beginPath();m.arc(X(l.x),Y(l.y),R*S,0,7);m.clip();
    const meio=Math.max(0,Math.min(.999,l.r/R));
-   [['overlay','77','50']].forEach(([modo,c0,c1])=>{const gr=m.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+c0);gr.addColorStop(meio,l.cor+c1);gr.addColorStop(1,l.cor+'00');m.globalCompositeOperation=modo;m.fillStyle=gr;m.fillRect(0,0,r.width,r.height)});m.restore()});m.restore()}
+   [['overlay',0x77,0x50]].forEach(([modo,a0,a1])=>{const hx=a=>Math.min(255,Math.round(a*l.i)).toString(16).padStart(2,'0'),c0=hx(a0),c1=hx(a1);const gr=m.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+c0);gr.addColorStop(meio,l.cor+c1);gr.addColorStop(1,l.cor+'00');m.globalCompositeOperation=modo;m.fillStyle=gr;m.fillRect(0,0,r.width,r.height)});m.restore()});m.restore()}
  /* mestre: a névoa semitransparente não cobre o que está aceso */
  if(mestre&&Lm){fg.save();fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='destination-out';fg.drawImage(Lm,0,0);fg.restore()}
  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=mestre?.5:1;g.drawImage(F,0,0);g.restore()}
@@ -188,6 +188,8 @@ VX.custoTerreno=(o,t)=>{const Z=mesh().reg||[];if(!Z.length)return 0;const ax=o.
 let act=null,W={cur:null,pre:null};
 const desfazLista=(k,id)=>VX.desfaz(()=>{mesh()[k]=(mesh()[k]||[]).filter(x=>x.id!=id);VX.salvaC()});
 const salva=()=>{VX.salvaC()};
+const refazLuz=()=>{if(VT.fer=='luz')abrePaleta('luz')};
+const desfazLuz=fn=>VX.desfaz(()=>{fn();salva();refazLuz()});
 const porId=(k,id)=>(mesh()[k]||[]).find(x=>x.id==id);
 function acharParede(p,max){let m=null,md=max||.3;(mesh().par||[]).forEach(w=>{const d=distSeg(p,w.a,w.b);if(d<md){md=d;m=w}});return m}
 function acharPorta(p){let m=null,md=.5;(mesh().par||[]).forEach(w=>{if(w.t!='d'&&w.t!='s')return;const d=dist(p,{x:(w.a.x+w.b.x)/2,y:(w.a.y+w.b.y)/2});if(d<md){md=d;m=w}});return m}
@@ -209,9 +211,9 @@ const TOOLS={
    else if(W.cur&&dist(W.cur,s)>=.2&&!(W.cur.x==d0.x&&W.cur.y==d0.y&&W.fresh)){add(W.cur,s);W.cur=s}
    W.fresh=false;vtDraw()},
   tecla(k){if(k=='escape'){W.cur=null;pre.seg=null;vtDraw()}}},
- luz:{down(p,e){const s=sn(p,e),C=mesh();let h=null,md=.6;(C.luz||[]).forEach(l=>{const d=dist(l,s);if(d<md){md=d;h=l}});
-   if(h){if(e.altKey){C.luz=C.luz.filter(x=>x!=h);salva()}else{h.on=h.on===false;salva()}return null}
-   const l={id:uid(),x:s.x,y:s.y,r:ST.luz.r,d:ST.luz.d,cor:ST.luz.cor,on:true};L(C,'luz').push(l);desfazLista('luz',l.id);if(!(C.nev&&C.nev.on))toast('💡 Luz criada. Ligue 🌫️ névoa + “cena escura” para ela fazer efeito.');salva();return null}},
+ luz:{down(p,e){const s={x:+p.x.toFixed(2),y:+p.y.toFixed(2)},C=mesh();let h=null,md=.4;(C.luz||[]).forEach(l=>{const d=dist(l,s);if(d<md){md=d;h=l}});   /* a luz fica exatamente onde foi clicado, sem encaixar na grade */
+   if(h){if(e.altKey){const i=C.luz.indexOf(h);C.luz.splice(i,1);desfazLuz(()=>C.luz.splice(i,0,h))}else{const v=h.on;h.on=v===false;desfazLuz(()=>{h.on=v})}salva();refazLuz();return null}
+   const l={id:uid(),x:s.x,y:s.y,r:ST.luz.r,d:ST.luz.d,cor:ST.luz.cor,i:ST.luz.i,on:true};L(C,'luz').push(l);desfazLuz(()=>{C.luz=C.luz.filter(x=>x!==l)});if(!(C.nev&&C.nev.on))toast('💡 Luz criada. Ligue 🌫️ névoa + “cena escura” para ela fazer efeito.');salva();refazLuz();return null}},
  nev:{down(p,e){const s=sn(p,e),a=ST.nev.acao?1:0;
    if(ST.nev.forma=='p'){const o=pre.poly=pre.poly||{pts:[],op:a};o.op=a;o.pts.push(s.x,s.y);vtDraw();return null}
    return{d0:s}},
@@ -236,8 +238,8 @@ const TOOLS={
    pre.des=null;if(o){L(mesh(),'des').push(o);desfazLista('des',o.id);salva()}vtDraw()}},
  pin:{down(p,e){const ex=acharPin(p);if(ex){abrePin(ex);return null}const s=sn(p,e),o={id:uid(),x:s.x,y:s.y,tit:'Nota',txt:'',img:'',rev:false};L(mesh(),'pin').push(o);desfazLista('pin',o.id);salva();abrePin(o);return null}},
  til:{down(p,e){const C=mesh();let t=acharTile(p);
-   if(t&&ST.til.sel==t.id){const im=vtImg(vtSrc(t.src)),h=im&&im.naturalWidth?t.w*im.naturalHeight/im.naturalWidth:t.w;if(Math.abs(p.x-(t.x+t.w))<.3&&Math.abs(p.y-(t.y+h))<.3)return{rs:t,d0:p}}
-   if(t){ST.til.sel=t.id;paletaTil();vtDraw();return{mv:t,dx:p.x-t.x,dy:p.y-t.y}}
+   if(t&&ST.til.sel==t.id){const im=vtImg(vtSrc(t.src)),h=im&&im.naturalWidth?t.w*im.naturalHeight/im.naturalWidth:t.w;if(Math.abs(p.x-(t.x+t.w))<.3&&Math.abs(p.y-(t.y+h))<.3)return{rs:t,w0:t.w,d0:p}}
+   if(t){ST.til.sel=t.id;paletaTil();vtDraw();return{ox:t.x,oy:t.y,mv:t,dx:p.x-t.x,dy:p.y-t.y}}
    if(ST.til.src){const s=sn(p,e),o={id:uid(),src:ST.til.src,x:s.x,y:s.y,w:ST.til.w||2,rot:0};L(C,'til').push(o);ST.til.sel=o.id;desfazLista('til',o.id);salva();paletaTil()}else toast('Escolha uma imagem na janela “Objetos”.');return null},
   move(p,e){if(!act)return;const sv=v=>e.shiftKey?Math.round(v*2)/2:Math.round(v*100)/100;if(act.mv){act.mv.x=sv(p.x-act.dx);act.mv.y=sv(p.y-act.dy)}else if(act.rs)act.rs.w=Math.max(.3,sv(p.x-act.rs.x));vtDraw()},
   up(){salva();paletaTil()}},
@@ -246,6 +248,9 @@ const TOOLS={
 const nevC=()=>{const C=mesh();if(!C.nev||typeof C.nev!='object')C.nev={on:false,din:false,esc:false,ops:[]};if(!Array.isArray(C.nev.ops))C.nev.ops=[];return C.nev};
 function fechaPoly(ok){const o=pre.poly;pre.poly=null;if(ok&&o&&o.pts.length>=6){const N=nevC(),op={op:o.op,t:'p',pts:o.pts.map(v=>+v.toFixed(2))};N.ops.push(op);VX.desfaz(()=>{N.ops=N.ops.filter(x=>x!==op);salva()});salva()}vtDraw()}
 
+VX.emCurso.push(()=>{const poli=pre.poly,muro=W.cur;if(!act&&!poli&&!muro)return false;const a=act;act=null;W.cur=null;W.pre=null;
+ if(a&&a.mv){a.mv.x=a.ox;a.mv.y=a.oy}if(a&&a.rs)a.rs.w=a.w0;
+ pre.seg=pre.rect=pre.circ=pre.poly=pre.des=pre.reg=null;vtDraw();return !!(poli||(a&&(a.mv||a.rs||a.d0)))});
 function liga(cv){
  cv.addEventListener('pointerdown',e=>{if(e.button!==0||VT.espaco)return;const f=VT.fer,p=vtPt(e);
   if(f=='sel'){if(e.shiftKey||vtHit(p))return;
@@ -277,12 +282,15 @@ function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');retur
   b.onchange=e=>{ST.par.t=b.querySelector('#pt').value;ST.par.del=b.querySelector('#pd').checked;ST.mostraPar=b.querySelector('#pm').checked;vtDraw()};
   b.onclick=e=>{if(e.target.id=='pz'&&(C.par||[]).length&&confirm('Apagar todas as paredes, portas e janelas desta cena?')){C.par=[];salva();abrePaleta('par')}}}
  else if(f=='luz'){b.innerHTML=`<div class="vxrow"><label>Forte (m) <input id="lr" type="number" min="0" step="1.5" value="${ST.luz.r}" style="width:60px"></label><label>Penumbra (m) <input id="ld" type="number" min="0" step="1.5" value="${ST.luz.d}" style="width:60px"></label><input id="lc" type="color" value="${ST.luz.cor}"></label></div>
+  <div class="vxrow"><label style="flex:1">Intensidade das novas luzes: <b id="liv">${ST.luz.i}%</b> <input type="range" id="li" min="10" max="200" step="5" value="${ST.luz.i}" style="width:100%"></label></div>
   <div class="vxrow">${[['🕯️ Vela',1.5,1.5],['🔥 Tocha',6,6],['🏮 Lanterna',9,9],['✨ Magia Luz',9,9]].map(([n,r,d])=>`<button type="button" data-lp="${r},${d}">${n}</button>`).join('')}</div>
-  <small class="mut">Clique no mapa para criar · clique numa luz liga/desliga · Alt+clique apaga. Os alcances são só sugestões: ajuste ao livro/mesa.</small>
-  ${(C.luz||[]).map((l,i)=>`<div class="vxrow"><span>${l.on===false?'🌑':'💡'} ${l.r}+${l.d} m (${l.x},${l.y})</span><button type="button" data-lx="${i}">✕</button></div>`).join('')}`;
-  b.oninput=()=>{ST.luz.r=num(b.querySelector('#lr').value,9);ST.luz.d=num(b.querySelector('#ld').value,9);ST.luz.cor=b.querySelector('#lc').value};
+  <small class="mut">Clique no mapa para criar, no ponto exato · clique numa luz liga/desliga · Alt+clique apaga · Ctrl+Z desfaz. Os alcances são só sugestões: ajuste ao livro/mesa.</small>
+  ${(C.luz||[]).map((l,i)=>`<div class="vxrow"><span>${l.on===false?'🌑':'💡'} ${l.r}+${l.d} m (${l.x},${l.y})</span><input type="range" data-li="${l.id}" data-v0="${l.i==null?100:l.i}" min="10" max="200" step="5" value="${l.i==null?100:l.i}" title="Intensidade desta luz" style="flex:1;min-width:60px"><b>${l.i==null?100:l.i}%</b><button type="button" data-lx="${i}">✕</button></div>`).join('')}`;
+  b.oninput=e=>{const el=e.target;if(el.dataset.li){const l=porId('luz',el.dataset.li);if(l){l.i=+el.value;el.nextElementSibling.textContent=l.i+'%';vtDraw()}return}
+   ST.luz.r=num(b.querySelector('#lr').value,9);ST.luz.d=num(b.querySelector('#ld').value,9);ST.luz.cor=b.querySelector('#lc').value;ST.luz.i=num(b.querySelector('#li').value,100);b.querySelector('#liv').textContent=ST.luz.i+'%'};
+  b.onchange=e=>{const el=e.target;if(!el.dataset.li)return;const l=porId('luz',el.dataset.li),v=+el.dataset.v0;if(!l)return;l.i=+el.value;el.dataset.v0=l.i;desfazLuz(()=>{l.i=v});salva()};
   b.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.lp){const [r,d]=t.dataset.lp.split(',').map(Number);ST.luz.r=r;ST.luz.d=d;b.querySelector('#lr').value=r;b.querySelector('#ld').value=d}
-   if(t.dataset.lx!==undefined){C.luz.splice(+t.dataset.lx,1);salva();abrePaleta('luz')}}}
+   if(t.dataset.lx!==undefined){const i=+t.dataset.lx,[fora]=C.luz.splice(i,1);desfazLuz(()=>C.luz.splice(i,0,fora));salva();abrePaleta('luz')}}}
  else if(f=='nev'){const N=nevC();
   b.innerHTML=`<label class="vxck"><input type="checkbox" id="no"${N.on?' checked':''}> Névoa ligada (jogadores só veem o que for revelado)</label>
   <label class="vxck"><input type="checkbox" id="nd"${N.din?' checked':''}> 👁 Visão dinâmica (tokens de jogadores enxergam; paredes bloqueiam)</label>
