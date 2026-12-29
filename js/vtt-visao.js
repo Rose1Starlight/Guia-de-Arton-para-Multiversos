@@ -265,6 +265,7 @@ function liga(cv){
    return}
   if(!FIDS.includes(f))return;e.stopImmediatePropagation();e.preventDefault();if(!edita()){toast('Só o mestre usa esta ferramenta.');return}
   try{cv.setPointerCapture(e.pointerId)}catch(er){}
+  if(e.pointerType!='mouse'&&(f=='luz'||f=='pin'))return aoSoltar(p,e,f);   /* no toque, só cria depois de soltar */
   if(f=='par')W.fresh=!W.cur;
   const r=TOOLS[f].down(p,e);act=r?Object.assign({f},r):null},true);
  cv.addEventListener('pointermove',e=>{const f=VT.fer;if(!FIDS.includes(f)||!edita())return;const t=TOOLS[f];if(!t.move)return;if(act||(f=='par'&&W.cur)||(f=='nev'&&pre.poly))t.move(vtPt(e),e)});
@@ -276,6 +277,13 @@ document.addEventListener('keydown',e=>{if(!VT.open||e.target.matches('input,sel
    JANELAS: paleta de cada ferramenta, nota, objetos, terreno
    ===================================================================== */
 const opts=(L,v)=>L.map(([k,n])=>`<option value="${k}"${k==v?' selected':''}>${n}</option>`).join('');
+/* 📱 luz e nota: valem só no toque simples; pinça ou arraste não criam nada (escuta na window para ver o 2º dedo antes da pinça) */
+function aoSoltar(p,e,f){let vale=true;
+ const outro=ev=>{if(ev.pointerId!==e.pointerId)vale=false},move=ev=>{if(ev.pointerId===e.pointerId&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)>10)vale=false};
+ const fim=ev=>{if(ev.pointerId!==e.pointerId)return;
+  removeEventListener('pointerdown',outro,true);removeEventListener('pointermove',move,true);removeEventListener('pointerup',fim,true);removeEventListener('pointercancel',fim,true);
+  if(vale&&ev.type=='pointerup'&&VT.fer==f)TOOLS[f].down(p,e)};
+ addEventListener('pointerdown',outro,true);addEventListener('pointermove',move,true);addEventListener('pointerup',fim,true);addEventListener('pointercancel',fim,true)}
 function paleta(f){const T={par:'🧱 Paredes e portas',luz:'💡 Luzes',nev:'🌫️ Névoa de guerra',des:'✏️ Desenhar',pin:'📌 Notas no mapa',til:'🪑 Objetos',reg:'🟫 Terreno difícil'}[f];
  const w=VX.janela('vxw-pal',T,'',300);w.style.left='auto';w.style.right='calc(var(--vt-rp,70px) + 6px)';w.style.top='calc(var(--vt-t,60px) + 4px)';w._fecha=()=>{};return w}
 function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');return}

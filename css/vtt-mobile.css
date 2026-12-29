@@ -204,3 +204,9 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
 }
 /* 🚀 desfoque atrás dos painéis pesa muito ao arrastar o mapa no celular */
 @media(pointer:coarse){#vtt,#vtt *,body:has(#vtt:not([hidden])) :is(#chatbtn,#apbtn,#apgbtn){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* 📱 painéis das ferramentas (luz, névoa, paredes…): folha acima da barra, dentro da tela */
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ html body #vxw-pal{left:8px!important;right:8px!important;top:auto!important;bottom:calc(120px + env(safe-area-inset-bottom,0px))!important;width:auto!important;height:auto!important;max-height:38vh!important;z-index:14}
+ html body #vxw-pal .vxb{overflow-y:auto;min-height:0}
+}
+@media(max-height:520px) and (pointer:coarse){html body #vxw-pal{left:auto!important;width:320px!important;bottom:68px!important;max-height:calc(100% - 130px)!important}}
