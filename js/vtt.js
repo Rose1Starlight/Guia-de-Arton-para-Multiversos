@@ -165,6 +165,9 @@ function vtCamLacoFim(cancelado){const k=VT.claco;VT.claco=null;
   else{const C=VT.cena,x0=Math.min(k.a.x,k.b.x),x1=Math.max(k.a.x,k.b.x),y0=Math.min(k.a.y,k.b.y),y1=Math.max(k.a.y,k.b.y),ids=vtCamSel().map(L=>L.id);
    C.cam.forEach(L=>{const d=vtCamDim(L,C);if(!d||ids.includes(L.id))return;const cx=L.x+d.w/2,cy=L.y+d.h/2;if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)ids.push(L.id)});vtCamMarca(ids)}}
  vtPainel(true);vtDraw()}
+/* luz ambiente da cena: cor multiplicada sobre o mapa e os tokens (nomes, réguas e janelas ficam de fora) */
+const VT_AMB={'':['Dia (sem filtro)'],tarde:['🌇 Entardecer','#ffb066'],noite:['🌙 Noite','#4a5ca8'],verm:['🔴 Vermelho','#ff4a3d'],verde:['🧪 Verde (tóxico)','#6fdc6a'],frio:['❄️ Frio','#8fd0ff'],roxo:['🔮 Roxo (mágico)','#b070ff'],cor:['🎨 Cor personalizada']};
+function vtAmbiente(g,C,w,h){const c=C.amb=='cor'?C.ambC||'#ff4a3d':(VT_AMB[C.amb]||[])[1];if(!c)return;g.save();g.globalCompositeOperation='multiply';g.globalAlpha=Math.max(.1,Math.min(1,vtN(C.ambF,70)/100));g.fillStyle=c;g.fillRect(0,0,w,h);g.restore()}
 function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
  if(cv.width!=Math.round(r.width*d)||cv.height!=Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
@@ -217,6 +220,7 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
   {const nm=(t.hNome&&vtNomeVe(t)?'🙈 ':'')+vtNm(t);if(nm){const fs=S>=30?12:10;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.font='700 '+fs+'px sans-serif';g.textAlign='center';NMS.push({nm,x:x+s/2,y:y-4,fs,a:t.oculto?.45:1})}}   // nome sempre acima do token (desenhado numa 2ª passada, por cima de todos os tokens e barras)
   if(t.id==VT.sel&&VT.fer=='sel'&&vtPode(t)){g.globalAlpha=1;g.fillStyle='#ffd24a';g.strokeStyle='#000';g.lineWidth=1;g.fillRect(x+s-5,y+s-5,10,10);g.strokeRect(x+s-5,y+s-5,10,10)}   // alça: redimensionar
   g.restore()});
+ vtAmbiente(g,C,r.width,r.height);
  NMS.forEach(o=>{g.save();g.globalAlpha=o.a;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.lineJoin='round';g.font='700 '+o.fs+'px sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.strokeText(o.nm,o.x,o.y);g.fillText(o.nm,o.x,o.y);g.restore()});
  if(window.vxAlto)try{vxAlto(g,S,X,Y,r)}catch(e){}   // gancho: condições, auras, alvo, seleção, notas
  const rot=(x,y,txt,cor)=>{g.save();g.font='700 12px sans-serif';const w=g.measureText(txt).width+12;g.fillStyle='rgba(8,8,20,.85)';g.fillRect(x+8,y-26,w,22);g.strokeStyle=cor;g.lineWidth=1;g.strokeRect(x+8,y-26,w,22);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x+14,y-15);g.restore()};
@@ -794,6 +798,7 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
  h+=`<details class="vts" id="vtgrd"${VT.mgAberta===false?'':' open'}><summary>🧭 Mapa e grade</summary>
   ${ed?`<div class="vtpad" role="group" aria-label="Mover a imagem do mapa"><span></span><button data-vtb="pan-u" title="Mover a imagem do mapa para cima (segure para repetir)" aria-label="Mapa para cima">▲</button><span></span><button data-vtb="pan-l" title="Mover a imagem do mapa para a esquerda" aria-label="Mapa para a esquerda">◀</button><button data-vtb="zcentro" title="Recentralizar a vista (zoom 100%)" aria-label="Centralizar">⌂</button><button data-vtb="pan-r" title="Mover a imagem do mapa para a direita" aria-label="Mapa para a direita">▶</button><span></span><button data-vtb="pan-d" title="Mover a imagem do mapa para baixo" aria-label="Mapa para baixo">▼</button><span></span></div>`:''}
   ${ed?`<div class="vtbt"><button data-vtb="grid-menos" title="Diminuir o quadrado da grade (os mapas da cena aumentam em relação a ela)">▫ Grade −</button><button data-vtb="grid-mais" title="Aumentar o quadrado da grade (os mapas da cena diminuem em relação a ela)">▣ Grade +</button></div>
+  ${ed?`<label>Luz ambiente<select data-vc="amb">${Object.entries(VT_AMB).map(([v,a])=>`<option value="${v}"${(C.amb||'')==v?' selected':''}>${a[0]}</option>`).join('')}</select></label><div class="vtg"><label>Força do filtro<input data-vc="ambF" type="range" min="10" max="100" step="5" value="${vtN(C.ambF,70)}"></label><label>Cor personalizada<input data-vc="ambC" type="color" value="${/^#[0-9a-f]{6}$/i.test(C.ambC)?C.ambC:'#ff4a3d'}"></label></div>`:''}
   <label class="chk"><input type="checkbox" data-vc="grade"${C.grade?' checked':''}> Mostrar grade</label>
   <div class="vtg vtg3"><label>Cor<input data-vc="gc" type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(C.gc)?C.gc:'#969bc8')}"></label><label>Espessura<input data-vc="gw" type="number" step="0.5" min="0.5" max="8" value="${esc(C.gw)}"></label><label>Opac. %<input data-vc="ga" type="number" step="5" min="5" max="100" value="${esc(C.ga)}"></label></div>`:''}</details>`;
  if(ed){const o=(k,l,ty,ex)=>`<label>${l}<input data-vc="${k}" type="${ty||'number'}" value="${esc(C[k])}" ${ex||''}></label>`;
@@ -898,7 +903,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
   else if(a=='band'){VT.ui.band=!VT.ui.band;VT.bandH='';vtUiAplica();vtBand();vtUiSalva()}
   else{e.preventDefault();vtAcao(a,b.dataset.id||b.dataset.k)}});
  d.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-vtb^="pan-"]');if(!b||e.button>0)return;const a=b.dataset.vtb;vtPan(a);let iv=0;const t0=setTimeout(()=>{iv=setInterval(()=>vtPan(a),60)},350),fim=()=>{clearTimeout(t0);clearInterval(iv);document.removeEventListener('pointerup',fim);document.removeEventListener('pointercancel',fim)};document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim)});
- d.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!/^(gc|gw|ga)$/.test(el.dataset.vc||'')||!(VT.gm||!VT.cid))return;const k=el.dataset.vc;VT.cena[k]=k=='gc'?el.value:vtN(el.value,vtCena0()[k]);vtDraw();clearTimeout(VT.tmr.gr);VT.tmr.gr=setTimeout(vtSalvaC,400)});   // grade: cor/espessura/opacidade ao vivo
+ d.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!/^(gc|gw|ga|ambF|ambC)$/.test(el.dataset.vc||'')||!(VT.gm||!VT.cid))return;const k=el.dataset.vc;VT.cena[k]=k=='gc'||k=='ambC'?el.value:vtN(el.value,vtCena0()[k]);vtDraw();clearTimeout(VT.tmr.gr);VT.tmr.gr=setTimeout(vtSalvaC,400)});   // grade: cor/espessura/opacidade ao vivo
  d.addEventListener('change',e=>{const el=e.target;if(VT.mf&&el.closest&&el.closest('#vtmf')&&el.dataset.vt&&VT.sel!=VT.mf)VT.sel=VT.mf;if(el.id=='vtfile'){const fls=[...el.files];el.value='';if(VT.arq=='bg'&&fls.length>1)vtArqVarios(fls);else vtArq(fls[0]);return}
   if(el.id=='vtfic'){if(el.value)vtAddFicha(el.value);el.value='';return}
   if(el.dataset.vtbp!==undefined){VT.ui.bandPasta=el.value;vtUiSalva();VT.bandH='';vtBand();return}
