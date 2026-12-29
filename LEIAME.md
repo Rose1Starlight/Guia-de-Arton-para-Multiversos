@@ -13,6 +13,7 @@ Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos
 - Magias abrem a janela de magia (PM e aprimoramentos); poderes descontam o PM. Fica de fora: Domar Criatura (controla uma criatura que já está na cena).
 
 ## 🆕 Ajustes recentes
+- **🔄 Aviso de atualização (`js/atualizacao.js`, `version.json`):** a cada publicação, `tools/stamp-versions.mjs` grava a versão do site. Quem está com a página aberta é avisado (checagem a cada 5 min e ao voltar para a aba) e pode recarregar. Não precisa fazer nada à mão.
 - **💡 Luz livre, intensidade e Ctrl+Z (`js/vtt-visao.js`, `js/vtt-combate.js`, `js/vtt.js`, `tests/luz.mjs`):** a luz fica no ponto clicado (sem encaixe na grade); intensidade de 10 a 200% nas luzes do mapa e dos tokens; **Ctrl+Z** cancela o arraste em andamento e desfaz luzes (criar, apagar, ligar, intensidade) e mapas (mover, redimensionar, tirar), mesmo com o foco nos controles das janelas.
 - **💡 Luzes mais vivas (`js/vtt-visao.js`):** em cena escura, a luz agora clareia o próprio mapa sem deixar um véu leitoso, e para o mestre a névoa semitransparente não cobre mais as áreas acesas.
 - **🧩 Vários mapas de uma vez no VTT (`js/vtt.js`, `tests/mapas.mjs`):** na ferramenta 🧩 Mapas (M), **Shift/Ctrl + clique** marca ou desmarca, **Shift/Ctrl + arrastar** faz um laço (entra o mapa com o centro dentro) e arrastar um dos marcados move todos; mapas travados ficam parados. **Delete** tira os marcados da cena e **Esc** desmarca. No Mac, vale também o ⌘.

@@ -24,6 +24,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;           // Supabase, YouTube, Spotify, Worker etc. passam direto
+  if (url.pathname.endsWith('/version.json')) return;    // aviso de atualização: sempre direto da rede
   if (req.headers.has('range')) return;                 // áudio/vídeo com Range passam direto
 
   if (SC_ESTATICO.test(url.pathname)) {
