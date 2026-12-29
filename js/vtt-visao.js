@@ -80,7 +80,7 @@ VX.fogMem={esquece:memEsquece,ligada:()=>memOn(mesh().nev)};
 addEventListener('pagehide',salvaMem);
 function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.style.display='none';return}
  const C=mesh(),N=C&&C.nev;if(!N||!N.on){o.style.display='none';return}
- const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,W=Math.round(r.width*d),H=Math.round(r.height*d);
+ const r=cv.getBoundingClientRect(),d=vtDpr(),W=Math.round(r.width*d),H=Math.round(r.height*d);
  o.style.display='';o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';
  if(o.width!=W||o.height!=H){o.width=W;o.height=H}
  const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita();o.style.opacity=1;   /* a escuridão vale por inteiro também para o mestre; só a névoa (F) é semitransparente para ele */
