@@ -4,13 +4,13 @@
 (function(){
  let fila=Promise.resolve(),ultimo='';
  window.rcCardHTML=function(c,gm){
-  const r=rxCampRegras(c.id),on=r.on,n=RULES.filter(x=>on[x[0]]).length+(window.rcPacotesN?rcPacotesN(on):0),pac=window.rcPacotesHTML?rcPacotesHTML(on,gm):'';
-  if(!gm)return `<div class="card"><h3>⚖️ Regras desta campanha</h3>${n?`<ul class="ap">${RULES.filter(x=>on[x[0]]).map(x=>`<li><b>${esc(x[2].replace('↳ ',''))}</b> — ${esc(x[4])}</li>`).join('')}</ul>`:pac?'':'<p class="mut">O mestre não liberou regras opcionais.</p>'}${pac}</div>`;
+  const r=rxCampRegras(c.id),on=r.on,n=RULES.filter(x=>rxVis(x)&&on[x[0]]).length+(window.rcPacotesN?rcPacotesN(on):0),pac=window.rcPacotesHTML?rcPacotesHTML(on,gm):'';
+  if(!gm)return `<div class="card"><h3>⚖️ Regras desta campanha</h3>${n?`<ul class="ap">${RULES.filter(x=>rxVis(x)&&on[x[0]]).map(x=>`<li><b>${esc(x[2].replace('↳ ',''))}</b> — ${esc(x[4])}</li>`).join('')}</ul>`:pac?'':'<p class="mut">O mestre não liberou regras opcionais.</p>'}${pac}</div>`;
   const linha=x=>{const pai=x[5]&&!on[x[5]];return `<div class="rxi${x[5]?' sub':''}"><label class="rxr"><input type="checkbox" data-rc="tog" data-id="${x[0]}" ${on[x[0]]?'checked':''} ${pai?'disabled':''}> <b>${esc(x[2])}</b></label><p class="dica">${esc(x[4])}</p></div>`};
   return `<div class="card rc-card"><details${window.rcAberto?' open':''}><summary><b>⚖️ Regras da campanha</b> <span class="badge">${n} ligada${n==1?'':'s'}</span></summary>
    <p class="dica">Só o que você marcar aqui vale nas fichas desta campanha, e entra nelas automaticamente. A aba geral ⚖️ Regras não afeta essas fichas.</p>
    <label class="fld">Geração de atributos<select data-rc="attr">${optsOf(ATTRM,r.attr)}</select></label>
-   ${Object.entries(RGRP).map(([k,t])=>`<div class="gh">${t}</div>${RULES.filter(x=>x[1]==k).map(linha).join('')}`).join('')}${pac}</details></div>`};
+   ${Object.entries(RGRP).map(([k,t])=>`<div class="gh">${t}</div>${RULES.filter(x=>x[1]==k&&rxVis(x)).map(linha).join('')}`).join('')}${pac}</details></div>`};
 
  /* grava uma mudança por vez, sempre sobre o estado mais recente */
  function grava(muda){

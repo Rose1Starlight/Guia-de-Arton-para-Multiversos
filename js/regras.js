@@ -18,6 +18,8 @@ function rxCampRegras(id){const c=rxCampObj(id);
   if(JSON.stringify(RXCACHE[id])!==JSON.stringify(v)){RXCACHE[id]=v;try{localStorage.setItem(RXCK,JSON.stringify(RXCACHE))}catch(e){}}return v}
  return RXCACHE[id]||{on:{},attr:'heroica',nome:''}}
 const rxCfg=f=>{const id=rxCampDe(f);return id?rxCampRegras(id):RX};
+/* regras do Prazeres só aparecem (e valem) com o suplemento ligado, como o resto do conteúdo 18+ */
+const rxVis=r=>r[0]!='pzsex'||(typeof PZ!='undefined'&&!!PZ.on);
 const rxOn=(id,f)=>!!rxCfg(f).on[id];
 const d_=n=>dR(n),S=(v,...k)=>Object.fromEntries(k.map(x=>['sk:'+x,v]));
 const rxPts=f=>{const a=rxCfg(f).attr;return a=='pts5'?5:a=='pts15'?15:10};
@@ -55,7 +57,8 @@ const RULES=[
 ['saque','comb','Saque Rápido Limitado',304,'Cada efeito que saca/guarda item como ação livre só vale 1 vez por rodada; efeitos diferentes se acumulam.'],
 ['culinaria','ger','Culinária Avançada',305,'Pratos especiais: aprende 1 + Int receitas, gasta ingredientes (0,5 espaço cada), 1 hora e teste de Ofício (cozinheiro); passando, cozinha para o grupo todo. Só 1 bônus de alimentação por dia. Tabela e poderes abaixo.'],
 ['masmorras','ger','Exploração de Masmorras',310,'Rolagem de encontro (1d6, 1 = encontro) a cada sala/corredor, alterada pelo barulho; escuridão sobrenatural; recursos contados; cenas de 6 segmentos; acampamento com duas rolagens de encontro. Rastreador abaixo.'],
-['dominios','ger','Domínios',314,'Regentes governam domínios (nível 1–7, corte, popularidade, fortificação, tesouro em lingotes de ouro, construções, unidades) em turnos: eventos, impostos e 2 ações. Roladores abaixo.']];
+['dominios','ger','Domínios',314,'Regentes governam domínios (nível 1–7, corte, popularidade, fortificação, tesouro em lingotes de ouro, construções, unidades) em turnos: eventos, impostos e 2 ações. Roladores abaixo.'],
+['pzsex','pers','Poderes Sexuais (Prazeres de Arton)','PA','Sob aprovação do mestre, você recebe um poder do Prazeres de Arton no 1º, 5º, 9º, 13º, 17º e 20º nível, além de um poder concedido da divindade na qual é devoto.']];
 const RGRP={pers:'Personagens',comb:'Combate',ger:'Gerais'};
 const ATTRM=[['heroica','Heroica (padrão) — 4d6, descarte o menor'],['classica','Clássica — 3d6'],['epica','Épica — 3d6+6'],['valkaria','Valkaria — 8 em tudo + 7d6 distribuídos'],['khalmyr','Khalmyr — 3, 3, 2, 1, 0, −1'],['nimb','Nimb — 7d20, descarte o menor'],['pts10','10 pontos (padrão)'],['pts5','5 pontos (pé no chão)'],['pts15','15 pontos (épico)']];
 const PRESETS={tatica:{n:'Tática',d:'Para quem gosta das minúcias do combate.',on:['acoes','ado','mirados','cobertura','efcrit','escalando','falhas','morte','lancinante','mov','posic','rd','saque']},
@@ -227,8 +230,8 @@ const DADOS=[3,4,6,8,10,12];
 /* ---------- aba global: Regras da mesa ---------- */
 const rxChk=(id,l,c,x='')=>`<label class="rxr"><input type="checkbox" data-rx="tog" data-id="${id}" ${c?'checked':''}> ${l}${x}</label>`;
 function rxRenderG(){const root=$('rxg');if(!root)return;
- const n=RULES.filter(r=>rxOn(r[0])).length;
- const g=grp=>RULES.filter(r=>r[1]==grp).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">${typeof r[3]=='number'?'p. '+r[3]:r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
+ const n=RULES.filter(r=>rxVis(r)&&rxOn(r[0])).length;
+ const g=grp=>RULES.filter(r=>r[1]==grp&&rxVis(r)).map(r=>`<div class="rxi${r[5]?' sub':''}">${rxChk(r[0],`<b>${esc(r[2])}</b>`,rxOn(r[0]),` <span class="badge">${typeof r[3]=='number'?'p. '+r[3]:r[3]}</span>`)}<p class="dica">${esc(r[4])}</p></div>`).join('');
  root.innerHTML=(typeof mtCardHTML=='function'?mtCardHTML():'')+(typeof pzCardHTML=='function'?pzCardHTML():'')+(typeof sxCardHTML=='function'?sxCardHTML():'')+(typeof cuCardHTML=='function'?cuCardHTML():'')+`<div class="card"><h2>⚖️ Regras opcionais da mesa <span class="badge">${n} ativa${n==1?'':'s'}</span></h2>
  <p class="dica">Conteúdo opcional de <i>Heróis de Arton</i> (cap. 4). O mestre tem a palavra final: ligue só o que o grupo aceitou. As escolhas valem para as fichas locais deste navegador e ficam salvas. <b>Fichas de campanha não usam esta aba:</b> nelas vale o que o mestre liberar na própria campanha.</p>
  <div class="row"><b>Estilos de jogo:</b>${Object.entries(PRESETS).map(([k,p])=>`<button class="mini" data-rx="preset" data-id="${k}" title="${esc(p.d)}">${p.n}</button>`).join('')}<button class="mini" data-rx="preset" data-id="">Desligar tudo</button></div>
@@ -267,7 +270,7 @@ function rxCompsHTML(f){const R=f.rx,L=rxComps(R),cust=R.cust||[],linhas=L.lengt
   `<div class="row">${L.length&&L[L.length-1]?'<button type="button" data-cc="mais">＋ Outra complicação</button>':''}<button type="button" data-cc="novo">＋ Criar complicação personalizada</button></div>${rxCcHTML(f)}`}
 
 /* ---------- aba da ficha ---------- */
-function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0],f)),camp=rxCampDe(f),cfg=rxCfg(f);
+function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxVis(r)&&rxOn(r[0],f)),camp=rxCampDe(f),cfg=rxCfg(f);
  const sec=(t,b)=>`<div class="card" style="margin-bottom:14px"><h3>${t}</h3>${b}</div>`,sel=(k,l,list,v,blank_)=>fld(l,`<select data-rx="set" data-id="${k}">${optsOf(list,v,blank_)}</select>`);
  let h='';
  if(!ativas.length&&camp)return `<div class="card"><h3>⚖️ Regras do mestre</h3><p class="dica">O mestre ainda não liberou nenhuma regra opcional nesta campanha. A aba geral <b>⚖️ Regras</b> não vale para fichas de campanha.</p><button data-rx="ircamp">Ver campanha</button></div>`;
@@ -287,6 +290,8 @@ function rxFichaHTML(f,D){const R=f.rx,ativas=RULES.filter(r=>rxOn(r[0],f)),camp
   <p class="dica"><b>${esc(B.n)}.</b> ${esc(B.t)}${m!=1?` <i>Idades ajustadas para ${esc(f.raca)} (×${m}).</i>`:''}</p>
   <p class="dica">Longevidade máxima: <b>${R.lmax?esc(String(R.lmax))+' anos':'70 + 2d20 anos'}</b>${m!=1&&!R.lmax?` (×${m} para ${esc(f.raca)})`:''}.</p>
   <div class="row"><button data-rx="lmax">🎲 Rolar longevidade máxima</button></div>`)}
+ if(ativas.some(r=>r[0]=='pzsex')){const nv=[1,5,9,13,17,20],q=nv.filter(n=>n<=D.nivel).length;
+  h+=sec('Poderes Sexuais',`<p class="dica">No nível ${D.nivel}: <b>${q} poder${q==1?'':'es'} do Prazeres de Arton</b> (níveis ${nv.join(', ')}), mais <b>1 poder concedido</b> da sua divindade, se for devoto. Com aprovação do mestre; adicione os poderes à ficha manualmente.</p>`)}
  if(rxOn('comp',f))h+=sec('Complicações',rxCompsHTML(f));
  if(rxOn('obj',f)){const o=OBJ[R.obj.t];
   h+=sec('Objetivo heroico',`<div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${fld('Tipo',`<select data-rx="objt">${optsOf(Object.entries(OBJ).map(([k,v])=>[k,v[0]]),R.obj.t,'—')}</select>`)}${fld('Objetivo (grandioso e específico)',`<input data-rx="objx" value="${esc(R.obj.txt)}" placeholder="ex.: ser o rei de Bielefeld">`)}</div>
