@@ -193,3 +193,12 @@ html:has(#vtt:not([hidden])),body:has(#vtt:not([hidden])){overflow:hidden;oversc
  html #vtt #vtini .vtic.atual .vtmv{display:flex}
  html #vtt #vtini .vtic.atual .vtmv button{min-width:20px;min-height:24px;padding:0}
 }
+/* trocar de mesa: ícone 🏰 ao lado do fechar, sem ficar atrás da barra de cima */
+@media(max-width:760px),(max-height:520px) and (pointer:coarse){
+ html #vtt.vtfl #vtfl-tl{width:90px!important;display:flex;align-items:center;justify-content:center;gap:0;overflow:hidden}
+ html #vtt #vtfl-tl .vtlogo{display:none}
+ html #vtt #vtfl-tl #vtctx:not([hidden]){display:block;flex:none;width:44px;min-width:44px;height:42px;padding:0;border:0;color:transparent;-webkit-appearance:none;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='19' font-size='19'%3E🏰%3C/text%3E%3C/svg%3E") center no-repeat}
+ html #vtt #vtctx option{color:initial}
+ /* o chat fica na mesma fileira, mesmo se já foi arrastado antes */
+ html body:has(#vtt:not([hidden])) #chatbtn{top:auto!important;right:auto!important;transform:none!important}
+}
