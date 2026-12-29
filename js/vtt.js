@@ -233,8 +233,8 @@ function vtLigaCanvas(cv){
  cv.addEventListener('dragover',e=>{if(VT.gm||!VT.cid||e.dataTransfer.types.includes('application/x-emg')){e.preventDefault();cv.classList.add('vtdrop')}});cv.addEventListener('dragleave',()=>cv.classList.remove('vtdrop'));
  cv.addEventListener('drop',e=>{cv.classList.remove('vtdrop');const g=e.dataTransfer.getData('text/plain')||'';
   if(g.startsWith('emg:')){e.preventDefault();const t=vtHit(vtPt(e));if(t)EMG.escolher([t],g.slice(4));else toast('Solte o efeito em cima de um token.');return}
-  if(!(VT.gm||!VT.cid))return;e.preventDefault();const s=e.dataTransfer.getData('text/plain')||'',fl=e.dataTransfer.files&&e.dataTransfer.files[0];
-  if(s.startsWith('vtbib:')){const b=VT.mesa.bib.find(x=>x.id==s.slice(6));if(b)vtCamAdd(b,vtPt(e))}else if(fl&&/^image\//.test(fl.type)){VT.arq='bg';vtArq(fl)}});
+  if(!(VT.gm||!VT.cid))return;e.preventDefault();const s=e.dataTransfer.getData('text/plain')||'',fls=[...(e.dataTransfer.files||[])].filter(x=>/^image\//.test(x.type));
+  if(s.startsWith('vtbib:')){const b=VT.mesa.bib.find(x=>x.id==s.slice(6));if(b)vtCamAdd(b,vtPt(e))}else if(fls.length>1)vtArqVarios(fls);else if(fls.length){VT.arq='bg';vtArq(fls[0])}});
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,S0=vtS(),wx=(mx-VT.px)/S0,wy=(my-VT.py)/S0;
   VT.zoom=Math.min(4,Math.max(.2,VT.zoom*(e.deltaY<0?1.12:1/1.12)));const S1=vtS();VT.px=mx-wx*S1;VT.py=my-wy*S1;vtDraw()},{passive:false})}
 function vtFerr(f){if(f=='mapa'&&!(VT.gm||!VT.cid))return;VT.fer=f;document.querySelectorAll('#vtt [data-vtf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vtf==f));if(f=='sel'&&VT.med){VT.med=null;vtEnvia(true)}vtDraw()}
@@ -443,6 +443,15 @@ function vtRedu(src,pos,n,z){n=n||256;pos=pos||{x:50,y:50};z=z||1;return new Pro
  const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(i,(n-w)*pos.x/100,(n-h)*pos.y/100,w,h);try{let o=c.toDataURL('image/webp',.93);if(!o.startsWith('data:image/webp'))o=c.toDataURL('image/jpeg',.92);ok(o)}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
 /* reduz imagens grandes (memória: uma foto de 4000×3000 ocupa ~48 MB decodificada). Menor que `max` ou falha → devolve o arquivo como está */
 function vtReduBlob(file,max){return new Promise(ok=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);const W=i.naturalWidth,H=i.naturalHeight,k=Math.min(1,max/Math.max(W,H));if(!W||!H||k>=1){ok(file);return}const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);try{c.toBlob(b=>ok(b&&b.size<file.size*1.5?b:file),'image/webp',.92)}catch(e){ok(file)}};i.onerror=()=>{URL.revokeObjectURL(u);ok(file)};i.src=u})}
+/* vários mapas de uma vez: entram só na biblioteca (na cena ficariam empilhados); o mestre põe os que quiser */
+async function vtArqVarios(files){VT.arq='';const M=VT.mesa,L=files.filter(f=>/^image\//.test(f.type));let ok=0;
+ for(let i=0;i<L.length;i++){const file=L[i];toast(`🖼️ Importando mapa ${i+1} de ${L.length}…`);
+  try{const id=vtUid(),key='local:'+id,u=URL.createObjectURL(file),x=await vtPrepara(u);URL.revokeObjectURL(u);if(!x.ow)continue;
+   const fb=await vtReduBlob(file,2560);await vtDbPut('bg:'+id,fb);
+   if(x.data)VT.bgXfer[id]=x.data;VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(fb);
+   vtBibAdd(M,key,file.name.replace(/\.[^.]+$/,''),x.ow);ok++}catch(e){console.warn(file.name,e)}}
+ VT.ui.mapMin=false;vtUiSalva();vtSalvaC();vtPainel();vtDraw();
+ toast(ok==L.length?`🖼️ ${ok} mapas na biblioteca — arraste ou toque em ＋ para pôr na cena.`:`⚠️ ${ok} de ${L.length} mapas importados (não consegui ler ou guardar os outros).`)}
 async function vtArq(file){const a=VT.arq,K=VT.arqK;VT.arq='';if(!file)return;
  if(a=='tok'){const t=VT.tokens.find(x=>x.id==VT.sel);if(!t||!vtPode(t))return;const u=URL.createObjectURL(file),d=await vtRedu(u);URL.revokeObjectURL(u);
   if(d){t.img=d;t.imgF=false;if(t.imgT){t.imgT='';delete t.imgTc;delete t.tpg}vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
@@ -771,7 +780,7 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
    try{mcRodar(f,derive(f),m)}catch(e){toast('Não consegui rolar esta macro.')}
    if(mcTemCusto(m)){vtSync();VT.mfH='';vtMF()}}return}   // gasta PM/PV/contadores (temporários primeiro) e atualiza a mini-ficha
  if(/^(cn|cam|bib|pst|bp|pf)-/.test(a)){if(vtGmI())vtCenaAcao(a,id);return}
- if(a.startsWith('arq-')){VT.arq=a.slice(4);VT.arqK=id;$('vtfile').click();return}
+ if(a.startsWith('arq-')){VT.arq=a.slice(4);VT.arqK=id;$('vtfile').multiple=VT.arq=='bg';$('vtfile').click();return}
  if(a=='ini-abrir'){if(!gm)return;const I=vtIni();I.on=!I.on;vtIniSalva();return}
  if(a.startsWith('ini-')){if(!gm)return;const I=vtIni();
   if(a=='ini-add1'){const L=window.VX&&VX.selecionados?VX.selecionados():t?[t]:[];if(L.length)vtIniAdd(L.map(x=>x.id));else toast('Selecione um token primeiro.')}
@@ -836,7 +845,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
   else{e.preventDefault();vtAcao(a,b.dataset.id||b.dataset.k)}});
  d.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-vtb^="pan-"]');if(!b||e.button>0)return;const a=b.dataset.vtb;vtPan(a);let iv=0;const t0=setTimeout(()=>{iv=setInterval(()=>vtPan(a),60)},350),fim=()=>{clearTimeout(t0);clearInterval(iv);document.removeEventListener('pointerup',fim);document.removeEventListener('pointercancel',fim)};document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim)});
  d.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!/^(gc|gw|ga)$/.test(el.dataset.vc||'')||!(VT.gm||!VT.cid))return;const k=el.dataset.vc;VT.cena[k]=k=='gc'?el.value:vtN(el.value,vtCena0()[k]);vtDraw();clearTimeout(VT.tmr.gr);VT.tmr.gr=setTimeout(vtSalvaC,400)});   // grade: cor/espessura/opacidade ao vivo
- d.addEventListener('change',e=>{const el=e.target;if(VT.mf&&el.closest&&el.closest('#vtmf')&&el.dataset.vt&&VT.sel!=VT.mf)VT.sel=VT.mf;if(el.id=='vtfile'){const fl=el.files[0];el.value='';vtArq(fl);return}
+ d.addEventListener('change',e=>{const el=e.target;if(VT.mf&&el.closest&&el.closest('#vtmf')&&el.dataset.vt&&VT.sel!=VT.mf)VT.sel=VT.mf;if(el.id=='vtfile'){const fls=[...el.files];el.value='';if(VT.arq=='bg'&&fls.length>1)vtArqVarios(fls);else vtArq(fls[0]);return}
   if(el.id=='vtfic'){if(el.value)vtAddFicha(el.value);el.value='';return}
   if(el.dataset.vtbp!==undefined){VT.ui.bandPasta=el.value;vtUiSalva();VT.bandH='';vtBand();return}
   if(el.dataset.vtini)return vtAplica('ini',el.value,el.dataset.vtini);
