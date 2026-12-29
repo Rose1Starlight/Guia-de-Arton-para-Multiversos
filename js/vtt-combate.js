@@ -27,6 +27,7 @@ VX.uid=()=>typeof vtUid=='function'?vtUid():'x'+Date.now()+Math.random().toStrin
 VX.salvaC=()=>{if(!gmI())return;try{const n=JSON.stringify(VT.mesa).length;if(n>285000)toast('⚠️ A cena está quase no limite do servidor ('+Math.round(n/1000)+' kB de 300). Apague desenhos/objetos antigos.')}catch(e){}vtSalvaC();vtDraw()};
 VX.chat=(titulo,formula,total,cls)=>{try{if(typeof chPublicaGrupo=='function')return chPublicaGrupo([{titulo,formula:formula||'',detalhe:'',total:total||'',cls:cls||''}])}catch(e){}toast(titulo)};
 VX.undo=[];
+VX.emCurso=[];   /* quem tem um clique/arraste pela metade: cancela e devolve true */
 VX.desfaz=fn=>{VX.undo.push(fn);if(VX.undo.length>60)VX.undo.shift()};
 VX.poeCanvas=cv=>{};
 /* janelinha flutuante e arrastável dentro do #vtt */
@@ -431,8 +432,18 @@ function liga(cv){
    grp=null}},true);
  cv.addEventListener('pointercancel',()=>{laco=null;grp=null})}
 /* tecla T = alvo; Ctrl+Z = desfazer; , e . = girar; Enter = fixar medida */
+/* Ctrl+Z vale também no meio de um clique e com o foco num controle das janelas (barra, caixa, botão, lista); em campo de texto fica o desfazer do navegador */
+document.addEventListener('keydown',e=>{if(!VT.open||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!='z')return;
+ const el=e.target;if(el.matches('textarea')||el.isContentEditable||(el.matches('input')&&!/^(range|checkbox|radio|color|button)$/.test(el.type)))return;
+ e.preventDefault();if(e.repeat)return;
+ if(VX.emCurso.map(f=>f()).some(Boolean)){toast('↶ Ação cancelada');return}
+ const f=VX.undo.pop();if(f){try{f();toast('↶ Desfeito')}catch(er){}}else toast('Nada para desfazer.')});
+VX.emCurso.push(()=>{const k=VT.cdrag;if(VT.claco){VT.claco=null;vtDraw();return true}if(!k)return false;VT.cdrag=null;(k.f||[]).forEach(f=>{const L=VT.cena.cam.find(x=>x.id==f.id);if(L){L.x=f.x;L.y=f.y;L.w=f.w}});vtDraw();return !!(k.rs||k.mv)});
+VX.emCurso.push(()=>{if(laco){laco=null;vtDraw();return true}
+ if(VT.rsz){const t=VT.rsz;VT.rsz=null;t.tam=VT.rszO;vtDraw();return true}
+ if(!VT.drag)return false;const d=VT.drag,mexeu=d.t.x!=d.o.x||d.t.y!=d.o.y,lista=grp?grp.ids.map(tokPor).filter(Boolean):[d.t];
+ lista.forEach(m=>{const o=m===d.t?d.o:grp.o[m.id];m.x=o.x;m.y=o.y;vtMov(m,true)});VT.drag=null;grp=null;vtDraw();return mexeu});
 document.addEventListener('keydown',e=>{if(!VT.open||e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();
- if((e.ctrlKey||e.metaKey)&&k=='z'){e.preventDefault();const f=VX.undo.pop();if(f){try{f();toast('↶ Desfeito')}catch(er){}}else toast('Nada para desfazer.');return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(k=='t'){const cv=$('vtcv'),t=(VX.hover&&vtToks().find(x=>x.id==VX.hover))||sel1();if(t){if(ALV.has(t.id))ALV.delete(t.id);else{if(!e.shiftKey)ALV.clear();ALV.add(t.id)}redesenha();barra();toast(ALV.size?'🎯 '+ALV.size+' alvo(s) marcado(s)':'🎯 Alvo desmarcado')}else if(ALV.size){ALV.clear();redesenha();barra()}return}
  if(k==','||k=='.'){const t=sel1();if(t&&vtPode(t)){t.rot=((num(t.rot,0)+(k=='.'?45:-45))%360+360)%360;salvaT(t);vtDraw()}return}
@@ -475,6 +486,7 @@ function abreTok(){const t=sel1();if(!t){toast('Selecione um token.');return}if(
   <details class="vxdet" open><summary>◎ Auras</summary>${au}<div class="vxrow"><input id="vxan" placeholder="Nome" maxlength="24" style="width:90px"><input id="vxar2" type="number" min="1.5" step="1.5" value="9" style="width:60px" title="Raio em metros"><input id="vxac" type="color" value="#ffd24a"><button type="button" data-vxaa="1">＋</button></div></details>
   ${gm?`<details class="vxdet"><summary>💡 Luz e visão (para névoa e iluminação)</summary>
    <div class="vxrow"><label>Luz forte (m) <input id="vxlr" type="number" min="0" step="1.5" value="${t.luz?t.luz.r:0}" style="width:60px"></label><label>Penumbra (m) <input id="vxld" type="number" min="0" step="1.5" value="${t.luz?t.luz.d:0}" style="width:60px"></label><input id="vxlc" type="color" value="${t.luz&&t.luz.cor||'#ffd9a0'}"></div>
+   <div class="vxrow"><label style="flex:1">Intensidade da luz (%) <input id="vxli" type="number" min="10" max="200" step="10" value="${t.luz&&t.luz.i||100}" style="width:64px"></label></div>
    <div class="vxrow"><label>👁 Visão no escuro (m) <input id="vxvs" type="number" min="0" step="1.5" value="${t.vs||0}" style="width:60px"></label></div>
    <label class="vxck"><input type="checkbox" id="vxvz"${t.vz?' checked':''}> Compartilha a visão com todos (aliado/NPC)</label></details>`:''}
   <div class="vxrow"><button type="button" data-vxok="1" class="pri">Aplicar</button></div>`};
@@ -486,7 +498,7 @@ function abreTok(){const t=sel1();if(!t){toast('Selecione um token.');return}if(
    if(el)t.elev=el;else delete t.elev;if(ro===''||!isFinite(+ro))delete t.rot;else t.rot=((+ro%360)+360)%360;
    if(w.querySelector('#vxtv').checked)t.trv=true;else delete t.trv;
    if(gm){const lr=num(w.querySelector('#vxlr').value,0),ld=num(w.querySelector('#vxld').value,0),vs=num(w.querySelector('#vxvs').value,0);
-    if(lr>0||ld>0)t.luz={r:lr,d:ld,cor:w.querySelector('#vxlc').value};else delete t.luz;if(vs>0)t.vs=vs;else delete t.vs;if(w.querySelector('#vxvz').checked)t.vz=true;else delete t.vz}
+    if(lr>0||ld>0)t.luz={r:lr,d:ld,cor:w.querySelector('#vxlc').value,i:Math.max(10,Math.min(200,num(w.querySelector('#vxli').value,100)))};else delete t.luz;if(vs>0)t.vs=vs;else delete t.vs;if(w.querySelector('#vxvz').checked)t.vz=true;else delete t.vz}
    salvaT(t);redesenha();toast('🎛️ Token atualizado.')}}}
 
 /* ---------- ligações com o vtt.js ---------- */

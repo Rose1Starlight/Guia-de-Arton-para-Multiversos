@@ -138,13 +138,16 @@ function vtCamMarca(ids){VT.selCams=ids;if(!ids.includes(VT.selCam))VT.selCam=id
 /* Shift/Ctrl + clique: marca o mapa ou desmarca, se já estava marcado */
 function vtCamAlterna(id){const ids=vtCamSel().map(L=>L.id),tinha=ids.includes(id);vtCamMarca(tinha?ids.filter(x=>x!=id):[...ids,id]);if(!tinha)VT.selCam=id}
 const vtCamAt=p=>{const C=VT.cena;for(let i=C.cam.length-1;i>=0;i--){const c=C.cam[i],d=vtCamDim(c,C);if(d&&p.x>=c.x&&p.x<=c.x+d.w&&p.y>=c.y&&p.y<=c.y+d.h)return c}return null};
+/* Ctrl+Z dos mapas: guarda só os que vão mudar (lugar, tamanho e posição na pilha) */
+function vtCamDesfaz(C,fotos){if(!(window.VX&&VX.desfaz))return;VX.desfaz(()=>{fotos.forEach(f=>{const L=C.cam.find(x=>x.id==f.id);if(L){L.x=f.x;L.y=f.y;L.w=f.w}else C.cam.splice(f.i,0,Object.assign({},f))});vtSalvaC();vtPainel();vtDraw()})}
+const vtCamFoto=(C,L)=>Object.assign({},L,{i:C.cam.indexOf(L)});
 function vtCamDown(p,pan,e){if(!(VT.gm||!VT.cid))return pan();const C=VT.cena,sel=vtCamSel(),mod=e.shiftKey||e.ctrlKey||e.metaKey,s=sel.length==1&&sel[0],ds=s&&vtCamDim(s,C);
- if(!mod&&ds&&!vtTrav(s)&&vtAlca(s.x+ds.w,s.y+ds.h,p)){VT.cdrag={L:s,rs:true};return}
+ if(!mod&&ds&&!vtTrav(s)&&vtAlca(s.x+ds.w,s.y+ds.h,p)){VT.cdrag={L:s,rs:true,f:[vtCamFoto(C,s)]};return}
  const L=vtCamAt(p),ja=!!L&&sel.includes(L);
  if(mod&&!ja){VT.claco={a:p,b:p,L,x:e.clientX,y:e.clientY,mv:false};return}   // solto no lugar = marca um · arrastando = laço
  if(!L){vtCamMarca([]);vtPainel();pan();vtDraw();return}
  if(ja)VT.selCam=L.id;else vtCamMarca([L.id]);vtPainel();
- if(!vtTrav(L))VT.cdrag={L,dx:p.x-L.x,dy:p.y-L.y,x:e.clientX,y:e.clientY,mv:false,mod,g:vtCamSel().filter(c=>!vtTrav(c)).map(c=>({c,x:c.x,y:c.y}))};
+ if(!vtTrav(L))VT.cdrag={L,dx:p.x-L.x,dy:p.y-L.y,x:e.clientX,y:e.clientY,mv:false,mod,f:vtCamSel().filter(c=>!vtTrav(c)).map(c=>vtCamFoto(C,c)),g:vtCamSel().filter(c=>!vtTrav(c)).map(c=>({c,x:c.x,y:c.y}))};
  else if(mod){vtCamAlterna(L.id);vtPainel()}else pan();
  vtDraw()}
 /* arrasta o mapa segurado; os outros marcados andam a mesma distância */
@@ -155,7 +158,7 @@ function vtCamMove(p,e){const c=VT.cdrag,L=c.L,sn=v=>e.shiftKey?Math.round(v*2)/
 /* clique sem arrastar: com Shift/Ctrl desmarca; sem eles, deixa marcado só o clicado */
 function vtCamSolta(cancelado){const c=VT.cdrag;VT.cdrag=null;
  if(!c.rs&&!c.mv&&!cancelado){if(c.mod)vtCamAlterna(c.L.id);else vtCamMarca([c.L.id])}
- if(c.rs||c.mv)vtSalvaC();vtPainel(true);vtDraw()}
+ if((c.rs||c.mv)&&!cancelado){vtCamDesfaz(VT.cena,c.f);vtSalvaC()}vtPainel(true);vtDraw()}
 /* laço: entra quem tem o centro dentro do retângulo (soma aos já marcados) */
 function vtCamLacoFim(cancelado){const k=VT.claco;VT.claco=null;
  if(!cancelado){if(!k.mv){if(k.L)vtCamAlterna(k.L.id)}
@@ -244,7 +247,7 @@ function vtLigaCanvas(cv){
  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=vtPt(e),pan=()=>{VT.pan={x:e.clientX,y:e.clientY,px:VT.px,py:VT.py}};
   if(e.button==1||e.button==2||VT.espaco)return pan();
   if(VT.fer=='mapa')return vtCamDown(p,pan,e);
-  if(VT.fer=='sel'){const ts=VT.tokens.find(x=>x.id==VT.sel);if(ts&&vtPode(ts)&&vtAlca(ts.x+ts.tam,ts.y+ts.tam,p)){VT.rsz=ts;return}const t=vtHit(p);VT.sel=t?t.id:null;vtPainel();
+  if(VT.fer=='sel'){const ts=VT.tokens.find(x=>x.id==VT.sel);if(ts&&vtPode(ts)&&vtAlca(ts.x+ts.tam,ts.y+ts.tam,p)){VT.rsz=ts;VT.rszO=ts.tam;return}const t=vtHit(p);VT.sel=t?t.id:null;vtPainel();
    if(t&&vtPode(t))VT.drag={t,o:{x:t.x,y:t.y},dx:p.x-t.x,dy:p.y-t.y};else if(!t)pan();vtDraw();return}
   const a=vtSn(p);VT.med={t:VT.fer,a,b:a};vtEnvia();vtDraw()});
  cv.addEventListener('pointermove',e=>{
@@ -744,8 +747,8 @@ function vtCenaAcao(a,id){const M=VT.mesa,C=VT.cena,cv=vtVerId(),ok=()=>{vtSalva
  if(a=='cam-sel'){if(VT.cliqueMod)vtCamAlterna(id);else{VT.selCam=id;vtCamMarca([id])}vtFerr('mapa');vtPainel();return}
  if(L&&a=='cam-trav'){L.trav=!L.trav;ok();return}
  if(L&&(a=='cam-up'||a=='cam-dn')){const j=i+(a=='cam-up'?1:-1);if(j>=0&&j<C.cam.length){[C.cam[i],C.cam[j]]=[C.cam[j],C.cam[i]];ok()}return}
- if(a=='cam-delm'){const fora=vtCamSel();if(fora.length){C.cam=C.cam.filter(x=>!fora.includes(x));vtCamMarca([]);ok();toast('🧩 '+fora.length+' mapas tirados da cena — continuam na biblioteca (arraste de volta quando quiser).')}return}
- if(L&&a=='cam-del'){const fora=[L];C.cam=C.cam.filter(x=>!fora.includes(x));vtCamMarca(VT.selCams.filter(x=>C.cam.some(y=>y.id==x)));ok();toast('🧩 '+(fora.length>1?fora.length+' mapas tirados da cena — continuam':(L.nome||'Mapa')+' tirado da cena — continua')+' na biblioteca (arraste de volta quando quiser).');return}
+ if(a=='cam-delm'){const fora=vtCamSel();if(fora.length){vtCamDesfaz(C,fora.map(x=>vtCamFoto(C,x)));C.cam=C.cam.filter(x=>!fora.includes(x));vtCamMarca([]);ok();toast('🧩 '+fora.length+' mapas tirados da cena — continuam na biblioteca (arraste de volta quando quiser).')}return}
+ if(L&&a=='cam-del'){const fora=[L];vtCamDesfaz(C,[vtCamFoto(C,L)]);C.cam=C.cam.filter(x=>!fora.includes(x));vtCamMarca(VT.selCams.filter(x=>C.cam.some(y=>y.id==x)));ok();toast('🧩 '+(fora.length>1?fora.length+' mapas tirados da cena — continuam':(L.nome||'Mapa')+' tirado da cena — continua')+' na biblioteca (arraste de volta quando quiser).');return}
  if(L&&!vtTrav(L)&&a=='cam-orig'){L.w=0;ok();return}
  if(L&&!vtTrav(L)&&a=='cam-fx'){L.fx=!L.fx;ok();return}
  const b=M.bib.find(x=>x.id==id);
