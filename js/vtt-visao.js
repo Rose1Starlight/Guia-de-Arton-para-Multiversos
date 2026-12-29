@@ -115,9 +115,13 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
   else{fg.globalCompositeOperation='destination-out';fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);fg.globalCompositeOperation='source-over'}}   // mestre sem tokens-fonte: sem névoa na visão dinâmica
  /* cena escura: escurece o que está visível mas sem luz */
  if(N.esc){g.save();const eo=N.eo==null||!isFinite(+N.eo)?50:Math.max(0,Math.min(100,+N.eo));g.fillStyle='rgba(4,6,30,'+(eo/100)+')';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Ld,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
- /* brilho colorido das luzes (por cima do mapa, só onde não há névoa depois) */
- if(N.esc){g.save();g.globalCompositeOperation='lighter';LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);g.save();polyPath(g,pts,X,Y);g.clip();g.beginPath();g.arc(X(l.x),Y(l.y),R*S,0,7);g.clip();
-   const gr=g.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+'55');gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),l.cor+'22');gr.addColorStop(1,l.cor+'00');g.fillStyle=gr;g.fillRect(0,0,r.width,r.height);g.restore()});g.restore()}
+ /* brilho colorido das luzes: entra no PRÓPRIO mapa (#vtcv) com "overlay" (sobrepor), que tinge e realça sem apagar o contraste.
+    Pintado por cima, no canvas da névoa, ele virava um véu leitoso. A névoa continua por cima e esconde o que não foi revelado. */
+ if(N.esc){const m=cv.getContext('2d');m.save();m.setTransform(d,0,0,d,0,0);LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);m.save();polyPath(m,pts,X,Y);m.clip();m.beginPath();m.arc(X(l.x),Y(l.y),R*S,0,7);m.clip();
+   const meio=Math.max(0,Math.min(.999,l.r/R));
+   [['overlay','77','50']].forEach(([modo,c0,c1])=>{const gr=m.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+c0);gr.addColorStop(meio,l.cor+c1);gr.addColorStop(1,l.cor+'00');m.globalCompositeOperation=modo;m.fillStyle=gr;m.fillRect(0,0,r.width,r.height)});m.restore()});m.restore()}
+ /* mestre: a névoa semitransparente não cobre o que está aceso */
+ if(mestre&&Lm){fg.save();fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='destination-out';fg.drawImage(Lm,0,0);fg.restore()}
  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=mestre?.5:1;g.drawImage(F,0,0);g.restore()}
 const d0=window.vtDraw;
 let lastEd=null;
