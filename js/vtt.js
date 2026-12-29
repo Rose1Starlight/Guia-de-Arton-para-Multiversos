@@ -582,6 +582,8 @@ function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGm
  if(ib){ib.hidden=!gm;ib.setAttribute('aria-pressed',!!I.on)}
  if(!I.on){b.hidden=true;vtDraw();return}
  if(soft&&b.contains(document.activeElement)&&document.activeElement.matches('input'))return;
+ if(soft&&b.dataset.toque){b.dataset.pend='1';return}   /* não redesenha com o dedo na lista */
+ const sx=(b.querySelector('.vtic-lista')||{}).scrollLeft||0;
  const cards=I.l.map(id=>VT.tokens.find(t=>t.id==id)).filter(t=>t&&(!t.oculto||gm)),atual=VT.tokens.find(t=>t.id==I.t),minha=atual&&VT.cid&&vtMe()&&atual.owner==vtMe();
  const bt=(a,tt,l,c)=>`<button${c?` class="${c}"`:''} data-vtb="${a}" title="${tt}">${l}</button>`;
  b.hidden=false;b.innerHTML=`<div class="vtic-ctl"><div class="vtrod"><span class="vtrn" title="Rodada atual">⚔️ <b>${I.r}</b></span><span class="vtvez">${atual?`Vez de <b>${esc(vtNm(atual))}</b>${minha?' <em>— é a sua vez!</em>':''}`:'Sem turno'}</span></div>
@@ -591,6 +593,7 @@ function vtIniHtml(soft){const b=$('vtini');if(!b)return;const I=vtIni(),gm=vtGm
   <button class="vtav" data-vtb="ini-turno" data-id="${t.id}" title="${gm?'Dar o turno a este personagem':esc(vtNm(t))}" style="${vtTArt(t)?`background:url('${esc(vtTArt(t))}') center/contain no-repeat`:`background:${esc(t.cor||'#556')}${t.img?` url('${esc(t.img)}') center/cover`:''}`}">${t.img||vtTArt(t)?'':esc((vtNm(t)||'?').trim().charAt(0).toUpperCase())}</button>
   <div class="vtin"><b>${esc(vtNm(t))}</b>${t.pvm>0&&vp?`<span class="vtpvb"${vn?` title="PV ${t.pv}/${t.pvm}"`:''}><i style="width:${pc}%;background:${cor}"></i></span><small>${vn?`PV ${t.pv}/${t.pvm}${t.pvt>0?` <em class="vttmp">+${t.pvt}</em>`:''}`:'&nbsp;'}</small>`:'<small>&nbsp;</small>'}</div>
   ${gm?`<span class="vtmv"><button data-vtb="ini-esq" data-id="${t.id}" title="Mover para antes">‹</button><button data-vtb="ini-dir" data-id="${t.id}" title="Mover para depois">›</button><button data-vtb="ini-rem" data-id="${t.id}" title="Tirar da iniciativa">✕</button></span>`:''}</div>`}).join('')||'<span class="mut vtvz0">Nenhum token na iniciativa. Selecione um token e use “＋ Sel.” ou “＋ Todos”.</span>'}</div>`;
+ const lista=b.querySelector('.vtic-lista');if(lista)lista.scrollLeft=sx;   /* mantém a posição da rolagem */
  const a=b.querySelector('.atual');if(a&&VT.ultT!=I.t){VT.ultT=I.t;try{a.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
  vtDraw()}
 

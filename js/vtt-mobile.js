@@ -62,3 +62,12 @@
   const b=e.target.closest&&e.target.closest('#vt-tempo'),abre=!!b&&!v.classList.contains('vt-tempo');
   v.classList.toggle('vt-tempo',abre);const t=document.getElementById('vt-tempo');if(t)t.setAttribute('aria-expanded',abre)});
 })();
+
+/* 📱 Iniciativa: enquanto o dedo está na lista, as atualizações esperam */
+(function(){
+ let t=0;
+ document.addEventListener('touchstart',e=>{const l=e.target.closest&&e.target.closest('#vtini .vtic-lista');if(!l)return;clearTimeout(t);l.parentElement.dataset.toque='1'},{passive:true,capture:true});
+ const solta=()=>{const b=document.getElementById('vtini');if(!b||!b.dataset.toque)return;clearTimeout(t);
+  t=setTimeout(()=>{delete b.dataset.toque;if(b.dataset.pend){delete b.dataset.pend;vtIniHtml(true)}},600)};
+ ['touchend','touchcancel'].forEach(n=>document.addEventListener(n,solta,{passive:true,capture:true}));
+})();
