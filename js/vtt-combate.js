@@ -392,7 +392,7 @@ const draw0=window.vtDraw;
 window.vtDraw=function(){if(!VT.open)return draw0.apply(this,arguments);
  const agora=performance.now(),mexidos=[];
  try{vtToks().forEach(t=>{const u=ULT[t.id],arrasta=VT.drag&&VT.drag.t.id==t.id;
-  if(grp&&VT.drag&&grp.ids.includes(t.id)&&t.id!=VT.drag.t.id){const o=grp.o[t.id],dx=VT.drag.t.x-VT.drag.o.x,dy=VT.drag.t.y-VT.drag.o.y;t.x=o.x+dx;t.y=o.y+dy}
+  if(grp&&VT.drag&&grp.ids.includes(t.id)&&t.id!=VT.drag.t.id){const o=grp.o[t.id],dx=VT.drag.t.x-VT.drag.o.x,dy=VT.drag.t.y-VT.drag.o.y;t.x=vtEnc(o.x+dx,t.tam);t.y=vtEnc(o.y+dy,t.tam)}
   else if(u&&!arrasta&&(u.x!=t.x||u.y!=t.y)){const d=Math.hypot(t.x-u.x,t.y-u.y);if(d>0&&d<=20&&!(ANI[t.id]&&ANI[t.id].x1==t.x&&ANI[t.id].y1==t.y))ANI[t.id]={x0:u.x,y0:u.y,x1:t.x,y1:t.y,t0:agora}}
   const a=ANI[t.id];if(a&&!arrasta){const p=Math.min(1,(agora-a.t0)/(180+Math.min(300,Math.hypot(a.x1-a.x0,a.y1-a.y0)*40))),e=1-Math.pow(1-p,3);t.__x=t.x;t.__y=t.y;t.x=a.x0+(a.x1-a.x0)*e;t.y=a.y0+(a.y1-a.y0)*e;mexidos.push(t);if(p>=1)delete ANI[t.id]}})}catch(e){}
  let r;try{r=draw0.apply(this,arguments)}finally{mexidos.forEach(t=>{t.x=t.__x;t.y=t.__y;delete t.__x;delete t.__y})}

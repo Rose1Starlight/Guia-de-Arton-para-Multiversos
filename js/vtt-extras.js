@@ -139,22 +139,30 @@ function importar(){if(!edita()){toast('Só o mestre importa.');return}pedeArqui
 
 /* ---------- UVTT (Universal VTT: .dd2vtt / .uvtt / .df2vtt) ---------- */
 function b64Blob(b64,tipo){const s=atob(String(b64).replace(/^data:[^,]*,/,'').replace(/\s/g,'')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:tipo||'image/png'})}
+function simplifica(L,tol){if(L.length<3)return L;const a=L[0],z=L[L.length-1],dx=z.x-a.x,dy=z.y-a.y,n=Math.hypot(dx,dy);let m=0,k=0;
+ for(let i=1;i<L.length-1;i++){const d=n?Math.abs(dy*(L[i].x-a.x)-dx*(L[i].y-a.y))/n:Math.hypot(L[i].x-a.x,L[i].y-a.y);if(d>m){m=d;k=i}}
+ return m>tol?[...simplifica(L.slice(0,k+1),tol).slice(0,-1),...simplifica(L.slice(k),tol)]:[a,z]}
+VX.simplifica=simplifica;
 async function importaUvtt(file){const j=JSON.parse(await file.text());
  if(!j||!j.resolution||!j.resolution.pixels_per_grid)throw new Error('Não parece um arquivo UVTT (falta “resolution”).');
  const res=j.resolution,ppg=+res.pixels_per_grid||70,M=VT.mesa,k=uid(),nome=file.name.replace(/\.[^.]+$/,'').slice(0,50),C=Object.assign(vtCena0(),{nome:nome+' (UVTT)'});
  C.bgc=ppg;M.cenas[k]=C;vtVer(k);
  const org=res.map_origin||{x:0,y:0},ox=+org.x||0,oy=+org.y||0,r2=v=>Math.round(v*100)/100,P=p=>({x:r2((+p.x||0)-ox),y:r2((+p.y||0)-oy)});
- const par=[];let cortou=false;
- const poli=A=>(A||[]).forEach(L=>{if(!Array.isArray(L))return;for(let i=0;i+1<L.length;i++){if(par.length>=1500){cortou=true;return}par.push({a:P(L[i]),b:P(L[i+1]),t:'p',ab:false})}});
- poli(j.line_of_sight);poli(j.objects_line_of_sight);
- (j.portals||[]).forEach(p=>{if(!p.bounds||p.bounds.length<2||par.length>=1600)return;par.push({a:P(p.bounds[0]),b:P(p.bounds[1]),t:'d',ab:!p.closed})});
+ /* portais primeiro (nunca são cortados pelo limite). closed:false no UVTT = janela: deixa ver, não deixa passar */
+ const portas=(j.portals||[]).filter(p=>p&&p.bounds&&p.bounds.length>1).slice(0,300).map(p=>({a:P(p.bounds[0]),b:P(p.bounds[1]),t:p.closed===false?'j':'d',ab:false}));
+ /* cavernas têm milhares de trechos: se passar do limite, simplifica o contorno com tolerância crescente antes de cortar */
+ const linhas=[...(j.line_of_sight||[]),...(j.objects_line_of_sight||[])].filter(Array.isArray),max=1600-portas.length;
+ let L2=linhas,tol=0;const conta=A=>A.reduce((n,L)=>n+Math.max(0,L.length-1),0);
+ while(conta(L2)>max&&tol<.4){tol+=.05;L2=linhas.map(L=>simplifica(L,tol))}
+ const par=[];L2.forEach(L=>{for(let i=0;i+1<L.length&&par.length<max;i++)par.push({a:P(L[i]),b:P(L[i+1]),t:'p',ab:false})});
+ const cortou=conta(L2)>max;par.push(...portas);
  C.par=par;
  const luz=[];(j.lights||[]).slice(0,120).forEach(l=>{if(!l.position)return;const rg=(+l.range||4)*C.m,c=String(l.color||'ffffffff'),cor=/^[0-9a-f]{8}$/i.test(c)?'#'+c.slice(2):'#ffd9a0';
   luz.push({id:uid(),x:r2((+l.position.x||0)-ox),y:r2((+l.position.y||0)-oy),r:r2(rg/2),d:r2(rg/2),cor,on:true})});
  if(luz.length)C.luz=luz;
  if(j.image){const blob=b64Blob(j.image,'image/png'),f=new File([blob],nome+'.png',{type:'image/png'});VT.arq='bg';await vtArq(f)}
  VX.salvaC();
- toast(`🗺️ UVTT importado: ${par.length} paredes/portas, ${luz.length} luz(es)${cortou?' (limitado a 1500 paredes)':''}. Ligue 🌫️ névoa/visão dinâmica para usar.`)}
+ toast(`🗺️ UVTT importado: ${par.length} paredes/portas, ${luz.length} luz(es)${cortou?' (parte das paredes ficou de fora: limite de 1600)':''}. Ligue 🌫️ névoa/visão dinâmica para usar.`)}
 
 /* =====================================================================
    👁 VER COMO JOGADOR

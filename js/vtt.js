@@ -240,6 +240,8 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
 
 /* ---------- interação ---------- */
 const vtPt=e=>{const r=$('vtcv').getBoundingClientRect(),S=vtS();return{x:(e.clientX-r.left-VT.px)/S,y:(e.clientY-r.top-VT.py)/S}};
+/* tokens menores que 1 quadrado ficam no centro do quadrado; os demais encaixam pelo canto */
+const vtEnc=(v,tam)=>tam<1?Math.floor(v+tam/2)+(1-tam)/2:Math.round(v);
 const vtSn=p=>({x:Math.round(p.x*2)/2,y:Math.round(p.y*2)/2});
 const vtHit=p=>{const T=vtToks();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.oculto&&!VT.gm)continue;if(p.x>=t.x&&p.x<=t.x+t.tam&&p.y>=t.y&&p.y<=t.y+t.tam)return t}return null};
 function vtLigaCanvas(cv){
@@ -256,9 +258,9 @@ function vtLigaCanvas(cv){
   if(VT.rsz){const t=VT.rsz;t.tam=Math.max(.5,Math.min(10,Math.round(Math.max(p.x-t.x,p.y-t.y)*2)/2));vtDraw();return}
   if(VT.claco){const k=VT.claco;k.b=p;if(Math.hypot(e.clientX-k.x,e.clientY-k.y)>=4)k.mv=true;vtDraw();return}
   if(VT.cdrag){vtCamMove(p,e);return}
-  if(VT.drag){const d=VT.drag;d.t.x=Math.round(p.x-d.dx);d.t.y=Math.round(p.y-d.dy);vtMov(d.t);vtDraw();return}
+  if(VT.drag){const d=VT.drag;d.t.x=vtEnc(p.x-d.dx,d.t.tam);d.t.y=vtEnc(p.y-d.dy,d.t.tam);vtMov(d.t);vtDraw();return}
   if(VT.med&&e.buttons){VT.med.b=vtSn(p);vtEnvia();vtDraw()}});
- const fim=e=>{const canc=e.type=='pointercancel';if(VT.claco)vtCamLacoFim(canc);if(VT.rsz){const t=VT.rsz;VT.rsz=null;vtSalvaT(t,true);vtPainel(true);vtDraw()}if(VT.cdrag)vtCamSolta(canc);
+ const fim=e=>{const canc=e.type=='pointercancel';if(VT.claco)vtCamLacoFim(canc);if(VT.rsz){const t=VT.rsz;VT.rsz=null;t.x=vtEnc(t.x,t.tam);t.y=vtEnc(t.y,t.tam);vtMov(t,true);vtSalvaT(t,true);vtPainel(true);vtDraw()}if(VT.cdrag)vtCamSolta(canc);
   if(VT.drag){const t=VT.drag.t,m=t.x!=VT.drag.o.x||t.y!=VT.drag.o.y;VT.drag=null;if(m){vtMov(t,true);vtSalvaT(t,true)}vtPainel();vtDraw()}
   if(VT.med){vtEnvia(false,true)}VT.pan=null};
  cv.addEventListener('pointerup',fim);cv.addEventListener('pointercancel',fim);
@@ -281,6 +283,7 @@ function vtDup(o){if(!vtPode(o))return;let nome=String(o.nome||'Token').replace(
  VT.tokens.push(c);VT.sel=c.id;vtSalvaT(c,true);vtPainel();vtDraw();toast('⧉ Token duplicado (sem ficha): '+c.nome)}
 function vtNovo(extra){const r=$('vtcv').getBoundingClientRect(),S=vtS();
  const t=Object.assign({id:vtUid(),cena:vtVerId(),nome:'Token',cor:VT_CORES[VT.tokens.length%VT_CORES.length],img:'',tam:1,x:Math.floor((r.width/2-VT.px)/S),y:Math.floor((r.height/2-VT.py)/S),pv:0,pvm:0,pvt:0,pm:0,pmm:0,pmt:0,def:0,desl:9,char:'',oculto:false,owner:VT.cid?(VT.gm?null:vtMe()):null},extra||{});
+ t.x=vtEnc(t.x,t.tam);t.y=vtEnc(t.y,t.tam);
  VT.tokens.push(t);VT.sel=t.id;vtSalvaT(t,true);vtPainel();vtDraw();return t}
 /* pasta (caminho) onde a ficha está — mesma organização da lateral de fichas / da aba Campanhas */
 function vtPastaDe(f){try{
@@ -303,7 +306,7 @@ function vtSolta(id,p){const f=vtFichas().find(x=>x.id==id);if(!f)return;
  if(!VT.gm&&VT.cid&&!vtFichaEd(f)){toast('Você só pode colocar no mapa as fichas que pode editar.');return}
  const ex=vtToks().find(t=>t.char==id&&(!t.oculto||VT.gm||!VT.cid));
  if(ex){VT.sel=ex.id;
-  if(p&&vtPode(ex)){ex.x=Math.round(p.x-ex.tam/2);ex.y=Math.round(p.y-ex.tam/2);vtMov(ex,true);vtSalvaT(ex,true)}
+  if(p&&vtPode(ex)){ex.x=vtEnc(p.x-ex.tam/2,ex.tam);ex.y=vtEnc(p.y-ex.tam/2,ex.tam);vtMov(ex,true);vtSalvaT(ex,true)}
   else toast(vtPode(ex)?'Esta ficha já está no mapa — arraste-a até o ponto desejado.':'Esta ficha já está no mapa.');
   vtPainel();vtDraw();return}
  vtAddFicha(id,p?{x:Math.round(p.x-.5),y:Math.round(p.y-.5)}:null);toast('📜 '+(f.nome||'Ficha')+' entrou no mapa')}
@@ -807,6 +810,7 @@ function vtAplica(k,v,id){const t=VT.tokens.find(x=>x.id==(id||VT.sel));if(!t||!
  t[k]=v;if(k=='img')t.imgF=false;   // imagem própria: o token deixa de acompanhar a ficha (botão “Da ficha” volta a ligar)
  if(k=='char'){const f=vtFicha(t);delete VT.vis[t.id];if(f){vtDaFicha(f,t);vtPush(t);if(!t.img)vtPuxaImg(f,t)}}
  if(k=='pv'||k=='pm'||k=='pvt'||k=='pmt')vtPush(t);
+ if(k=='tam'){t.x=vtEnc(t.x,t.tam);t.y=vtEnc(t.y,t.tam);vtMov(t,true)}
  vtSalvaT(t);vtDraw();if(k=='ini'||k=='char'||k=='nome'||k=='tam'||k=='oculto'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')vtPainel(true);
  if(k=='nome'||k=='tam'){const h=$('vtpan').querySelector('.vts b');if(h)h.textContent='🎭 '+(t.nome||'Token')}}
 function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();

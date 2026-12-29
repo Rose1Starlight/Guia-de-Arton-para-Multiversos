@@ -14,7 +14,7 @@
 if(typeof VT=='undefined'||typeof vtLigaCanvas!='function'||!window.VX||!VX.janela)return;
 const esc2=VX.esc,num=VX.num,gmI=VX.gm,L=VX.lista,uid=VX.uid;
 const edita=()=>gmI()&&!VX.previa;
-const ST={par:{t:'p',del:false},luz:{r:9,d:9,cor:'#ffd9a0',i:100},nev:{forma:'r',acao:1},des:{forma:'l',cor:'#ff4d4d',w:3,fill:false,del:false},pin:{},til:{src:'',w:2},reg:{c:2,cor:'#9a6a2b',n:'Terreno difícil'}};
+const ST={par:{t:'p',del:false,lapis:false},luz:{r:9,d:9,cor:'#ffd9a0',i:100},nev:{forma:'r',acao:1},des:{forma:'l',cor:'#ff4d4d',w:3,fill:false,del:false},pin:{},til:{src:'',w:2},reg:{c:2,cor:'#9a6a2b',n:'Terreno difícil'}};
 const FERR=[['par','🧱','Paredes e portas'],['luz','💡','Luzes'],['nev','🌫️','Névoa de guerra'],['des','✏️','Desenhar'],['pin','📌','Notas no mapa'],['til','🪑','Objetos'],['reg','🟫','Terreno difícil']];
 const FIDS=FERR.map(f=>f[0]);
 const sn=(p,e)=>e&&e.shiftKey?{x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100}:{x:Math.round(p.x*2)/2,y:Math.round(p.y*2)/2};
@@ -29,7 +29,7 @@ function interSeg(a,b,c,d){const r={x:b.x-a.x,y:b.y-a.y},s={x:d.x-c.x,y:d.y-c.y}
 function distSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;let t=l2?((p.x-a.x)*dx+(p.y-a.y)*dy)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
 const bloqMov=w=>w.t=='p'||w.t=='j'||((w.t=='d'||w.t=='s')&&!w.ab);
 const bloqVis=w=>w.t=='p'||((w.t=='d'||w.t=='s')&&!w.ab);
-VX.colide=(a,b)=>(mesh().par||[]).some(w=>bloqMov(w)&&interSeg(a,b,w.a,w.b));
+VX.colide=(a,b)=>(mesh().par||[]).some(w=>bloqMov(w)&&(interSeg(a,b,w.a,w.b)||distSeg(b,w.a,w.b)<.02));   /* também barra parar em cima da parede (senão atravessa em dois passos) */
 /* polígono de visão a partir de (ox,oy), limitado a um quadrado de lado 2R */
 const CACHE=new Map();
 function visPoly(ox,oy,R,segs){const key=ox+','+oy+','+R+','+segs.sig;let c=CACHE.get(key);if(c)return c;
@@ -171,6 +171,7 @@ VX.hookAlto((g,S,X,Y,r,C)=>{const ed=edita();
  (C.pin||[]).forEach(p=>{if(!ed&&!p.rev)return;const x=X(p.x),y=Y(p.y);g.save();g.globalAlpha=p.rev||!ed?1:.6;g.font='20px sans-serif';g.textAlign='center';g.textBaseline='bottom';g.fillText('📌',x,y+4);
   if(p.tit&&S>=26){g.font='700 11px sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.textBaseline='top';g.strokeText(p.tit,x,y+6);g.fillText(p.tit,x,y+6)}g.restore()});
  /* pré-visualizações */
+ if(pre.tra){g.save();g.strokeStyle='#ffd24a';g.lineWidth=2.5;g.beginPath();pre.tra.forEach((q,i)=>i?g.lineTo(X(q.x),Y(q.y)):g.moveTo(X(q.x),Y(q.y)));g.stroke();g.restore()}
  if(pre.seg){const a=pre.seg[0],b=pre.seg[1];g.save();g.strokeStyle='#ffd24a';g.setLineDash([6,4]);g.lineWidth=2.5;g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.stroke();g.restore()}
  if(pre.rect){const o=pre.rect;g.save();g.strokeStyle=o.op?'#6fd08c':'#ff6b6b';g.fillStyle=o.op?'rgba(111,208,140,.2)':'rgba(255,107,107,.2)';g.setLineDash([5,4]);g.lineWidth=2;g.fillRect(X(o.x),Y(o.y),o.w*S,o.h*S);g.strokeRect(X(o.x),Y(o.y),o.w*S,o.h*S);g.restore()}
  if(pre.circ){const o=pre.circ;g.save();g.strokeStyle=o.op?'#6fd08c':'#ff6b6b';g.fillStyle=o.op?'rgba(111,208,140,.2)':'rgba(255,107,107,.2)';g.setLineDash([5,4]);g.lineWidth=2;g.beginPath();g.arc(X(o.x),Y(o.y),o.r*S,0,7);g.fill();g.stroke();g.restore()}
@@ -203,14 +204,19 @@ function acharTile(p){const A=mesh().til||[];for(let i=A.length-1;i>=0;i--){cons
 const TOOLS={
  par:{down(p,e){const s=sn(p,e);if(ST.par.del){const w=acharParede(p);if(w){const C=mesh(),i=C.par.indexOf(w);C.par.splice(i,1);VX.desfaz(()=>{C.par.splice(i,0,w);salva()});salva()}return null}
    const w=acharParede(p,.35);if(w&&(w.t=='d'||w.t=='s')&&!e.altKey&&!W.cur){w.ab=!w.ab;salva();return null}
+   if(ST.par.lapis){W.cur=null;pre.seg=null;pre.tra=[{x:p.x,y:p.y}];return{d0:s,tra:pre.tra}}
    if(!W.cur)W.cur=s;return{d0:s}},
-  move(p,e){W.pre=sn(p,e);pre.seg=W.cur?[act.d0&&e.buttons?act.d0:W.cur,W.pre]:null;vtDraw()},
+  move(p,e){if(act&&act.tra){if(e.buttons&&dist(act.tra[act.tra.length-1],p)>=.08){act.tra.push({x:p.x,y:p.y});vtDraw()}return}
+   W.pre=sn(p,e);pre.seg=W.cur?[act.d0&&e.buttons?act.d0:W.cur,W.pre]:null;vtDraw()},
   up(p,e){const s=sn(p,e),d0=act.d0;pre.seg=null;
+   if(act.tra){pre.tra=null;const P=VX.simplifica([...act.tra,{x:p.x,y:p.y}],.08),r=v=>Math.round(v*100)/100,novas=[];
+    for(let i=0;i+1<P.length;i++)if(dist(P[i],P[i+1])>=.1)novas.push({id:uid(),a:{x:r(P[i].x),y:r(P[i].y)},b:{x:r(P[i+1].x),y:r(P[i+1].y)},t:ST.par.t,ab:false});
+    if(novas.length){const C=mesh();L(C,'par').push(...novas);VX.desfaz(()=>{C.par=C.par.filter(w=>!novas.some(n=>n.id==w.id));salva()});salva()}vtDraw();return}
    const add=(a,b)=>{if(dist(a,b)<.2)return;const w={id:uid(),a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},t:ST.par.t,ab:false};L(mesh(),'par').push(w);desfazLista('par',w.id);salva()};
    if(dist(s,d0)>=.4){add(d0,s);W.cur=s}
    else if(W.cur&&dist(W.cur,s)>=.2&&!(W.cur.x==d0.x&&W.cur.y==d0.y&&W.fresh)){add(W.cur,s);W.cur=s}
    W.fresh=false;vtDraw()},
-  tecla(k){if(k=='escape'){W.cur=null;pre.seg=null;vtDraw()}}},
+  tecla(k){if(k=='escape'){if(act&&act.tra){act=null;pre.tra=null}W.cur=null;pre.seg=null;vtDraw()}}},
  luz:{down(p,e){const s={x:+p.x.toFixed(2),y:+p.y.toFixed(2)},C=mesh();let h=null,md=.4;(C.luz||[]).forEach(l=>{const d=dist(l,s);if(d<md){md=d;h=l}});   /* a luz fica exatamente onde foi clicado, sem encaixar na grade */
    if(h){if(e.altKey){const i=C.luz.indexOf(h);C.luz.splice(i,1);desfazLuz(()=>C.luz.splice(i,0,h))}else{const v=h.on;h.on=v===false;desfazLuz(()=>{h.on=v})}salva();refazLuz();return null}
    const l={id:uid(),x:s.x,y:s.y,r:ST.luz.r,d:ST.luz.d,cor:ST.luz.cor,i:ST.luz.i,on:true};L(C,'luz').push(l);desfazLuz(()=>{C.luz=C.luz.filter(x=>x!==l)});if(!(C.nev&&C.nev.on))toast('💡 Luz criada. Ligue 🌫️ névoa + “cena escura” para ela fazer efeito.');salva();refazLuz();return null}},
@@ -250,7 +256,7 @@ function fechaPoly(ok){const o=pre.poly;pre.poly=null;if(ok&&o&&o.pts.length>=6)
 
 VX.emCurso.push(()=>{const poli=pre.poly,muro=W.cur;if(!act&&!poli&&!muro)return false;const a=act;act=null;W.cur=null;W.pre=null;
  if(a&&a.mv){a.mv.x=a.ox;a.mv.y=a.oy}if(a&&a.rs)a.rs.w=a.w0;
- pre.seg=pre.rect=pre.circ=pre.poly=pre.des=pre.reg=null;vtDraw();return !!(poli||(a&&(a.mv||a.rs||a.d0)))});
+ pre.tra=pre.seg=pre.rect=pre.circ=pre.poly=pre.des=pre.reg=null;vtDraw();return !!(poli||(a&&(a.mv||a.rs||a.d0)))});
 function liga(cv){
  cv.addEventListener('pointerdown',e=>{if(e.button!==0||VT.espaco)return;const f=VT.fer,p=vtPt(e);
   if(f=='sel'){if(e.shiftKey||vtHit(p))return;
@@ -275,11 +281,12 @@ function paleta(f){const T={par:'🧱 Paredes e portas',luz:'💡 Luzes',nev:'�
 function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');return}
  const C=mesh(),w=paleta(f),b=w.querySelector('.vxb'),I=(k,t,x)=>`<label>${t}${x||''}</label>`;
  if(f=='par'){b.innerHTML=`<div class="vxrow"><label>Tipo <select id="pt">${opts(Object.entries(TIPOS_PAR).map(([k,v])=>[k,v[0]]),ST.par.t)}</select></label></div>
+  <label class="vxck"><input type="checkbox" id="pl"${ST.par.lapis?' checked':''}> ✏️ Lápis (desenhar parede à mão livre)</label>
   <label class="vxck"><input type="checkbox" id="pd"${ST.par.del?' checked':''}> 🗑 Modo apagar (clique na parede)</label>
   <label class="vxck"><input type="checkbox" id="pm"${ST.mostraPar?' checked':''}> Mostrar paredes mesmo fora desta ferramenta</label>
   <small class="mut">Clique para marcar pontos (encadeia); ou arraste. Esc/duplo clique termina. Shift = sem encaixe. Clique numa porta 🚪 abre/fecha (no modo normal também).</small>
   <div class="vxrow"><button type="button" id="pz">🧹 Apagar todas (${(C.par||[]).length})</button></div>`;
-  b.onchange=e=>{ST.par.t=b.querySelector('#pt').value;ST.par.del=b.querySelector('#pd').checked;ST.mostraPar=b.querySelector('#pm').checked;vtDraw()};
+  b.onchange=e=>{ST.par.t=b.querySelector('#pt').value;ST.par.del=b.querySelector('#pd').checked;ST.par.lapis=b.querySelector('#pl').checked;W.cur=null;pre.seg=null;ST.mostraPar=b.querySelector('#pm').checked;vtDraw()};
   b.onclick=e=>{if(e.target.id=='pz'&&(C.par||[]).length&&confirm('Apagar todas as paredes, portas e janelas desta cena?')){C.par=[];salva();abrePaleta('par')}}}
  else if(f=='luz'){b.innerHTML=`<div class="vxrow"><label>Forte (m) <input id="lr" type="number" min="0" step="1.5" value="${ST.luz.r}" style="width:60px"></label><label>Penumbra (m) <input id="ld" type="number" min="0" step="1.5" value="${ST.luz.d}" style="width:60px"></label><input id="lc" type="color" value="${ST.luz.cor}"></label></div>
   <div class="vxrow"><label style="flex:1">Intensidade das novas luzes: <b id="liv">${ST.luz.i}%</b> <input type="range" id="li" min="10" max="200" step="5" value="${ST.luz.i}" style="width:100%"></label></div>
