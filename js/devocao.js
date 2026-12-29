@@ -118,6 +118,8 @@
   const cru=racaBase(f.raca),x=k(cru);if(!x)return {tipo:'livre'};
   const cat=(CAT().rac||[]).find(r=>r.n==cru)||(CAT().rac||[]).find(r=>k(r.n)==x);
   const mit=doTexto(cat,/Devo(?:ção|tos)[.:] ([^."\\]+)/);
+  /* Mitos em desenvolvimento, sem área própria de devotos: as raças dele aceitam qualquer divindade */
+  if(cat&&String(cat.f||'').includes('Mitos'))return mit&&/nenhuma/.test(k(mit))?{tipo:'nenhuma'}:{tipo:'livre'};
   if(mit){const t=k(mit);return /qualquer/.test(t)?{tipo:'livre'}:/nenhuma/.test(t)?{tipo:'nenhuma'}:{tipo:'lista',l:L(t).map(nomeDeus)}}
   if(PROPRIA[x])return {tipo:'lista',l:L(PROPRIA[x]).map(nomeDeus)};
   const b=VARR[x]||x;
@@ -167,6 +169,7 @@
   if(!f||!f.raca||classesDe(f).length||(typeof rxOn=='function'&&rxOn('devo',f)))return false;
   const g=nomeDeus(deus),R=racaDe(f);
   if(!D[g]&&!M[g]||M[g]=='*'||g=='aharadak'||g=='valkaria'||g=='thwor')return false;
-  return R.tipo=='livro'&&!racaNaLista(g,R.n)}   /* listas próprias já são barradas por motivo() */
+  if(R.tipo=='lista')return !R.l.includes(g);
+  return R.tipo=='livro'&&!racaNaLista(g,R.n)}   /* sem classe, motivo() libera tudo: as listas são filtradas aqui */
  window.DV={foraDaRaca,motivo,classePode,M,validos:(f,l)=>l.filter(d=>!motivo(f,d)),D};
 })();
