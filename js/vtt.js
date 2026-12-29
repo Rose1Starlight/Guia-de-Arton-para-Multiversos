@@ -443,18 +443,34 @@ function vtRedu(src,pos,n,z){n=n||256;pos=pos||{x:50,y:50};z=z||1;return new Pro
  const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(i,(n-w)*pos.x/100,(n-h)*pos.y/100,w,h);try{let o=c.toDataURL('image/webp',.93);if(!o.startsWith('data:image/webp'))o=c.toDataURL('image/jpeg',.92);ok(o)}catch(e){ok('')}};i.onerror=()=>ok('');i.src=src})}
 /* reduz imagens grandes (memória: uma foto de 4000×3000 ocupa ~48 MB decodificada). Menor que `max` ou falha → devolve o arquivo como está */
 function vtReduBlob(file,max){return new Promise(ok=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);const W=i.naturalWidth,H=i.naturalHeight,k=Math.min(1,max/Math.max(W,H));if(!W||!H||k>=1){ok(file);return}const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);try{c.toBlob(b=>ok(b&&b.size<file.size*1.5?b:file),'image/webp',.92)}catch(e){ok(file)}};i.onerror=()=>{URL.revokeObjectURL(u);ok(file)};i.src=u})}
+/* mapas na Cloudinary (opcional): com cloudName + cloudPreset em js/config-nuvem.js a imagem vira um link, que todos abrem direto */
+const vtCloudOn=()=>!!(window.NUVEM_CFG&&NUVEM_CFG.cloudName&&NUVEM_CFG.cloudPreset);
+/* até 2560 px; arquivo pesado vira WebP (ou JPEG, se o navegador não souber gerar WebP) */
+async function vtCloudPrepara(file){const b=await vtReduBlob(file,2560);if(b.size<=15e5||file.type=='image/gif')return b;
+ const bmp=await createImageBitmap(b),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const g=c.getContext('2d');g.drawImage(bmp,0,0);
+ const sai=(t,q)=>new Promise(ok=>c.toBlob(ok,t,q));let r=await sai('image/webp',.86);
+ if(!r||r.type!='image/webp'){g.globalCompositeOperation='destination-over';g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);r=await sai('image/jpeg',.86)}
+ return r&&r.size<b.size?r:b}
+async function vtCloudEnvia(file){const d=new FormData();d.append('file',await vtCloudPrepara(file));d.append('upload_preset',NUVEM_CFG.cloudPreset);
+ const r=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(NUVEM_CFG.cloudName)+'/image/upload',{method:'POST',body:d}),j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.secure_url)throw new Error((j.error&&j.error.message)||('erro '+r.status));return j.secure_url}
 /* vários mapas de uma vez: entram só na biblioteca (na cena ficariam empilhados); o mestre põe os que quiser */
-async function vtArqVarios(files){VT.arq='';const M=VT.mesa,L=files.filter(f=>/^image\//.test(f.type));let ok=0;
+async function vtArqVarios(files){VT.arq='';const M=VT.mesa,L=files.filter(f=>/^image\//.test(f.type));let ok=0,locais=0,erro='';
  for(let i=0;i<L.length;i++){const file=L[i];toast(`🖼️ Importando mapa ${i+1} de ${L.length}…`);
   try{const id=vtUid(),key='local:'+id,u=URL.createObjectURL(file),x=await vtPrepara(u);URL.revokeObjectURL(u);if(!x.ow)continue;
+   if(vtCloudOn()){try{vtBibAdd(M,await vtCloudEnvia(file),file.name.replace(/\.[^.]+$/,''),x.ow);ok++;continue}catch(e){console.warn(file.name,e);erro=e.message;locais++}}
    const fb=await vtReduBlob(file,2560);await vtDbPut('bg:'+id,fb);
    if(x.data)VT.bgXfer[id]=x.data;VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(fb);
    vtBibAdd(M,key,file.name.replace(/\.[^.]+$/,''),x.ow);ok++}catch(e){console.warn(file.name,e)}}
  VT.ui.mapMin=false;vtUiSalva();vtSalvaC();vtPainel();vtDraw();
- toast(ok==L.length?`🖼️ ${ok} mapas na biblioteca — arraste ou toque em ＋ para pôr na cena.`:`⚠️ ${ok} de ${L.length} mapas importados (não consegui ler ou guardar os outros).`)}
+ toast(locais?`⚠️ ${locais} mapa(s) ficaram só neste aparelho: a nuvem recusou (${erro}).`:ok==L.length?`🖼️ ${ok} mapas na biblioteca — arraste ou toque em ＋ para pôr na cena.`:`⚠️ ${ok} de ${L.length} mapas importados (não consegui ler ou guardar os outros).`)}
 async function vtArq(file){const a=VT.arq,K=VT.arqK;VT.arq='';if(!file)return;
  if(a=='tok'){const t=VT.tokens.find(x=>x.id==VT.sel);if(!t||!vtPode(t))return;const u=URL.createObjectURL(file),d=await vtRedu(u);URL.revokeObjectURL(u);
   if(d){t.img=d;t.imgF=false;if(t.imgT){t.imgT='';delete t.imgTc;delete t.tpg}vtSalvaT(t,true);vtPainel();vtDraw()}else toast('Não consegui ler essa imagem.');return}
+ if(a=='bg'&&vtCloudOn()){const u=URL.createObjectURL(file),m=await vtPrepara(u);URL.revokeObjectURL(u);
+  if(m.ow){toast('☁️ Enviando o mapa…');
+   try{const url=await vtCloudEnvia(file);vtCamAdd(vtBibAdd(VT.mesa,url,file.name.replace(/\.[^.]+$/,''),m.ow));vtSalvaC();vtPainel();vtDraw();return}
+   catch(e){console.warn(e);toast('⚠️ A nuvem recusou o mapa ('+e.message+'). Ficou só neste aparelho.')}}}
  let key,x=null;if(a=='bg'){const id=vtUid();key='local:'+id;const u=URL.createObjectURL(file);x=await vtPrepara(u);URL.revokeObjectURL(u);if(x.data)VT.bgXfer[id]=x.data}else{key=K;if(!/^local:/.test(key||''))return}
  const fb=await vtReduBlob(file,2560);   /* guarda/mostra no máx. 2560 px (a escala do mapa segue a largura original `ow`) */
  try{await vtDbPut('bg:'+key.slice(6),fb)}catch(e){toast('Não foi possível guardar a imagem neste aparelho.');return}

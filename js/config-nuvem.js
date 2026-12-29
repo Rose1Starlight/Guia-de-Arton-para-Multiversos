@@ -16,5 +16,9 @@ window.NUVEM_CFG={
   // (veja cloudflare/LEIAME.md). Vazio = usa o Supabase Storage (supabase/jukebox.sql).
   // Ex.: 'https://jukebox-arton.SEU-USUARIO.workers.dev'
   r2Url:'',
+  // Mapas do VTT na Cloudinary (grátis, sem cartão). Preencha os dois para o "📁 Do aparelho" enviar os mapas para a nuvem.
+  // Os dois são públicos. NUNCA coloque aqui a "API secret". Vazio = o mapa fica no navegador do mestre, como antes.
+  cloudName:'dhzivqze7',     // o "Cloud name" da sua conta
+  cloudPreset:'mapas do site',   // o nome do upload preset com Signing mode = Unsigned
   dominioLogin:'login.guiadearton.app'
 };
