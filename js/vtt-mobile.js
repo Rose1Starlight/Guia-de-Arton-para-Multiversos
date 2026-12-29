@@ -11,7 +11,7 @@
  function cancela(){
   try{
    if(VT.drag){const d=VT.drag;if(d.t&&d.o){d.t.x=d.o.x;d.t.y=d.o.y}VT.drag=null}
-   VT.pan=null;VT.rsz=null;VT.cdrag=null;
+   VT.pan=null;VT.rsz=null;VT.cdrag=null;VT.claco=null;
    if(VT.med){VT.med=null;if(typeof vtEnvia=='function')vtEnvia(true)}
   }catch(e){}
  }

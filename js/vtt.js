@@ -9,7 +9,7 @@
    ===================================================================== */
 const VT_KEY='arton_vtt_local',VT_CORES=['#e5484d','#3e8bff','#30a46c','#f5a524','#a855f7','#14b8a6','#ec4899','#94a3b8'];
 const vtCena0=()=>({m:1.5,diag:'1',diag2:false,cone:53,lw:1,bg:'',bgn:'',bgc:70,grade:true,gw:1,gc:'#969bc8',ga:35,nome:'Cena',pasta:'',cam:[],camTrav:false,ini:{on:false,l:[],t:null,r:1}});
-const VT={open:false,fer:'sel',zoom:1,px:40,py:20,sel:null,tokens:[],mesa:null,ver:null,selCam:null,cdrag:null,rsz:null,falta:{},cid:null,gm:true,canal:null,med:null,rem:{},alc:false,
+const VT={open:false,fer:'sel',zoom:1,px:40,py:20,sel:null,tokens:[],mesa:null,ver:null,selCam:null,selCams:[],cdrag:null,claco:null,rsz:null,falta:{},cid:null,gm:true,canal:null,med:null,rem:{},alc:false,
  img:{},drag:null,pan:null,tmr:{},tb:0,tm:0,poll:0,espaco:false,cenaAberta:false};
 Object.assign(VT,{rx:{},bgEnv:{},bgXfer:{},bgProg:0,askT:0,loc:{},locTent:{},locFalta:null,vis:{},mf:null,arq:'',ultT:null,sy:0});
 /* preferências de interface (só deste navegador): painel, bandeja de fichas e mini-ficha */
@@ -127,14 +127,41 @@ function vtMov(t,forca){if(!VT.canal)return;const n=Date.now();if(!forca&&n-VT.t
 /* ---------- desenho ---------- */
 function vtCamDim(L,C){const im=vtImg(vtSrc(L.src));if(!im||!im.complete||!im.naturalWidth)return null;
  const w=L.w>0?L.w:((L.ow&&/^local:/.test(L.src))?L.ow:im.naturalWidth)/(C.bgc||70);return{im,w,h:w*im.naturalHeight/im.naturalWidth}}
-function vtCamDraw(g,C,S,X,Y){C.cam.forEach(L=>{const d=vtCamDim(L,C);if(!d)return;const x=X(L.x),y=Y(L.y),w=d.w*S,h=d.h*S;
+function vtCamDraw(g,C,S,X,Y){const marc=vtCamSel();C.cam.forEach(L=>{const d=vtCamDim(L,C);if(!d)return;const x=X(L.x),y=Y(L.y),w=d.w*S,h=d.h*S;
  g.save();if(L.fx){g.translate(2*x+w,0);g.scale(-1,1)}g.drawImage(d.im,x,y,w,h);g.restore();
- if(VT.fer=='mapa'&&L.id==VT.selCam){const tv=vtTrav(L);g.save();g.strokeStyle=tv?'#ff5d73':'#00d0ff';g.lineWidth=2;g.setLineDash([6,4]);g.strokeRect(x,y,w,h);
-  if(!tv){g.setLineDash([]);g.fillStyle='#00d0ff';g.fillRect(x+w-6,y+h-6,12,12);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+w-6,y+h-6,12,12)}g.restore()}})}
-function vtCamDown(p,pan){if(!(VT.gm||!VT.cid))return pan();const C=VT.cena,s=C.cam.find(L=>L.id==VT.selCam),ds=s&&vtCamDim(s,C);
- if(ds&&!vtTrav(s)&&vtAlca(s.x+ds.w,s.y+ds.h,p)){VT.cdrag={L:s,rs:true};return}
- let L=null;for(let i=C.cam.length-1;i>=0&&!L;i--){const c=C.cam[i],d=vtCamDim(c,C);if(d&&p.x>=c.x&&p.x<=c.x+d.w&&p.y>=c.y&&p.y<=c.y+d.h)L=c}
- VT.selCam=L?L.id:null;vtPainel();if(L&&!vtTrav(L))VT.cdrag={L,dx:p.x-L.x,dy:p.y-L.y};else pan();vtDraw()}
+ if(VT.fer=='mapa'&&marc.includes(L)){const tv=vtTrav(L);g.save();g.strokeStyle=tv?'#ff5d73':'#00d0ff';g.lineWidth=2;g.setLineDash([6,4]);g.strokeRect(x,y,w,h);
+  if(!tv&&marc.length==1){g.setLineDash([]);g.fillStyle='#00d0ff';g.fillRect(x+w-6,y+h-6,12,12);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+w-6,y+h-6,12,12)}g.restore()}})}
+/* seleção de mapas: VT.selCam = o principal (o último marcado) · VT.selCams = todos os marcados.
+   Quem só troca ou zera o VT.selCam continua valendo: a lista se ajusta sozinha. */
+function vtCamSel(){const C=VT.cena;if(!VT.selCam){VT.selCams=[];return[]}if(!VT.selCams.includes(VT.selCam))VT.selCams=[VT.selCam];return C.cam.filter(L=>VT.selCams.includes(L.id))}
+function vtCamMarca(ids){VT.selCams=ids;if(!ids.includes(VT.selCam))VT.selCam=ids.length?ids[ids.length-1]:null}
+/* Shift/Ctrl + clique: marca o mapa ou desmarca, se já estava marcado */
+function vtCamAlterna(id){const ids=vtCamSel().map(L=>L.id),tinha=ids.includes(id);vtCamMarca(tinha?ids.filter(x=>x!=id):[...ids,id]);if(!tinha)VT.selCam=id}
+const vtCamAt=p=>{const C=VT.cena;for(let i=C.cam.length-1;i>=0;i--){const c=C.cam[i],d=vtCamDim(c,C);if(d&&p.x>=c.x&&p.x<=c.x+d.w&&p.y>=c.y&&p.y<=c.y+d.h)return c}return null};
+function vtCamDown(p,pan,e){if(!(VT.gm||!VT.cid))return pan();const C=VT.cena,sel=vtCamSel(),mod=e.shiftKey||e.ctrlKey||e.metaKey,s=sel.length==1&&sel[0],ds=s&&vtCamDim(s,C);
+ if(!mod&&ds&&!vtTrav(s)&&vtAlca(s.x+ds.w,s.y+ds.h,p)){VT.cdrag={L:s,rs:true};return}
+ const L=vtCamAt(p),ja=!!L&&sel.includes(L);
+ if(mod&&!ja){VT.claco={a:p,b:p,L,x:e.clientX,y:e.clientY,mv:false};return}   // solto no lugar = marca um · arrastando = laço
+ if(!L){vtCamMarca([]);vtPainel();pan();vtDraw();return}
+ if(ja)VT.selCam=L.id;else vtCamMarca([L.id]);vtPainel();
+ if(!vtTrav(L))VT.cdrag={L,dx:p.x-L.x,dy:p.y-L.y,x:e.clientX,y:e.clientY,mv:false,mod,g:vtCamSel().filter(c=>!vtTrav(c)).map(c=>({c,x:c.x,y:c.y}))};
+ else if(mod){vtCamAlterna(L.id);vtPainel()}else pan();
+ vtDraw()}
+/* arrasta o mapa segurado; os outros marcados andam a mesma distância */
+function vtCamMove(p,e){const c=VT.cdrag,L=c.L,sn=v=>e.shiftKey?Math.round(v*2)/2:Math.round(v*100)/100;
+ if(c.rs){L.w=Math.max(.5,sn(p.x-L.x));vtDraw();return}
+ if(!c.mv&&Math.hypot(e.clientX-c.x,e.clientY-c.y)<4)return;c.mv=true;
+ const o=c.g.find(m=>m.c===L),dx=sn(p.x-c.dx)-o.x,dy=sn(p.y-c.dy)-o.y;c.g.forEach(m=>{m.c.x=+(m.x+dx).toFixed(3);m.c.y=+(m.y+dy).toFixed(3)});vtDraw()}
+/* clique sem arrastar: com Shift/Ctrl desmarca; sem eles, deixa marcado só o clicado */
+function vtCamSolta(cancelado){const c=VT.cdrag;VT.cdrag=null;
+ if(!c.rs&&!c.mv&&!cancelado){if(c.mod)vtCamAlterna(c.L.id);else vtCamMarca([c.L.id])}
+ if(c.rs||c.mv)vtSalvaC();vtPainel(true);vtDraw()}
+/* laço: entra quem tem o centro dentro do retângulo (soma aos já marcados) */
+function vtCamLacoFim(cancelado){const k=VT.claco;VT.claco=null;
+ if(!cancelado){if(!k.mv){if(k.L)vtCamAlterna(k.L.id)}
+  else{const C=VT.cena,x0=Math.min(k.a.x,k.b.x),x1=Math.max(k.a.x,k.b.x),y0=Math.min(k.a.y,k.b.y),y1=Math.max(k.a.y,k.b.y),ids=vtCamSel().map(L=>L.id);
+   C.cam.forEach(L=>{const d=vtCamDim(L,C);if(!d||ids.includes(L.id))return;const cx=L.x+d.w/2,cy=L.y+d.h/2;if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)ids.push(L.id)});vtCamMarca(ids)}}
+ vtPainel(true);vtDraw()}
 function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
  if(cv.width!=Math.round(r.width*d)||cv.height!=Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
@@ -198,6 +225,8 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
   else if(m.t=='linha'){const w=C.lw*S;g.translate(a.x,a.y);g.rotate(th);g.fillRect(0,-w/2,L*S,w);g.strokeRect(0,-w/2,L*S,w);tx='linha '+vtFmt(L)+' × '+C.lw+' q'}
   else{g.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);g.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);tx=`${+Math.abs(dx).toFixed(1)} × ${+Math.abs(dy).toFixed(1)} q (${+(Math.abs(dx)*C.m).toFixed(1)} × ${+(Math.abs(dy)*C.m).toFixed(1)} m)`}
   g.restore();g.fillStyle=cor;g.beginPath();g.arc(a.x,a.y,4,0,7);g.fill();rot(b.x,b.y,(quem?quem+': ':'')+tx,cor);return tx};
+ if(VT.claco&&VT.claco.mv){const k=VT.claco,x=X(Math.min(k.a.x,k.b.x)),y=Y(Math.min(k.a.y,k.b.y)),w=Math.abs(k.b.x-k.a.x)*S,h=Math.abs(k.b.y-k.a.y)*S;
+  g.save();g.strokeStyle='#00d0ff';g.fillStyle='rgba(0,208,255,.12)';g.setLineDash([4,3]);g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);g.restore()}
  let info='';
  if(VT.med)info=forma(VT.med,'#00d0ff');
  Object.values(VT.rem).forEach(m=>{if(Date.now()-m.ts<15000)forma(m,'#ff2bd6',m.n||'Jogador')});
@@ -214,7 +243,7 @@ function vtLigaCanvas(cv){
  cv.addEventListener('contextmenu',e=>e.preventDefault());
  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=vtPt(e),pan=()=>{VT.pan={x:e.clientX,y:e.clientY,px:VT.px,py:VT.py}};
   if(e.button==1||e.button==2||VT.espaco)return pan();
-  if(VT.fer=='mapa')return vtCamDown(p,pan);
+  if(VT.fer=='mapa')return vtCamDown(p,pan,e);
   if(VT.fer=='sel'){const ts=VT.tokens.find(x=>x.id==VT.sel);if(ts&&vtPode(ts)&&vtAlca(ts.x+ts.tam,ts.y+ts.tam,p)){VT.rsz=ts;return}const t=vtHit(p);VT.sel=t?t.id:null;vtPainel();
    if(t&&vtPode(t))VT.drag={t,o:{x:t.x,y:t.y},dx:p.x-t.x,dy:p.y-t.y};else if(!t)pan();vtDraw();return}
   const a=vtSn(p);VT.med={t:VT.fer,a,b:a};vtEnvia();vtDraw()});
@@ -222,10 +251,11 @@ function vtLigaCanvas(cv){
   if(VT.pan){VT.px=VT.pan.px+e.clientX-VT.pan.x;VT.py=VT.pan.py+e.clientY-VT.pan.y;vtDraw();return}
   const p=vtPt(e);
   if(VT.rsz){const t=VT.rsz;t.tam=Math.max(.5,Math.min(10,Math.round(Math.max(p.x-t.x,p.y-t.y)*2)/2));vtDraw();return}
-  if(VT.cdrag){const c=VT.cdrag,L=c.L,sn=v=>e.shiftKey?Math.round(v*2)/2:Math.round(v*100)/100;if(c.rs)L.w=Math.max(.5,sn(p.x-L.x));else{L.x=sn(p.x-c.dx);L.y=sn(p.y-c.dy)}vtDraw();return}
+  if(VT.claco){const k=VT.claco;k.b=p;if(Math.hypot(e.clientX-k.x,e.clientY-k.y)>=4)k.mv=true;vtDraw();return}
+  if(VT.cdrag){vtCamMove(p,e);return}
   if(VT.drag){const d=VT.drag;d.t.x=Math.round(p.x-d.dx);d.t.y=Math.round(p.y-d.dy);vtMov(d.t);vtDraw();return}
   if(VT.med&&e.buttons){VT.med.b=vtSn(p);vtEnvia();vtDraw()}});
- const fim=()=>{if(VT.rsz){const t=VT.rsz;VT.rsz=null;vtSalvaT(t,true);vtPainel(true);vtDraw()}if(VT.cdrag){VT.cdrag=null;vtSalvaC();vtPainel(true);vtDraw()}
+ const fim=e=>{const canc=e.type=='pointercancel';if(VT.claco)vtCamLacoFim(canc);if(VT.rsz){const t=VT.rsz;VT.rsz=null;vtSalvaT(t,true);vtPainel(true);vtDraw()}if(VT.cdrag)vtCamSolta(canc);
   if(VT.drag){const t=VT.drag.t,m=t.x!=VT.drag.o.x||t.y!=VT.drag.o.y;VT.drag=null;if(m){vtMov(t,true);vtSalvaT(t,true)}vtPainel();vtDraw()}
   if(VT.med){vtEnvia(false,true)}VT.pan=null};
  cv.addEventListener('pointerup',fim);cv.addEventListener('pointercancel',fim);
@@ -681,13 +711,13 @@ function vtCenasHtml(){const M=VT.mesa,cv=vtVerId(),C=VT.cena,U=VT.ui,ks=Object.
  ${VT.cid?(cv==M.ativa?'<small class="vtok">📢 Jogadores nesta cena</small>':'<button data-vtb="cn-ativa" class="pri">📢 Mostrar aos jogadores</button>'):''}<button data-vtb="cn-dup" title="Duplicar cena (regras e mapas, sem tokens)">⧉</button><button data-vtb="cn-del" title="Apagar cena e os tokens dela">🗑</button>
  <span class="grow"></span><button data-vtb="cen-min" title="${U.cenMin?'Mostrar':'Recolher'} a lista">${U.cenMin?'▾':'▴'}</button></div>
  <div class="vtbl">${l}</div>`}
-function vtCamHtml(){const M=VT.mesa,C=VT.cena,U=VT.ui,S=C.cam.find(x=>x.id==VT.selCam),dS=S&&vtCamDim(S,C),tv=S&&vtTrav(S)?' disabled':'';
- const cams=C.cam.map((L,i)=>`<span class="vtcam${L.id==VT.selCam?' on':''}"><button class="vtcamn" data-vtb="cam-sel" data-id="${L.id}" title="Selecionar (ferramenta 🧩 Mapas)">🧩 ${esc(L.nome||'Mapa')}</button><button data-vtb="cam-trav" data-id="${L.id}" title="${L.trav?'Destravar':'Travar: não move nem muda de tamanho'}">${L.trav?'🔒':'🔓'}</button><button data-vtb="cam-up" data-id="${L.id}" title="Para a frente"${i==C.cam.length-1?' disabled':''}>▲</button><button data-vtb="cam-dn" data-id="${L.id}" title="Para trás"${i?'':' disabled'}>▼</button><button data-vtb="cam-del" data-id="${L.id}" title="Tirar da cena (continua na biblioteca)">✕</button></span>`).reverse().join('');
- const ed=S?`<span class="vtcamed"><label>Larg.<input data-vl="w" type="number" step="0.5" min="0.5" value="${dS?+dS.w.toFixed(2):''}"${tv}></label><label>X<input data-vl="x" type="number" step="0.5" value="${S.x}"${tv}></label><label>Y<input data-vl="y" type="number" step="0.5" value="${S.y}"${tv}></label><button data-vtb="cam-orig" data-id="${S.id}" title="Tamanho original"${tv}>↺</button><button data-vtb="cam-fx" data-id="${S.id}" title="Espelhar"${tv}>⇋</button><button data-vtb="cam-del" data-id="${S.id}" title="Tirar da cena (continua na biblioteca) — atalho: Delete">✕ Tirar da cena</button></span>`:'';
+function vtCamHtml(){const M=VT.mesa,C=VT.cena,U=VT.ui,S=C.cam.find(x=>x.id==VT.selCam),dS=S&&vtCamDim(S,C),tv=S&&vtTrav(S)?' disabled':'',marc=vtCamSel();
+ const cams=C.cam.map((L,i)=>`<span class="vtcam${marc.includes(L)?' on':''}"><button class="vtcamn" data-vtb="cam-sel" data-id="${L.id}" title="Selecionar (ferramenta 🧩 Mapas) · Shift/Ctrl: marcar vários">🧩 ${esc(L.nome||'Mapa')}</button><button data-vtb="cam-trav" data-id="${L.id}" title="${L.trav?'Destravar':'Travar: não move nem muda de tamanho'}">${L.trav?'🔒':'🔓'}</button><button data-vtb="cam-up" data-id="${L.id}" title="Para a frente"${i==C.cam.length-1?' disabled':''}>▲</button><button data-vtb="cam-dn" data-id="${L.id}" title="Para trás"${i?'':' disabled'}>▼</button><button data-vtb="cam-del" data-id="${L.id}" title="Tirar da cena (continua na biblioteca)">✕</button></span>`).reverse().join('');
+ const ed=marc.length>1?`<span class="vtcamed"><b>${marc.length} mapas marcados</b><button data-vtb="cam-delm" data-id="${S.id}" title="Tirar os marcados da cena (continuam na biblioteca) — atalho: Delete">✕ Tirar da cena</button></span>`:S?`<span class="vtcamed"><label>Larg.<input data-vl="w" type="number" step="0.5" min="0.5" value="${dS?+dS.w.toFixed(2):''}"${tv}></label><label>X<input data-vl="x" type="number" step="0.5" value="${S.x}"${tv}></label><label>Y<input data-vl="y" type="number" step="0.5" value="${S.y}"${tv}></label><button data-vtb="cam-orig" data-id="${S.id}" title="Tamanho original"${tv}>↺</button><button data-vtb="cam-fx" data-id="${S.id}" title="Espelhar"${tv}>⇋</button><button data-vtb="cam-del" data-id="${S.id}" title="Tirar da cena (continua na biblioteca) — atalho: Delete">✕ Tirar da cena</button></span>`:'';
  const card=b=>{const u=vtSrc(b.src);return `<div class="vtmc" draggable="true" data-bib="${b.id}" title="${esc(b.nome||'')} — arraste para o mapa, para uma cena (🎬) ou para uma pasta">${u?`<img src="${esc(u)}" alt="" draggable="false">`:'<span class="vtmci">🖼️</span>'}<small>${esc(b.nome||'Mapa')}</small><span class="vtbia"><button data-vtb="bib-add" data-id="${b.id}" title="Pôr na cena aberta">＋</button><button data-vtb="bib-del" data-id="${b.id}" title="Tirar da biblioteca">✕</button></span></div>`};
  const bp=M.bpastas,lib=M.bib.length||bp.length?vtArvore('bp',bp,M.bib,b=>b.pasta,card):'<span class="mut vtbvz">Toda imagem que você enviar fica guardada aqui — arraste para o mapa ou para uma cena para mesclar.</span>';
  return `<div class="vtbh"><b>🖼️ Mapas</b><button data-vtb="arq-bg">📁 Do aparelho</button><button data-vtb="bib-link">🔗 Link</button><button data-vtb="bp-nova">＋ Pasta</button>
- <label class="chk"><input type="checkbox" data-vc="camTrav"${C.camTrav?' checked':''}> 🔒 Travar mapas da cena</label><small class="mut">Arraste para o mapa ou para uma cena (no celular: segure e arraste) · ✕ em “Nesta cena” tira o mapa da cena sem apagar · 🧩 Mapas (M) move e redimensiona</small>
+ <label class="chk"><input type="checkbox" data-vc="camTrav"${C.camTrav?' checked':''}> 🔒 Travar mapas da cena</label><small class="mut">Arraste para o mapa ou para uma cena (no celular: segure e arraste) · ✕ em “Nesta cena” tira o mapa da cena sem apagar · 🧩 Mapas (M) move e redimensiona · Shift/Ctrl + clique ou laço marca vários para arrastar juntos</small>
  <span class="grow"></span><button data-vtb="map-min" title="${U.mapMin?'Mostrar':'Recolher'} a lista">${U.mapMin?'▾':'▴'}</button></div>
  ${cams?`<div class="vtbh vtcamr"><small class="mut">Nesta cena:</small>${cams}${ed}</div>`:''}<div class="vtbl">${lib}</div>`}
 function vtCenBand(){const b=$('vtcen'),m=$('vtmapb'),gm=VT.gm||!VT.cid,U=VT.ui;if(!b||!m)return;
@@ -711,10 +741,11 @@ function vtCenaAcao(a,id){const M=VT.mesa,C=VT.cena,cv=vtVerId(),ok=()=>{vtSalva
  if(a=='pst-sub'&&P){const n=prompt('Nome da pasta dentro de “'+P.nome+'”:');if(n&&n.trim()){M.pastas.push({id:vtUid(),nome:n.trim().slice(0,40),pai:P.id});VT.ui.fc[P.id]=false;vtUiSalva();ok()}return}
  if(a=='pst-del'&&P){if(!confirm(`Apagar a pasta "${P.nome}"? As cenas e subpastas dela sobem um nível.`))return;const up=P.pai||'';M.pastas.forEach(x=>{if(x.pai==P.id)x.pai=up});M.pastas.splice(M.pastas.indexOf(P),1);Object.values(M.cenas).forEach(x=>{if(x.pasta==P.id)x.pasta=up});ok();return}
  const L=C.cam.find(x=>x.id==id),i=C.cam.indexOf(L);
- if(a=='cam-sel'){VT.selCam=id;vtFerr('mapa');vtPainel();return}
+ if(a=='cam-sel'){if(VT.cliqueMod)vtCamAlterna(id);else{VT.selCam=id;vtCamMarca([id])}vtFerr('mapa');vtPainel();return}
  if(L&&a=='cam-trav'){L.trav=!L.trav;ok();return}
  if(L&&(a=='cam-up'||a=='cam-dn')){const j=i+(a=='cam-up'?1:-1);if(j>=0&&j<C.cam.length){[C.cam[i],C.cam[j]]=[C.cam[j],C.cam[i]];ok()}return}
- if(L&&a=='cam-del'){C.cam.splice(i,1);if(VT.selCam==id)VT.selCam=null;ok();toast('🧩 '+(L.nome||'Mapa')+' tirado da cena — continua na biblioteca (arraste de volta quando quiser).');return}
+ if(a=='cam-delm'){const fora=vtCamSel();if(fora.length){C.cam=C.cam.filter(x=>!fora.includes(x));vtCamMarca([]);ok();toast('🧩 '+fora.length+' mapas tirados da cena — continuam na biblioteca (arraste de volta quando quiser).')}return}
+ if(L&&a=='cam-del'){const fora=[L];C.cam=C.cam.filter(x=>!fora.includes(x));vtCamMarca(VT.selCams.filter(x=>C.cam.some(y=>y.id==x)));ok();toast('🧩 '+(fora.length>1?fora.length+' mapas tirados da cena — continuam':(L.nome||'Mapa')+' tirado da cena — continua')+' na biblioteca (arraste de volta quando quiser).');return}
  if(L&&!vtTrav(L)&&a=='cam-orig'){L.w=0;ok();return}
  if(L&&!vtTrav(L)&&a=='cam-fx'){L.fx=!L.fx;ok();return}
  const b=M.bib.find(x=>x.id==id);
@@ -847,10 +878,10 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
   <div id="vtmf" class="vtmfjan" hidden><div id="vtmfc" class="vtmfcorpo"></div><span class="vtrsz vtrsz-se" data-vtrsz="mf" title="Clique, segure e arraste para redimensionar a mini-ficha"></span></div>
   <button id="vtpabre" data-vtb="painel" title="Abrir o painel lateral" hidden>«</button>
   <aside id="vtpan"><span class="vtrsz vtrsz-l" data-vtrsz="pan" title="Clique, segure e arraste para mudar a largura do painel"></span><div id="vtpanc"></div></aside></div>
- <div class="vtdica">Roda do mouse = zoom · arraste o fundo (ou botão do meio/direito/Espaço) = mover o mapa · duplo clique no token = mini-ficha · arraste uma ficha da bandeja para o mapa (ou clique duas vezes nela) · Ctrl+roda sobre a mini-ficha = tamanho da letra · Esc = apagar a medida · Del = remover token · F = virar token · alça amarela = tamanho · M = mover mapas</div>
+ <div class="vtdica">Roda do mouse = zoom · arraste o fundo (ou botão do meio/direito/Espaço) = mover o mapa · duplo clique no token = mini-ficha · arraste uma ficha da bandeja para o mapa (ou clique duas vezes nela) · Ctrl+roda sobre a mini-ficha = tamanho da letra · Esc = apagar a medida · Del = remover token · F = virar token · alça amarela = tamanho · M = mover mapas (Shift/Ctrl + clique ou laço = vários)</div>
  <input type="file" id="vtfile" accept="image/*" hidden>`;
  document.body.appendChild(d);vtLigaCanvas($('vtcv'));
- d.addEventListener('click',e=>{const f=e.target.closest('[data-vtf]');if(f)return vtFerr(f.dataset.vtf);const b=e.target.closest('[data-vtb]');if(!b)return;const a=b.dataset.vtb;if(VT.mf&&b.closest('#vtmf')&&!/^(mf-|band)/.test(a)&&VT.sel!=VT.mf)VT.sel=VT.mf;
+ d.addEventListener('click',e=>{VT.cliqueMod=e.shiftKey||e.ctrlKey||e.metaKey;const f=e.target.closest('[data-vtf]');if(f)return vtFerr(f.dataset.vtf);const b=e.target.closest('[data-vtb]');if(!b)return;const a=b.dataset.vtb;if(VT.mf&&b.closest('#vtmf')&&!/^(mf-|band)/.test(a)&&VT.sel!=VT.mf)VT.sel=VT.mf;
   if(a=='fechar')vtFechar();else if(a=='novo')vtNovo();else if(a=='alc'){VT.alc=!VT.alc;b.setAttribute('aria-pressed',VT.alc);vtDraw()}
   else if(a=='zmais'||a=='zmenos'){VT.zoom=Math.min(4,Math.max(.2,VT.zoom*(a=='zmais'?1.25:.8)));vtDraw()}
   else if(a=='zcentro'){VT.zoom=1;VT.px=40;VT.py=20;vtDraw()}
@@ -920,12 +951,12 @@ function vtFechar(){VT.open=false;delete document.documentElement.dataset.vtt;vt
  if(VT.alvo!==undefined){VT.alvo=undefined;if(typeof chSync=='function')try{chSync()}catch(e){}}}   /* o chat volta a seguir a ficha/aba aberta */
 document.addEventListener('keydown',e=>{if(!VT.open||e.target.matches('input,select,textarea')||e.target.closest?.('#vtfw'))return;const k=e.key.toLowerCase();
  if(e.code=='Space'){VT.espaco=true;e.preventDefault();return}
- if(k=='escape'){vtLimpaMed();return}
+ if(k=='escape'){vtLimpaMed();if(VT.fer=='mapa'&&VT.selCam){vtCamMarca([]);vtPainel();vtDraw()}return}
  if((e.ctrlKey||e.metaKey)&&k=='d'){e.preventDefault();const o=VT.tokens.find(x=>x.id==VT.sel);if(o)vtDup(o);return}
  if(k=='f'){const t=VT.tokens.find(x=>x.id==VT.sel);if(t)vtAcao('flip');return}
  if(k=='h'&&!e.ctrlKey&&!e.metaKey){const t=VT.tokens.find(x=>x.id==VT.sel);if(t&&(VT.gm||!VT.cid)){vtAplica('oculto',!t.oculto,t.id);toast(t.oculto?'🙈 Token oculto dos jogadores':'👁 Token visível para todos')}return}
  const m={v:'sel',r:'regua',c:'circ',k:'cone',l:'linha',q:'quad',m:'mapa'}[k];if(m){vtFerr(m);return}
- if((k=='delete'||k=='backspace')&&VT.fer=='mapa'&&VT.selCam&&vtGmI()&&VT.cena.cam.some(x=>x.id==VT.selCam)){e.preventDefault();vtCenaAcao('cam-del',VT.selCam);return}
+ if((k=='delete'||k=='backspace')&&VT.fer=='mapa'&&VT.selCam&&vtGmI()&&VT.cena.cam.some(x=>x.id==VT.selCam)){e.preventDefault();vtCenaAcao(vtCamSel().length>1?'cam-delm':'cam-del',VT.selCam);return}
  if(k=='delete'||k=='backspace'){const t=VT.tokens.find(x=>x.id==VT.sel);if(t&&vtPode(t))vtAcao('apagar')}});
 document.addEventListener('keyup',e=>{if(e.code=='Space')VT.espaco=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=$('vttb');if(b)b.addEventListener('click',vtAbrir)});
