@@ -61,3 +61,22 @@ html[data-vtfd] #vtt #vtband .vtbc .vtbn{flex:1;min-width:0;max-width:none;text-
 #vtfd-hot .hbp b{font:700 11px/1 var(--fm)}
 :is(#vtmf,.vtmfjan) details.vtit[data-vtk^="mac:"]>summary,:is(#vtmf,.vtmfjan) details.vtit[data-vtk^="mag:"]>summary{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .hbghost{position:fixed;z-index:9600;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--ac);font-size:12px}
+/* aba Mapas na lateral: miniaturas em grade, nome em até duas linhas e cabeçalho enxuto */
+@media(min-width:761px){
+html[data-vtfd] #vtt #vtmapb{gap:8px;padding:10px}
+html[data-vtfd] #vtt #vtmapb>*{flex:none}
+html[data-vtfd] #vtt #vtmapb>.vtbh{gap:6px}
+html[data-vtfd] #vtt #vtmapb>.vtbh:not(.vtcamr)>b{width:100%;font-size:14px}
+html[data-vtfd] #vtt #vtmapb>.vtbh:not(.vtcamr)>button{flex:1 0 auto;min-width:0;padding:5px 8px;white-space:nowrap}
+html[data-vtfd] #vtt #vtmapb>.vtbh>.chk{width:100%}
+html[data-vtfd] #vtt #vtmapb>.vtbh>:is(small.mut,.grow,[data-vtb="map-min"]){display:none}
+html[data-vtfd] #vtt #vtmapb>.vtcamr>small.mut{display:block;width:100%}
+html[data-vtfd] #vtt #vtmapb .vtbl{gap:8px;padding:0}
+html[data-vtfd] #vtt #vtmapb .vtbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));align-items:start;align-content:start;gap:8px;width:100%;min-width:0;padding:0;border:0}
+html[data-vtfd] #vtt #vtmapb .vtbg>:is(.vtbgn,.vtsolte,.vtbg){grid-column:1/-1}
+html[data-vtfd] #vtt #vtmapb .vtpf .vtpf{padding-left:8px;border-left:2px solid var(--line)}
+html[data-vtfd] #vtt #vtmapb .vtpf.fech>:not(.vtbgn){display:none}
+html[data-vtfd] #vtt #vtmapb .vtmc{width:auto;min-width:0}
+html[data-vtfd] #vtt #vtmapb .vtmc img,html[data-vtfd] #vtt #vtmapb .vtmci{height:auto;aspect-ratio:4/3}
+html[data-vtfd] #vtt #vtmapb .vtmc small{font-size:11px;line-height:1.25;height:2.5em;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
