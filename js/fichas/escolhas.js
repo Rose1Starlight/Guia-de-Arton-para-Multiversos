@@ -82,7 +82,7 @@ function chAviso(f){
  try{
   const P=chInfo(f),pre=f.id+'|',ok=new Set(P.map(x=>pre+x.g.g)),novas=[];
   Object.keys(CHVISTO).forEach(k=>{if(k.startsWith(pre)&&!ok.has(k))delete CHVISTO[k]});
-  P.forEach(x=>{const k=pre+x.g.g,v=CHVISTO[k]||0;if(x.perm>v&&x.falta>0)novas.push(x.g.n);CHVISTO[k]=x.perm});
+  P.forEach(x=>{const k=pre+x.g.g,v=CHVISTO[k]||0,obrig=x.g.obr==null||x.tem.length<x.g.obr;if(x.perm>v&&x.falta>0&&obrig)novas.push(x.g.n);CHVISTO[k]=x.perm});
   if(novas.length)setTimeout(()=>toast('✨ Nova escolha disponível: '+novas.join(', ')),700)}catch(e){}}
 /* aviso fixo (acima do conteúdo, em qualquer aba) */
 function chBanner(f){
