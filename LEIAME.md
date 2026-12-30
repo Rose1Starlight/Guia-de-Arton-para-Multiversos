@@ -2,6 +2,19 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v102 — Visual novo dos escudos de Valkaria, Guerra Artoniana, Vectora e do Escudo do Mestre
+
+- Mesmo padrão do Coração de Rubi: grupos coloridos, aventuras e desafios numerados, índice em cada trecho, CDs realçadas e fichas em cartão com copiar (`js/escudo-visual.js`, `css/escudo-visual.css`).
+- Vectora: grupos coloridos e setores numerados. Escudo do Mestre geral (VTT e aba Regras): referência rápida e cada ferramenta em grupos que abrem e fecham.
+
+## v100 — Visual novo do Coração de Rubi
+
+- CdR com grupos coloridos, aventuras numeradas, índice em cada trecho, missões do mural em cartões, fichas formatadas com copiar; tabelas não cortam mais o texto.
+
+## v99 — Visual novo do O Segredo de Ranthur
+
+- SdR organizado em grupos com ícone e cor (Campanha, três arcos, Missões secundárias, NPCs), índice de locais em cada trecho, fichas formatadas com botão de copiar e busca em cartões.
+
 ## v98 — Bênçãos Vampíricas do Dampíro
 
 - Com o Mitos ligado, o Dampíro ganha o botão "Escolher Bênção Vampírica" (todas menos Drenar Sangue). As extras por patamar são opcionais, no lugar de um poder de classe.

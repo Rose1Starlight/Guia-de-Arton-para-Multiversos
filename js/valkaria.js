@@ -36,24 +36,9 @@ function ldTxtPede(){
 const ldTxtMsg=()=>LD.txtErr?'<p class="mut">Não consegui carregar o texto do livro. Verifique a conexão e abra o grupo de novo.</p>':'<p class="mut">⏳ Carregando o texto do livro…</p>';
 
 /* ---- blocos de texto ---- */
-const ldTxtLb=/^(Criaturas?|Derrota|Vitória|Recompensas?|Tesouro|Imortalidade|Favor|Informação|Honraria)\./;
-function ldTxtP(t){const m=ldTxtLb.exec(t);return `<p>${m?`<b>${m[1]}.</b>`+esc(t.slice(m[0].length)):esc(t)}</p>`}
-function ldTxtSb(b,id){
- const nome=b[1],a=nome&&typeof AMF!='undefined'?ldAmf(nome):null;
- return ldBloco('sb:'+id,`📊 <b>${esc(nome||'Ficha (trechos soltos)')}</b>${a?` <span class="vxnd">ND ${esc(a.nd)}</span>`:''}`,
-  b[2].map(rbSbL).join('')+(a?ldNpc(nome):''),'rbsb')}
-function ldTxtCorpo(S){
- let o='',ul=false;const fe=()=>{if(ul){o+='</ul>';ul=false}};
- S.b.forEach((b,i)=>{const t=b[0];
-  if(t=='li'){if(!ul){o+='<ul class="rbm">';ul=true}o+=`<li>${esc(b[1])}</li>`;return}
-  fe();
-  if(t=='p')o+=ldTxtP(b[1]);
-  else if(t=='h3')o+=`<h4 class="rbh3">${esc(b[1])}</h4>`;
-  else if(t=='h4')o+=`<h5 class="rbh4">${esc(b[1])}</h5>`;
-  else if(t=='pg')o+=`<div class="rbpg">p. ${b[1]}</div>`;
-  else if(t=='nd')o+=`<span class="vxnd rbndl">${esc(b[1])}</span>`;
-  else if(t=='sb')o+=ldTxtSb(b,S.id+'.'+i)});
- fe();return o}
+const ldVis={p:'ld',amf:ldAmf,aberto:LD.aberto};
+const ldTxtSb=(b,id)=>escSb(b,id,ldVis);
+const ldTxtCorpo=S=>escCorpo(S,ldVis);
 function ldTxtAcha(id){if(typeof LDVTXT=='undefined')return null;for(const T of LDVTXT){const S=T.s.find(x=>x.id==id);if(S)return S}return null}
 function ldTxtSec(S,titulo){
  const k='tx:'+S.id,ab=!!LD.aberto[k];
@@ -63,7 +48,8 @@ const ldTopo=id=>typeof LDVTXT=='undefined'?null:LDVTXT.find(T=>T.id==id);
 function ldTxtTopo(T){
  if(!T)return '';
  const ss=T.s.map(S=>ldTxtSec(S)).join('');
- return ldBloco('txt:'+T.id,`<b>${esc(T.n)}</b>${ldPg(T.pg)}`,ss)}
+ const v=escTopo(T);
+ return ldBloco('txt:'+T.id,`${v.titulo}${ldPg(T.pg)}`,ss,v.cls)}
 const LD_AVISO='<p class="mut">Texto original do livro, na ordem impressa, com a página de cada trecho. Vem da extração automática do PDF: em páginas de duas colunas alguns trechos (e as fichas de criatura) podem sair fora de ordem ou picotados. Na dúvida, confira no livro; as fichas prontas estão na aba 🐉 Ameaças e no botão 📖 de cada ficha.</p>';
 function ldComTexto(k,fn){
  if(typeof LDVTXT=='undefined'){
@@ -112,6 +98,8 @@ function ldBusca(){
   +(hit.length?`<h3 class="vxtit">No texto do livro (${hit.length})</h3>${hit.length>mostra.length?`<p class="mut">Mostrando os ${mostra.length} primeiros: refine a busca.</p>`:''}`
   +mostra.map(x=>`<div class="vxd rbhit"><div class="rbc">${esc(x.T.n)}${x.T.s.length>1?' › '+esc(x.S.n):''} ${ldPg(x.pg)} <button type="button" data-ld="txt-ir" data-v="${x.S.id}">📜 Abrir a seção</button></div><p>${x.b0=='sb'?'📊 ':/^h/.test(x.b0)?'<b>Título:</b> ':''}${ldSnip(x.t,qn)}</p></div>`).join(''):'')}
 
+const LDSUB={camp:'Prefácios e introdução',cand:'Clima, população e estabelecimentos',des1:'1º ao 5º nível',des2:'6º ao 10º nível',des3:'11º ao 15º nível',des4:'16º ao 20º nível',fich:'Separadas por parte do livro'};
+
 /* ---- janela no VTT ---- */
 (function(){
  if(typeof VT=='undefined'||typeof rbSbL!='function')return;
@@ -121,7 +109,7 @@ function ldBusca(){
  const gm=()=>typeof vtGmI=='function'?vtGmI():true;
 
  function render(){const c=$('vtldvc');if(!c)return;const y=c.scrollTop;
-  c.innerHTML=LD.q.trim()?ldBusca():LDGRUPOS_ALL.map(([k,e,n,f])=>ldBloco(k,`${e} <b>${n}</b>`,f(),'vxg')).join('');
+  c.innerHTML=LD.q.trim()?ldBusca():LDGRUPOS_ALL.map(([k,e,n,f])=>ldBloco(k,escGrupo(e,n,LDSUB[k]),f(),'vxg rbg-'+k)).join('');
   c.scrollTop=y}
 
  function aplica(){const w=win();if(!w)return;const pr=w.parentElement.getBoundingClientRect();
@@ -186,6 +174,7 @@ function ldBusca(){
    render();return}
   if(a=='copiar'){const x=ldAmf(v);if(!x||typeof amxTexto!='function')return;const t=amxTexto(x);
    navigator.clipboard.writeText(t).then(()=>toast(x.n+' copiado'),()=>prompt('Copie:',t));return}
+  if(a=='h'){escIrTitulo(el,v);return}
   if(a=='txt-ir'){ /* abre a seção onde a busca achou o trecho */
    const S2=ldTxtAcha(v);if(!S2)return;
    const tp=v.replace(/-\d+$/,'');LD.aberto[ldGrupoDe(tp)]=true;LD.aberto['txt:'+tp]=true;LD.aberto['tx:'+v]=true;LD.q='';const qi=$('ld-q');if(qi)qi.value='';

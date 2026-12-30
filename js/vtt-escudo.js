@@ -56,10 +56,10 @@
 
  function abre(){if(typeof vtGmI=='function'&&!vtGmI())return typeof toast=='function'&&toast('Só o mestre abre o Escudo do Mestre.');
   monta();const w=win();if(!w)return;
-  dup(true);$('vtescc').innerHTML=msHTML();w.hidden=false;S.min=false;if(!S.mv&&typeof vtSafe=='function'){const z=vtSafe();S.x=z.x;S.y=z.y}aplica();marca(true)}
+  dup(true);$('vtescc').innerHTML=msHTML();escGeral($('vtescc').firstElementChild);w.hidden=false;S.min=false;if(!S.mv&&typeof vtSafe=='function'){const z=vtSafe();S.x=z.x;S.y=z.y}aplica();marca(true)}
  function fecha(){const w=win();if(w){w.hidden=true;const c=$('vtescc');if(c)c.innerHTML=''}dup(false);marca(false)}
  function marca(on){const b=$('vtescb');if(b)b.setAttribute('aria-pressed',!!on)}
- function recarrega(){if(!aberta())return;const c=$('vtescc'),y=c?c.scrollTop:0;dup(true);c.innerHTML=msHTML();c.scrollTop=y}
+ function recarrega(){if(!aberta())return;const c=$('vtescc'),y=c?c.scrollTop:0;dup(true);c.innerHTML=msHTML();escGeral(c.firstElementChild);c.scrollTop=y}
 
  /* botão 🛡️ na barra flutuante da esquerda (criada por vtLayout), antes do ☰ Painel */
  const _lay=vtLayout;

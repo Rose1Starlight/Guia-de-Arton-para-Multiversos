@@ -35,24 +35,9 @@ function guTxtPede(){
 const guTxtMsg=()=>GU.txtErr?'<p class="mut">Não consegui carregar o texto do livro. Verifique a conexão e abra o grupo de novo.</p>':'<p class="mut">⏳ Carregando o texto do livro…</p>';
 
 /* ---- blocos de texto ---- */
-const guTxtLb=/^(Criaturas?|Derrota|Vitória|Recompensa|Tesouro)\./;
-function guTxtP(t){const m=guTxtLb.exec(t);return `<p>${m?`<b>${m[1]}.</b>`+esc(t.slice(m[0].length)):esc(t)}</p>`}
-function guTxtSb(b,id){
- const nome=b[1],a=nome&&typeof AMF!='undefined'?guAmf(nome):null;
- return guBloco('sb:'+id,`📊 <b>${esc(nome||'Ficha (trechos soltos)')}</b>${a?` <span class="vxnd">ND ${esc(a.nd)}</span>`:''}`,
-  b[2].map(rbSbL).join('')+(a?guNpc(nome):''),'rbsb')}
-function guTxtCorpo(S){
- let o='',ul=false;const fe=()=>{if(ul){o+='</ul>';ul=false}};
- S.b.forEach((b,i)=>{const t=b[0];
-  if(t=='li'){if(!ul){o+='<ul class="rbm">';ul=true}o+=`<li>${esc(b[1])}</li>`;return}
-  fe();
-  if(t=='p')o+=guTxtP(b[1]);
-  else if(t=='h3')o+=`<h4 class="rbh3">${esc(b[1])}</h4>`;
-  else if(t=='h4')o+=`<h5 class="rbh4">${esc(b[1])}</h5>`;
-  else if(t=='pg')o+=`<div class="rbpg">p. ${b[1]}</div>`;
-  else if(t=='nd')o+=`<span class="vxnd rbndl">${esc(b[1])}</span>`;
-  else if(t=='sb')o+=guTxtSb(b,S.id+'.'+i)});
- fe();return o}
+const guVis={p:'gu',amf:guAmf,aberto:GU.aberto};
+const guTxtSb=(b,id)=>escSb(b,id,guVis);
+const guTxtCorpo=S=>escCorpo(S,guVis);
 function guTxtAcha(id){if(typeof GUETXT=='undefined')return null;for(const T of GUETXT){const S=T.s.find(x=>x.id==id);if(S)return S}return null}
 function guTxtSec(S,titulo){
  const k='tx:'+S.id,ab=!!GU.aberto[k];
@@ -62,7 +47,8 @@ const guTopo=id=>typeof GUETXT=='undefined'?null:GUETXT.find(T=>T.id==id);
 function guTxtTopo(T){
  if(!T)return '';
  const ss=T.s.map(S=>guTxtSec(S)).join('');
- return guBloco('txt:'+T.id,`<b>${esc(T.n)}</b>${guPg(T.pg)}`,ss)}
+ const v=escTopo(T);
+ return guBloco('txt:'+T.id,`${v.titulo}${guPg(T.pg)}`,ss,v.cls)}
 const GU_AVISO='<p class="mut">Texto original do livro, na ordem impressa, com a página de cada trecho. Vem da extração automática do PDF: em páginas de duas colunas alguns trechos (e as fichas de criatura) podem sair fora de ordem ou picotados. Na dúvida, confira no livro; as fichas prontas estão na aba 🐉 Ameaças e no botão 📖 de cada ficha.</p>';
 function guComTexto(k,fn){
  if(typeof GUETXT=='undefined'){
@@ -108,6 +94,8 @@ function guBusca(){
   +(hit.length?`<h3 class="vxtit">No texto do livro (${hit.length})</h3>${hit.length>mostra.length?`<p class="mut">Mostrando os ${mostra.length} primeiros: refine a busca.</p>`:''}`
   +mostra.map(x=>`<div class="vxd rbhit"><div class="rbc">${esc(x.T.n)}${x.T.s.length>1?' › '+esc(x.S.n):''} ${guPg(x.pg)} <button type="button" data-gu="txt-ir" data-v="${x.S.id}">📜 Abrir a seção</button></div><p>${x.b0=='sb'?'📊 ':/^h/.test(x.b0)?'<b>Título:</b> ':''}${guSnip(x.t,qn)}</p></div>`).join(''):'')}
 
+const GUSUB={camp:'Introdução e guia da campanha',arco1:'Aventuras 1 a 7',inter:'Entre o primeiro e o segundo arco',arco2:'Aventuras 11 a 16',arco3:'Aventuras 17 a 20',fich:'Separadas por parte do livro'};
+
 /* ---- janela no VTT ---- */
 (function(){
  if(typeof VT=='undefined'||typeof rbSbL!='function')return;
@@ -117,7 +105,7 @@ function guBusca(){
  const gm=()=>typeof vtGmI=='function'?vtGmI():true;
 
  function render(){const c=$('vtguec');if(!c)return;const y=c.scrollTop;
-  c.innerHTML=GU.q.trim()?guBusca():GUGRUPOS_ALL.map(([k,e,n,f])=>guBloco(k,`${e} <b>${n}</b>`,f(),'vxg')).join('');
+  c.innerHTML=GU.q.trim()?guBusca():GUGRUPOS_ALL.map(([k,e,n,f])=>guBloco(k,escGrupo(e,n,GUSUB[k]),f(),'vxg rbg-'+k)).join('');
   c.scrollTop=y}
 
  function aplica(){const w=win();if(!w)return;const pr=w.parentElement.getBoundingClientRect();
@@ -182,6 +170,7 @@ function guBusca(){
    render();return}
   if(a=='copiar'){const x=guAmf(v);if(!x||typeof amxTexto!='function')return;const t=amxTexto(x);
    navigator.clipboard.writeText(t).then(()=>toast(x.n+' copiado'),()=>prompt('Copie:',t));return}
+  if(a=='h'){escIrTitulo(el,v);return}
   if(a=='txt-ir'){ /* abre a seção onde a busca achou o trecho */
    const S2=guTxtAcha(v);if(!S2)return;
    const tp=v.replace(/-\d+$/,'');GU.aberto[guGrupoDe(tp)]=true;GU.aberto['txt:'+tp]=true;GU.aberto['tx:'+v]=true;GU.q='';const qi=$('gu-q');if(qi)qi.value='';

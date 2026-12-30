@@ -88,7 +88,18 @@ function rbTxtPede(){ /* baixa o texto uma vez e manda a janela se redesenhar */
  rbCarregaTexto().then(()=>{RB.txtPedido=0;document.dispatchEvent(new Event('rb-txt-pronto'))}).catch(()=>{RB.txtPedido=0;document.dispatchEvent(new Event('rb-txt-pronto'))})}
 const rbTxtMsg=()=>RB.txtErr?'<p class="mut">Não consegui carregar o texto completo. Verifique a conexão e abra o grupo de novo.</p>':'<p class="mut">⏳ Carregando o texto completo do livro…</p>';
 const rbTxtLb=/^(Criaturas?|Derrota|Vitória)\./;
-function rbTxtP(t){const m=rbTxtLb.exec(t);return `<p>${m?`<b>${m[1]}.</b>`+esc(t.slice(m[0].length)):esc(t)}</p>`}
+/* realça as CDs no meio do texto */
+const rbCd=h=>h.replace(/\bCD \d+\b/g,'<b class="rbcd">$&</b>');
+function rbTxtP(t){
+ const m=rbTxtLb.exec(t);
+ if(m)return `<p class="rbcria rbc-${m[1][0]}"><b>${m[1]}</b>${rbCd(esc(t.slice(m[0].length)))}</p>`;
+ const cls=/^[“"]/.test(t)?' class="rbfala"':/^Área \d+|^[^.:]{2,28}:$/.test(t)?' class="rblb"':'';
+ return `<p${cls}>${rbCd(esc(t))}</p>`}
+/* linhas do mural de missões (Solicitante, Local, Descrição, Nível de Perigo, Recompensa) viram um cartão */
+const RB_MIS=/^(Solicitante|Local|Descrição|Nível de Perigo): /;
+function rbMissao(l){
+ const c=l.flatMap(t=>t.split(/\s+(?=(?:Local|Recompensa): )/)).map(t=>/^([^:]{3,16}): (.*)$/.exec(t)||[t,'',t]);
+ return `<dl class="rbmis">${c.map(([,k,v])=>`<div class="${k=='Descrição'?'full':''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`}
 const rbSbK=/^(Iniciativa|Defesa|Pontos de Vida|Pontos de Mana|Deslocamento|Corpo a Corpo|À Distância|Perícias|Equipamento|Tesouro|Parceiro)(?=\s)/;
 function rbSbL(l){
  const k=rbSbK.exec(l);if(k)return `<div class="rbsl"><b>${k[1]}</b>${esc(l.slice(k[1].length))}</div>`;
@@ -97,21 +108,27 @@ function rbSbL(l){
  if(a)return `<div class="rbsl"><b>${esc(a[1])}</b> ${esc(l.slice(a[0].length))}</div>`;
  return `<div class="rbsl">${esc(l)}</div>`}
 function rbTxtSb(b,id){
- const nome=b[1],a=nome&&typeof AMF!='undefined'?rbAmf(nome):null;
- return rbBloco('sb:'+id,`📊 <b>${esc(nome||'Ficha (trechos soltos)')}</b>${a?` <span class="vxnd">ND ${esc(a.nd)}</span>`:''}`,
-  b[2].map(rbSbL).join('')+(a?rbNpc(nome):''),'rbsb')}
+ const nome=b[1],a=nome&&typeof AMF!='undefined'?rbAmf(nome):null,k='sb:'+id,ab=!!RB.aberto[k];
+ const txt=b[2].map(rbSbL).join('');
+ return `<details class="rbfch" data-vk="rb:${esc(k)}"${ab?' open':''}><summary><span class="rbfn">📊 ${esc(nome||'Ficha (trechos soltos)')}</span>${a?`<span class="vxnd">ND ${esc(a.nd)}</span><small>${esc(a.t)}</small>`:''}</summary><div class="rbfb">${
+  a&&typeof amxFicha=='function'?`${amxFicha(a)}<div class="vxbt"><button type="button" data-rb="copiar" data-v="${esc(nome)}">📋 Copiar</button></div><details class="rborig"><summary>Texto como está no livro</summary>${txt}</details>`:txt}</div></details>`}
 function rbTxtCorpo(S){
- let o='',ul=false;const fe=()=>{if(ul){o+='</ul>';ul=false}};
+ let o='',ul=false,h=0,mis=[];const tit=[];
+ const fe=()=>{if(ul){o+='</ul>';ul=false}},fm=()=>{if(mis.length){o+=rbMissao(mis);mis=[]}};
  S.b.forEach((b,i)=>{const t=b[0];
-  if(t=='li'){if(!ul){o+='<ul class="rbm">';ul=true}o+=`<li>${esc(b[1])}</li>`;return}
+  if(t=='p'&&RB_MIS.test(b[1])){fe();mis.push(b[1]);return}
+  fm();
+  if(t=='li'){if(!ul){o+='<ul class="rbm">';ul=true}o+=`<li>${rbCd(esc(b[1]))}</li>`;return}
   fe();
   if(t=='p')o+=rbTxtP(b[1]);
-  else if(t=='h3')o+=`<h4 class="rbh3">${esc(b[1])}</h4>`;
-  else if(t=='h4')o+=`<h5 class="rbh4">${esc(b[1])}</h5>`;
-  else if(t=='pg')o+=`<div class="rbpg">p. ${b[1]}</div>`;
+  else if(t=='h3'||t=='h4'){tit.push(b[1]);o+=`<h${t=='h3'?4:5} class="rbh${t[1]}" data-h="${h++}">${esc(b[1])}</h${t=='h3'?4:5}>`}
+  else if(t=='pg')o+=`<div class="rbpg"><span>p. ${b[1]}</span></div>`;
   else if(t=='nd')o+=`<span class="vxnd rbndl">${esc(b[1])}</span>`;
   else if(t=='sb')o+=rbTxtSb(b,S.id+'.'+i)});
- fe();return o}
+ fm();fe();
+ /* índice do trecho (não no índice alfabético do apêndice) */
+ const idx=tit.length>2&&!/^apend|^pg/.test(S.id)?`<nav class="rbidx" aria-label="Neste trecho">${tit.map((n,i)=>`<button type="button" data-rb="h" data-v="${i}">${esc(n)}</button>`).join('')}</nav>`:'';
+ return idx+o}
 function rbTxtAcha(id){if(typeof RUBITXT=='undefined')return null;for(const T of RUBITXT){const S=T.s.find(x=>x.id==id);if(S)return S}return null}
 /* seção que só desenha o corpo quando está aberta (o toggle preenche: ver o listener no fim) */
 function rbTxtSec(S,titulo){
@@ -130,7 +147,8 @@ const rbEhNpc=S=>/^NPCs/.test(S.n);
 const rbTxtDireto=T=>T?T.s.map(S=>rbTxtCorpo(S)).join(''):'';
 function rbTxtAvent(T,npc){
  const ss=T.s.filter(S=>npc?rbEhNpc(S):!rbEhNpc(S));if(!ss.length)return '';
- return rbBloco('txt:'+T.id+(npc?'n':''),`<b>${esc(T.n)}</b>${rbPg(T.pg)}`,ss.map(S=>rbTxtSec(S)).join(''))}
+ const m=/^Aventura (\d): (.*)$/.exec(T.n);
+ return rbBloco('txt:'+T.id+(npc?'n':''),`${m?`<span class="rbnum">${m[1]}</span>`:''}<b class="rbav">${esc(m?m[2]:T.n)}</b>${rbPg(T.pg)}`,ss.map(S=>rbTxtSec(S)).join(''),m?'rbadv rbadv'+m[1]:'')}
 const rbGeral=()=>rbComTexto('geral',()=>RB_AVISO+rbTxtDireto(rbTxtTopo('intro')));
 const rbYuvalin=()=>rbComTexto('yuvalin',()=>rbTxtDireto(rbTxtTopo('yuvalin')));
 const rbAvs=()=>rbComTexto('avs',()=>RB_AVISO+RB_AVID.map(id=>rbTxtAvent(rbTxtTopo(id))).join(''));
@@ -164,7 +182,7 @@ function rbTxtBusca(q){
  const mostra=hit.slice(0,60);
  return {n:hit.length,html:hit.length?`<h3 class="vxtit">No texto do livro (${hit.length})</h3>${hit.length>mostra.length?`<p class="mut">Mostrando os ${mostra.length} primeiros: refine a busca.</p>`:''}`
   +mostra.map(x=>`<div class="vxd rbhit"><div class="rbc">${esc(x.T.n)}${x.T.s.length>1?' › '+esc(x.S.n):''} ${rbPg(x.pg)} <button type="button" data-rb="txt-ir" data-v="${x.S.id}">📜 Abrir a seção</button></div><p>${x.b0=='sb'?'📊 ':/^h/.test(x.b0)?'<b>Título:</b> ':''}${rbSnip(x.t,qn)}</p></div>`).join(''):''}}
-const RBGRUPOS=[['geral','📖','Campanha e como conduzir',rbGeral],['yuvalin','🏭','Yuvalin',rbYuvalin],['avs','🗺️','Aventuras',rbAvs],['des','⏱️','Desafios',rbDesafios],['tab','🎲','Tabelas e rolagens',rbTabelas],['itens','🎁','Itens e tesouros',rbItens],['elenco','🧑‍🤝‍🧑','Elenco de NPCs',rbElenco],['parc','🤝','Parceiros',rbParc]];
+const RBGRUPOS=[['geral','📖','Campanha e como conduzir',rbGeral],['yuvalin','🏭','Yuvalin',rbYuvalin],['avs','🗺️','Aventuras',rbAvs,'6 aventuras, do 1º nível ao fim da campanha'],['des','⏱️','Desafios',rbDesafios],['tab','🎲','Tabelas e rolagens',rbTabelas],['itens','🎁','Itens e tesouros',rbItens],['elenco','🧑‍🤝‍🧑','Elenco de NPCs',rbElenco],['parc','🤝','Parceiros',rbParc]];
 
 /* ---- busca ---- */
 function rbBusca(){
@@ -209,7 +227,7 @@ function rbSaltoCalc(v){
  const gm=()=>typeof vtGmI=='function'?vtGmI():true;
 
  function render(){const c=$('vtrubc');if(!c)return;const y=c.scrollTop;
-  c.innerHTML=RB.q.trim()?rbBusca():RBGRUPOS.map(([k,e,n,f])=>rbBloco(k,`${e} <b>${n}</b>`,f(),'vxg')).join('');
+  c.innerHTML=RB.q.trim()?rbBusca():RBGRUPOS.map(([k,e,n,f,sub])=>rbBloco(k,`<span class="rbic">${e}</span><span class="rbgn"><b>${n}</b>${sub?`<small>${sub}</small>`:''}</span>`,f(),'vxg rbg-'+k)).join('');
   c.scrollTop=y}
 
  function aplica(){const w=win();if(!w)return;const pr=w.parentElement.getBoundingClientRect();
@@ -273,6 +291,7 @@ function rbSaltoCalc(v){
   if(a=='ficha'){const k='f:'+v;RB.fch[k]=!RB.fch[k];
    if(!rbAmf(v)&&typeof carregaAmeacas=='function'){carregaAmeacas().then(()=>{if(!rbAmf(v)&&typeof toast=='function')toast('Ficha não encontrada: '+v);render()});return}
    render();return}
+  if(a=='h'){const t=el.closest('.vxcorpo').querySelector(`[data-h="${v}"]`);if(t)t.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(a=='copiar'){const x=rbAmf(v);if(!x||typeof amxTexto!='function')return;const t=amxTexto(x);
    navigator.clipboard.writeText(t).then(()=>toast(x.n+' copiado'),()=>prompt('Copie:',t));return}
   if(a=='rola'){rbRolaTabela(v);render();return}

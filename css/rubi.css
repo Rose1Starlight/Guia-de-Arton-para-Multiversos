@@ -83,3 +83,56 @@
 #vtrub .rbhit p{margin:4px 0 0;font-size:13.5px;line-height:1.55}
 #vtrub .rbhit .rbc button{margin-left:6px;padding:2px 8px;border-radius:8px}
 #vtrub mark{background:color-mix(in srgb,var(--ac) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+
+/* ---- visual novo do CdR ---- */
+#vtrub .vxg{--gc:var(--ac);border-left:4px solid var(--gc)}
+#vtrub .rbg-yuvalin{--gc:#e09a45}#vtrub .rbg-avs{--gc:#d9536a}#vtrub .rbg-des{--gc:#6fb7e0}#vtrub .rbg-tab{--gc:#4caf6d}#vtrub .rbg-itens{--gc:#c9b458}#vtrub .rbg-elenco{--gc:#c77ddb}#vtrub .rbg-parc{--gc:#4fc3b4}
+#vtrub .vxg>summary{flex-wrap:nowrap;gap:10px;padding:11px 10px;background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 18%,transparent),transparent)}
+#vtrub .vxg>summary::before{color:var(--gc)}
+#vtrub .rbic{font-size:19px;line-height:1}
+#vtrub .rbgn{display:flex;flex-direction:column;font-size:15px;line-height:1.3}
+#vtrub .rbgn small{font-size:11.5px;color:var(--mut)}
+#vtrub .rbadv{--gc:#d9536a;border-left:3px solid var(--gc)}
+#vtrub .rbadv2{--gc:#e07a45}#vtrub .rbadv3{--gc:#c9b458}#vtrub .rbadv4{--gc:#4caf6d}#vtrub .rbadv5{--gc:#6fb7e0}#vtrub .rbadv6{--gc:#c77ddb}
+#vtrub .rbadv>summary{flex-wrap:nowrap;gap:9px;font-size:14px}
+#vtrub .rbav{flex:1}
+#vtrub .rbnum{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;font:700 12px var(--fm);color:var(--gc);border:2px solid var(--gc)}
+#vtrub .vxg .vxd[open]{border-color:color-mix(in srgb,var(--gc) 55%,var(--line))}
+#vtrub .vxd[data-tx][open]>summary{position:sticky;top:0;z-index:2;border-radius:10px 10px 0 0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--gc,var(--ac)) 16%,var(--bg2))}
+#vtrub .vxcorpo h4.rbh3{display:block;margin:18px 0 8px;padding:6px 10px;font-size:15px;color:var(--ink);border-left:3px solid var(--gc,var(--ac));border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--gc,var(--ac)) 14%,transparent);scroll-margin-top:44px}
+#vtrub h5.rbh4{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:14px;color:var(--gc,var(--ac));scroll-margin-top:44px}
+#vtrub h5.rbh4::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--gc,var(--ac)) 45%,transparent)}
+#vtrub .rbidx{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 4px}
+#vtrub .rbidx button{padding:3px 9px;font-size:12px;border-radius:99px;min-height:0}
+#vtrub .rbpg{display:flex;align-items:center;gap:6px;margin:12px 0 4px;padding:0;border:0;font-size:10.5px}
+#vtrub .rbpg::before{content:"";flex:1;border-top:1px dashed var(--line)}
+#vtrub .vxcorpo p.rbfala{padding:6px 12px;font-style:italic;border-left:3px solid var(--ac2);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--ac2) 8%,transparent)}
+#vtrub .vxcorpo p.rblb{margin:12px 0 2px;font-weight:700;color:var(--gc,var(--ac))}
+#vtrub .vxcorpo p.rbcria{padding:7px 10px;border:1px solid color-mix(in srgb,#c0475a 55%,var(--line));border-radius:8px;background:color-mix(in srgb,#c0475a 10%,transparent)}
+#vtrub .rbcria b:first-child{display:block;font:700 11px var(--fm);text-transform:uppercase;color:#e0707f}
+#vtrub .vxcorpo p.rbc-V{border-color:color-mix(in srgb,#4caf6d 55%,var(--line));background:color-mix(in srgb,#4caf6d 10%,transparent)}
+#vtrub .rbc-V b:first-child{color:#4caf6d}
+#vtrub .rbcd{font-family:var(--fm);font-size:.92em;white-space:nowrap;color:var(--ac)}
+#vtrub .rbmis{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:10px;border:1px dashed color-mix(in srgb,var(--gc,var(--ac)) 60%,var(--line));border-radius:10px;background:var(--card)}
+#vtrub .rbmis .full{grid-column:1/-1}
+#vtrub .rbmis dt{font:600 10.5px var(--fm);text-transform:uppercase;color:var(--mut)}
+#vtrub .rbmis dt:empty{display:none}
+#vtrub .rbmis dd{margin:1px 0 0;font-size:13px;line-height:1.45}
+#vtrub .rbfch{margin:8px 0;border:1px solid var(--line);border-top:3px solid #c0475a;border-radius:8px;background:var(--card)}
+#vtrub .rbfch>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;cursor:pointer}
+#vtrub .rbfn{font-weight:700;font-size:14px}
+#vtrub .rbfch small{color:var(--mut)}
+#vtrub .rbfb{padding:0 10px 10px;font-size:13px;line-height:1.55}
+#vtrub .rbfb p,#vtrub .vxcorpo>.rbfch p{margin:6px 0;font-size:13px}
+#vtrub .rbfb .amst,#vtrub .rbfc .amst{padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#vtrub .rbfb .amst{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;font:500 12.5px var(--fm)}
+#vtrub .rbfb .amst:empty{display:none}
+#vtrub .rbfb .amatq{margin:6px 0;padding-left:8px;border-left:2px solid #c0475a}
+#vtrub .rbfb .ammin{margin:8px 0;color:var(--mut)}
+#vtrub .rborig summary{cursor:pointer;font-size:12px;color:var(--mut)}
+/* tabelas não cortam mais o texto na lateral */
+#vtrub .vxtb td:last-child{white-space:normal}
+@media(max-width:420px){#vtrub .rbmis{grid-template-columns:1fr}}
+
+/* celular: menos moldura dentro de moldura, mais largura para o texto */
+@media(max-width:760px){#vtrubc{padding:0 6px 16px}#vtrub .vxg>.vxcorpo,#vtrub .vxg .vxd>.vxcorpo{padding:0 5px 8px}#vtrub .vxg .vxd .vxd{border-left-width:0;border-right-width:0;border-radius:0}}

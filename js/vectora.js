@@ -55,9 +55,9 @@ function vctPrecoTxt(p){
 
 function vctSetores(){
  const V=VECTORA;
- return V.setores.map(s=>vctBloco('setor:'+s.id,`<b>${s.num}. ${esc(s.n)}</b> <small>${esc(s.ilha)}</small>${vctPg(s.pg)}`,
+ return V.setores.map(s=>vctBloco('setor:'+s.id,`<span class="rbnum">${s.num}</span><span class="rbav"><b>${esc(s.n)}</b><small>${esc(s.ilha)}</small></span>${vctPg(s.pg)}`,
   `<p>${esc(s.desc)}</p><div class="vxesp"><b>Especialização:</b> ${esc(s.esp)}</div>
-  ${V.lojas.filter(l=>l.s===s.id).map(l=>vctLoja(l)).join('')}`)).join('')}
+  ${V.lojas.filter(l=>l.s===s.id).map(l=>vctLoja(l)).join('')}`,'rbadv esc-c'+(s.num-1)%9)).join('')}
 
 function vctPoder(){
  const V=VECTORA;
@@ -92,7 +92,7 @@ function vctNpc(n,busca){
  <div class="vxmin"><b>${esc(n.atrib)}</b><br><b>Perícias</b> ${esc(n.per)}<br><b>Equipamento</b> ${esc(n.equip)} <b>Tesouro</b> ${esc(n.tes)}</div>
  <div class="vxbt"><button type="button" data-vct="copiar" data-v="${esc(n.n)}">📋 Copiar</button></div>`,'vxnpc')}
 
-const VCTGRUPOS=[['geral','🌤️','Exploração e a cidade',vctGeral],['setores','🏙️','Setores e lojas',vctSetores],['poder','🏛️','Conselho e Milícia',vctPoder],['inc','⚔️','Incursões',vctInc],['encg','🎲','Encontros',vctEnc],['npc','🧑‍✈️','NPCs',()=>VECTORA.npcs.map(n=>vctNpc(n)).join('')]];
+const VCTGRUPOS=[['geral','🌤️','Exploração e a cidade',vctGeral,'Preço, exploração, chegada e história'],['setores','🏙️','Setores e lojas',vctSetores,'11 setores, do Parque às Profundezas'],['poder','🏛️','Conselho e Milícia',vctPoder,'Quem manda na cidade'],['inc','⚔️','Incursões',vctInc,'Empreitadas com cinco testes'],['encg','🎲','Encontros',vctEnc,'Rolagem do dia e tabela de 1d20'],['npc','🧑‍✈️','NPCs',()=>VECTORA.npcs.map(n=>vctNpc(n)).join(''),'Fichas para copiar']];
 
 /* ---------------- busca ---------------- */
 function vctBusca(){
@@ -116,7 +116,7 @@ function vctBusca(){
  const salva=()=>{if(typeof vtUiSalva=='function')vtUiSalva()};
 
  function render(){const c=$('vtvecc');if(!c)return;const y=c.scrollTop;
-  c.innerHTML=VCT.q.trim()?vctBusca():VCTGRUPOS.map(([k,e,n,f])=>vctBloco(k,`${e} <b>${n}</b>`,f(),'vxg')).join('');
+  c.innerHTML=VCT.q.trim()?vctBusca():VCTGRUPOS.map(([k,e,n,f,sub])=>vctBloco(k,escGrupo(e,n,sub),f(),'vxg rbg-v'+k)).join('');
   c.scrollTop=y}
 
  function aplica(){const w=win();if(!w)return;const pr=w.parentElement.getBoundingClientRect();

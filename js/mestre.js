@@ -141,7 +141,7 @@ function msMinimiza(c){if(!c||!c.classList.contains('card')||c.querySelector(':s
  const d=document.createElement('details');d.className='msmin';d.open=!!MS.aberto;const sm=document.createElement('summary');sm.style.cursor='pointer';
  c.insertBefore(d,h);sm.appendChild(h);d.appendChild(sm);while(d.nextSibling)d.appendChild(d.nextSibling);
  d.addEventListener('toggle',()=>{MS.aberto=d.open})}
-(function(){const old=rxRenderG;rxRenderG=function(){old.apply(this,arguments);const r=$('rxg');if(r){r.insertAdjacentHTML('afterbegin',msHTML());msMinimiza(r.firstElementChild)}}})();
+(function(){const old=rxRenderG;rxRenderG=function(){old.apply(this,arguments);const r=$('rxg');if(r){r.insertAdjacentHTML('afterbegin',msHTML());escGeral(r.firstElementChild);msMinimiza(r.firstElementChild)}}})();
 document.addEventListener('click',e=>{const el=e.target.closest('[data-ms]');if(!el)return;const a=el.dataset.ms,id=el.dataset.id,x=MS.ext;
  if(a=='xp'){const o=$('ms-xout');if(o)o.innerHTML=msXP()}
  else if(a=='tes')msLog(msTesouro($('ms-tnd').value,$('ms-tm').value));
