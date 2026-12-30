@@ -29,6 +29,9 @@ function interSeg(a,b,c,d){const r={x:b.x-a.x,y:b.y-a.y},s={x:d.x-c.x,y:d.y-c.y}
 function distSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;let t=l2?((p.x-a.x)*dx+(p.y-a.y)*dy)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
 const bloqMov=w=>w.t=='p'||w.t=='j'||((w.t=='d'||w.t=='s')&&!w.ab);
 const bloqVis=w=>w.t=='p'||((w.t=='d'||w.t=='s')&&!w.ab);
+/* mestre atravessa paredes? Ligado por padrão; desligado, ele é barrado como os jogadores (para testar as paredes). Fica salvo no aparelho. */
+let gmAtrav=true;try{gmAtrav=localStorage.getItem('vtt-gm-atravessa')!=='0'}catch(e){}
+VX.gmAtravessa=()=>gmAtrav;
 VX.colide=(a,b)=>(mesh().par||[]).some(w=>bloqMov(w)&&(interSeg(a,b,w.a,w.b)||distSeg(b,w.a,w.b)<.02));   /* também barra parar em cima da parede (senão atravessa em dois passos) */
 /* polígono de visão a partir de (ox,oy), limitado a um quadrado de lado 2R */
 const CACHE=new Map();
@@ -292,9 +295,10 @@ function abrePaleta(f){if(!FIDS.includes(f)||!edita()){VX.fecha('vxw-pal');retur
   <label class="vxck"><input type="checkbox" id="pl"${ST.par.lapis?' checked':''}> ✏️ Lápis (desenhar parede à mão livre)</label>
   <label class="vxck"><input type="checkbox" id="pd"${ST.par.del?' checked':''}> 🗑 Modo apagar (clique na parede)</label>
   <label class="vxck"><input type="checkbox" id="pm"${ST.mostraPar?' checked':''}> Mostrar paredes mesmo fora desta ferramenta</label>
+  <label class="vxck"><input type="checkbox" id="pg"${gmAtrav?' checked':''}> 👻 Mestre atravessa paredes (desmarque para testar; depois mova o token com a ferramenta de seleção)</label>
   <small class="mut">Clique para marcar pontos (encadeia); ou arraste. Esc/duplo clique termina. Shift = sem encaixe. Clique numa porta 🚪 abre/fecha (no modo normal também).</small>
   <div class="vxrow"><button type="button" id="pz">🧹 Apagar todas (${(C.par||[]).length})</button></div>`;
-  b.onchange=e=>{ST.par.t=b.querySelector('#pt').value;ST.par.del=b.querySelector('#pd').checked;ST.par.lapis=b.querySelector('#pl').checked;W.cur=null;pre.seg=null;ST.mostraPar=b.querySelector('#pm').checked;vtDraw()};
+  b.onchange=e=>{ST.par.t=b.querySelector('#pt').value;ST.par.del=b.querySelector('#pd').checked;ST.par.lapis=b.querySelector('#pl').checked;W.cur=null;pre.seg=null;ST.mostraPar=b.querySelector('#pm').checked;gmAtrav=b.querySelector('#pg').checked;try{localStorage.setItem('vtt-gm-atravessa',gmAtrav?'1':'0')}catch(e){}vtDraw()};
   b.onclick=e=>{if(e.target.id=='pz'&&(C.par||[]).length&&confirm('Apagar todas as paredes, portas e janelas desta cena?')){C.par=[];salva();abrePaleta('par')}}}
  else if(f=='luz'){b.innerHTML=`<div class="vxrow"><label>Forte (m) <input id="lr" type="number" min="0" step="1.5" value="${ST.luz.r}" style="width:60px"></label><label>Penumbra (m) <input id="ld" type="number" min="0" step="1.5" value="${ST.luz.d}" style="width:60px"></label><input id="lc" type="color" value="${ST.luz.cor}"></label></div>
   <div class="vxrow"><label style="flex:1">Intensidade das novas luzes: <b id="liv">${ST.luz.i}%</b> <input type="range" id="li" min="10" max="200" step="5" value="${ST.luz.i}" style="width:100%"></label></div>

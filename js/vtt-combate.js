@@ -423,7 +423,7 @@ function liga(cv){
   if(VT.med&&FORMAS.includes(VT.med.t)&&(VT.med.a.x!=VT.med.b.x||VT.med.a.y!=VT.med.b.y))ultMed=JSON.parse(JSON.stringify(VT.med));
   if(VT.drag){const t=VT.drag.t,o=VT.drag.o,mov=t.x!=o.x||t.y!=o.y;
    if(mov){const lista=grp&&grp.ids.length>1?grp.ids.map(tokPor).filter(Boolean):[t];let bloq=false;
-    if(!gmI()&&VX.colide)lista.forEach(m=>{const o2=m===t?o:(grp&&grp.o[m.id]),a={x:o2.x+m.tam/2,y:o2.y+m.tam/2},b={x:m.x+m.tam/2,y:m.y+m.tam/2};if(VX.colide(a,b))bloq=true});
+    if(!(gmI()&&VX.gmAtravessa&&VX.gmAtravessa())&&VX.colide)lista.forEach(m=>{const o2=m===t?o:(grp&&grp.o[m.id]),a={x:o2.x+m.tam/2,y:o2.y+m.tam/2},b={x:m.x+m.tam/2,y:m.y+m.tam/2};if(VX.colide(a,b))bloq=true});
     if(bloq){lista.forEach(m=>{const o2=m===t?o:grp.o[m.id];m.x=o2.x;m.y=o2.y;vtMov(m,true)});toast('🧱 Uma parede ou porta fechada bloqueia o caminho.');vtDraw()}
     else{const ant=lista.map(m=>[m,m===t?o.x:grp.o[m.id].x,m===t?o.y:grp.o[m.id].y]);
      if(grp&&grp.ids.length>1)lista.forEach(m=>{if(m!==t){salvaT(m);vtMov(m,true)}});
