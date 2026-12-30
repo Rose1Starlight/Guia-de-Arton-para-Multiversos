@@ -265,7 +265,21 @@ const closeModal=()=>{$('modal').open&&$('modal').close()};
 
 /* trava por requisito: devolve o motivo do bloqueio ('' = a ficha pode pegar).
    Olha nível, classe, raça e divindade; atributos, perícias e outros poderes não são conferidos. */
-const NV_VARIANTES={arcanista:['necromante'],barbaro:['machado de pedra'],bardo:['magimarcialista'],bucaneiro:['duelista'],cacador:['seteiro'],cavaleiro:['vassalo'],clerigo:['usurpador'],druida:['ermitao'],inventor:['alquimista','inovador'],ladino:['ventanista'],lutador:['atleta'],nobre:['burgues'],paladino:['santo']};
+/* variantes usam os poderes de classe da base (campo v do catálogo, inclusive Mitos, Prazeres e criadas à mão).
+   Aqui ficam só os vetos do texto de cada "Poder de <base>": testados no nome e nos pré-requisitos do poder. */
+const NV_VETOS={'ermitao':/forma selvagem/,'usurpador':/conhecimento magico/,'piloto':/automato/,'mecanopiloto':/automato/,
+ 'polimorfo':/segredos da natureza|^(aspecto|espirito) /,'presa de sangue':/totem espiritual|espiritualista/,
+ 'vingador':/virtude/,'adorador':/virtude paladinesca: castidade/,'zelote':/\bmissas?\b/};
+const nvSem=s=>norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function nvHerda(nome,base,p){
+  const c=(CAT().cls||[]).find(k=>norm(k.n)==norm(nome));if(!c||!c.v)return false;
+  const antigo=nvSem(c.n).replace(/ \(antigo\)$/,''),
+   dela=nvSem(c.n)=='hanuman (antigo)'?'lutador':nvSem(c.v);
+  if(dela!=nvSem(base))return false;
+  if(!p)return true;
+  if(p.t=='ability')return false;   /* habilidades fixas: a variante só tem as da própria tabela */
+  const veto=NV_VETOS[antigo],req=String(p.d||'').split(/Pr[eé]-requisitos?:/i)[1]||'';
+  return !veto||!(veto.test(nvSem(p.n))||veto.test(nvSem(req.split('.')[0])))}
 /* a raça da ficha atende o nome citado no poder? "Suraggel" vale para Aggelus e Sulfure; "Suraggel (Sulfure)" só para Sulfure */
 const rqRaca=(pede,minha)=>{const k=norm(pede),m=norm(minha||'');if(!m)return false;
  const sub=(k.match(/suraggel \((\w+)\)/)||[])[1];if(sub)return m.includes(sub);
@@ -277,12 +291,12 @@ const rqRaca=(pede,minha)=>{const k=norm(pede),m=norm(minha||'');if(!m)return fa
 function nvBloq(f,p){
  if(!f||!p)return '';
  const cls=(CAT().cls||[]),tot=(f.classes||[]).reduce((a,c)=>a+num(c.niv),0),
-  daClasse=n=>{const k=norm(n),ok=[k,...(NV_VARIANTES[k]||[])];return (f.classes||[]).filter(c=>ok.includes(norm(c.n||''))).reduce((a,c)=>a+num(c.niv),0)},
+  daClasse=(n,pd)=>(f.classes||[]).filter(c=>norm(c.n||'')==norm(n)||nvHerda(c.n||'',n,pd)).reduce((a,c)=>a+num(c.niv),0),
   donas=String(p.s||'').split(',').map(x=>cls.find(c=>norm(c.n)==norm(x.trim()))).filter(Boolean),
-  dona=donas.find(c=>daClasse(c.n)>0)||donas[0],
+  dona=donas.find(c=>daClasse(c.n,p)>0)||donas[0],
   falhas=[];
  /* classe */
- if(['classe','ability','escolha'].includes(p.t)&&dona&&!daClasse(dona.n))falhas.push('classe '+donas.map(c=>c.n).join(' ou '));
+ if(['classe','ability','escolha'].includes(p.t)&&dona&&!daClasse(dona.n,p))falhas.push('classe '+donas.map(c=>c.n).join(' ou '));
  /* raça */
  if(p.t=='racial'||(p.t=='escolha'&&!dona)){
   const rs=String(p.s||'').split(/,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
@@ -296,7 +310,7 @@ function nvBloq(f,p){
  const txt=(String(p.d||'').split(/Pr[eé]-requisitos?:/i)[1]||'').split(/[.\n]/)[0];
  if(/devoto de um deus/i.test(txt)&&!deuses.length)falhas.push('ser devoto de um deus');
  /* nível */
- if(p.t=='ability'){if(dona){const n=hbNivel(p,dona);if(daClasse(dona.n)<n)falhas.splice(0,falhas.length,`${n}º nível de ${dona.n.toLowerCase()}`)}}
+ if(p.t=='ability'){if(dona){const n=hbNivel(p,dona);if(daClasse(dona.n,p)<n)falhas.splice(0,falhas.length,`${n}º nível de ${dona.n.toLowerCase()}`)}}
  else{
   const R=[...txt.matchAll(/(\d+)\s*[º°ª]?\s*nível(?:\s+de\s+(?:e\s+)?([a-zà-ú]+))?/gi)].map(m=>{
    const quem=m[2]&&norm(m[2]),c=quem?cls.find(c=>norm(c.n)==quem):(p.t=='classe'?dona:null);

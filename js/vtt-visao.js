@@ -35,19 +35,20 @@ VX.gmAtravessa=()=>gmAtrav;
 VX.colide=(a,b)=>(mesh().par||[]).some(w=>bloqMov(w)&&(interSeg(a,b,w.a,w.b)||distSeg(b,w.a,w.b)<.02));   /* também barra parar em cima da parede (senão atravessa em dois passos) */
 /* polígono de visão a partir de (ox,oy), limitado a um quadrado de lado 2R */
 const CACHE=new Map();
-function visPoly(ox,oy,R,segs){const key=ox+','+oy+','+R+','+segs.sig;let c=CACHE.get(key);if(c)return c;
- const x0=ox-R,x1=ox+R,y0=oy-R,y1=oy+R,S=[];
- segs.L.forEach(s=>{if(Math.max(s.a.x,s.b.x)<x0||Math.min(s.a.x,s.b.x)>x1||Math.max(s.a.y,s.b.y)<y0||Math.min(s.a.y,s.b.y)>y1)return;S.push(s)});
- const B=[[x0,y0,x1,y0],[x1,y0,x1,y1],[x1,y1,x0,y1],[x0,y1,x0,y0]].map(q=>({a:{x:q[0],y:q[1]},b:{x:q[2],y:q[3]}}));
- const all=S.concat(B),ang=[];
- all.forEach(s=>[s.a,s.b].forEach(p=>{const a=Math.atan2(p.y-oy,p.x-ox);ang.push(a-1e-4,a,a+1e-4)}));
- const pts=[];
- ang.forEach(a=>{const dx=Math.cos(a),dy=Math.sin(a);let tm=Infinity;
-  for(let i=0;i<all.length;i++){const s=all[i],sx=s.b.x-s.a.x,sy=s.b.y-s.a.y,den=dx*sy-dy*sx;if(Math.abs(den)<1e-9)continue;
-   const t=((s.a.x-ox)*sy-(s.a.y-oy)*sx)/den,u=((s.a.x-ox)*dy-(s.a.y-oy)*dx)/den;if(t>=0&&u>=-1e-9&&u<=1+1e-9&&t<tm)tm=t}
-  if(isFinite(tm))pts.push({a,x:ox+dx*tm,y:oy+dy*tm})});
- pts.sort((p,q)=>p.a-q.a);if(CACHE.size>400)CACHE.clear();CACHE.set(key,pts);return pts}
-function segsVis(){const C=mesh(),W=(C.par||[]).filter(bloqVis),sig=W.map(w=>w.a.x+':'+w.a.y+':'+w.b.x+':'+w.b.y).join('|');return{L:W,sig}}
+function visPoly(ox,oy,R,segs){const key=ox+','+oy+','+R;let c=CACHE.get(key);if(c)return c;
+ const x0=ox-R,x1=ox+R,y0=oy-R,y1=oy+R,S=[],ang=[],pontas=new Set();
+ const ponta=(x,y)=>{const k=x+','+y;if(pontas.has(k))return;pontas.add(k);const a=Math.atan2(y-oy,x-ox);ang.push(a-1e-4,a,a+1e-4)};   /* paredes encadeadas dividem as pontas: cada canto gera raios uma vez só */
+ const junta=(ax,ay,bx,by)=>{S.push(ax,ay,bx-ax,by-ay);ponta(ax,ay);ponta(bx,by)};
+ segs.L.forEach(s=>{if(Math.max(s.a.x,s.b.x)<x0||Math.min(s.a.x,s.b.x)>x1||Math.max(s.a.y,s.b.y)<y0||Math.min(s.a.y,s.b.y)>y1)return;junta(s.a.x,s.a.y,s.b.x,s.b.y)});
+ junta(x0,y0,x1,y0);junta(x1,y0,x1,y1);junta(x1,y1,x0,y1);junta(x0,y1,x0,y0);
+ ang.sort((p,q)=>p-q);const V=Float64Array.from(S),n=V.length,pts=[];
+ for(let j=0;j<ang.length;j++){const dx=Math.cos(ang[j]),dy=Math.sin(ang[j]);let tm=Infinity;
+  for(let i=0;i<n;i+=4){const sx=V[i+2],sy=V[i+3],den=dx*sy-dy*sx;if(den<1e-9&&den>-1e-9)continue;
+   const qx=V[i]-ox,qy=V[i+1]-oy,t=(qx*sy-qy*sx)/den;if(t<0||t>=tm)continue;const u=(qx*dy-qy*dx)/den;if(u>=-1e-9&&u<=1+1e-9)tm=t}
+  if(tm<Infinity)pts.push({x:ox+dx*tm,y:oy+dy*tm})}
+ if(CACHE.size>400)CACHE.clear();CACHE.set(key,pts);return pts}
+let sigPar='';
+function segsVis(){const C=mesh(),W=(C.par||[]).filter(bloqVis),sig=W.map(w=>w.a.x+':'+w.a.y+':'+w.b.x+':'+w.b.y).join('|');if(sig!==sigPar){sigPar=sig;CACHE.clear()}return{L:W,sig}}
 
 /* =====================================================================
    NÉVOA, LUZ E VISÃO (canvas próprio por cima do mapa)
@@ -67,65 +68,78 @@ function formaPath(g,o,X,Y,S){g.beginPath();
 /* ---------- 🧠 memória da névoa: o que já foi visto fica “lembrado” (meio escuro) em vez de voltar ao preto ----------
    Só vale com visão dinâmica ligada e N.mem !== false. Guarda um mapa em baixa resolução (6 px por casa, de −60 a 180 casas)
    por cena, no navegador de cada pessoa (localStorage arton_fogmem_<mesa>_<cena>); cada jogador lembra o que os próprios tokens viram. */
-const MEM={k:6,x0:-60,y0:-60,n:240,c:null,key:'',dirty:false,tm:0};
+const MEM={k:6,x0:-60,y0:-60,n:240,c:null,key:'',dirty:false,tm:0,ver:0,ger:0};
 const memOn=N=>!!(N&&N.din&&N.mem!==false);
-function salvaMem(){if(!MEM.c||!MEM.dirty)return;MEM.dirty=false;try{localStorage.setItem(MEM.key,MEM.c.toDataURL('image/png'))}catch(e){}}
+/* já: ao fechar a página grava na hora; no resto do tempo o PNG é gerado sem travar a tela (toBlob) */
+function salvaMem(ja){if(!MEM.c||!MEM.dirty)return;MEM.dirty=false;const key=MEM.key,ger=MEM.ger,grava=u=>{if(ger!==MEM.ger)return;try{localStorage.setItem(key,u)}catch(e){}};
+ try{if(ja===true)return grava(MEM.c.toDataURL('image/png'));MEM.c.toBlob(b=>{if(!b)return;const f=new FileReader();f.onload=()=>grava(f.result);f.readAsDataURL(b)},'image/png')}catch(e){}}
 function memCanvas(){const key='arton_fogmem_'+(VT.cid||'local')+'_'+(typeof vtVerId=='function'?vtVerId():'c0');if(MEM.c&&MEM.key==key)return MEM.c;
  salvaMem();MEM.key=key;const c=document.createElement('canvas');c.width=c.height=MEM.n*MEM.k;MEM.c=c;
- try{const u=localStorage.getItem(key);if(u){const im=new Image();im.onload=()=>{if(MEM.c===c){c.getContext('2d').drawImage(im,0,0);try{vtDraw()}catch(e){}}};im.src=u}}catch(e){}
+ try{const u=localStorage.getItem(key);if(u){const im=new Image();im.onload=()=>{if(MEM.c===c){c.getContext('2d').drawImage(im,0,0);MEM.ver++;try{vtDraw()}catch(e){}}};im.src=u}}catch(e){}
  return c}
 function memAcum(T,r,S){const c=memCanvas(),g=c.getContext('2d'),k=MEM.k;g.globalCompositeOperation='source-over';
  g.drawImage(T,0,0,T.width,T.height,((-VT.px)/S-MEM.x0)*k,((-VT.py)/S-MEM.y0)*k,(r.width/S)*k,(r.height/S)*k);MEM.dirty=true;clearTimeout(MEM.tm);MEM.tm=setTimeout(salvaMem,6000)}
 function memAplica(fg,r,d,S){const c=memCanvas();fg.save();fg.setTransform(d,0,0,d,0,0);fg.globalCompositeOperation='destination-out';fg.globalAlpha=.55;
  fg.drawImage(c,MEM.x0*S+VT.px,MEM.y0*S+VT.py,MEM.n*S,MEM.n*S);fg.restore()}
-function memEsquece(){const c=memCanvas();c.getContext('2d').clearRect(0,0,c.width,c.height);MEM.dirty=false;try{localStorage.removeItem(MEM.key)}catch(e){}}
+function memEsquece(){const c=memCanvas();MEM.ver++;MEM.ger++;c.getContext('2d').clearRect(0,0,c.width,c.height);MEM.dirty=false;try{localStorage.removeItem(MEM.key)}catch(e){}}
 VX.fogMem={esquece:memEsquece,ligada:()=>memOn(mesh().nev)};
-addEventListener('pagehide',salvaMem);
-function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.style.display='none';return}
- const C=mesh(),N=C&&C.nev;if(!N||!N.on){o.style.display='none';return}
- const r=cv.getBoundingClientRect(),d=vtDpr(),W=Math.round(r.width*d),H=Math.round(r.height*d);
+addEventListener('pagehide',()=>salvaMem(true));
+/* A névoa/luz só é recalculada quando algo que aparece nela muda (câmera, paredes, luzes, tokens que enxergam, opções).
+   Nos outros redesenhos (animações, seleção, chat, iniciativa…) o canvas #vxfog e o brilho guardado são reaproveitados. */
+let feito='';
+const qual=()=>typeof vtQual=='function'?vtQual():'alta';
+addEventListener('visibilitychange',()=>{feito=''});
+function tinge(cv){const T=CV.Tn;if(!T)return;const m=cv.getContext('2d');m.save();m.setTransform(1,0,0,1,0,0);
+ /* no celular e no modo leve, cor normal: o "overlay" sumia com a câmera afastada e pesa mais */
+ m.globalCompositeOperation=qual()=='leve'||matchMedia('(pointer:coarse)').matches?'source-over':'overlay';m.drawImage(T,0,0,cv.width,cv.height);m.restore()}
+function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.style.display='none';feito='';return}
+ const C=mesh(),N=C&&C.nev;if(!N||!N.on){o.style.display='none';feito='';return}
+ const r=cv.getBoundingClientRect(),q=qual(),dm=vtDpr(),d=q=='alta'?dm:q=='media'?Math.min(dm,1):.5,   /* resolução da névoa: as bordas são suaves, não precisa da resolução da tela */
+  W=Math.round(r.width*d),H=Math.round(r.height*d);
  o.style.display='';o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';
+ const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita(),segs=segsVis(),LZ=luzes(),fs=N.din?fontes():[];
+ if(memOn(N))memCanvas();
+ const sig=[q,W,H,r.width,r.height,S,VT.px,VT.py,C.m,mestre,!!N.din,!!N.esc,N.eo,memOn(N)&&MEM.key+MEM.ver,JSON.stringify(N.ops||[]),segs.sig,JSON.stringify(LZ),fs.map(t=>[t.x,t.y,t.tam,t.vs].join()).join(';')].join('#');
+ if(sig===feito){if(N.esc)tinge(cv);return}
  if(o.width!=W||o.height!=H){o.width=W;o.height=H}
- const S=vtS(),X=x=>x*S+VT.px,Y=y=>y*S+VT.py,mestre=edita();o.style.opacity=1;   /* a escuridão vale por inteiro também para o mestre; só a névoa (F) é semitransparente para ele */
+ o.style.opacity=1;   /* a escuridão vale por inteiro também para o mestre; só a névoa (F) é semitransparente para ele */
  const g=o.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);
  const F=cvs('F',W,H),fg=F.getContext('2d');fg.setTransform(d,0,0,d,0,0);fg.globalCompositeOperation='source-over';fg.clearRect(0,0,r.width,r.height);fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);
  (N.ops||[]).forEach(op=>{fg.globalCompositeOperation=op.op?'destination-out':'source-over';fg.fillStyle='#000';formaPath(fg,op,X,Y,S);fg.fill()});
  fg.globalCompositeOperation='source-over';
- const segs=segsVis(),LZ=luzes();let Lm=null;
+ /* luzes fora da tela não custam nada */
+ const naTela=N.esc?LZ.filter(l=>{const R=l.r+l.d;return R>0&&X(l.x+R)>0&&X(l.x-R)<r.width&&Y(l.y+R)>0&&Y(l.y-R)<r.height}):[];
+ /* disco com degradê, recortado pelas paredes. A luz é um CÍRCULO: o polígono de visão é um quadrado de lado 2R */
+ const disco=(c,x,y,R,paradas,antes)=>{c.save();polyPath(c,visPoly(x,y,R,segs),X,Y);c.clip();if(antes)antes();
+  const gr=c.createRadialGradient(X(x),Y(y),0,X(x),Y(y),R*S);paradas.forEach(p=>gr.addColorStop(p[0],p[1]));c.fillStyle=gr;c.beginPath();c.arc(X(x),Y(y),R*S,0,7);c.fill();c.restore()};
+ const visao=t=>Math.max(1.1,(+t.vs||0)/C.m),escuro=[[0,'rgba(255,255,255,1)'],[.8,'rgba(255,255,255,1)'],[1,'rgba(255,255,255,0)']];
+ let Lm=null;
  if(N.esc){Lm=cvs('Lm',W,H);const lg=Lm.getContext('2d');lg.setTransform(d,0,0,d,0,0);lg.globalCompositeOperation='source-over';lg.clearRect(0,0,r.width,r.height);
-  LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);lg.save();polyPath(lg,pts,X,Y);lg.clip();
-   lg.beginPath();lg.arc(X(l.x),Y(l.y),R*S,0,7);lg.clip();   /* a luz é um CÍRCULO: o polígono de visão é um quadrado de lado 2R e, sem este recorte, os cantos ficavam acesos */
-   const gr=lg.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);const a='rgba(255,255,255,'+Math.min(1,l.i)+')';gr.addColorStop(0,a);gr.addColorStop(Math.max(0,Math.min(.999,l.r/R)),a);gr.addColorStop(1,'rgba(255,255,255,0)');
-   lg.fillStyle=gr;lg.fillRect(0,0,r.width,r.height);lg.restore()})}
- /* máscara do que NÃO escurece: luzes + a visão (visão no escuro; mín. 1,1 casa) de cada token-fonte, com paredes bloqueando — igual ao que a névoa dinâmica já enxerga */
+  naTela.forEach(l=>{const R=l.r+l.d,a='rgba(255,255,255,'+Math.min(1,l.i)+')';disco(lg,l.x,l.y,R,[[0,a],[Math.max(0,Math.min(.999,l.r/R)),a],[1,'rgba(255,255,255,0)']])})}
+ /* máscara do que NÃO escurece: luzes + a visão (visão no escuro; mín. 1,1 casa) de cada token-fonte, com paredes bloqueando */
  let Ld=Lm;
- if(N.esc&&N.din){const f0=fontes();if(f0.length){Ld=cvs('Ld',W,H);const dg=Ld.getContext('2d');dg.setTransform(1,0,0,1,0,0);dg.globalCompositeOperation='source-over';dg.clearRect(0,0,W,H);dg.drawImage(Lm,0,0);dg.setTransform(d,0,0,d,0,0);
-  f0.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,R=Math.max(1.1,(+t.vs||0)/C.m);dg.save();polyPath(dg,visPoly(cx,cy,R,segs),X,Y);dg.clip();
-   const vg=dg.createRadialGradient(X(cx),Y(cy),0,X(cx),Y(cy),R*S);vg.addColorStop(0,'rgba(255,255,255,1)');vg.addColorStop(.8,'rgba(255,255,255,1)');vg.addColorStop(1,'rgba(255,255,255,0)');
-   dg.fillStyle=vg;dg.beginPath();dg.arc(X(cx),Y(cy),R*S,0,7);dg.fill();dg.restore()})}}
- if(N.din){const fs=fontes();
+ if(N.esc&&fs.length){Ld=cvs('Ld',W,H);const dg=Ld.getContext('2d');dg.setTransform(1,0,0,1,0,0);dg.globalCompositeOperation='source-over';dg.clearRect(0,0,W,H);dg.drawImage(Lm,0,0);dg.setTransform(d,0,0,d,0,0);
+  fs.forEach(t=>disco(dg,t.x+t.tam/2,t.y+t.tam/2,visao(t),escuro))}
+ if(N.din){
   if(fs.length){const A=cvs('A',W,H),ag=A.getContext('2d');ag.setTransform(d,0,0,d,0,0);ag.globalCompositeOperation='source-over';ag.clearRect(0,0,r.width,r.height);
-   fs.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,pts=visPoly(cx,cy,80,segs),T=cvs('T',W,H),tg=T.getContext('2d');tg.setTransform(d,0,0,d,0,0);tg.globalCompositeOperation='source-over';tg.clearRect(0,0,r.width,r.height);
-    tg.fillStyle='#fff';polyPath(tg,pts,X,Y);tg.fill();
-    if(N.esc){const T2=cvs('T2',W,H),t2=T2.getContext('2d');t2.setTransform(1,0,0,1,0,0);t2.globalCompositeOperation='source-over';t2.clearRect(0,0,W,H);t2.drawImage(Lm,0,0);
-     t2.setTransform(d,0,0,d,0,0);const R=Math.max(1.1,(+t.vs||0)/C.m),vg=t2.createRadialGradient(X(cx),Y(cy),0,X(cx),Y(cy),R*S);vg.addColorStop(0,'rgba(255,255,255,1)');vg.addColorStop(.8,'rgba(255,255,255,1)');vg.addColorStop(1,'rgba(255,255,255,0)');t2.fillStyle=vg;t2.beginPath();t2.arc(X(cx),Y(cy),R*S,0,7);t2.fill();
-     tg.setTransform(1,0,0,1,0,0);tg.globalCompositeOperation='destination-in';tg.drawImage(T2,0,0);tg.setTransform(d,0,0,d,0,0);tg.globalCompositeOperation='source-over'}
-    if(memOn(N))memAcum(T,r,S);
-    ag.setTransform(1,0,0,1,0,0);ag.drawImage(T,0,0);ag.setTransform(d,0,0,d,0,0)});
-   if(memOn(N))memAplica(fg,r,d,S);
+   /* A = o que o grupo enxerga. Em cena escura: (linha de visão) ∩ (luz ou visão no escuro), desenhado direto, sem canvases intermediários */
+   fs.forEach(t=>{const cx=t.x+t.tam/2,cy=t.y+t.tam/2,pts=visPoly(cx,cy,80,segs);
+    if(!N.esc){ag.fillStyle='#fff';polyPath(ag,pts,X,Y);ag.fill();return}
+    ag.save();polyPath(ag,pts,X,Y);ag.clip();ag.setTransform(1,0,0,1,0,0);ag.drawImage(Lm,0,0);ag.setTransform(d,0,0,d,0,0);disco(ag,cx,cy,visao(t),escuro);ag.restore()});
+   if(memOn(N)){memAcum(A,r,S);memAplica(fg,r,d,S)}
    fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='destination-out';fg.drawImage(A,0,0);fg.globalCompositeOperation='source-over';fg.setTransform(d,0,0,d,0,0)}
-  else if(!mestre){/* jogador sem token com visão: tudo escuro */}
-  else{fg.globalCompositeOperation='destination-out';fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);fg.globalCompositeOperation='source-over'}}   // mestre sem tokens-fonte: sem névoa na visão dinâmica
+  else if(mestre){fg.globalCompositeOperation='destination-out';fg.fillStyle='#000';fg.fillRect(0,0,r.width,r.height);fg.globalCompositeOperation='source-over'}}   // mestre sem tokens-fonte: sem névoa; jogador sem token: tudo escuro
  /* cena escura: escurece o que está visível mas sem luz */
  if(N.esc){g.save();const eo=N.eo==null||!isFinite(+N.eo)?50:Math.max(0,Math.min(100,+N.eo));g.fillStyle='rgba(4,6,30,'+(eo/100)+')';g.fillRect(0,0,r.width,r.height);g.globalCompositeOperation='destination-out';g.setTransform(1,0,0,1,0,0);g.drawImage(Ld,0,0);g.restore();g.setTransform(d,0,0,d,0,0)}
- /* brilho colorido das luzes: entra no PRÓPRIO mapa (#vtcv) com "overlay" (sobrepor), que tinge e realça sem apagar o contraste.
-    Pintado por cima, no canvas da névoa, ele virava um véu leitoso. A névoa continua por cima e esconde o que não foi revelado. */
- if(N.esc){const m=cv.getContext('2d');m.save();m.setTransform(d,0,0,d,0,0);LZ.forEach(l=>{const R=l.r+l.d;if(R<=0)return;const pts=visPoly(l.x,l.y,R,segs);m.save();polyPath(m,pts,X,Y);m.clip();m.beginPath();m.arc(X(l.x),Y(l.y),R*S,0,7);m.clip();
-   const meio=Math.max(0,Math.min(.999,l.r/R));
-   (matchMedia('(pointer:coarse)').matches?[['source-over',0x48,0x30]]:[['overlay',0x77,0x50]]).forEach /* no celular, cor normal: o "overlay" sumia com a câmera afastada */(([modo,a0,a1])=>{const hx=a=>Math.min(255,Math.round(a*l.i)).toString(16).padStart(2,'0'),c0=hx(a0),c1=hx(a1);const gr=m.createRadialGradient(X(l.x),Y(l.y),0,X(l.x),Y(l.y),R*S);gr.addColorStop(0,l.cor+c0);gr.addColorStop(meio,l.cor+c1);gr.addColorStop(1,l.cor+'00');m.globalCompositeOperation=modo;m.fillStyle=gr;m.fillRect(0,0,r.width,r.height)});m.restore()});m.restore()}
+ /* brilho colorido das luzes: entra no PRÓPRIO mapa (#vtcv), que tinge e realça sem apagar o contraste. Fica guardado em Tn para os próximos quadros. */
+ if(N.esc){const T=cvs('Tn',W,H),tg=T.getContext('2d');tg.setTransform(d,0,0,d,0,0);tg.clearRect(0,0,r.width,r.height);
+  const [a0,a1]=q=='leve'||matchMedia('(pointer:coarse)').matches?[0x48,0x30]:[0x77,0x50];
+  naTela.forEach(l=>{const R=l.r+l.d,hx=a=>Math.min(255,Math.round(a*l.i)).toString(16).padStart(2,'0');disco(tg,l.x,l.y,R,[[0,l.cor+hx(a0)],[Math.max(0,Math.min(.999,l.r/R)),l.cor+hx(a1)],[1,l.cor+'00']])});
+  tinge(cv)}
  /* mestre: a névoa semitransparente não cobre o que está aceso */
  if(mestre&&Lm){fg.save();fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='destination-out';fg.drawImage(Lm,0,0);fg.restore()}
- g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=mestre?.5:1;g.drawImage(F,0,0);g.restore()}
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=mestre?.5:1;g.drawImage(F,0,0);g.restore();
+ feito=sig}
 const d0=window.vtDraw;
 let lastEd=null;
 /* na prévia, explica a tela preta quando nenhum token enxerga */
@@ -379,10 +393,15 @@ window.vtFerr=function(f){const r=ferr0.apply(this,arguments);if(FIDS.includes(f
 const lig0=window.vtLigaCanvas;
 window.vtLigaCanvas=function(cv){liga(cv);lig0(cv);
  const g=document.querySelector('#vtt .vtferr');
- if(g&&!g.querySelector('[data-vtf="par"]')){FERR.forEach(([k,ic,t])=>{const b=document.createElement('button');b.type='button';b.dataset.vtf=k;b.title=t+' (só o mestre)';b.setAttribute('aria-pressed','false');b.innerHTML=`<span class="vti">${ic}</span><span class="vtl"> ${t.split(' ')[0]}</span>`;g.appendChild(b)})}};
+ if(g&&!g.querySelector('[data-vtf="par"]')){FERR.forEach(([k,ic,t])=>{const b=document.createElement('button');b.type='button';b.dataset.vtf=k;b.title=t+' (só o mestre)';b.setAttribute('aria-pressed','false');b.innerHTML=`<span class="vti">${ic}</span><span class="vtl"> ${t.split(' ')[0]}</span>`;g.appendChild(b)})}
+ if(g&&!$('vxqual')){const b=document.createElement('button');b.type='button';b.id='vxqual';b.title='Desempenho: luz, névoa e resolução (só neste aparelho)';b.innerHTML='<span class="vti">⚡</span><span class="vtl"> Desempenho</span>';b.onclick=abreDesempenho;g.appendChild(b)}};
+function abreDesempenho(){const w=VX.janela('vxw-perf','⚡ Desempenho','',300),b=w.querySelector('.vxb'),v=vtQualEscolha();
+ b.innerHTML=`<div class="vxrow"><label>Qualidade <select id="vxq">${opts([['auto','Automática'],['alta','Alta'],['media','Média'],['leve','Leve (PC/celular fraco)']],v)}</select></label></div>
+  <small class="mut">Vale só para este aparelho. Em uso agora: <b>${{alta:'Alta',media:'Média',leve:'Leve'}[vtQual()]}</b>. “Leve” reduz a resolução do mapa e da luz e usa um brilho mais simples.</small>`;
+ b.onchange=e=>{vtQualMuda(e.target.value);abreDesempenho();vtDraw()}}
 const atualizaBotoes=()=>{document.querySelectorAll('#vtt .vtferr [data-vtf]').forEach(b=>{if(FIDS.includes(b.dataset.vtf))b.hidden=!edita()})};
 VX.atualizaBotoes=atualizaBotoes;
 const fecha0=window.vtFechar;
-window.vtFechar=function(){W.cur=null;act=null;pre.seg=pre.rect=pre.circ=pre.poly=pre.des=pre.reg=null;CACHE.clear();['vxw-pal','vxw-pin'].forEach(VX.fecha);const o=$('vxfog');if(o)o.style.display='none';return fecha0.apply(this,arguments)};
+window.vtFechar=function(){W.cur=null;act=null;pre.seg=pre.rect=pre.circ=pre.poly=pre.des=pre.reg=null;CACHE.clear();feito='';Object.keys(CV).forEach(k=>delete CV[k]);VX.fecha('vxw-perf');['vxw-pal','vxw-pin'].forEach(VX.fecha);const o=$('vxfog');if(o)o.style.display='none';return fecha0.apply(this,arguments)};
 VX.fog={ligada:()=>{const N=mesh().nev;return !!(N&&N.on)}};
 })();

@@ -24,7 +24,7 @@
    {k:'marcar',ic:'📍',n:'Marcar',ativo:true,itens:['f:ping','#vtpgb']},
    {k:'mapa',ic:'🗺️',n:'Mapa',d:'só o mestre',ativo:true,itens:['f:mapa','f:par','f:luz','f:nev','f:reg']},
    {k:'anotar',ic:'✏️',n:'Anotar',d:'só o mestre',ativo:true,itens:['f:des','f:pin','f:til']},
-   {k:'mesa',ic:'🎲',n:'Mesa',itens:['#vxmb','#vxmesa']},
+   {k:'mesa',ic:'🎲',n:'Mesa',itens:['#vxmb','#vxmesa','#vxqual']},
    {k:'zoom',solo:true,fixo:true,itens:['b:zmenos','b:zcentro','b:zmais']}]},
   l:{id:'vtfl-left',lado:'l',ic:'📚',chave:'rl',grupos:[
    {k:'bib',ic:'📚',n:'Biblioteca',d:'cenas, mapas e fichas',itens:['#vtcenb','#vtmapbb','#vtbandb']},
