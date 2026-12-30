@@ -112,7 +112,7 @@
  if(typeof CATALOGO==='undefined')return;
  const C=CATALOGO,r=(C.rac||[]).find(x=>x.n==='Golem');if(!r)return;
  const CH=['Chassi','Chassi Gracioso','Chassi de Barro','Chassi de Bronze','Chassi de Carne','Chassi de Espelhos','Chassi de Ferro','Chassi de Gelo Eterno','Chassi de Pedra','Chassi de Sucata','Chassi Arcano','Chassi Extraleve','Chassi de Pano','Chassi Opulento','Chassi Sintético'];
- const FN=['Fonte Elemental','Fonte de Energia Alquímica','Fonte de Energia Sagrada','Fonte de Energia a Vapor','Fonte de Energia Arcana','Fonte de Energia Espiritual','Fonte de Energia Onírica','Fonte de Energia Psíquica'];
+ const FN=['Fonte Elemental','Fonte de Energia Alquímica','Fonte de Energia Sagrada','Fonte de Energia a Vapor','Fonte de Energia Arcana','Fonte de Energia Espiritual','Fonte de Energia Concedida','Fonte de Energia Onírica','Fonte de Energia Psíquica'];
  C.pod.forEach(p=>{if(p.s!=='Golem')return;
   if(p.t==='racial'&&CH.includes(p.n)){p.t='escolha';p.g='golem-chassi'}
   else if(p.t==='racial'&&FN.includes(p.n)){p.t='escolha';p.g='golem-fonte'}
