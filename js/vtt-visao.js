@@ -55,7 +55,7 @@ function segsVis(){const C=mesh(),W=(C.par||[]).filter(bloqVis),sig=W.map(w=>w.a
 const CV={};
 const cvs=(k,w,h)=>{let c=CV[k];if(!c)c=CV[k]=document.createElement('canvas');if(c.width!=w||c.height!=h){c.width=w;c.height=h}return c};
 function ov(){let o=$('vxfog');if(o)return o;const t=$('vtt');if(!t)return null;o=document.createElement('canvas');o.id='vxfog';t.appendChild(o);return o}
-const fontes=()=>{const eu=typeof vtMe=='function'?vtMe():null,m=gmI()||!!VT.esp;   /* espectador vê o que o conjunto dos jogadores vê */
+const fontes=()=>{const eu=typeof vtMe=='function'?vtMe():null,m=gmI()||!!VT.esp||!!(window.VX&&VX.previa);   /* espectador e “ver como jogador” veem o que o conjunto dos jogadores vê */
  return vtToks().filter(t=>t.vz||(VT.cid?(m?!!t.owner:(!!eu&&t.owner==eu)):!!t.char))};
 const luzes=()=>{const C=mesh(),A=(C.luz||[]).filter(l=>l.on!==false).map(l=>({x:l.x,y:l.y,r:l.r,d:l.d,cor:l.cor,i:l.i}));
  vtToks().forEach(t=>{if(t.luz&&(t.luz.r>0||t.luz.d>0)&&(!t.oculto||VT.gm))A.push({x:t.x+t.tam/2,y:t.y+t.tam/2,r:t.luz.r,d:t.luz.d,cor:t.luz.cor,i:t.luz.i})});return A.map(l=>({x:l.x,y:l.y,r:Math.max(0,l.r)/C.m,d:Math.max(0,l.d)/C.m,cor:okCor(l.cor,'#ffd9a0'),i:Math.max(.1,Math.min(2,num(l.i,100)/100))}))};
@@ -128,7 +128,10 @@ function pintaFog(){const o=ov(),cv=$('vtcv');if(!o)return;if(!VT.open||!cv){o.s
  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=mestre?.5:1;g.drawImage(F,0,0);g.restore()}
 const d0=window.vtDraw;
 let lastEd=null;
-window.vtDraw=function(){const x=d0.apply(this,arguments);try{const e=edita();if(e!==lastEd){lastEd=e;if(window.VX&&VX.atualizaBotoes)VX.atualizaBotoes()}pintaFog()}catch(er){}return x};
+/* na prévia, explica a tela preta quando nenhum token enxerga */
+function avisaPrevia(){const b=$('vxprev');if(!b||b.hidden)return;const N=(mesh()||{}).nev,cego=!!(N&&N.on&&N.din&&!fontes().length);
+ const t=cego?'👁 Prévia: nenhum token de jogador para enxergar (defina o “Dono” do token) — clique para voltar':'👁 Vendo como jogador — clique para voltar ao mestre';if(b.textContent!=t)b.textContent=t}
+window.vtDraw=function(){const x=d0.apply(this,arguments);try{avisaPrevia();const e=edita();if(e!==lastEd){lastEd=e;if(window.VX&&VX.atualizaBotoes)VX.atualizaBotoes()}pintaFog()}catch(er){}return x};
 
 /* =====================================================================
    DESENHO NO MAPA (ganchos do vtt-combate.js)

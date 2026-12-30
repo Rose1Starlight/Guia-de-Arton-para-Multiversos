@@ -12,3 +12,5 @@
 #vtst .vtsta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vtst .vtsta button{min-width:32px;min-height:32px}
 @media(max-width:700px){#vtst{right:8px;bottom:150px}}
+/* layout Foundry: o chat e as abas ocupam a direita, então o aviso fica à esquerda deles */
+html[data-vtfd] #vtt #vtst{right:calc(var(--vt-r,376px) + 8px);bottom:calc(var(--vt-b,76px) + 8px)}
