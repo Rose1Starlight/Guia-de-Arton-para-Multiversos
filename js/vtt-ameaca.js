@@ -86,7 +86,7 @@
  const resumo=a=>`ND ${esc(a.nd)} · ${esc(a.t)} · PV ${esc(a.pv)} · Def ${esc(a.df)} · ${(typeof AMLV!='undefined'&&AMLV[a.lv||'Ameaças de Arton'])||'AA'}${a.cust?'':' p. '+esc(a.p)}`;
  function lista(){
   const q=typeof norm=='function'?norm(AM.q.trim()):AM.q.trim().toLowerCase();
-  let r=AMF.filter(a=>(!AM.lv||(a.lv||'Ameaças de Arton')===AM.lv)&&(!AM.nd||a.nd===AM.nd)&&(!AM.tp||(typeof amxTipo=='function'?amxTipo(a.t):a.t)===AM.tp)&&(!q||q.split(' ').every(w=>(a._b||(a._b=(typeof norm=='function'?norm:s=>s.toLowerCase())([a.n,a.t,a.g,a.lv||'Ameaças de Arton'].join(' ')))).includes(w))));
+  let r=AMF.filter(a=>!amOculta(a)&&(!AM.lv||(a.lv||'Ameaças de Arton')===AM.lv)&&(!AM.nd||a.nd===AM.nd)&&(!AM.tp||(typeof amxTipo=='function'?amxTipo(a.t):a.t)===AM.tp)&&(!q||q.split(' ').every(w=>(a._b||(a._b=(typeof norm=='function'?norm:s=>s.toLowerCase())([a.n,a.t,a.g,a.lv||'Ameaças de Arton'].join(' ')))).includes(w))));
   return r.sort((a,b)=>ndv(a.nd)-ndv(b.nd)||a.n.localeCompare(b.n,'pt'))}
  function monta(){
   if(win())return;const t=$('vtt');if(!t)return;

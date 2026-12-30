@@ -120,7 +120,7 @@
   if(!window.AMF_OK){return'<p class="mut">Carregando as fichas de ameaças…</p>'}
   const q=typeof norm=='function'?norm(E.q.trim()):E.q.trim().toLowerCase();if(!q)return'<p class="mut">Digite o nome, tipo ou ND (ex.: “goblin”, “ND 5”).</p>';
   const ndq=(q.match(/^nd\s*(\S+)$/)||[])[1];
-  const r=AMF.filter(a=>ndq?String(a.nd)===ndq:q.split(' ').every(w=>(a._b||(a._b=(typeof norm=='function'?norm:s=>s.toLowerCase())([a.n,a.t,a.g,a.lv||'Ameaças de Arton'].join(' ')))).includes(w))).sort((a,b)=>nd(a.nd)-nd(b.nd)||a.n.localeCompare(b.n,'pt')).slice(0,12);
+  const r=AMF.filter(a=>!amOculta(a)).filter(a=>ndq?String(a.nd)===ndq:q.split(' ').every(w=>(a._b||(a._b=(typeof norm=='function'?norm:s=>s.toLowerCase())([a.n,a.t,a.g,a.lv||'Ameaças de Arton'].join(' ')))).includes(w))).sort((a,b)=>nd(a.nd)-nd(b.nd)||a.n.localeCompare(b.n,'pt')).slice(0,12);
   return r.map(a=>`<div class="enc-r"><span><b>${esc(a.n)}</b> <small>ND ${esc(a.nd)} · PV ${esc(a.pv)} · ${esc(a.t)}</small></span><button type="button" data-enc="add" data-id="${a.id}" title="Adicionar ao encontro">＋</button></div>`).join('')||'<p class="mut">Nada encontrado.</p>'}
  function desenha(){
   const p=$e('encp');if(!p)return;const b=p.querySelector('.enc-b');if(!b)return;

@@ -1,0 +1,92 @@
+/* 🔮 O Segredo de Ranthur dentro do VTT (Escudo do Mestre) — js/ranthur.js (reaproveita as classes .rb* de rubi.css) */
+#vtsdr{position:absolute;min-width:300px;width:480px;height:min(72vh,640px);max-width:calc(100% - 12px);z-index:8;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;box-shadow:0 12px 40px #000a;font-size:13px}
+#vtsdr[hidden]{display:none}
+#vtsdr .vxwh{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;background:color-mix(in srgb,var(--ac) 16%,var(--card));border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;flex:none}
+#vtsdr .vxwh .grow{flex:1}
+#vtsdr .vxwh button{width:30px;height:30px;padding:0;border-radius:8px;display:grid;place-items:center}
+#vtsdr .vxbarra{display:flex;gap:6px;padding:8px 10px;flex:none}
+#vtsdr .vxbarra input{flex:1;min-width:0}
+#vtsdr .vxbarra button{padding:4px 8px;font-size:12px;border-radius:8px;white-space:nowrap}
+#vtsdrc{flex:1;min-height:0;overflow-y:auto;padding:0 10px 16px;scrollbar-width:thin}
+#vtsdr .vxsz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--ac) 55% 63%,transparent 63% 75%,var(--ac) 75% 83%,transparent 83%)}
+#vtsdr.min{height:auto!important}
+#vtsdr.min>:not(.vxwh){display:none}
+#vtsdr .vxd{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg2)}
+#vtsdr .vxd>summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 10px;cursor:pointer;list-style:none}
+#vtsdr .vxd>summary::-webkit-details-marker{display:none}
+#vtsdr .vxd>summary::before{content:"▸";color:var(--ac);width:12px}
+#vtsdr .vxd[open]>summary::before{content:"▾"}
+#vtsdr .vxd>summary:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+#vtsdr .vxcorpo{padding:0 10px 10px}
+#vtsdr .vxg>summary{font-size:15px;background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:10px}
+#vtsdr .vxg[open]>summary{margin-bottom:6px}
+#vtsdr .vxd p{margin:8px 0;line-height:1.55}
+#vtsdr .vxd h4{margin:14px 0 6px;color:var(--ac)}
+#vtsdr .vxd.sel{border-color:var(--ac2);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac2) 45%,transparent)}
+#vtsdr .vxtit{margin:22px 0 4px;font:700 15px var(--fd)}
+#vtsdr .vxpg{font:600 11px var(--fm);color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
+#vtsdr .vxesp{font-size:13.5px;margin:8px 0 14px;padding:6px 12px;border-left:3px solid var(--ac2);background:color-mix(in srgb,var(--ac2) 7%,transparent);border-radius:0 8px 8px 0}
+#vtsdr .vxset,#vtsdr .vxnd,#vtsdr .vxcat,#vtsdr .vxsp{font:600 11px var(--fm);border-radius:6px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac)}
+#vtsdr .vxnd{color:var(--ac2);border-color:color-mix(in srgb,var(--ac2) 50%,transparent)}
+#vtsdr .vxcat{color:var(--mut);border-color:var(--line);margin-left:8px;font-weight:500}
+#vtsdr .vxsp{margin-left:6px;color:var(--mut);border-color:var(--line);font-weight:500}
+#vtsdr .vxdono{font-size:13px;color:var(--mut);margin:2px 0 6px}
+#vtsdr .vxloja p,#vtsdr .vxnpc p{margin:6px 0;font-size:14px;line-height:1.6}
+#vtsdr .vxof{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--gc,var(--ac));border-radius:10px;background:var(--card)}
+#vtsdr .vxoft{flex:1 1 240px;min-width:0}
+#vtsdr .vxoft p{margin:4px 0 0;font-size:13.5px;color:var(--mut);line-height:1.55}
+#vtsdr .vxofr{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:0 0 auto}
+#vtsdr .vxofr .preco{font-size:15px}
+#vtsdr .vxbt{display:flex;flex-wrap:wrap;gap:6px}
+#vtsdr .vxbt button{padding:5px 10px;font-size:12.5px;border-radius:8px}
+#vtsdr .vxex{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:13.5px;line-height:1.6}
+#vtsdr .vxmodos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}
+#vtsdr .vxmodos>div{padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}
+#vtsdr .vxtb{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+#vtsdr .vxtb td,#vtsdr .vxtb th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#vtsdr .vxtb td:last-child{white-space:nowrap}
+#vtsdr .vxres td:last-child{white-space:normal}#vtsdr .vxres td:first-child{white-space:nowrap;font-family:var(--fm);font-weight:700}
+#vtsdr .vxlin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#vtsdr .vxlin input,#vtsdr .vxlin select{flex:1 1 180px}
+#vtsdr .vxcalc{margin-top:16px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--ac) 50%,var(--line));border-radius:12px}
+#vtsdr .vxout{font-size:14px;margin-top:8px}#vtsdr .vxlin .vxout{margin:0}
+#vtsdr .vxmil{padding-left:22px;line-height:1.7}#vtsdr .vxbib{padding-left:20px;line-height:1.7}#vtsdr .vxper{margin:6px 0 0;padding-left:22px}
+#vtsdr .vxst{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--fm);margin:8px 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#vtsdr .vxst b{color:var(--mut);font-weight:600}
+#vtsdr .vxatq{font-size:13.5px;margin:4px 0}
+#vtsdr .vxmin{font-size:13px;color:var(--mut);margin:8px 0;line-height:1.6}
+#vtsdr .vxeh .vxnum{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;font:700 12px var(--fm);background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);padding:0;border:0}
+@media(max-width:760px){#vtsdr{left:6px!important;width:calc(100% - 12px)!important}#vtsdr .vxofr{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:space-between}}
+/* extras do Escudo de Coração de Rubi */
+#vtsdr .rbm{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
+#vtsdr .rbm li{margin:3px 0}
+#vtsdr .rbr{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--ac2);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--ac2) 8%,transparent);font-size:13.5px}
+#vtsdr .rbc{margin:6px 0 0;font-size:13px;color:var(--mut)}
+#vtsdr .rbfim{font-size:13px;color:var(--mut);margin:4px 0 8px;font-style:italic}
+#vtsdr .rbtrk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0;padding:8px 10px;border:1px dashed color-mix(in srgb,var(--ac) 50%,var(--line));border-radius:10px}
+#vtsdr .rbtrk b{font-family:var(--fm)}
+#vtsdr .rbtrk button{padding:3px 9px;border-radius:8px}
+#vtsdr .rbtrk .ok{color:var(--ac2)}
+#vtsdr .rbfc{margin:6px 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px}
+#vtsdr .rbfc .amst{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--fm);margin:6px 0}
+#vtsdr .rbnpc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+#vtsdr .rbnpc .nm{flex:1 1 160px}
+#vtsdr .rbtd{font-family:var(--fm);font-weight:700;white-space:nowrap}
+/* 📜 texto completo do livro */
+#vtsdr .rbh3{margin:14px 0 4px;font-size:15px;color:var(--ac)}
+#vtsdr .rbh4{margin:10px 0 2px;font-size:14px}
+#vtsdr .vxcorpo>p,#vtsdr .rbsb p{margin:6px 0;font-size:14px;line-height:1.6}
+#vtsdr .rbpg{font:600 11px var(--fm);color:var(--mut);text-align:right;border-top:1px dashed var(--line);margin:10px 0 2px;padding-top:2px}
+#vtsdr .rbsl{font-size:13px;line-height:1.5;margin:3px 0}
+#vtsdr .rbat{font-family:var(--fm)}
+#vtsdr .rbndl{margin:2px 4px 2px 0}
+#vtsdr .rbhit p{margin:4px 0 0;font-size:13.5px;line-height:1.55}
+#vtsdr .rbhit .rbc button{margin-left:6px;padding:2px 8px;border-radius:8px}
+#vtsdr mark{background:color-mix(in srgb,var(--ac) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+
+#vtsdr .sdrsb,#vtsdr .sdrcx{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--card)}
+#vtsdr .sdrcx{border-left:4px solid var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
+#vtsdr .sdrt{display:block;color:var(--ac);font-size:14px;margin-bottom:4px}
+#vtsdr .sdrtb{width:100%;border-collapse:collapse;margin:8px 0}
+#vtsdr .sdrtb td,#vtsdr .sdrtb th{border:1px solid var(--line);padding:4px 6px;text-align:center}
+#vtsdr .sdrtb th{background:color-mix(in srgb,var(--ac) 20%,var(--card))}

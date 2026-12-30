@@ -37,7 +37,7 @@ function chFontes(f){
 /* a opção p (de um grupo g) já pode ser escolhida? (ro = poderes exigidos por opção) */
 const chRo=(f,g,nome,eu)=>{const r=g.ro&&g.ro[nome];return !r||r.some(n=>f.pod.some(q=>q!==eu&&q.n==n))};
 /* texto da quantidade: classes por nível, raças “N à escolha” */
-const chQtd=(g,raca)=>g.q.map(([nv,t])=>raca?`${t} à escolha`:`${t} no ${nv}º nível`).join(', ');
+const chQtd=(g,raca)=>g.obr?`${g.obr} à escolha (+1 opcional por patamar)`:g.q.map(([nv,t])=>raca?`${t} à escolha`:`${t} no ${nv}º nível`).join(', ');
 /* situação de cada escolha das classes e da raça da ficha */
 function chInfo(f){
  const C=CAT(),out=[];
@@ -51,7 +51,7 @@ function chInfo(f){
    const nomes=new Set(g.op),tem=f.pod.filter(p=>(p.t=='escolha'&&p.g==g.g&&(!g.sg||nomes.has(p.n)))||((p.s==nome||g.sg)&&nomes.has(p.n)&&!(raca&&p.auto&&p.t=='racial')));/* poder racial automático antigo (de quando chassi/fonte eram fixos) não conta como escolha feita */
    out.push({cl:nome,niv,g,ops,perm,prox,tem,bloq,raca,extra,falta:Math.max(0,perm-tem.length)})})});
  return out}
-const chPend=f=>{try{return chInfo(f).filter(x=>x.falta>0)}catch(e){return[]}};
+const chPend=f=>{try{return chInfo(f).filter(x=>x.falta>0&&(x.g.obr==null||x.tem.length<x.g.obr))}/* g.obr: só as primeiras cobram aviso; o resto é opcional */catch(e){return[]}};
 const chMarca=f=>chPend(f).length?' ●':'';
 /* tira da ficha as escolhas (feitas pelo botão) cuja classe/raça saiu ou cujo pré-requisito sumiu */
 function chLimpa(f){

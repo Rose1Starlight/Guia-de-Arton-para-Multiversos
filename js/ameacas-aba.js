@@ -4,7 +4,7 @@
    Cada ficha tem lv (livro); o filtro de seção mostra as seções do livro escolhido. Usa $, esc, norm, toast (mercado.js).
    ===================================================================== */
 const AMX={q:'',lv:'',g:'',nd:'',tp:'',rl:'',ord:'nd',aberto:{},lim:60};
-const AMLV={'Ameaças de Arton':'AA','Bestiário de Arton':'BA','Dragão Brasil 228':'DB 228','Dragão Brasil 229':'DB 229','Dragão Brasil 230':'DB 230','Dragão Brasil 231':'DB 231','Dragão Brasil 232':'DB 232','Dragão Brasil 233':'DB 233','Jogo do Ano':'JA','Deuses de Arton':'DA','A Libertação de Valkaria':'LV','Jornada Heroica: Guerra Artoniana':'GA','Duelo de Dragões':'DD','Fulgor dos Deuses':'FD','Jornada Heroica: Coração de Rubi':'CR','Minhas Ameaças':'MEU'};
+const AMLV={'Jornada Heroica: O Segredo de Ranthur':'SdR','Ameaças de Arton':'AA','Bestiário de Arton':'BA','Dragão Brasil 228':'DB 228','Dragão Brasil 229':'DB 229','Dragão Brasil 230':'DB 230','Dragão Brasil 231':'DB 231','Dragão Brasil 232':'DB 232','Dragão Brasil 233':'DB 233','Jogo do Ano':'JA','Deuses de Arton':'DA','A Libertação de Valkaria':'LV','Jornada Heroica: Guerra Artoniana':'GA','Duelo de Dragões':'DD','Fulgor dos Deuses':'FD','Jornada Heroica: Coração de Rubi':'CR','Minhas Ameaças':'MEU'};
 const amxLv=a=>a.lv||'Ameaças de Arton';
 const amxNdv=s=>s==='S'?100:s==='S+'?101:s.includes('/')?(+s.split('/')[0])/(+s.split('/')[1]):(+s||0);
 const amxTipo=t=>(t.match(/^[^\s(]+/)||[''])[0];
@@ -14,7 +14,7 @@ let AMXB=null;
 function amxLista(){
  if(!AMXB)AMXB=AMF.map(amxBlob);
  const q=norm(AMX.q.trim());
- let r=AMF.filter((a,i)=>(!AMX.lv||amxLv(a)===AMX.lv)&&(!AMX.g||a.g===AMX.g)&&(!AMX.tp||amxTipo(a.t)===AMX.tp)&&(!AMX.nd||a.nd===AMX.nd)&&(!AMX.rl||a.rl===AMX.rl)&&(!q||(q.split(' ').every(w=>AMXB[i].includes(w)))));
+ let r=AMF.filter((a,i)=>!amOculta(a)&&(!AMX.lv||amxLv(a)===AMX.lv)&&(!AMX.g||a.g===AMX.g)&&(!AMX.tp||amxTipo(a.t)===AMX.tp)&&(!AMX.nd||a.nd===AMX.nd)&&(!AMX.rl||a.rl===AMX.rl)&&(!q||(q.split(' ').every(w=>AMXB[i].includes(w)))));
  const o=AMX.ord;
  r=r.slice().sort((a,b)=>o=='nd'?amxNdv(a.nd)-amxNdv(b.nd)||a.n.localeCompare(b.n,'pt'):o=='n'?a.n.localeCompare(b.n,'pt'):amxLv(a).localeCompare(amxLv(b),'pt')||a.p-b.p||a.id-b.id);
  return r}
@@ -41,10 +41,11 @@ function amxTexto(a){
 function amxRender(keepFocus){
  const root=$('amx');if(!root||typeof AMF==='undefined')return;
  if(!window.AMF_OK){root.innerHTML='<div class="mut" style="padding:20px">Carregando fichas de ameaças…</div>';if(window.carregaAmeacas)carregaAmeacas().catch(()=>{root.innerHTML='<div class="mut" style="padding:20px">Não foi possível carregar as fichas. Verifique a conexão e abra a aba de novo.</div>'});return}
- const lvs=[...new Set(AMF.map(amxLv))],gs=[...new Set(AMF.filter(a=>!AMX.lv||amxLv(a)===AMX.lv).map(a=>a.g))],tps=[...new Set(AMF.map(a=>amxTipo(a.t)))].sort(),nds=[...new Set(AMF.map(a=>a.nd))].sort((a,b)=>amxNdv(a)-amxNdv(b));
+ const vis=AMF.filter(a=>!amOculta(a));if(AMX.lv==SDR_LV&&!sdrOn())AMX.lv=AMX.g='';
+ const lvs=[...new Set(vis.map(amxLv))],gs=[...new Set(AMF.filter(a=>!AMX.lv||amxLv(a)===AMX.lv).map(a=>a.g))],tps=[...new Set(AMF.map(a=>amxTipo(a.t)))].sort(),nds=[...new Set(AMF.map(a=>a.nd))].sort((a,b)=>amxNdv(a)-amxNdv(b));
  const r=amxLista(),sh=r.slice(0,AMX.lim);
  const sel=(id,lab,vals,cur)=>`<select id="${id}" aria-label="${lab}"><option value="">${lab}</option>${vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
- root.innerHTML=`<div class="vxhead"><div><h2>🐉 Ameaças</h2><div class="mut">Fichas de <b>${AMF.length}</b> criaturas e NPCs — ${lvs.map(l=>`<i>${esc(l)}</i> (${AMF.filter(a=>amxLv(a)===l).length})`).join(', ')} — com ND, livro e página. Toque em “Ficha completa” para ver tudo; 📋 copia a ficha.</div></div>
+ root.innerHTML=`<div class="vxhead"><div><h2>🐉 Ameaças</h2><div class="mut">Fichas de <b>${vis.length}</b> criaturas e NPCs — ${lvs.map(l=>`<i>${esc(l)}</i> (${AMF.filter(a=>amxLv(a)===l).length})`).join(', ')} — com ND, livro e página. Toque em “Ficha completa” para ver tudo; 📋 copia a ficha.</div></div>
  <input id="am-q" type="search" placeholder="🔎 Nome, tipo, papel, habilidade…" value="${esc(AMX.q)}" aria-label="Buscar ameaças"></div>
  <div class="amfil">${sel('am-lv','Todos os livros',lvs,AMX.lv)}${sel('am-g',AMX.lv=='Bestiário de Arton'?'Todas as entradas':AMX.lv?'Todos os capítulos':'Todas as seções',gs.slice().sort((a,b)=>a.localeCompare(b,'pt')),AMX.g)}${sel('am-nd','Qualquer ND',nds,AMX.nd)}${sel('am-tp','Qualquer tipo',tps,AMX.tp)}${sel('am-rl','Qualquer papel',['Solo','Lacaio','Especial'],AMX.rl)}
  <select id="am-ord" aria-label="Ordenar"><option value="nd"${AMX.ord=='nd'?' selected':''}>Ordenar: ND</option><option value="n"${AMX.ord=='n'?' selected':''}>Ordenar: nome</option><option value="p"${AMX.ord=='p'?' selected':''}>Ordenar: página</option></select>

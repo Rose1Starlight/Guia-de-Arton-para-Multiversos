@@ -2,6 +2,20 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v98 — Bênçãos Vampíricas do Dampíro
+
+- Com o Mitos ligado, o Dampíro ganha o botão "Escolher Bênção Vampírica" (todas menos Drenar Sangue). As extras por patamar são opcionais, no lugar de um poder de classe.
+
+## v97 — Regras da campanha do jogador minimizável
+
+- Na tela da campanha, o cartão "⚖️ Regras desta campanha" dos jogadores abre e fecha no título e lembra a escolha no aparelho.
+
+## v96 — seção 🍺 Homebrew
+
+- Aba ⚖️ Regras: Mitos, Prazeres de Arton, Prazeres Secretos e O Segredo de Ranthur ficam numa seção minimizável (`js/homebrew.js`).
+- Prazeres Secretos aparece ali com o cofre fechado; marcar pede a senha (os 6 cliques no canto continuam funcionando).
+- O Segredo de Ranthur ganhou liga/desliga (botão 🔮 SdR do VTT e fichas em Ameaças; ligado por padrão, vale por aparelho).
+
 ## 🌟 Tema de Glória (Deuses Menores)
 - Nova seção em 🎨 Temas. Para outro deus menor: paleta em `css/temas-deuses-menores.css`, símbolo e efeitos em `js/deuses-menores-fx.js`, e o nome em `SKINS` e `MENORES` (`js/temas.js`).
 

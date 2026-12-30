@@ -41,3 +41,8 @@
 
 /* várias complicações */
 .rxcomp+.rxcomp{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* seção Homebrew (minimizável) */
+.hbg>summary{cursor:pointer}
+.hbg>summary h2{display:inline;margin:0}
+.hbg .card{margin:12px 0 0}

@@ -3,9 +3,12 @@
    As fichas da campanha usam só isto (ver rxCfg em regras.js). */
 (function(){
  let fila=Promise.resolve(),ultimo='';
+ /* jogador: começa aberto e lembra neste aparelho se foi minimizado */
+ const RCJ='arton_rc_jog_min';
+ const jogAberto=()=>{try{return localStorage.getItem(RCJ)!='1'}catch(e){return true}};
  window.rcCardHTML=function(c,gm){
   const r=rxCampRegras(c.id),on=r.on,n=RULES.filter(x=>rxVis(x)&&on[x[0]]).length+(window.rcPacotesN?rcPacotesN(on):0),pac=window.rcPacotesHTML?rcPacotesHTML(on,gm):'';
-  if(!gm)return `<div class="card"><h3>⚖️ Regras desta campanha</h3>${n?`<ul class="ap">${RULES.filter(x=>rxVis(x)&&on[x[0]]).map(x=>`<li><b>${esc(x[2].replace('↳ ',''))}</b> — ${esc(x[4])}</li>`).join('')}</ul>`:pac?'':'<p class="mut">O mestre não liberou regras opcionais.</p>'}${pac}</div>`;
+  if(!gm)return `<div class="card rc-jog"><details${jogAberto()?' open':''}><summary style="cursor:pointer"><b>⚖️ Regras desta campanha</b> <span class="badge">${n} ligada${n==1?'':'s'}</span></summary>${n?`<ul class="ap">${RULES.filter(x=>rxVis(x)&&on[x[0]]).map(x=>`<li><b>${esc(x[2].replace('↳ ',''))}</b> — ${esc(x[4])}</li>`).join('')}</ul>`:pac?'':'<p class="mut">O mestre não liberou regras opcionais.</p>'}${pac}</details></div>`;
   const linha=x=>{const pai=x[5]&&!on[x[5]];return `<div class="rxi${x[5]?' sub':''}"><label class="rxr"><input type="checkbox" data-rc="tog" data-id="${x[0]}" ${on[x[0]]?'checked':''} ${pai?'disabled':''}> <b>${esc(x[2])}</b></label><p class="dica">${esc(x[4])}</p></div>`};
   return `<div class="card rc-card"><details${window.rcAberto?' open':''}><summary><b>⚖️ Regras da campanha</b> <span class="badge">${n} ligada${n==1?'':'s'}</span></summary>
    <p class="dica">Só o que você marcar aqui vale nas fichas desta campanha, e entra nelas automaticamente. A aba geral ⚖️ Regras não afeta essas fichas.</p>
@@ -27,7 +30,8 @@
   const id=d.id,liga=el.checked;
   grava(r=>{if(!liga){delete r.on[id];RULES.filter(x=>x[5]==id).forEach(x=>delete r.on[x[0]]);return}
    r.on[id]=true;if(id=='idadeb'){delete r.on.idade;delete r.on.velhice}if(id=='idade')delete r.on.idadeb})});
- document.addEventListener('toggle',e=>{if(e.target.closest&&e.target.closest('.rc-card'))window.rcAberto=e.target.open},true);
+ document.addEventListener('toggle',e=>{if(e.target.closest&&e.target.closest('.rc-card'))window.rcAberto=e.target.open;
+  if(e.target.closest&&e.target.closest('.rc-jog'))try{localStorage.setItem(RCJ,e.target.open?'0':'1')}catch(x){}},true);
 
  /* o mestre mudou: redesenha a ficha aberta de quem está na campanha */
  if(typeof nvRecarga=='function'){const _r=nvRecarga;
