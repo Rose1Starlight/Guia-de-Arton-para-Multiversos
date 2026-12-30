@@ -6,11 +6,9 @@
 #vtfw .vtfwb{flex:1;overflow:auto;overscroll-behavior:contain}
 #vtfw .fside,#vtfw .sidebtn{display:none}
 #vtfw .fl{display:block}
-/* em telas estreitas o fundo escuro da gaveta de fichas cobria o cabeçalho da janela (▁ e ✕ não respondiam) */
-#vtfw .fl::before{display:none}
 #vtfw #v-fichas .wrap{max-width:none;margin:0;padding:10px}
 #vtfw #fx{padding-bottom:40px}
-#vtfw.min{height:auto!important;width:260px!important;min-height:0;resize:none;top:auto;bottom:132px;left:8px}
+#vtfw.min{height:auto!important;width:260px!important;min-height:0;resize:none;top:auto!important;bottom:132px;left:8px!important}
 #vtfw.min .vtfwb{display:none}
 #vtfw.max,#vtfw.max.min{inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}
 @media (max-width:700px){#vtfw:not(.min){inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0;resize:none}#vtfw [data-fw=max]{display:none}}

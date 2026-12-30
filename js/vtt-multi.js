@@ -79,10 +79,6 @@
   EX.push(x);if(EX.length>MAX)dispose(EX[0]);
   arruma(pw)}
 
- /* para a troca mini ⇄ padrão: consulta/fecha a janela extra de um token */
- window.vtMFExtra=id=>{const x=EX.find(x=>x.mf==id&&!x.el.hidden);return x?{mfMin:!!x.ui.mfMin}:null};
- window.vtMFExtraFecha=id=>EX.filter(x=>x.mf==id&&x!==cur).forEach(dispose);
-
  window.vtMF=function(soft){
   if(cur){orig(soft);return}   /* dentro de uma janela extra: só ela */
   for(let i=EX.length-1;i>=0;i--)if(!EX[i].el.isConnected)EX.splice(i,1);
