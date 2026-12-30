@@ -270,7 +270,7 @@ function vtLigaCanvas(cv){
   if(VT.drag){const t=VT.drag.t,m=t.x!=VT.drag.o.x||t.y!=VT.drag.o.y;VT.drag=null;if(m){vtMov(t,true);vtSalvaT(t,true)}vtPainel();vtDraw()}
   if(VT.med){vtEnvia(false,true)}VT.pan=null};
  cv.addEventListener('pointerup',fim);cv.addEventListener('pointercancel',fim);
- cv.addEventListener('dblclick',e=>{const t=vtHit(vtPt(e));if(t&&vtFicha(t)){VT.sel=t.id;VT.mf=t.id;vtPainel();vtMF()}});
+ cv.addEventListener('dblclick',e=>{const t=vtHit(vtPt(e));if(t&&vtFicha(t))vtDuploToken(t)});
  cv.addEventListener('dragover',e=>{if(VT.gm||!VT.cid||e.dataTransfer.types.includes('application/x-emg')){e.preventDefault();cv.classList.add('vtdrop')}});cv.addEventListener('dragleave',()=>cv.classList.remove('vtdrop'));
  cv.addEventListener('drop',e=>{cv.classList.remove('vtdrop');const g=e.dataTransfer.getData('text/plain')||'';
   if(g.startsWith('emg:')){e.preventDefault();const t=vtHit(vtPt(e));if(t)EMG.escolher([t],g.slice(4));else toast('Solte o efeito em cima de um token.');return}
@@ -675,12 +675,22 @@ function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.t
  else corpo=`<input type="search" class="vtmfq" data-vtmfq placeholder="Filtrar…" value="${esc(VT.mfQ)}" aria-label="Filtrar a lista"><div class="vtlista">${tab=='pod'?vtLPod(f,ed):tab=='mag'?vtLMag(f,ed,d):tab=='mac'?vtLMac(f,d):vtLInv(f,ed)}</div>`;
  const h=`<div class="vtmfh"><div><b>${esc(f.nome)}</b><small>${esc([f.raca,cl].filter(Boolean).join(' · '))}</small></div>
   <button data-vtb="mf-fs-" title="Letra menor">A−</button><span class="vtfsg" data-vtrsz="fs" title="Clique, segure e arraste para os lados para mudar o tamanho da letra">Aa</span><button data-vtb="mf-fs+" title="Letra maior">A+</button>
-  <button data-vtb="mf-rm" aria-pressed="${RMOD.on}" title="Janela de modificadores antes de rolar (bônus, vantagem, observação): ${RMOD.on?'ligada':'desligada'}">🪟</button><button data-vtb="mf-min" title="${U.mfMin?'Expandir':'Minimizar'} a mini-ficha">${U.mfMin?'▢':'▁'}</button><button data-vtb="mf-full" title="Abrir a ficha completa">📜</button><button data-vtb="mf-x" title="Fechar">✕</button></div>
+  <button data-vtb="mf-rm" aria-pressed="${RMOD.on}" title="Janela de modificadores antes de rolar (bônus, vantagem, observação): ${RMOD.on?'ligada':'desligada'}">🪟</button><button data-vtb="mf-min" title="${U.mfMin?'Expandir':'Minimizar'} a mini-ficha">${U.mfMin?'▢':'▁'}</button><button data-vtb="mf-full" title="Trocar para a ficha padrão">⇄</button><button data-vtb="mf-x" title="Fechar">✕</button></div>
  <div class="vtabs" role="tablist">${VT_TABS.map(([k,l])=>`<button role="tab" data-vtb="mf-tab" data-k="${k}" aria-selected="${k==tab}">${l}${k!='res'&&cnt[k]?` <small>${cnt[k]}</small>`:''}</button>`).join('')}</div>
  <div class="vtmfb">${corpo}${ed?'':'<small class="mut">🔒 Somente leitura: você não pode editar esta ficha.</small>'}</div>`;
  if(h===VT.mfH&&!w.hidden)return;VT.mfH=h;const sc=c.scrollTop;w.hidden=false;c.innerHTML=h;if(VT.esp&&window.espOculta)espOculta(c,f);c.scrollTop=sc;if(tab!='res'&&VT.mfQ)vtMfFiltra();vtUiAplica()}
 function vtMfFiltra(){const c=$('vtmfc');if(!c)return;const q=norm(String(VT.mfQ||'').trim());c.querySelectorAll('.vtit').forEach(i=>i.hidden=!!q&&!i.dataset.nm.includes(q));
  c.querySelectorAll('.vtlista .vtpst').forEach(p=>p.hidden=!!q&&![...p.querySelectorAll('.vtit')].some(i=>!i.hidden))}
+/* ---------- mini ficha ⇄ ficha padrão (VT.ui.fichaTipo lembra a última escolha neste navegador) ---------- */
+function vtAbreFicha(t,tipo){const f=vtFicha(t);if(!f)return;
+ if(tipo=='full'&&!FX.fichas.some(x=>x.id==f.id))tipo='mini';
+ VT.sel=t.id;VT.ui.fichaTipo=tipo;vtUiSalva();
+ if(tipo=='full'){if(window.vtMFExtraFecha)vtMFExtraFecha(t.id);if(VT.mf==t.id)VT.mf=null;vtPainel();vtMF();VTFW.abrir(f.id)}
+ else{if(VTFW.estado(f.id))VTFW.fechar();VT.mf=t.id;VT.ui.mfMin=false;VT.mfH='';vtPainel();vtMF()}}
+/* duplo clique no token: abre a última escolhida; com a ficha dele já aberta, troca; minimizada, só restaura */
+function vtDuploToken(t){const f=vtFicha(t),cheia=VTFW.estado(f.id),w=$('vtmf'),ex=window.vtMFExtra&&vtMFExtra(t.id),princ=VT.mf==t.id&&w&&!w.hidden;
+ const mini=princ||!!ex,miniMin=princ?VT.ui.mfMin:ex&&ex.mfMin;
+ vtAbreFicha(t,cheia=='aberta'?'mini':mini&&!miniMin?'full':cheia=='min'?'full':mini?'mini':VT.ui.fichaTipo||'mini')}
 /* usar um poder / lançar uma magia direto da mini-ficha (gasta PM; magias rolam o dano) */
 function vtUsar(k){const [tipo,id]=k.split(':'),tk=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(tk);if(!f)return;
  if(!vtFichaEd(f)){toast('Somente leitura: você não pode editar esta ficha.');return}
@@ -804,7 +814,7 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
   <div class="vtbt">${lig?'<button data-vtb="mf">📜 Mini-ficha</button><button data-vtb="ficha">↻ Da ficha</button>':''}${ed?'<button data-vtb="ini-add1">⚔️ À iniciativa</button>':''}</div>
   ${vtNomeUI(t,pd)}${ed?`<label class="chk" title="Tecla H com o token selecionado"><input type="checkbox" data-vt="oculto"${t.oculto?' checked':''}> 🙈 Ocultar o token dos jogadores (H)</label>${vtOcultaUI(t)}`:''}${VT.cid&&VT.gm&&!t.owner?`<label class="chk" title="Token sem dono (ameaça ou criado por você): só aceita dano/cura dos jogadores se você liberar. Tokens de outros jogadores (aliados) já aceitam."><input type="checkbox" data-vt="pvLivre"${t.pvLivre?' checked':''}> 💥 Jogadores podem aplicar dano/cura neste token</label>`:''}${donos}
   ${pd?'<div class="vtbt"><button data-vtb="dup" title="Cria uma cópia (Ctrl+D)">⧉ Duplicar token</button></div>':''}${ed||pd?'<div class="vtbt"><button data-vtb="apagar">🗑 Remover token</button></div>':''}</div>`}
- else h+='<p class="mut vtvazio">Clique num token para editar. Arraste para mover (a régua mostra o deslocamento). Duplo clique abre a mini-ficha, se ele tiver ficha.</p>';
+ else h+='<p class="mut vtvazio">Clique num token para editar. Arraste para mover (a régua mostra o deslocamento). Duplo clique abre a ficha, se ele tiver ficha.</p>';
  h+=`<details class="vts" id="vtgrd"${VT.mgAberta===false?'':' open'}><summary>🧭 Mapa e grade</summary>
   ${ed?`<div class="vtpad" role="group" aria-label="Mover a imagem do mapa"><span></span><button data-vtb="pan-u" title="Mover a imagem do mapa para cima (segure para repetir)" aria-label="Mapa para cima">▲</button><span></span><button data-vtb="pan-l" title="Mover a imagem do mapa para a esquerda" aria-label="Mapa para a esquerda">◀</button><button data-vtb="zcentro" title="Recentralizar a vista (zoom 100%)" aria-label="Centralizar">⌂</button><button data-vtb="pan-r" title="Mover a imagem do mapa para a direita" aria-label="Mapa para a direita">▶</button><span></span><button data-vtb="pan-d" title="Mover a imagem do mapa para baixo" aria-label="Mapa para baixo">▼</button><span></span></div>`:''}
   ${ed?`<div class="vtbt"><button data-vtb="grid-menos" title="Diminuir o quadrado da grade (os mapas da cena aumentam em relação a ela)">▫ Grade −</button><button data-vtb="grid-mais" title="Aumentar o quadrado da grade (os mapas da cena diminuem em relação a ela)">▣ Grade +</button></div>
@@ -862,7 +872,7 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
   return}
  if(a=='mf-x'){VT.mf=null;vtMF();return}
  if(a=='mf'){VT.mf=VT.sel;vtMF();return}
- if(a=='mf-full'){const tk=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(tk);if(f)VTFW.abrir(f.id);return}
+ if(a=='mf-full'){const tk=VT.tokens.find(x=>x.id==VT.mf);if(tk)vtAbreFicha(tk,'full');return}
  if(a=='mf-atr'||a=='mf-per'||a=='mf-atq'){const tk=VT.tokens.find(x=>x.id==VT.mf),f=vtFicha(tk);if(f)vtRola(tk,f,a.slice(3),id);return}
  if(a=='limpar-tudo'){if(!confirm('Remover TODOS os tokens desta cena?'))return;const T=vtToks();T.forEach(x=>{if(VT.cid)NV.sb.from('vtt_tokens').delete().eq('id',x.id).then(r=>r.error&&vtErro(r.error))});VT.tokens=VT.tokens.filter(x=>!T.includes(x));VT.sel=null;VT.cena.ini={on:false,l:[],t:null,r:1};vtSalvaC();vtLocalSalvaSeLocal();vtPainel();vtDraw();return}
  if(!t)return;
@@ -900,7 +910,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
   <div id="vtmf" class="vtmfjan" hidden><div id="vtmfc" class="vtmfcorpo"></div><span class="vtrsz vtrsz-se" data-vtrsz="mf" title="Clique, segure e arraste para redimensionar a mini-ficha"></span></div>
   <button id="vtpabre" data-vtb="painel" title="Abrir o painel lateral" hidden>«</button>
   <aside id="vtpan"><span class="vtrsz vtrsz-l" data-vtrsz="pan" title="Clique, segure e arraste para mudar a largura do painel"></span><div id="vtpanc"></div></aside></div>
- <div class="vtdica">Roda do mouse = zoom · arraste o fundo (ou botão do meio/direito/Espaço) = mover o mapa · duplo clique no token = mini-ficha · arraste uma ficha da bandeja para o mapa (ou clique duas vezes nela) · Ctrl+roda sobre a mini-ficha = tamanho da letra · Esc = apagar a medida · Del = remover token · F = virar token · alça amarela = tamanho · M = mover mapas (Shift/Ctrl + clique ou laço = vários)</div>
+ <div class="vtdica">Roda do mouse = zoom · arraste o fundo (ou botão do meio/direito/Espaço) = mover o mapa · duplo clique no token = ficha (de novo: troca mini ⇄ padrão) · arraste uma ficha da bandeja para o mapa (ou clique duas vezes nela) · Ctrl+roda sobre a mini-ficha = tamanho da letra · Esc = apagar a medida · Del = remover token · F = virar token · alça amarela = tamanho · M = mover mapas (Shift/Ctrl + clique ou laço = vários)</div>
  <input type="file" id="vtfile" accept="image/*" hidden>`;
  document.body.appendChild(d);vtLigaCanvas($('vtcv'));
  d.addEventListener('click',e=>{VT.cliqueMod=e.shiftKey||e.ctrlKey||e.metaKey;const f=e.target.closest('[data-vtf]');if(f)return vtFerr(f.dataset.vtf);const b=e.target.closest('[data-vtb]');if(!b)return;const a=b.dataset.vtb;if(VT.mf&&b.closest('#vtmf')&&!/^(mf-|band)/.test(a)&&VT.sel!=VT.mf)VT.sel=VT.mf;
@@ -949,6 +959,7 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
   if(e.pointerType!='mouse'&&vtGmI()){const tc=e.target.closest('.vtmc,.vtsc,.vtpf');if(tc&&!e.target.closest('input,select')){vtToqueArrasta(e,tc);return}}
   const bc=e.target.closest('.vtbc');if(bc&&!e.target.closest('.vtbmv')){vtBandArrasta(e,bc);return}
   if(e.target.closest('.vtmfh')&&!e.target.closest('button'))vtMFArrasta(e)});
+ d.addEventListener('dblclick',e=>{if(e.target.closest('.vtmfh')&&!e.target.closest('button,[data-vtrsz]')){VT.ui.mfMin=!VT.ui.mfMin;VT.mfH='';vtMF();vtUiSalva()}});
  d.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.vtmfq!==undefined){VT.mfQ=el.value;vtMfFiltra()}
   else if(el.dataset.vtbq!==undefined){VT.bq=el.value;vtBandFiltra()}});
