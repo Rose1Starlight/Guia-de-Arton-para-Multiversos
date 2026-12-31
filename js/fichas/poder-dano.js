@@ -36,7 +36,12 @@ const PD_ELEM={acido:'vulnerável por 1 rodada',eletricidade:'ofuscado por 1 rod
 
 /* ---------- presets (por nome do poder, sem acento e em minúsculas) ---------- */
 const PD_PRE={
- 'raio arcano':{d:'1d8',tp:'essencia',esc:'circ',ed:'1d8',rs:'Reflexos (CD atributo-chave) reduz à metade',metade:true}
+ 'raio arcano':{d:'1d8',tp:'essencia',esc:'circ',ed:'1d8',rs:'Reflexos (CD atributo-chave) reduz à metade',metade:true},
+ /* Paladino */
+ 'cura pelas maos':{d:'1d8+1',pm:1,cura:true,tp:'',esc:'',ed:''},
+ 'aura ardente':{d:'5+@car',tp:'luz',cura:false,esc:'',ed:''},
+ 'aura de cura':{d:'5+@car',cura:true,tp:'',esc:'',ed:''},
+ 'conviccao heroica':{d:'50',pm:5,cura:true,tp:'',esc:'',ed:''}
 };
 /* opções que vêm de OUTROS poderes da ficha (aparecem sozinhas quando a ficha tem o poder em `de`) */
 const PD_MODS={
@@ -80,12 +85,16 @@ function pdOps(f,p,dn){const tem=n=>(f.pod||[]).some(x=>norm(x.n)==norm(n)),ops=
   ops.push({...m,k:'p:'+m.id,sup:m.id=='re'&&tem('Supremacia Elemental')})});
  if(/^canalizar energia/.test(norm(p.n||''))&&(f.inv||[]).some(i=>/^f[eé]rula/i.test(i.n)))ops.push({k:'i:ferula',n:'Férula',add:'+1d6',def:true});
  (dn.op||[]).forEach((o,i)=>{if(o&&(o.n||o.pm||o.add||o.dado||o.faces||o.tipo))ops.push({...o,k:'u:'+i})});
+ if(norm(p.n||'')=='cura pelas maos'&&!p.dn){const comp=tem('Virtude Paladinesca: Compaixão'),dd=comp?'2d6+1':'1d8+1',max=Math.floor((paNivel(f,'paladino')-2)/4);
+  for(let k=1;k<=max;k++)ops.push({k:'cm:'+k,n:`+${k} PM: +${k}× ${dd}`,pm:k,add:Array(k).fill(dd).join('+'),grp:'cm'});
+  if(tem('Virtude Paladinesca: Caridade'))ops.push({k:'cm:car',n:'Caridade (alvo é um aliado)',pm:-1})}
  return ops}
 const pdPm=o=>{const s=PD.sel[o.k];return o.sup&&s&&s.tipo&&s.tipo==PD.p.pdLin?0:num(o.pm)};
 
 /* ---------- abrir ---------- */
-function pdAbrir(f,p,depois){if(!f||!p)return;const dn=pdConf(p);if(!dn)return;
- if(typeof RMOD!='undefined'&&!RMOD.on)return pdDireto(f,p,dn,depois);
+function pdAbrir(f,p,depois){if(!f||!p)return;let dn=pdConf(p);if(!dn)return;
+ if(dn.pre=='cura pelas maos'&&(f.pod||[]).some(x=>x.n=='Virtude Paladinesca: Compaixão'&&x.on!==false))dn={...dn,d:'2d6+1'};
+ if(typeof RMOD!='undefined'&&!RMOD.on&&!dn.pm)return pdDireto(f,p,dn,depois);
  PD.f=f;PD.p=p;PD.dn=dn;PD.depois=depois||null;PD.ops=pdOps(f,p,dn);PD.sel={};
  PD.ops.forEach(o=>{PD.sel[o.k]={on:!!(o.perm||o.def),tipo:o.tipos?o.tipos[0]:''}});
  let ml=[];try{ml=rmMacroLista(f,{dano:true,semCusto:false})}catch(e){}PD.ml=ml;
@@ -168,7 +177,7 @@ function pdModelo(L){const f=PD.f,p=PD.p,dn=PD.dn,D=derive(f),S=PD.sel,at=PD.ops
  const passos=dn.esc?Math.max(0,dn.esc=='circ'?L.n-1:L.n):0;if(passos&&dn.ed)add(pdFaces(dn.ed,faces),passos);
  at.forEach(o=>{if(o.dado){const m=String(bx).match(/(\d*)d(\d+)/i);if(m)add('1d'+m[2],+o.dado||1)}if(o.add)add(o.add,1)});
  if(L.extra)add(L.extra,1);
- const rows=[{l:'Custo base',v:pmDe(p)}];at.forEach(o=>{const v=pdPm(o);if(v)rows.push({l:o.n||'Opção',v})});if(L.aj)rows.push({l:'Ajuste de PM',v:L.aj});
+ const rows=[{l:'Custo base',v:pmDe(p)||num(dn.pm)}];at.forEach(o=>{const v=pdPm(o);if(v)rows.push({l:o.n||'Opção',v})});if(L.aj)rows.push({l:'Ajuste de PM',v:L.aj});
  const fin=Math.max(0,rows.reduce((a,r)=>a+r.v,0)),mc=L.ms.map(x=>x.m);
  const pmMac=mc.reduce((a,m)=>a+Math.max(0,Math.round(num(m.cpm))),0),pvMac=mc.reduce((a,m)=>a+Math.max(0,Math.round(num(m.cpv))),0);
  const alOp=at.find(o=>o.alvos=='chave'),alvos=L.alvos>0?L.alvos:alOp?Math.max(1,pdChave(f,D)):1;

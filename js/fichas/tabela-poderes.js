@@ -182,8 +182,9 @@ const TABP=(()=>{
  g('Ataque Especial','atq dano',0,'',null,OP(especial));
  /* Arma Sagrada: com a arma preferida da divindade o dado vira d12. O site não sabe qual é a arma de cada deus, então o jogador escolhe a opção. */
  const golpe=(f,D,q)=>{const sagrada=(f.pod||[]).some(p=>p.n=='Arma Sagrada'&&p.on!==false);
-  return (sagrada?['d8','d12']:['d8']).flatMap(dado=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=k+dado,c=D.atr.car,pm=2+i,ex=dado=='d12'?' · arma preferida (Arma Sagrada)':'';
-   return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano${ex}`}:{pm,v:d,rot:`+${d} no dano${ex}`}}))};
+  const exp=(f.pod||[]).some(p=>p.n=='Expurgo Sagrado'&&p.on!==false);
+  return (exp?[0,1]:[0]).flatMap(e=>(sagrada?['d8','d12']:['d8']).flatMap(dado=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=(k+e)+dado,c=D.atr.car,pm=2+i-e,ex=(dado=='d12'?' · arma preferida (Arma Sagrada)':'')+(e?' · abissal ou morto-vivo (Expurgo)':'');
+   return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano${ex}`}:{pm,v:d,rot:`+${d} no dano${ex}`}})))};
  g('Golpe Divino','atq dano',0,'',corpo,OP(golpe));
  g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6'),'alvo desprevenido ou flanqueado, 1/rodada');
  /* Fúria Titânica (20º nível) dobra o bônus, sem mudar o custo */
@@ -274,6 +275,10 @@ const TABP=(()=>{
  g('Dançar nas Cordas','atq dano',5,'no lugar do Ataque Acrobático');
  g('Julgamento Divino: Vindicação','atq',0,'contra o inimigo julgado',null,OP((f)=>seq(1+Math.floor(nv(f,'Paladino')/5),(k,i)=>({pm:2+i,v:1+i,rot:'+'+(1+i)+' no ataque'})),{cena:true}));
  g('Julgamento Divino: Vindicação','dano',0,'contra o inimigo julgado',null,OP((f)=>seq(1+Math.floor(nv(f,'Paladino')/5),k=>({pm:1+k,v:k+'d8',rot:'+'+k+'d8 no dano'})),{cena:true}));
+ g('Luz Purificadora','dano',0,'com Golpe Divino: dano vira luz e ignora 10 de RD',corpo,PM(1));
+ g('Fulgor Ardente','dano',0,'com Golpe Divino: o dano extra atinge inimigos a 6m do alvo',corpo,PM(1));
+ g('Investida Sagrada','dano','1d8','investida montada',corpo,PM(1));
+ g('Sacrifício','dano',(w,D)=>pat(D)+'d10','1/rodada; desconte 5 PV por patamar',corpo);
  g('Julgamento Divino: Coragem','atq',2,'contra o inimigo de maior ND',null,CENA(2));
  g('Ladainha de Combate','atq dano',0,'dentro da aura',null,OP((f)=>seq(1+mais(nv(f,'Santo'),4),(k,i)=>({pm:2+2*i,v:1+i,rot:'+'+(1+i)})),{cena:true}));
  g('Postura de Combate: Aríete Implacável','atq',0,'em investida',null,OP(()=>seq(4,(k,i)=>({pm:2+2*i,v:2+i,rot:'+'+(2+i)})),{cena:true}));

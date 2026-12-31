@@ -105,7 +105,7 @@ function draw(c,p){
 
 /* ---------- ciclo de vida ---------- */
 function mk(id,z){const c=document.createElement('canvas');c.id=id;c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:'+z+';display:none';document.body.appendChild(c);return c}
-function size(){S.W=innerWidth;S.H=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);
+function size(){S.W=innerWidth;S.H=innerHeight;dpr=1;
  for(const[c,x]of[[cv,cx],[fv,fx]]){c.width=Math.round(S.W*dpr);c.height=Math.round(S.H*dpr);x.setTransform(dpr,0,0,dpr,0,0)}
  if(!S.has){S.rx=S.x=S.W*.72;S.ry=S.y=S.H*.38}}
 function theme(){const cs=getComputedStyle(root),g=n=>col(cs.getPropertyValue(n).trim()||'#888');
@@ -159,8 +159,9 @@ function still(){if(!S.on||!G)return;cancelAnimationFrame(raf);raf=0;S.t=S.t||3;
 
 function sync(){
  const sk=root.dataset.skin||'',id=sk.indexOf('deus-')==0?sk.slice(5):null,g=id&&D.GOD[id];
- if(!g){S.on=0;G=null;S.id=null;cancelAnimationFrame(raf);raf=0;if(cv){cv.style.display=fv.style.display='none'}root.removeAttribute('data-fx');return}
+ if(!g){S.on=0;G=null;S.id=null;cancelAnimationFrame(raf);raf=0;if(cv){cv.style.display=fv.style.display='none';cv.width=cv.height=fv.width=fv.height=0;PA=[];for(const k in SPR)delete SPR[k]}root.removeAttribute('data-fx');return}
  if(!cv){cv=mk('dz-bg',-1);fv=mk('dz-fg',4);cx=cv.getContext('2d');fx=fv.getContext('2d');size()}
+ if(!cv.width)size();
  const novo=id!=S.id;S.id=id;G=g;S.on=1;
  S.fxc=root.dataset.fxc!='off';
  S.frozen=(root.dataset.anim=='off'||root.dataset.vtt)?1:0; /* data-anim já considera o "reduzir movimento" do sistema (js/temas.js): só o botão Animações manda */
@@ -179,7 +180,7 @@ addEventListener('pointerdown',e=>{if(!S.on||S.frozen)return;S.rx=e.clientX;S.ry
  if(S.fxc&&G.burst)G.burst(S,e.clientX,e.clientY,e)},{passive:true});
 addEventListener('pointerup',()=>{S.down=0},{passive:true});
 addEventListener('pointerleave',()=>{S.hot=0});
-let rz=0;addEventListener('resize',()=>{if(!cv)return;clearTimeout(rz);rz=setTimeout(()=>{size();if(S.frozen){still()}else if(S.on){fill()}},120)});
+let rz=0;addEventListener('resize',()=>{if(!cv||!S.on)return;clearTimeout(rz);rz=setTimeout(()=>{size();if(S.frozen){still()}else if(S.on){fill()}},120)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else loop()});
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-skin','data-theme','data-anim','data-fxc','data-vtt']});
 D.sync=sync;

@@ -409,7 +409,7 @@ function frame(R,t){
  cx.setTransform(1,0,0,1,0,0)}
 
 function termina(R){
- if(rodando!==R)return;rodando=null;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);mostra(false);R.ok()}
+ if(rodando!==R)return;rodando=null;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);mostra(false);cv.width=cv.height=0;R.ok()}
 
 function play(partes,op){
  return new Promise(res=>{

@@ -1,5 +1,5 @@
 /* Mapa de Arton: abre mapa/index.html em tela cheia, sem sair do guia.
-   O mapa só é carregado na primeira abertura e depois fica como você deixou. */
+   O mapa só é carregado na primeira abertura e é descarregado ao fechar, para poupar memória. */
 (()=>{
  const botao=document.getElementById('mapab');if(!botao)return;
  let dlg;
@@ -9,7 +9,7 @@
    dlg=document.createElement('dialog');dlg.id='mapadlg';dlg.setAttribute('aria-label','Mapa de Arton');
    dlg.innerHTML='<div class="mapa-topo"><b>🌍 Mapa de Arton</b><button type="button">✕ Fechar</button></div><iframe src="mapa/index.html" title="Mapa de Arton"></iframe>';
    dlg.querySelector('button').onclick=()=>dlg.close();
-   dlg.addEventListener('close',()=>window.ArtonLocais.observa());
+   dlg.addEventListener('close',()=>{window.ArtonLocais.observa();const d=dlg;dlg=null;d.remove()});   /* tira o iframe: libera a memória do mapa */
    document.body.append(dlg);
   }
   dlg.showModal();
