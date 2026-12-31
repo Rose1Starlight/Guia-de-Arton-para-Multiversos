@@ -217,7 +217,7 @@ function derive(f,tk){
  const cd=10+meio+atr[A.cdAtr||'int']+(E.cd||0),rd=Math.max(0,num(f.rd&&f.rd.v)+(E.rd||0));
  const rdtTx=rdTextoParse(f.rd&&f.rd.t),rdt={};RDT.forEach(([k])=>{const v=Math.max(0,num(f.rdt&&f.rdt[k])+(rdtTx[k]||0)+(E['rd:'+k]||0));if(v)rdt[k]=v});
  const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
- const atq=[desarmado(f),...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
+ const atq=[desarmado(f),...(f.natural||[]),...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
   const sk0=w.sk||w.atq||'luta';const lv=typeof rxLeve=='function'?rxLeve(w,sk0,atr,f):0,datr=lv&&rxOn('leves',f)?'des':w.datr;
   const sc=AE.filter(x=>efEscCasa(x.esc,w,sk0)),S=a=>sc.filter(x=>x.alvo==a).reduce((s,x)=>s+x.v,0);
   const dEf=(E.dano||0)+S('dano'),bonusD=(datr?atr[datr]:0)+num(w.bd)+dEf;
@@ -227,7 +227,7 @@ function derive(f,tk){
   const passos=(E.passo||0)+S('passo'),dano0=w.dano||'',dano=typeof passoDano=='function'?passoDano(dano0,passos):dano0;
   const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
-  return {bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
+  return {nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk'),flat:bonusD,fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD?(bonusD>0?'+':'')+bonusD:''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
  return {E,cds:typeof cdsCalc=='function'?cdsCalc(f,E):{},nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
