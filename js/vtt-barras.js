@@ -27,7 +27,7 @@
    {k:'mesa',ic:'🎲',n:'Mesa',itens:['#vxmb','#vxmesa','#vxqual']},
    {k:'zoom',solo:true,fixo:true,itens:['b:zmenos','b:zcentro','b:zmais']}]},
   l:{id:'vtfl-left',lado:'l',ic:'📚',chave:'rl',grupos:[
-   {k:'bib',ic:'📚',n:'Biblioteca',d:'cenas, mapas e fichas',itens:['#vtcenb','#vtmapbb','#vtbandb']},
+   {k:'bib',ic:'📚',n:'Biblioteca',d:'cenas, mapas e fichas',itens:['#vtcenb','#vtmapbb','#vtbandb','#vtatlasb']},
    {k:'ref',ic:'🛡️',n:'Referência',d:'escudo do mestre, Libertação de Valkaria (LdV), Coração de Rubi (CdR), Guerra Artoniana (GA), Vectora e O Segredo de Ranthur (SdR)',itens:['#vtescb','#vtldvb','#vtrubb','#vtguerb','#vtsdrb','#vtvecb','#vnqb']},
    {k:'scr',solo:true,itens:['b:scriptorium']},
    {k:'painel',solo:true,itens:['#vtpb']}]}};

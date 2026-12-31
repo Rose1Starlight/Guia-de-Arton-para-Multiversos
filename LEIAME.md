@@ -754,3 +754,8 @@ Quem pode ser devoto de quem fica em `js/devocao.js` (Deuses de Arton p. 34, mul
 - Sem classe escolhida, a divindade não fica mais travada por causa da raça.
 - Divindades não permitidas também somem da lista (antes ficavam cinza). Com **Devoções Abertas** ligada, a ficha avisa que nada é filtrado.
 - Vale a regra do livro: se a raça já permite o deus, qualquer classe serve (druida e paladino continuam restritos).
+
+## 📍 Locais da mesa no Mapa de Arton
+- **📍 Novo local** abre um formulário com nome, categoria (muda o ícone), descrição e quem vê.
+- O mestre cria, edita, revela e esconde; os jogadores só recebem os visíveis.
+- **Rode `supabase/mapa-locais.sql`** no Supabase (ou o `00-tudo.sql`).

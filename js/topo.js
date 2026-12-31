@@ -9,7 +9,7 @@
  const el=(tag,cls,html)=>{const e=document.createElement(tag);e.className=cls||'';if(tag=='button')e.type='button';if(html)e.innerHTML=html;return e};
  const rot=(ic,tx)=>`<span class="tp-ic">${ic}</span><span class="tp-tx">${tx}</span>`;
  const lic=()=>[...hbtn.children].find(b=>b.textContent.includes('Licantropia'));
- const orig={vtt:()=>q('#vttb'),jk:()=>q('#jkb'),enc:()=>q('#encb'),dia:()=>q('#diab'),cal:()=>nav.querySelector('[data-nav="calendario"]'),
+ const orig={mapa:()=>q('#mapab'),vtt:()=>q('#vttb'),jk:()=>q('#jkb'),enc:()=>q('#encb'),dia:()=>q('#diab'),cal:()=>nav.querySelector('[data-nav="calendario"]'),
   modo:()=>q('#tema'),eco:()=>q('#eco'),vista:()=>q('#vista')};
  const proxy=(k,ic,tx,cls)=>{const b=el('button',cls,rot(ic,tx));b.onclick=()=>{fecha();orig[k]()&&orig[k]().click()};return b};
 
@@ -21,7 +21,7 @@
 
  /* menu Mesa */
  const mesaB=el('button','tp-mesa',rot('🧰',matchMedia('(max-width:640px)').matches?'Mais ▾':'Ferramentas ▾')),menu=el('div','tp-menu');menu.hidden=true;mesaB.setAttribute('aria-expanded','false');
- menu.append(proxy('vtt','🗺️','VTT'),proxy('jk','🎵','Jukebox'),proxy('enc','⚔️','Encontro'),proxy('dia','📔','Diário'),proxy('cal','🗓️','Calendário'));
+ menu.append(proxy('mapa','🌍','Mapa'),proxy('vtt','🗺️','VTT'),proxy('jk','🎵','Jukebox'),proxy('enc','⚔️','Encontro'),proxy('dia','📔','Diário'),proxy('cal','🗓️','Calendário'));
  function fecha(){menu.hidden=true;mesaB.setAttribute('aria-expanded','false')}
  mesaB.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden;mesaB.setAttribute('aria-expanded',String(!menu.hidden))};
  document.addEventListener('click',e=>{if(!menu.contains(e.target))fecha()});
