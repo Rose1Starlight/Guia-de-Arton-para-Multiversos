@@ -87,7 +87,7 @@ const cor=c=>c.tipo=='capital'?'#E0B83C':COR[c.kingdom]||'#1E88E5';
 const svg=(t,f,w,h)=>`<svg width="${w}" height="${h}" viewBox="-1 -1 28 ${t=='capital'||t=='cidade'?40:28}" fill="${f}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${DES[t][2]}</svg>`;
 function icone(c){const[w,h]=DES[c.tipo],y=c.tipo=='capital'||c.tipo=='cidade'?h:h/2;return L.divIcon({className:'pin',iconSize:[w,h],iconAnchor:[w/2,y],popupAnchor:[0,-y],html:svg(c.tipo,cor(c),w,h)})}
 function filtra(){list.forEach(x=>on.has(x.c.tipo)?x.m.addTo(cities):x.m.remove());search()}
-const map=L.map('m',{crs:L.CRS.Simple,zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(map);map.attributionControl.addAttribution('Mapa: Fichas de Nimb · Arton © Jambô');
+const map=L.map('m',{crs:L.CRS.Simple,zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(map);map.attributionControl.addAttribution('Arton © Jambô');
 let tile,cities=L.layerGroup(),kings=L.layerGroup(),roads=L.layerGroup(),list=[];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function load(id){const [,center,min,max,z,key]=MAPAS[id];if(tile)tile.remove();[cities,kings,roads].forEach(l=>l.clearLayers());
