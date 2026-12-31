@@ -177,6 +177,7 @@ const matAtual=()=>matEscolha()||matDoTema(document.documentElement.dataset.skin
 /* lê as cores do tema ativo (--ac, --ac2, --card, --ink…) e monta os 6 "jogos de cor" usados pelos dados da rolagem */
 function paleta(){
  const rt=document.documentElement,cs=getComputedStyle(rt),claro=rt.dataset.theme=='light',sk=rt.dataset.skin||'';
+ const dd=window.DADOS_DEUSES&&DADOS_DEUSES.paleta(MAT,claro);if(dd)return dd;
  const pega=(n,fb)=>cssRgb(cs.getPropertyValue(n).trim()||'#888',fb),
   ac=pega('--ac',[0,200,220]),ac2=pega('--ac2',[255,60,200]),card=pega('--card',claro?[245,245,245]:[30,30,40]),ink=pega('--ink',claro?[20,20,30]:[235,235,245]);
  const mid=misto(ac,ac2,.5),Lm=(d,l)=>claro?l:d,id=matAtual(),m=Object.assign({},MAT[id]);
@@ -355,8 +356,11 @@ function desenhaDado(o,e,t,esc,alfa){
    f.idx.forEach(mm=>{const v=g.V[mm],cc=[f.c[0]+(v[0]-f.c[0])*.58,f.c[1]+(v[1]-f.c[1])*.58,f.c[2]+(v[2]-f.c[2])*.58];
     rotulo(g.L[mm],cc,f.n,unit(sub(v,f.c)),f.r*1.3,proj,o,numc,nz*alfa,esc)})}
   else{const s=g.L[i];if(s)rotulo(s,f.c,f.n,f.u,f.r*(s.length>1?.82:1.05),proj,o,numc,nz*alfa,esc,g.tipo=='dF')}};
+ if(m.deus)DADOS_DEUSES.luz(cx,o,px,py,alfa);
  costas.forEach(i=>face(i,true));
+ if(m.deus)DADOS_DEUSES.miolo(cx,o,proj,R,t,alfa);
  ord.forEach(i=>face(i,false));
+ if(m.deus)DADOS_DEUSES.arestas(cx,o,ord,proj,alfa,t);
  /* neon: as arestas brilham (um único traço com sombra colorida por dado) */
  if(neonP){cx.save();cx.lineCap='round';cx.lineJoin='round';
   cx.shadowColor=rgba(edge,.95*alfa);cx.shadowBlur=Math.max(3,S*.34*esc);cx.strokeStyle=rgba(edge,alfa);cx.lineWidth=Math.max(1.4,S*.07);
@@ -371,7 +375,7 @@ function rotulo(str,c3,n,u,tam,proj,o,numc,vis,esc,fate){
  const est=o.m.num,claroN=lum(numc)>140;
  cx.save();cx.setTransform(esc*(a[0]-p0[0]),esc*(a[1]-p0[1]),esc*(b[0]-p0[0]),esc*(b[1]-p0[1]),esc*p0[0],esc*p0[1]);
  cx.globalAlpha=clamp(vis*3,0,1);cx.textAlign='center';cx.textBaseline='middle';
- cx.font=`800 ${fate?120:100}px system-ui,Segoe UI,Arial,sans-serif`;cx.lineJoin='round';
+ cx.font=`800 ${fate?120:100}px ${o.m.deus?'Georgia,"Times New Roman",serif':'system-ui,Segoe UI,Arial,sans-serif'}`;cx.lineJoin='round';
  const sub6=str=='6'||str=='9'||str=='60'||str=='90';
  if(est=='neon'){
   cx.shadowColor=rgba(numc,.95);cx.shadowBlur=Math.max(3,o.S*.22*esc);cx.fillStyle=rgba(numc,1);cx.fillText(str,0,4);
@@ -416,9 +420,11 @@ function play(partes,op){
    if(rodando){const A=rodando;rodando=null;A.ok()}   /* uma nova rolagem encerra a anterior na hora */
    const W=window.innerWidth,H=window.innerHeight;
    cv.width=Math.round(W*escala);cv.height=Math.round(H*escala);
-   const D=monta(dados,W,H);if(!D.length)return res();
+   if(window.DADOS_DEUSES)DADOS_DEUSES.de(partes[0]&&partes[0].deus);
+   const D=monta(dados,W,H);if(window.DADOS_DEUSES)DADOS_DEUSES.de();
+   D.forEach(o=>{if(o.m.deus)o.S*=1.2});if(!D.length)return res();
    const pouso=Math.max(...D.map(o=>o.t0+o.T*.93));
-   const R={dados:D,W,H,esc:escala,ok:res,t0:performance.now(),pouso,fimHold:pouso+1300,fade:450,ult:0,lentos:0};
+   const R={dados:D,W,H,esc:escala,ok:res,t0:performance.now(),pouso,fimHold:pouso+1500,fade:450,ult:0,lentos:0};
    rodando=R;mostra(true);
    setTimeout(()=>{if(R.ok){R.ok();R.ok=()=>{}}},pouso+120);   /* o chat espera os dados pararem (mesmo com a aba em segundo plano) */
    const ciclo=agora=>{

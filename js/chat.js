@@ -98,6 +98,7 @@ function chLocal(partes,texto,extra){chAdd({id:'l'+(++CH.seq),local:true,kind:pa
 async function chEnvia(kind,partes,texto,oculto,personagem){
  const cid=chMesaCid();
  if(!cid||CH.vis=='eu'&&!oculto){return chLocal(partes,texto,{personagem,aviso:cid?'só você':''})}
+ if(kind=='roll'&&partes&&partes.length&&window.DADOS_DEUSES)partes=[{...partes[0],deus:DADOS_DEUSES.escolha()},...partes.slice(1)];
  const row={campaign_id:cid,autor:String(NV.nome||'Jogador').slice(0,80),personagem:personagem||'',kind,texto:texto||'',partes:partes||[],oculto:!!oculto};
  try{const {data,error}=await NV.sb.from('rolagens').insert(row).select().single();if(error)throw error;if(data)chAdd(data)}
  catch(e){chLocal(partes,texto,{personagem,aviso:'não enviado: '+(typeof nvMsg=='function'?nvMsg(e):e.message)});if(/relation|does not exist|schema cache/i.test(String(e.message)))toast('Rode supabase/mesa-rolagens.sql no Supabase para ativar a mesa.')}}
@@ -209,6 +210,7 @@ function chComando(raw){const t=raw.trim();if(!t)return;
  if(t[0]=='/'||t[0]=='!'){
   const [cmd,...resto]=t.slice(1).split(/\s+/);const c=DXN(cmd),arg=resto.join(' ');
   if(c=='ajuda'||c=='help'||c=='?'){return chLocal([],'',{html:CH_AJUDA})}
+  if(c=='dado'||c=='dados'){if(!window.DADOS_DEUSES)return;if(!arg)return DADOS_DEUSES.abrir();if(!DADOS_DEUSES.escolhe(arg))chLocal([],'Deus não encontrado. Digite /dado para ver os 20.');return}
   if(c=='limpar'){chApagaPraMim();return}
   if(c=='limparmesa'){if(!CH.cid)return chLocal([],'Não há mesa aberta.');if(!confirm('Apagar TODO o histórico de rolagens desta mesa? (só o mestre consegue)'))return;
    NV.sb.from('rolagens').delete().eq('campaign_id',CH.cid).then(({error})=>{if(error)toast(typeof nvMsg=='function'?nvMsg(error):error.message);else{toast('Histórico da mesa apagado');chCarrega(CH.cid)}});return}
@@ -244,7 +246,7 @@ function chMontar(){
  if($('chatbtn'))return;
  const b=document.createElement('button');b.id='chatbtn';b.type='button';b.setAttribute('aria-label','Abrir o chat da mesa');b.innerHTML='💬 Mesa <span id="chbadge" hidden>0</span>';document.body.appendChild(b);
  const p=document.createElement('section');p.id='chat';p.hidden=true;p.setAttribute('aria-label','Chat da mesa');
- p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Oculto (só o mestre)</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chapaga" title="Apagar o histórico só para mim" aria-label="Apagar o histórico só para mim">🧹</button><button type="button" id="chd3d" title="Dados 3D: ligar/desligar a animação dos dados" aria-label="Dados 3D" aria-pressed="true">🧊</button><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
+ p.innerHTML=`<header><b id="chtit">💬 Mesa</b><select id="chvis" aria-label="Quem vê suas rolagens"><option value="todos">👥 Todos veem</option><option value="gm">🔒 Oculto (só o mestre)</option><option value="eu">🙈 Só eu</option></select><button type="button" id="chapaga" title="Apagar o histórico só para mim" aria-label="Apagar o histórico só para mim">🧹</button><button type="button" id="chdeus" title="Dados dos deuses (/dado nome)" aria-label="Dados dos deuses">🎲</button><button type="button" id="chd3d" title="Dados 3D: ligar/desligar a animação dos dados" aria-label="Dados 3D" aria-pressed="true">🧊</button><button type="button" id="chpos" title="Arraste o cabeçalho para mover (duplo clique: troca de canto). Este botão volta ao lugar original." aria-label="Posição do chat">⌖</button><button type="button" id="chfecha" aria-label="Fechar">✕</button></header>
  <div id="chmesa"><label>🎲 Mesa <select id="chsel" aria-label="Mesa das rolagens"></select></label><label>🧙 Personagem <select id="chpj" aria-label="Personagem que rola (de onde vêm @for, @luta…)" title="De quem vêm as @variáveis (@for, @luta…), macros (/m) e custos (/gastar): ficha aberta, uma ficha ou o token selecionado na mesa tática"></select></label></div>
  <div id="chlista" role="log" aria-live="polite"></div>
  <form id="chform" autocomplete="off"><input id="chin" type="text" placeholder="2d6+3 · d20 vant · 1d20+@luta ca19 ; dano: 1d8+@for · /ajuda" aria-label="Rolagem ou mensagem" enterkeyhint="send"><button class="pri" type="submit">🎲</button></form>

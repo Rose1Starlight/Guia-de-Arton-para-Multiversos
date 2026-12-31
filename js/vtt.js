@@ -170,7 +170,11 @@ function vtCamLacoFim(cancelado){const k=VT.claco;VT.claco=null;
 const VT_AMB={'':['Dia (sem filtro)'],tarde:['🌇 Entardecer','#ffb066'],noite:['🌙 Noite','#4a5ca8'],verm:['🔴 Vermelho','#ff4a3d'],verde:['🧪 Verde (tóxico)','#6fdc6a'],frio:['❄️ Frio','#8fd0ff'],roxo:['🔮 Roxo (mágico)','#b070ff'],cor:['🎨 Cor personalizada']};
 function vtAmbiente(g,C,w,h){const c=C.amb=='cor'?C.ambC||'#ff4a3d':(VT_AMB[C.amb]||[])[1];if(!c)return;g.save();g.globalCompositeOperation='multiply';g.globalAlpha=Math.max(.1,Math.min(1,vtN(C.ambF,70)/100));g.fillStyle=c;g.fillRect(0,0,w,h);g.restore()}
 /* resolução do mapa: a névoa e a luz (vtt-visao.js) precisam usar a MESMA */
-function vtDpr(){return Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:3)}
+/* ⚡ qualidade do desenho, por aparelho: auto | alta | media | leve. "auto" vira leve em máquina com pouca memória ou poucos núcleos */
+function vtQualEscolha(){if(VT.qual===undefined){try{VT.qual=localStorage.getItem('vtt-qualidade')}catch(e){}if(!['alta','media','leve'].includes(VT.qual))VT.qual='auto'}return VT.qual}
+function vtQual(){const q=vtQualEscolha();if(q!='auto')return q;return (navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4?'leve':'media'}
+function vtQualMuda(q){VT.qual=['alta','media','leve'].includes(q)?q:'auto';try{localStorage.setItem('vtt-qualidade',VT.qual)}catch(e){}}
+function vtDpr(){const q=vtQual();return Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:3,q=='leve'?1:q=='media'?1.5:3)}
 function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv.getBoundingClientRect(),d=vtDpr();
  if(cv.width!=Math.round(r.width*d)||cv.height!=Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);

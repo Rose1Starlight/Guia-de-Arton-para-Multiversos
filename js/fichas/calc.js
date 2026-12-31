@@ -14,17 +14,18 @@ const fmt=n=>Number.isInteger(n)?String(n):(Math.round(n*10)/10).toString().repl
 // "2d6+3", "1d8+@for" → {dice:[{n,f,s}], flat}
 function dparse(expr,D){const dice=[];let flat=0;
  String(expr??'').toLowerCase().replace(/,/g,'.').replace(/@(for|des|con|int|sab|car)/g,(m,a)=>'+'+(D?D.atr[a]:0)).replace(/\s+/g,'')
-  .replace(/([+-]?)(\d*)d(\d+)|([+-]?\d+)/g,(m,s,n,fc,k)=>{if(fc)dice.push({n:+n||1,f:+fc,s:s=='-'?-1:1});else flat+=+k;return m});
+  .replace(new RegExp('([+-]?)(\\d*)d(\\d+)('+DADO_SUF+')|([+-]?\\d+)','g'),(m,s,n,fc,md,k)=>{if(fc)dice.push({n:+n||1,f:+fc,s:s=='-'?-1:1,...(md?{md}:{})});else flat+=+k;return m});
  return {dice,flat}}
 // dice: [{n,f,s,m}] — m=true → os dados são multiplicados num crítico (mult)
 function dstat(dice,flat,mult=1){let mn=flat,mx=flat,av=flat;
  dice.forEach(d=>{const n=d.n*(d.m?mult:1),lo=n,hi=n*d.f,mid=n*(d.f+1)/2;if(d.s<0){mn-=hi;mx-=lo;av-=mid}else{mn+=lo;mx+=hi;av+=mid}});return {mn,mx,av}}
-function dtxt(dice,flat,mult=1){const g={};dice.forEach(d=>{const k=(d.s<0?'-':'+')+d.f;g[k]=(g[k]||0)+d.n*(d.m?mult:1)});
+function dtxt(dice,flat,mult=1){const g={};dice.forEach(d=>{const k=(d.s<0?'-':'+')+d.f+(d.md||'');g[k]=(g[k]||0)+d.n*(d.m?mult:1)});
  let t=Object.entries(g).map(([k,n])=>k[0]+n+'d'+k.slice(1)).join('');if(flat)t+=(flat>0?'+':'-')+Math.abs(flat);
  return (t.replace(/^\+/,'')||'0').replace(/-/g,'−')}
 function rdice(dice0,flat,mult=1,maxi=false){let tot=flat;const det=[],g={};
- dice0.forEach(d=>{const k=d.s+'|'+d.f+'|'+(d.m?1:0);(g[k]=g[k]||{...d,n:0}).n+=d.n});const dice=Object.values(g);   // junta dados iguais (6d6 + 2d6 → 8d6)
- dice.forEach(d=>{const n=d.n*(d.m?mult:1),rs=Array.from({length:n},()=>maxi?d.f:dR(d.f));
+ dice0.forEach(d=>{const k=d.s+'|'+d.f+'|'+(d.m?1:0)+'|'+(d.md||'');(g[k]=g[k]||{...d,n:0}).n+=d.n});const dice=Object.values(g);   // junta dados iguais (6d6 + 2d6 → 8d6)
+ dice.forEach(d=>{const n=d.n*(d.m?mult:1);if(d.md){const x=dadoEspecial(n,d.f,d.md,maxi);tot+=d.s*x.v;det.push((d.s<0?'−':'')+x.s);return}
+  const rs=Array.from({length:n},()=>maxi?d.f:dR(d.f));
   if(d.ex&&!maxi)for(let i=0;i<rs.length&&rs.length<500;i++)if(rs[i]==d.f)rs.push(dR(d.f));tot+=d.s*rs.reduce((a,b)=>a+b,0);det.push((d.s<0?'−':'')+n+'d'+d.f+'['+rs.join(',')+']')});
  if(flat)det.push((flat>0?'+':'−')+Math.abs(flat));return {tot,det:det.join(' ')||'—'}}
 

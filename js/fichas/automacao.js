@@ -221,7 +221,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!d)retu
  else if(d.au=='esc'){const ef=o.au[+d.i];if(el.value=='all')delete ef.esc;else ef.esc=el.value}
  else if(d.au=='q'){const ef=o.au[+d.i];if(el.value==efModoPad(d.t,o))delete ef.q;else ef.q=el.value}
  else if(d.au=='gn'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.gn=t;else delete ef.gn}
- else if(d.au=='dd'){const ef=o.au[+d.i],t=el.value.replace(/\s+/g,'').toLowerCase();if(!t)delete ef.dd;else if(/^\+?\d*d\d+(\+\d*d\d+)*$/.test(t))ef.dd=t;else toast('Dados: use algo como 1d6 ou 2d8')}
+ else if(d.au=='dd'){const ef=o.au[+d.i],t=el.value.replace(/\s+/g,'').toLowerCase();if(!t)delete ef.dd;else if(new RegExp('^\\+?\\d*d\\d+'+DADO_SUF+'(\\+\\d*d\\d+'+DADO_SUF+')*$').test(t))ef.dd=t;else toast('Dados: use algo como 1d6 ou 2d8')}
  else if(d.au=='cnd'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.cnd=t;else delete ef.cnd}
  else if(d.au=='org'){const ef=o.au[+d.i],t=el.value.trim();if(t)ef.org=t;else delete ef.org}
  else if(d.au=='v'){const s=el.value.trim();o.au[+d.i].v=s!==''&&isFinite(+s.replace(',','.'))?+s.replace(',','.'):s}

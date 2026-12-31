@@ -9,7 +9,7 @@
    Liga/desliga no botão "🪟 Janela de modificadores" da barra de rolagem (fica salvo).
    Base: teste/atacar/dano em js/fichas/base.js (recebem o objeto de extras `o`).
    ===================================================================== */
-const RMOD_RX=/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/i;
+const RMOD_TERMO='(?:\\d*d\\d+'+DADO_SUF+'|\\d+)',RMOD_RX=new RegExp('^[+-]?'+RMOD_TERMO+'(?:[+-]'+RMOD_TERMO+')*$','i');
 const RMOD_CHIPS=['+1','+2','+5','−1','−2','−5','+1d4','+1d6'];
 const RMS={cfg:null,modo:'n',f:null,ml:[]};
 
@@ -63,7 +63,7 @@ function rmMacroLista(f,cfg){if(!f)return [];
 /* texto de rolagem do chat com cada dado trocado pelo seu valor máximo: 2d6 → 12 · 1d20 → 20 · 3d20kh1 → 20 · 4d6dl1 → 18.
    Mexe só na fórmula de cada rolagem (depois do “:” e antes do “#”). Usado pela mini-ficha do VTT. */
 function rmMaxTxt(tx){return String(tx).split(/;|\n/).map(seg=>{const hi=seg.indexOf('#'),cm=hi>=0?seg.slice(hi):'',b=hi>=0?seg.slice(0,hi):seg,ci=b.indexOf(':'),pre=ci>=0?b.slice(0,ci+1):'',ex=ci>=0?b.slice(ci+1):b;
- return pre+ex.replace(/(\d*)d(\d+)((?:k[hl]?\d+|d[hl]?\d+)*)/gi,(m,n,f,md)=>{n=+n||1;let kept=n;const k=md.match(/k[hl]?(\d+)/i);if(k)kept=Math.min(n,+k[1]);else{const d=md.match(/d[hl]?(\d+)/i);if(d)kept=Math.max(0,n-(+d[1]))}return String(kept*(+f))})+cm}).join(';')}
+ return pre+ex.replace(new RegExp('(\\d*)d(\\d+)('+DADO_SUF+')','gi'),(m,n,f,md)=>{n=+n||1;let kept=n;const k=md.match(/k[hl]?(\d+)/i);if(k)kept=Math.min(n,+k[1]);else{const d=md.match(/d[hl]?(\d+)/i);if(d)kept=Math.max(0,n-(+d[1]))}return String(kept*(+f))})+cm}).join(';')}
 
 /* bloco “➕ Adicionar macro”: macros da ficha e macros de chat (compartilhado com a janela de lançar magia) */
 function rmMacHTML(f,ml){if(!ml.length)return '';
@@ -129,7 +129,7 @@ const rmRR=(s,n)=>n?String(s).replace(/\d*d\d+/,m=>m+'r'+n):s;
 const rmXAuto=(l,tl)=>tl.some(y=>y.mx&&norm(y.mx)==norm(l.n));
 const rmXde=(l,tl)=>{const s=((RMS.f&&RMS.f.tabmx)||{})[l.id];return s!==undefined?s:rmXAuto(l,tl)};
 const rmMarcadas=()=>(RMS.tl||[]).filter((l,i)=>{const e=document.querySelector('#rolmod [data-tabp="'+i+'"]');return e&&e.checked&&rmVis(l)});
-function rmSeparaDados(v){const dados=[],resto=String(typeof v=='number'?(v>0?'+':'')+(v||''):v||'').replace(/[+-]?\d*d\d+/gi,m=>{dados.push(/^[+-]/.test(m)?m:'+'+m);return ''});return {dados:dados.join(''),resto}}
+function rmSeparaDados(v){const dados=[],resto=String(typeof v=='number'?(v>0?'+':'')+(v||''):v||'').replace(new RegExp('[+-]?\\d*d\\d+'+DADO_SUF,'gi'),m=>{dados.push(/^[+-]/.test(m)?m:'+'+m);return ''});return {dados:dados.join(''),resto}}
 
 /* lê o formulário: bônus (digitado + macros marcadas), vários d20, repetir dano */
 function rmLe(){const c=RMS.cfg;
@@ -247,7 +247,7 @@ function rmTeste(titulo,mod,extra){
 const rmArma=(D,id,o)=>({...D,atq:D.atq.map(x=>x.id==id?rmAjusta(x,o):x)});
 /* VTT: dados extras vão numa parte “extra:” à parte, que o crítico não multiplica (mesma regra da ficha) */
 function rmDanoVTT(base,dbonus,fixo,xd,o){   /* xd: dados que o crítico multiplica, vão dentro da própria linha “dano:” */
- const dados=[],flat=String(dbonus||'').replace(/[+-]\d*d\d+/gi,m=>{dados.push(m);return ''});
+ const dados=[],flat=String(dbonus||'').replace(new RegExp('[+-]\\d*d\\d+'+DADO_SUF,'gi'),m=>{dados.push(m);return ''});
  const ig=o&&o.ig?' # '+(o.ig>=999?'ignora toda a RD':'ignora '+o.ig+' de RD'):'';
  return `dano: ${rmRR(base,o&&o.rr)}${flat}${fixo||''}${xd||''}${ig}`+(dados.length?` ; extra: ${dados.join('').replace(/^\+/,'')}${ig}`:'')}
 const rmAjusta=(x,o)=>({...x,critA:x.critA-(o.ame||0),critM:x.critM+(o.mult||0),...(o.passo&&typeof passoDano=='function'?{danoF:passoDano(x.danoF,o.passo)}:{})});

@@ -448,6 +448,21 @@ document.addEventListener('keydown',e=>{if(!VT.open||e.target.matches('input,sel
  if(k=='t'){const cv=$('vtcv'),t=(VX.hover&&vtToks().find(x=>x.id==VX.hover))||sel1();if(t){if(ALV.has(t.id))ALV.delete(t.id);else{if(!e.shiftKey)ALV.clear();ALV.add(t.id)}redesenha();barra();toast(ALV.size?'🎯 '+ALV.size+' alvo(s) marcado(s)':'🎯 Alvo desmarcado')}else if(ALV.size){ALV.clear();redesenha();barra()}return}
  if(k==','||k=='.'){const t=sel1();if(t&&vtPode(t)){t.rot=((num(t.rot,0)+(k=='.'?45:-45))%360+360)%360;salvaT(t);vtDraw()}return}
  if(k=='enter'&&gmI()&&VT.med){e.preventDefault();fixaMedida()}});
+/* setas do teclado: andam 1 quadrado com o token selecionado (ou o grupo). Mesmas regras do arraste: permissão, trava, parede e Ctrl+Z */
+const SETAS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+document.addEventListener('keydown',e=>{const d=SETAS[e.key];if(!d||!VT.open||VT.fer!='sel'||VT.drag||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return;
+ const el=e.target;if(el.isContentEditable||el.matches('input,select,textarea')||el.closest('#vtfw,dialog')||document.querySelector('dialog[open]'))return;
+ const sel=VX.selecionados().filter(vtPode);if(!sel.length)return;
+ e.preventDefault();
+ const lista=sel.filter(t=>!t.trv);if(!lista.length){if(!e.repeat)toast('🔒 Token travado — destrave em 🎛️ Token+.');return}
+ const ant=lista.map(t=>[t,t.x,t.y]),novo=lista.map(t=>[t,vtEnc(t.x+d[0],t.tam),vtEnc(t.y+d[1],t.tam)]);
+ if(!(gmI()&&VX.gmAtravessa&&VX.gmAtravessa())&&VX.colide&&novo.some(([t,x,y])=>VX.colide({x:t.x+t.tam/2,y:t.y+t.tam/2},{x:x+t.tam/2,y:y+t.tam/2}))){
+  if(!e.repeat)toast('🧱 Uma parede ou porta fechada bloqueia o caminho.');return}
+ novo.forEach(([t,x,y])=>{t.x=x;t.y=y;vtMov(t,true);vtSalvaT(t)});
+ /* segurar a seta gera um só desfazer: volta para onde o token estava antes de apertar */
+ if(!e.repeat)VX.desfaz(()=>{ant.forEach(([t,x,y])=>{t.x=x;t.y=y;vtMov(t,true);salvaT(t)});vtDraw()});
+ if(VX.aposMover)VX.aposMover(lista);
+ vtPainel();vtDraw()});
 document.addEventListener('pointermove',e=>{const cv=$('vtcv');if(!VT.open||!cv||e.target!==cv)return;const t=vtHit(vtPt(e));VX.hover=t?t.id:null},true);
 
 /* =====================================================================
