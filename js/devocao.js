@@ -107,7 +107,7 @@
   "khelk'kar":'altair, kallyadranoch, lamashtu, megalokk, deus do medo'};
  const LIVRES=['humano','meio-elfo','meio-orc','minauro','moreau','finntroll'];
  const VARR={soterrado:'osteon','qareen ubaneri':'qareen','trog anao':'trog'};
- const VARC={necromante:'arcanista','machado de pedra':'barbaro',magimarcialista:'bardo',duelista:'bucaneiro',seteiro:'cacador',miragem:'cacador',vassalo:'cavaleiro',ermitao:'druida',alquimista:'inventor',inovador:'inventor',ventanista:'ladino',atleta:'lutador',burgues:'nobre',santo:'paladino'};
+ const VARC={necromante:'arcanista','machado de pedra':'barbaro',magimarcialista:'bardo',duelista:'bucaneiro',seteiro:'cacador',miragem:'cacador',vassalo:'cavaleiro',ermitao:'druida',alquimista:'inventor',inovador:'guerreiro',ventanista:'ladino',atleta:'lutador',burgues:'nobre',santo:'paladino'};
  /* herança planar de suraggel → deus do plano */
  const HER={'al-gazara':'nimb',arboria:'allihanna',chacina:'megalokk',deathok:'thwor',magika:'wynna',odisseia:'valkaria',ordine:'khalmyr',pelagia:'oceano',pyra:'thyatis',ramknal:'hyninn',serena:'marah',solaris:'azgher',sombria:'tenebra',sora:'lin-wu',terapolis:'tanna-toh',venomia:'sszzaas',vitalia:'lena',werra:'arsenal',drashantyr:'kallyadranoch'};
  const nomeDeus=s=>k(s).replace(/^o /,'');

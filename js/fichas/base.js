@@ -233,9 +233,18 @@ function derive(f,tk){
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];
+/* sufixos de dado dos macros/chat, aceitos também no dano: e5 ou !5 (explode em 5+) · ! (explode no máximo) · r1 (rerrola) · kh/kl/dl/dh */
+const DADO_SUF='(?:!\\d*|(?:kh|kl|k|dl|dh|ro|r|e)\\d+)*';
+function dadoMods(md){const m={};String(md).toLowerCase().replace(/(!|kh|kl|k|dl|dh|ro|r|e)(\d*)/g,(x,t,v)=>{if(t=='!'||t=='e')m.ex=+v||0;else if(t=='r'||t=='ro')m.rr=+v;else m[t=='k'?'kh':t]=+v});return m}
+/* rola um termo com sufixo (motor do chat, js/dados.js). maxi: maior resultado sem explosões */
+function dadoEspecial(n,f,md,maxi,rr){const m=dadoMods(md);if(rr&&m.rr==null)m.rr=rr;if(m.kh!=null||m.kl!=null||m.dl!=null||m.dh!=null)m.mod=1;
+ if(maxi){const q=m.kh??m.kl,k=q!=null?Math.min(n,q):Math.max(0,n-(m.dl??m.dh??0));return {v:k*f,s:n+'d'+f+md+' = '+k*f}}
+ return dxDados(n,String(f),m,{})}
 function rolar(expr,mult,max,rr){   /* rr: rerrola uma vez os resultados até essa face, só no primeiro grupo (os dados da arma) */let tot=0,det=[],first=true;
- String(expr).replace(/\s+/g,'').replace(/([+-]?)(\d*)d(\d+)|([+-]?\d+)/g,(m,s,n,fc,k)=>{
-  if(fc){let nn=(+n||1);const re=first?rr||0:0;if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1,tx=[],rs=Array.from({length:nn},()=>{if(max)return +fc;const v=dR(fc);if(v>re){tx.push(v);return v}const w=dR(fc);tx.push(v+'→'+w);return w});tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+tx.concat(max?rs:[]).join(',')+']')}
+ String(expr).replace(/\s+/g,'').replace(new RegExp('([+-]?)(\\d*)d(\\d+)('+DADO_SUF+')|([+-]?\\d+)','gi'),(m,s,n,fc,md,k)=>{
+  if(fc){let nn=(+n||1);const re=first?rr||0:0;if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1;
+   if(md){const x=dadoEspecial(nn,+fc,md,max,re);tot+=sg1*x.v;det.push((sg1<0?'−':'')+x.s);return m}
+   const tx=[],rs=Array.from({length:nn},()=>{if(max)return +fc;const v=dR(fc);if(v>re){tx.push(v);return v}const w=dR(fc);tx.push(v+'→'+w);return w});tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+tx.concat(max?rs:[]).join(',')+']')}
   else{tot+=+k;det.push(k)}return m});
  return {tot,det:det.join(' ')}}
 /* Mesa/chat (js/chat.js): cada rolagem da ficha também vai para o chat (e, em campanha, para a mesa). */
@@ -283,7 +292,7 @@ function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)retu
  let x=rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr),rp='';const e=rmExtra(o);   /* dados extras da janela NÃO multiplicam no crítico */
  if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr));   /* rolar o dano várias vezes e ficar com o maior / menor total */
   x=L.reduce((a,b)=>(mx?b.tot>a.tot:b.tot<a.tot)?b:a);rp=` · ${mx?'maior':'menor'} de ${L.length} rolagens: ${L.map(y=>y.tot).join(', ')}`}
- const X=(String((o&&o.xd)||'').match(/[+-]\d*d\d+/gi)||[]).map(t=>({neg:t[0]=='-',r:rolar(t.slice(1),crit?w.critM:1,o&&o.max)}));   /* dados marcados “×crítico” */
+ const X=(String((o&&o.xd)||'').match(new RegExp('[+-]\\d*d\\d+'+DADO_SUF,'gi'))||[]).map(t=>({neg:t[0]=='-',r:rolar(t.slice(1),crit?w.critM:1,o&&o.max)}));   /* dados marcados “×crítico” */
  const xt=X.reduce((a,y)=>a+(y.neg?-1:1)*y.r.tot,0),xdet=X.map(y=>(y.neg?' − ':' + ')+y.r.det).join('');
  logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+((o&&o.xd)||'')+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+xdet+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+xt+(e?e.tot:0)),crit?'crit':'')}
 
