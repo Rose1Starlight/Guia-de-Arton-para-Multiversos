@@ -2,6 +2,16 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v155 — 📁 Arrastar pastas do computador para os mapas (VTT)
+
+- Soltar uma pasta na área 🖼️ Mapas cria uma pasta com o mesmo nome (e as subpastas) com as imagens dentro. Sobre uma pasta existente, é criada dentro dela.
+- Pasta com o mesmo nome no mesmo lugar é reaproveitada; arquivos que não são imagem são ignorados.
+
+## v154 — 📥 Importar imagens direto nas pastas de mapas (VTT)
+
+- Cada pasta de 🖼️ Mapas tem o botão **📥** para importar uma ou várias imagens já dentro dela.
+- Arrastar imagens do computador para uma pasta importa nela; soltar em outro ponto da área de Mapas importa sem pasta. Teste: `SMOKE_EXTRA=tests/importar-pasta.mjs node tests/smoke.mjs`.
+
 ## v102 — Visual novo dos escudos de Valkaria, Guerra Artoniana, Vectora e do Escudo do Mestre
 
 - Mesmo padrão do Coração de Rubi: grupos coloridos, aventuras e desafios numerados, índice em cada trecho, CDs realçadas e fichas em cartão com copiar (`js/escudo-visual.js`, `css/escudo-visual.css`).
