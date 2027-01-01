@@ -54,7 +54,7 @@ window.vtmTurno=inicio;
 
 /* ✨ PV/PM temporários, gatilhos de crítico/queda e “rolar de novo” */
 (()=>{
-const temf=(f,n)=>podAuto(f,n),LISTA=['Égide da Fé','Discurso de Batalha','Sede Sanguinária','Necropotência','Brado Vitorioso'];
+const temf=(f,n)=>podAuto(f,n),LISTA=['Égide da Fé','Discurso de Batalha','Sede Sanguinária','Necropotência','Brado Vitorioso','Impulso Morticida'];
 document.addEventListener('arton:cena',()=>vtToks().forEach(t=>{delete t.necro}));
 function painel(id,queda){
  const t=vtToks().find(x=>x.id==id),f=t&&vtFicha(t);if(!f||!vtPode(t))return queda?0:toast('Este token não tem ficha que você possa usar.');
@@ -72,6 +72,7 @@ function painel(id,queda){
   const alvos=()=>{const ids=[...c.querySelectorAll('input:checked')].map(i=>i.value);return vtToks().filter(x=>ids.includes(String(x.id))&&vtPode(x))};
   if(p=='Sede Sanguinária'){vtmPvMuda(t.id,10,'cura',p);vtAplica('pm',Math.min(d.pmMax,vtN(t.pm,0)+2),t.id)}
   else if(p=='Necropotência'){const n=Math.min(2,d.nivel-(t.necro||0));if(n<=0)return toast('Limite da cena atingido.');t.necro=(t.necro||0)+n;vtAplica('pmt',vtN(t.pmt,0)+n,t.id);diz(`Necropotência, +${n} PM temporários`)}
+  else if(p=='Impulso Morticida')diz('Impulso Morticida: mova até metade do deslocamento e agrida outra criatura (ação livre, 1/rodada, em fúria)');
   else if(p=='Brado Vitorioso')diz('Brado Vitorioso: use um poder de brado como ação livre');
   else{const A=alvos(),eg=p=='Égide da Fé',n=eg?5*vtN($('atpd').value,0):2*Math.floor(vtN($('atpr').value,0)/10),k=eg?'pvt':'pmt';
    if(!A.length||n<=0)return toast('Marque os alvos e preencha o valor.');A.forEach(x=>vtAplica(k,Math.max(vtN(x[k],0),n),x.id));diz(`${p}: ${n} ${eg?'PV':'PM'} temporários para ${A.length} alvo(s)`)}

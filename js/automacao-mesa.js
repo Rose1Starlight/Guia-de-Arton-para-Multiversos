@@ -39,7 +39,7 @@
       if(iniciado&&window.VX&&VX.chat)VX.chat(`⚰️ ${t.nome||'Personagem'} chegou ao limite de morte (${morre} PV)`,'','','fail')}
      else if(antes===true&&pv>morre&&!tem_('sangrando')){(t.cond||(t.cond=[])).push({id:'sangrando',r:null,auto:1});mudou=true;try{vtSalvaT(t)}catch(e){}}}
     const ja=(t.cond||[]).some(c=>c.id=='x:derrotado'||c.id=='inconsciente');
-    if(!ja){(t.cond||(t.cond=[])).push(marca(t));mudou=true;try{vtSalvaT(t)}catch(e){}}
+    if(!ja&&!(typeof BRB=='object'&&BRB.inquebravel(t))){(t.cond||(t.cond=[])).push(marca(t));mudou=true;try{vtSalvaT(t)}catch(e){}}
     if(iniciado&&antes===true)ArtonEv('pv0',{t,id:t.id,nome:(typeof vtNm=='function'?vtNm(t):t.nome)||'Token',am:t.am||null,pc:!!(t.char||t.owner)});
    }else if(antes===false&&(t.cond||[]).some(ehMarca)){
     t.cond=t.cond.filter(c=>!ehMarca(c));if(!t.cond.length)delete t.cond;mudou=true;try{vtSalvaT(t)}catch(e){}

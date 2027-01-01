@@ -36,6 +36,8 @@ const AX=(()=>{
   ['frenesi','Frenesi',2,'em fúria, ao agredir corpo a corpo ou com arremesso, 1/rodada',todas],
   ['trocacao','Trocação',0,'após acertar desarmado; PM = ataques já feitos na rodada',desarm],
   ['trespassar','Trespassar',1,'após derrubar um alvo com ataque corpo a corpo',luta],
+  ['retaliadora','Provocação Retaliadora',3,'após Brado: Provocador, aliado adjacente sofreu dano',luta],
+  ['ancora','Âncora Oportunista (Antigo)',3,'após Rugido da Âncora, por aliado atingido, 1/rodada',luta],
   ['revide','Revide',2,'em fúria, ao sofrer dano corpo a corpo, 1/rodada',luta],
   ['aparar','Aparar',1,'ao ser atingido, 1/rodada; só com arma leve ou ágil',luta],
   ['ripostar','Ripostar',1,'depois de evitar o ataque com Aparar',luta],

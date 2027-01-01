@@ -8,6 +8,7 @@
  const Q={uma:1,duas:2,'três':3};
  /* o limite é POR ALVO (ou é de outra criatura): um contador único estaria errado */
  const POR_ALVO=new Set(['Alterar Programação','Cabeçada','Carícias Revigorantes','Curar o Espírito','Dominação Vampírica','Domar Criatura','Fragrância de Rosas','Inspirar Glória','Julgamento Divino: Autoridade','Medicina','Olhar Atordoante','Presença Aristocrática','Roubo de Mana','Salto Trovejante','Selo Impedidor','Senhor do Submundo','Sermão da Celeridade','Super Choque','Trovão Retumbante','Veterinário de Campo']);
+ const brbPA=new Set(['Pele de Ferro','Fúria da Savana','Totem Espiritual','Totemista Tribal','Conexão Espiritual','Resiliência Primal','Rigidez Selvagem','Aversão Mágica','Tatuagens de Sangue','Tesão Furioso']);
  const porAlvo=p=>POR_ALVO.has(p.n)||/(numa? |em um |contra um )mesm[oa] (criatura|alvo)|uma mesma criatura|em cada aliado|contra cada criatura/i.test(String(p.d||''));
  window.apPorAlvo=porAlvo;
  /* apaga o contador criado sozinho (id “ap…”); os feitos à mão ficam */
@@ -42,6 +43,7 @@
    /* ataque e dano que a tabela de rolagem já oferece não viram efeito na Automação (limpa fichas antigas também) */
    const naTab=typeof TABP!=='undefined'&&TABP.temBonus(p.n),daTab=e=>e.gen===2&&(e.alvo==='atk'||e.alvo==='dano');
    if(naTab&&p.on===false&&p.au&&p.au.some(daTab)){p.au=p.au.filter(e=>!daTab(e));if(!p.au.length){delete p.au;delete p.on}}
+   if(brbPA.has(p.n)&&p.au&&p.au.every(e=>e.gen===2)){delete p.au;if(p.on===false)delete p.on}
    if(p.ap||p.t==='escolha')continue;
    const r=analisa(p.d);if(porAlvo(p))delete r.u;p.ap=1;
    if(r.pm&&!(+p.c)){p.c=r.pm;p.apc=r.pm}
@@ -51,6 +53,8 @@
     if(!c){c={id:'ap'+Math.random().toString(36).slice(2,9),n,v:r.u.q,max:r.u.q};L.push(c)}
     p.gc=[{c:c.id,q:1}];
    }
+   /* bárbaro: passivos já somados por PA não viram efeito desligado (que travaria o poder) */
+   if(brbPA.has(p.n))delete r.au;
    if(naTab&&r.au){r.au=r.au.filter(e=>!daTab(e));if(!r.au.length)delete r.au}
    if(r.au&&p.au===undefined&&!p.auOff){p.au=r.au;p.on=false}
   }
