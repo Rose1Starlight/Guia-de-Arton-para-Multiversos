@@ -2,16 +2,6 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
-## v155 — 📁 Arrastar pastas do computador para os mapas (VTT)
-
-- Soltar uma pasta na área 🖼️ Mapas cria uma pasta com o mesmo nome (e as subpastas) com as imagens dentro. Sobre uma pasta existente, é criada dentro dela.
-- Pasta com o mesmo nome no mesmo lugar é reaproveitada; arquivos que não são imagem são ignorados.
-
-## v154 — 📥 Importar imagens direto nas pastas de mapas (VTT)
-
-- Cada pasta de 🖼️ Mapas tem o botão **📥** para importar uma ou várias imagens já dentro dela.
-- Arrastar imagens do computador para uma pasta importa nela; soltar em outro ponto da área de Mapas importa sem pasta. Teste: `SMOKE_EXTRA=tests/importar-pasta.mjs node tests/smoke.mjs`.
-
 ## v102 — Visual novo dos escudos de Valkaria, Guerra Artoniana, Vectora e do Escudo do Mestre
 
 - Mesmo padrão do Coração de Rubi: grupos coloridos, aventuras e desafios numerados, índice em cada trecho, CDs realçadas e fichas em cartão com copiar (`js/escudo-visual.js`, `css/escudo-visual.css`).
@@ -392,7 +382,7 @@ Adaptação enxuta do módulo Foundry *Stylish Relationship Tracker*. Botão **�
   - **Multiplicador de crítico** — `+1` muda x2 para x3.
   - **Passos de dano** — `+1` muda 1d8 para 1d10, `+2` para 2d6… Tabela `PASSOS` no topo de `automacao.js` (1d2, 1d3, 1d4, 1d6, 1d8, 1d10, 2d6, 2d8, 3d6, 3d8, 4d6, 4d8, 6d6…; 1d12 conta na posição de 2d6). Ajuste ali se a sua mesa usar outra.
   - Valem também **Testes de ataque** e **Dano das armas**, agora com escopo.
-- **Aplica-se a** (cada efeito de arma): **todas as armas (geral)**, só corpo a corpo (Luta), só à distância (Pontaria), **só esta arma** (quando o efeito está na própria arma), **só Desarmado** ou **uma arma específica** do inventário. Efeitos antigos continuam valendo para todas as armas.
+- **Aplica-se a** (cada efeito de arma): **todas as armas (geral)**, só corpo a corpo (Luta), só à distância (Pontaria), **só armas naturais** (as criadas em **+ Arma natural**; o Desarmado não conta), **só esta arma** (quando o efeito está na própria arma), **só Desarmado** ou **uma arma específica** do inventário. Efeitos antigos continuam valendo para todas as armas.
 - **Ativo quando** (cada efeito de um item): **Passivo** (sempre, até na mochila) ou **Só empunhada / vestida / em uso**. Padrão: armas, armaduras e escudos → só equipados; demais itens → passivo (como era antes).
 - **Qualquer item pode ser equipado:** o botão ⚔️ / 🛡️ / 💍 do inventário aparece em todos os itens (anéis, amuletos, botas…). Só armadura e escudo são exclusivos entre si.
 - Na ficha, a aba Principal mostra em cada ataque o que a automação alterou (`⚙️ ameaça 19→18 · dano 1d8→1d10`) e a aba ⚙️ Automação tem o quadro **Armas com a automação aplicada**. A calculadora de armas já usa os valores finais.
@@ -769,3 +759,8 @@ Quem pode ser devoto de quem fica em `js/devocao.js` (Deuses de Arton p. 34, mul
 - **📍 Novo local** abre um formulário com nome, categoria (muda o ícone), descrição e quem vê.
 - O mestre cria, edita, revela e esconde; os jogadores só recebem os visíveis.
 - **Rode `supabase/mapa-locais.sql`** no Supabase (ou o `00-tudo.sql`).
+
+## 🗡️ Itens mágicos específicos (`js/fichas/itens-magicos.js`)
+- Armas, armaduras e escudos específicos (ex.: Armadura da Luz) entram no inventário já com o perfil do item base, as melhorias, os encantos e os bônus fixos citados na descrição. O preço é o do catálogo.
+- Itens que já estavam no inventário ganham o botão **⚙️ Preencher**. Habilidades que causam dano ganham o botão **💥**.
+- A RD da Armadura da Luz vale com Código do Herói/de Honra ou devoção a Allihanna, Azgher, Khalmyr, Lena, Marah, Thyatis ou Valkaria (lista `POSITIVOS`).

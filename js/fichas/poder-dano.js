@@ -41,7 +41,16 @@ const PD_PRE={
  'cura pelas maos':{d:'1d8+1',pm:1,cura:true,tp:'',esc:'',ed:''},
  'aura ardente':{d:'5+@car',tp:'luz',cura:false,esc:'',ed:''},
  'aura de cura':{d:'5+@car',cura:true,tp:'',esc:'',ed:''},
- 'conviccao heroica':{d:'50',pm:5,cura:true,tp:'',esc:'',ed:''}
+ 'conviccao heroica':{d:'50',pm:5,cura:true,tp:'',esc:'',ed:''},
+ 'guardiao celestial':{d:'4d8+@car',tp:'luz',pm:2,esc:'',ed:''},
+ /* Cavaleiro (un = o que é recuperado, quando não é PV) */
+ 'armadura da honra':{d:'@nivel+@car',cura:true,un:'PV temporários',tp:'',esc:'',ed:''},
+ 'estandarte':{d:'@car',cura:true,un:'PM temporários',tp:'',esc:'',ed:''},
+ 'paixao: honra':{d:'4d12',cura:true,un:'PV',paixao:12,tp:'',esc:'',ed:'',rs:'só se passar no teste de Carisma da Paixão'},
+ 'paixao: amor':{d:'4d4',cura:true,un:'PM',paixao:4,tp:'',esc:'',ed:'',rs:'só se passar no teste de Carisma da Paixão'},
+ /* Santo */
+ 'santo curandeiro':{d:'2d8',pm:1,cura:true,tp:'',esc:'',ed:''},
+ 'pira santa':{d:'2d8',pm:1,tp:'luz',esc:'',ed:'',rs:'Fortitude (CD Car) reduz à metade',metade:true}
 };
 /* opções que vêm de OUTROS poderes da ficha (aparecem sozinhas quando a ficha tem o poder em `de`) */
 const PD_MODS={
@@ -68,6 +77,8 @@ function pdAuto(p){const t=String(p&&p.d||'');if(!t)return null;if(PD_AUTO.has(t
     sc=t.match(/aumenta em \+?(\d+d\d+) para cada círculo de magia acima do 1º/i);
    r={d:m[1].replace(/\s+/g,'').replace(/[−–]/g,'-'),tp:PD_TIPOS.some(a=>a[0]&&a[0]==tp)?tp:'',esc:sc?'circ':'',ed:sc?sc[1]:'',rs:s,metade:/metade/i.test(s),auto:true};break}}
  PD_AUTO.set(t,r);return r}
+const pdDuelo=f=>2+Math.max(0,Math.floor((paNivel(f,'cavaleiro')-2)/5));
+const pdPaixao=(f,dn)=>dn&&dn.paixao?{...dn,d:2*pdDuelo(f)+'d'+dn.paixao}:dn;
 function pdConf(p){if(!p)return null;if(p.dn&&typeof p.dn=='object')return p.dn;const k=norm(p.n||''),pr=PD_PRE[k];if(pr)return {...pr,pre:k};const a=pdAuto(p);return a?{...a}:null}
 const pdTem=p=>!!pdConf(p);
 
@@ -88,11 +99,14 @@ function pdOps(f,p,dn){const tem=n=>(f.pod||[]).some(x=>norm(x.n)==norm(n)),ops=
  if(norm(p.n||'')=='cura pelas maos'&&!p.dn){const comp=tem('Virtude Paladinesca: Compaixão'),dd=comp?'2d6+1':'1d8+1',max=Math.floor((paNivel(f,'paladino')-2)/4);
   for(let k=1;k<=max;k++)ops.push({k:'cm:'+k,n:`+${k} PM: +${k}× ${dd}`,pm:k,add:Array(k).fill(dd).join('+'),grp:'cm'});
   if(tem('Virtude Paladinesca: Caridade'))ops.push({k:'cm:car',n:'Caridade (alvo é um aliado)',pm:-1})}
+ /* Santo: 2d8 por PM gasto, até o limite do Carisma */
+ if(['santo curandeiro','pira santa'].includes(norm(p.n||''))&&!p.dn){const max=num(derive(f).atr.car);
+  for(let k=1;k<max;k++)ops.push({k:'st:'+k,n:`+${k} PM: +${2*k}d8`,pm:k,add:2*k+'d8',grp:'st'})}
  return ops}
 const pdPm=o=>{const s=PD.sel[o.k];return o.sup&&s&&s.tipo&&s.tipo==PD.p.pdLin?0:num(o.pm)};
 
 /* ---------- abrir ---------- */
-function pdAbrir(f,p,depois){if(!f||!p)return;let dn=pdConf(p);if(!dn)return;
+function pdAbrir(f,p,depois){if(!f||!p)return;let dn=pdPaixao(f,pdConf(p));if(!dn)return;
  if(dn.pre=='cura pelas maos'&&(f.pod||[]).some(x=>x.n=='Virtude Paladinesca: Compaixão'&&x.on!==false))dn={...dn,d:'2d6+1'};
  if(typeof RMOD!='undefined'&&!RMOD.on&&!dn.pm)return pdDireto(f,p,dn,depois);
  PD.f=f;PD.p=p;PD.dn=dn;PD.depois=depois||null;PD.ops=pdOps(f,p,dn);PD.sel={};
@@ -159,7 +173,7 @@ function pdHTML(){const f=PD.f,p=PD.p,dn=PD.dn,D=derive(f),pad=pdPassoPad(dn,D);
  <label class="fld">Observação (opcional — aparece no detalhe da rolagem)<input id="pd-o" type="text" autocomplete="off" placeholder="ex.: em área, a pedido do mestre"></label>
  ${dn.alq?'<label class="rmck"><input type="checkbox" id="pd-gasta" checked> Gastar 1 unidade do inventário</label>':''}
  <div class="rmprev" id="pd-p"></div>
- <div class="acoes"><button class="pri" data-pd="ok" id="pd-ok">💥 Usar</button>${dn.alq?'':'<button data-pd="cfg" title="Dano base, escala, resistência e opções deste poder">⚙️ Configurar dano</button>'}<button data-fechar>Cancelar</button></div>`}
+ <div class="acoes"><button class="pri" data-pd="ok" id="pd-ok">💥 Usar</button>${dn.alq||dn.item?'':'<button data-pd="cfg" title="Dano base, escala, resistência e opções deste poder">⚙️ Configurar dano</button>'}<button data-fechar>Cancelar</button></div>`}
 
 /* ---------- leitura + modelo ---------- */
 function pdLe(){const v=id=>{const e=document.getElementById(id);return e?e.value:''},q=id=>{const e=document.getElementById(id);return !!(e&&e.checked)};
@@ -195,7 +209,7 @@ function pdPrev(){const e=document.getElementById('pd-p'),b=document.getElementB
  e.innerHTML=`${m.tot||rows.length>1?`<table class="ct cost"><tbody>${rows.map((r,i)=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}</th><td>${cel(r,i)}</td></tr>`).join('')}<tr class="tt"><th>Custo final</th><td><b>${m.tot} PM</b></td></tr></tbody></table>`:''}
  <small class="mut2">${m.tot?(falta?'⚠️ PM insuficientes':`PM: ${f.pm.v}${pt?` + ${pt} temp.`:''} → depois de usar: <b>${f.pm.v-Math.max(0,m.tot-pt)}</b>`):'Sem custo em PM'}${gcTxt?` · também gasta ${esc(gcTxt)}`:''}</small>
  <div class="lim">CD <b>${m.cd}</b>${m.alvos>1?` · alvos: <b>${m.alvos}</b>`:''}${PD.dn.rs?` · ${esc(PD.dn.rs)}`:''}</div>
- ${m.dice.length||m.flat?`<table class="ct"><thead><tr><th>${PD.dn.cura?'Cura':'Dano'}${m.maxi?' (máximo)':''}</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody><tr><th>${esc(m.txt)} <small>${esc(pdTipoRot(m.tp)||(PD.dn.cura?'PV':'dano'))}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr></tbody></table>`:'<p class="dica">Este poder não tem dano configurado — use “⚙️ Configurar dano”.</p>'}
+ ${m.dice.length||m.flat?`<table class="ct"><thead><tr><th>${PD.dn.cura?'Cura':'Dano'}${m.maxi?' (máximo)':''}</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody><tr><th>${esc(m.txt)} <small>${esc(pdTipoRot(m.tp)||(PD.dn.cura?PD.dn.un||'PV':'dano'))}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr></tbody></table>`:'<p class="dica">Este poder não tem dano configurado — use “⚙️ Configurar dano”.</p>'}
  ${m.notas.length?`<small class="mut2">${esc(m.notas.join(' · '))}</small>`:''}`;
  if(b){b.disabled=falta;b.textContent=m.tot?`💥 Usar (−${m.tot} PM)`:'💥 Usar'}}
 

@@ -13,7 +13,7 @@ const AX=(()=>{
   ['tabp','tabn','tabpend','tabesc','tabmx'].forEach(k=>{f[k]=f[k]||{}});f.tabm=f.tabm||[];f.cont=f.cont||[];
   return {...f,inv:[...f.inv,{tipo:'arma',eq:true,q:1,atq:'luta',datr:'for',critA:20,critM:2,d:'',...arma}]}}
  const ARMAS={
-  natural:(f,D,n,re,tdano)=>{const w=D.atq.find(x=>re.test(x.n));return w?{f,D,ids:[w.id]}:virtual(f,{id:'ax-'+n,n,dano:'1d6',tdano})},
+  natural:(f,D,n,re,tdano)=>{const w=D.atq.find(x=>re.test(x.n));return w?{f,D,ids:[w.id]}:virtual(f,{id:'ax-'+n,n,dano:'1d6',tdano,nat:true})},
   escudo:(f,D)=>{const w=D.atq.find(x=>/escudo/i.test(x.n));if(w)return {f,D,ids:[w.id]};const e=escudo(f);if(!e)return null;
    return virtual(f,{id:'ax-escudo',n:e.n,dano:/pesado/i.test(e.n)?'1d6':'1d4',tdano:'Impacto',mel:e.mel,enc:e.enc})}};
  function virtual(f,arma){const f2=comArma(f,arma);return {f:f2,D:derive(f2),ids:[arma.id]}}
@@ -38,7 +38,10 @@ const AX=(()=>{
   ['trespassar','Trespassar',1,'após derrubar um alvo com ataque corpo a corpo',luta],
   ['revide','Revide',2,'em fúria, ao sofrer dano corpo a corpo, 1/rodada',luta],
   ['aparar','Aparar',1,'ao ser atingido, 1/rodada; só com arma leve ou ágil',luta],
-  ['ripostar','Ripostar',1,'depois de evitar o ataque com Aparar',luta]];
+  ['ripostar','Ripostar',1,'depois de evitar o ataque com Aparar',luta],
+  ['castigo','Castigo de Ferro',1,'aliado adjacente sofreu ataque corpo a corpo',luta,'Postura de Combate: Castigo de Ferro'],
+  ['quebramagia','Quebra-Magia',1,'criatura ao seu alcance usou habilidade mágica, 1/rodada',luta,'Postura de Combate: Quebra-Magia'],
+  ['blindada','Sequência Blindada',0,'ao agredir, com armadura pesada',desarm,'Postura de Combate: Sequência Blindada']];
  /* dano de reação (a magia já foi lançada, não cobra PM de novo): dados base, tipos e quantos d6 o aprimoramento pode somar */
  const REA=[
   ['espiritual','Arma Espiritual','ao sofrer um ataque corpo a corpo, 1/rodada',['corte','perfuração','impacto','essência'],c=>c],

@@ -5,7 +5,7 @@
         alvo = mesmos alvos da aba Efeitos (+ crit, critm, passo)
         v    = número ou fórmula
         esc  = (só alvos de arma: atk, dano, crit, critm, passo) a quem se aplica:
-                 'all' (padrão: todas as armas) · 'luta' · 'pont' · 'self' (só o item dono do efeito)
+                 'all' (padrão: todas as armas) · 'luta' · 'pont' · 'nat' (só armas naturais, f.natural) · 'self' (só o item dono do efeito)
                  · 'i:<id do item>' (uma arma específica; 'i:des' = Desarmado)
         q    = (só itens) quando o efeito vale:
                  'p' passivo (sempre, mesmo na mochila) · 'e' só empunhado/vestido/em uso
@@ -124,8 +124,8 @@ function efAtivos(f){const B0=efBase(f),B=efBase(f,efAtrBonus(f)),L=[];
    L.push({alvo:e.alvo,v:efVal(f,e.v,B2),esc,n:fNome(o),t,o,e})})});
  return L}
 /* a que armas um escopo se aplica (w = arma de derive().atq; sk = 'luta' | 'pont') */
-const efEscCasa=(esc,w,sk)=>esc=='luta'?sk=='luta':esc=='pont'?sk=='pont':String(esc).startsWith('i:')?esc.slice(2)==w.id:true;
-function escRot(f,esc){if(!esc||esc=='all')return'';if(esc=='luta')return'corpo a corpo';if(esc=='pont')return'à distância';
+const efEscCasa=(esc,w,sk)=>esc=='luta'?sk=='luta':esc=='pont'?sk=='pont':esc=='nat'?!!w.nat:String(esc).startsWith('i:')?esc.slice(2)==w.id:true;
+function escRot(f,esc){if(!esc||esc=='all')return'';if(esc=='luta')return'corpo a corpo';if(esc=='pont')return'à distância';if(esc=='nat')return'armas naturais';
  if(esc=='i:des')return'Desarmado';const it=f.inv.find(x=>'i:'+x.id==esc);return it?it.n:'(item removido)'}
 
 /* contribuições por alvo (e escopo): {chave:[{n,v}]} — chave = alvo ou alvo|escopo */
@@ -135,7 +135,7 @@ function autResumo(f){const R={},add=(alvo,esc,n,v)=>{if(!v&&v!==0)return;const 
 
 /* ---------- aba ---------- */
 function autEscOpts(f,t,o){
- const L=[['all','Todas as armas (geral)'],['luta','Só corpo a corpo (Luta)'],['pont','Só à distância (Pontaria)']];
+ const L=[['all','Todas as armas (geral)'],['luta','Só corpo a corpo (Luta)'],['pont','Só à distância (Pontaria)'],['nat','Só armas naturais']];
  if(t=='inv'&&o.tipo=='arma')L.push(['self','Só esta arma ('+o.n+')']);
  L.push(['i:des','Só Desarmado']);
  f.inv.filter(x=>x.tipo=='arma'&&!(t=='inv'&&x.id==o.id)).sort((a,b)=>AZ(a.n,b.n)).forEach(x=>L.push(['i:'+x.id,'Só: '+x.n]));

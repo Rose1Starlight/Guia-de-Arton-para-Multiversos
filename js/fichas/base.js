@@ -155,7 +155,7 @@ const pilhaChave=it=>JSON.stringify(Object.keys(it).filter(k=>!['id','q','eq'].i
 const pilhaIguais=(f,it)=>{const c=pilhaChave(it);return f.inv.filter(x=>x!==it&&!x.eq&&pilhaChave(x)===c)};
 function guardarItem(f,it){const alvo=it.tipo=='item'&&!it.eq?pilhaIguais(f,it)[0]:null;if(alvo){alvo.q+=it.q;return alvo}f.inv.push(it);return it}
 function empilhar(f,it){const L=pilhaIguais(f,it);for(const x of L){it.q+=x.q;f.inv.splice(f.inv.indexOf(x),1)}return L.length}
-function addInv(f,i,q){const n=Math.max(1,Math.round(q)||1),L=[];for(let x=0;x<n;x++){const it=guardarItem(f,novoItem(i));if(!L.includes(it))L.push(it)}return L}
+function addInv(f,i,q){const n=Math.max(1,Math.round(q)||1),L=[];for(let x=0;x<n;x++){const it=guardarItem(f,typeof ITM=='object'?ITM.aplica(novoItem(i)):novoItem(i));if(!L.includes(it))L.push(it)}return L}
 /* armadura: só uma equipada; escudo: só um, a menos que a opção “vários escudos” (aj.multEsc) esteja ligada */
 const eqUnico=(f,it)=>it.tipo=='armadura'||(it.tipo=='escudo'&&!(f.aj&&f.aj.multEsc));
 function autoEquipar(f,items){const vistos=new Set();for(const it of items){
@@ -186,7 +186,7 @@ function derive(f,tk){
  let pv=0,pm=0;
  f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr.con,1);pm+=num(c.pm)+num(A.pmNivel)}});
  /* atributo-chave no total de PM (Magias, Abençoado, Charme). Cada atributo soma uma vez só. aj.pmAtr=false desliga. */
- if(A.pmAtr!==false){const ks=new Set(),CH={bardo:'car',clerigo:'sab',druida:'sab',usurpador:'car',paladino:'car',ventanista:'car'};
+ if(A.pmAtr!==false){const ks=new Set(),CH={bardo:'car',clerigo:'sab',druida:'sab',usurpador:'car',paladino:'car',santo:'car',ventanista:'car'};
   f.classes.forEach(c=>{if(!(+c.niv>0))return;const n=norm(c.n||'').trim();if(CH[n])ks.add(CH[n]);
    if(n=='arcanista'){const cam=(f.pod||[]).map(p=>norm(p.n||'')).find(x=>/^(mago|bruxo|feiticeiro)\b/.test(x));ks.add(cam?(cam.startsWith('feiticeiro')?'car':'int'):(A.cdAtr||'int'))}});
   (A.pmAtrX||[]).forEach(k=>ks.add(k));   /* atributos marcados na ficha importada do Foundry */
@@ -195,6 +195,7 @@ function derive(f,tk){
  /* magias que aumentam atributo (Mente/Físico Divino…): somadas depois de PV e PM, que não mudam */
  if(window.EMG&&EMG.atrBonus)for(const [k,v] of Object.entries(EMG.atrBonus(f,{...atr},tk)))atr[k]+=v;
  const arm=f.inv.find(i=>i.eq&&i.tipo=='armadura'),escAll=f.inv.filter(i=>i.eq&&i.tipo=='escudo'),esc=escAll[0],escs=A.multEsc?escAll:(esc?[esc]:[]);   // aj.multEsc: vários escudos equipados somam Defesa e penalidade
+ if(typeof ITM=='object')ITM.efeitos(f,E,atr);
  const defAtr=f.def.atr?(arm&&arm.pesada?0:atr[f.def.atr]):0;
  const def=10+(A.meioDef?meio:0)+defAtr+(arm?num(arm.def):0)+escs.reduce((a,x)=>a+num(x.def),0)+num(f.def.o)+(E.def||0);
  const pda=(arm?num(arm.pen):0)+escs.reduce((a,x)=>a+num(x.pen),0);

@@ -74,7 +74,7 @@
  }
  function recarrega(fichas,por){
   const rx=new RegExp(' \\(por '+por+'\\)$');
-  fichas.forEach(f=>(f.cont||[]).forEach(c=>{if(rx.test(c.n))c.v=c.max}));
+  fichas.forEach(f=>{(f.cont||[]).forEach(c=>{if(rx.test(c.n))c.v=c.max});if(typeof TABP!=='undefined')TABP.fimCena(f,por.includes('dia'))});
   save();try{renderFichas()}catch(e){}toast('Usos recarregados.');
  }
  window.apRecarrega=recarrega;

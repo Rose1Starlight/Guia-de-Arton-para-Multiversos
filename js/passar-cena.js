@@ -13,7 +13,7 @@ function pcFichas(){const noVtt=typeof VT!='undefined'&&VT.open;
  let L=noVtt?vtFichas():FX.fichas;L=L.filter(f=>typeof vtFichaEd!='function'||vtFichaEd(f));
  if(noVtt){const ids=new Set((VT.tokens||[]).map(t=>t.char).filter(Boolean)),m=L.filter(f=>ids.has(f.id));if(m.length)L=m}return L}
 function pcPassa(q){pcFimEfeitos();const vale=q=='dia'?['cena','dia']:['cena'],antes=[];let n=0;const L=pcFichas();
- L.forEach(f=>{try{usosSync(f);contSync(f);let m=0;contLista(f).forEach(c=>{if(vale.includes(c.per)&&num(c.v)<num(c.max)){antes.push([c,c.v]);c.v=num(c.max);m++}});if(m)n++}catch(e){console.warn('passar '+q,f.nome,e)}});
+ L.forEach(f=>{try{TABP.fimCena(f,q=='dia');usosSync(f);contSync(f);let m=0;contLista(f).forEach(c=>{if(vale.includes(c.per)&&num(c.v)<num(c.max)){antes.push([c,c.v]);c.v=num(c.max);m++}});if(m)n++}catch(e){console.warn('passar '+q,f.nome,e)}});
  save();try{const f=cur();if(f){contAtualiza(f)}}catch(e){}
  const msg=`${q=='dia'?'Novo dia':'Nova cena'}: ${L.length} ficha(s) conferida(s), ${n} com usos recuperados`;
  if(antes.length)toast(msg,()=>{antes.forEach(([c,v])=>{c.v=v});save();try{contAtualiza(cur())}catch(e){}});else toast(msg)}

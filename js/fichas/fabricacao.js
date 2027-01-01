@@ -74,7 +74,7 @@ function fbPlano(f){
   Object.assign(base,{cons:true,cd:20+pm,sk:FB.sk||(poc?'alqu':'arte'),pm:0,tempo:'1 dia',preco,nome:it.n,itens:[it],resumo:`${m.ci}º círculo · ${pm} PM`+(ap.L.length?` · ${ap.L.reduce((a,x)=>a+x.n,0)} aprimoramento(s)`:'')});
   base.obs.push('Quem fabrica precisa ter a magia (ou poder apropriado). Aprimoramentos e ajustes de PM mudam o PM final e, com isso, o preço e a CD (preço = T$ 30 × PM², CD = 20 + PM; mínimo 1 PM).');
   return base}
- if(FB.modo=='esp'){const i=fbItem(FB.base);if(!i)return null;const t=fbTier(i),it=novoItem(i),poc=/^Poções/.test(i.c);
+ if(FB.modo=='esp'){const i=fbItem(FB.base);if(!i)return null;const t=fbTier(i),it=ITM.aplica(novoItem(i)),poc=/^Poções/.test(i.c);
   const inf=fbInfo(i.c),pmEst=poc?Math.max(1,Math.round(Math.sqrt(num(i.p)/30))):0;
   Object.assign(base,{cons:poc,cd:poc?20+pmEst:(t?20+10*t:30),sk:FB.sk||(/^(Armas|Armaduras)/.test(i.c)?'arme':inf.sk=='arme'?'arme':poc?'alqu':'arte'),pm:poc?0:(t||1),tempo:poc?'1 dia':'1 mês',preco:num(i.p),nome:it.n,itens:[it],resumo:t?['','menor','médio','maior'][t]:''});
   if(poc)base.obs.push('CD estimada pelo preço (T$ 30 × PM²): '+(20+pmEst)+'.');

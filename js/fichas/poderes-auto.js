@@ -13,7 +13,6 @@ const PA={
  'Caminho do Cavaleiro: Bastião':f=>paPes(f)?{rd:5}:{},
  'Especialização em Armadura (Cavaleiro)':f=>paPes(f)?{rd:5}:{},
  'Poder Mágico':f=>({pm:f.classes.filter(c=>norm(c.n||'').trim()=='arcanista').reduce((a,c)=>a+(+c.niv||0),0)}),
- 'Abençoado':(f,atr)=>f.classes.some(c=>norm(c.n||'').trim()=='paladino')?{pm:Math.max(0,atr.car)}:{},
  'Soldado de Infantaria':()=>({desl:3,carga:6})};
 const PA_ROT={def:'Defesa',rd:'RD',pm:'PM',desl:'m de deslocamento',carga:'espaços de carga'};
 const paAtivo=p=>PA[p.n]&&p.on!==false&&!p.paOff&&!(p.au&&p.au.length);

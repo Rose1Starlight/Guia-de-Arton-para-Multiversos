@@ -142,7 +142,7 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 .vtcam.on{border-color:var(--ac)}.vtcam.on .vtcamn{background:color-mix(in srgb,var(--ac) 18%,var(--card));font-weight:700}
 .vtcamed{display:inline-flex;align-items:center;gap:5px;padding-left:6px;border-left:2px solid var(--line)}
 .vtcamed label{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--mut)}.vtfaixa .vtcamed input{width:58px;padding:1px 4px}
-.vtdropz{outline-color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 14%,transparent)}.vtsc.vtdropz{border-color:var(--ac)}#vtmapb.vtdropz{outline:2px dashed var(--ac);outline-offset:-4px}
+.vtdropz{outline-color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 14%,transparent)}.vtsc.vtdropz{border-color:var(--ac)}
 @media(max-width:760px){.vtfaixa .vtbh small.mut{display:none}}
 /* pastas aninhadas e minimizáveis nas faixas */
 .vtpf .vtpf{border:1px solid var(--line)!important;border-radius:10px;padding:3px 6px!important;margin-left:2px;background:color-mix(in srgb,var(--ac) 4%,var(--card))}
