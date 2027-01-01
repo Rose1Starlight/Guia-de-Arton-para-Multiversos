@@ -2,6 +2,11 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v116 — Atributos das armas naturais
+
+- Na janela da arma natural dá para escolher o atributo do ataque e o do dano (antes era sempre Força no dano e o da Luta no ataque). Armas já criadas não mudam.
+- Teste: `SMOKE_EXTRA=tests/arma-natural.mjs node tests/smoke.mjs`.
+
 ## v115 — Clérigo, Usurpador e Frade
 
 - `js/fichas/clerigo.js`: botões com rolagem própria (Canalizar, Missas, Sacrários etc.); Erudição, Dizimar infiéis e Arma Divina na tabela de rolagem.

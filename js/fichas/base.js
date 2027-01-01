@@ -219,18 +219,20 @@ function derive(f,tk){
  const rdtTx=rdTextoParse(f.rd&&f.rd.t),rdt={};RDT.forEach(([k])=>{const v=Math.max(0,num(f.rdt&&f.rdt[k])+(rdtTx[k]||0)+(E['rd:'+k]||0));if(v)rdt[k]=v});
  const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
  const atq=[desarmado(f),...(typeof PEXT=='object'?PEXT.naturais(f):f.natural||[]),...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
-  const sk0=w.sk||w.atq||'luta';const lv=typeof rxLeve=='function'?rxLeve(w,sk0,atr,f):0,datr=lv&&rxOn('leves',f)?'des':w.datr;
+  const sk0=w.sk||w.atq||'luta';const lv0=typeof rxLeve=='function'?rxLeve(w,sk0,atr,f):0,datr=lv0&&rxOn('leves',f)&&(!w.nat||w.datr=='for')?'des':w.datr;
+  /* atributo do ataque escolhido na arma (armas naturais): troca o da perícia, junto com os bônus ligados ao atributo */
+  const at0=sk[sk0].at,atA=w.aatr&&w.aatr in atr?w.aatr:at0,lv=w.aatr?0:lv0,troca=atA==at0?0:atr[atA]-atr[at0]+(E['satr:'+atA]||0)-(E['satr:'+at0]||0);
   const sc=AE.filter(x=>efEscCasa(x.esc,w,sk0)),S=a=>sc.filter(x=>x.alvo==a).reduce((s,x)=>s+x.v,0);
   const dEf=(E.dano||0)+S('dano'),bonusD=(datr?atr[datr]:0)+num(w.bd)+dEf;
   const fp=[];if(datr&&atr[datr])fp.push([ATRN[datr][2],atr[datr]]);if(num(w.bd))fp.push(['bônus da arma',num(w.bd)]);if(dEf)fp.push(['efeitos',dEf]);
   /* margem de ameaça, multiplicador e passos de dano (automação + aba Efeitos) */
   const critA0=w.critA||20,critM0=w.critM||2,critA=clamp(critA0-(E.crit||0)-S('crit'),2,20),critM=Math.max(2,critM0+(E.critm||0)+S('critm'));
-  const ab=typeof SELV=='object'?SELV.bonus(f,w,atr,sk[sk0].at,datr):null;
+  const ab=typeof SELV=='object'?SELV.bonus(f,w,atr,atA,datr):null;
   const passos=(E.passo||0)+S('passo')+(ab?ab.passo:0)+(typeof BRD=='object'?BRD.passo(f,w):0),dano0=w.dano||'',dano=typeof passoDano=='function'?passoDano(dano0,passos):dano0;
   const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
   if(ab)mods.push('Abençoar Arma: mágica'+(ab.atq||ab.dano?', usa Sabedoria':''));
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
-  return {nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+num(w.ba)+lv+S('atk')+(ab?ab.atq:0),flat:bonusD+(ab?ab.dano:0),fp:ab&&ab.dano?[...fp,['Sabedoria (Abençoar Arma)',ab.dano]]:fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD+(ab?ab.dano:0)?(bonusD+(ab?ab.dano:0)>0?'+':'')+(bonusD+(ab?ab.dano:0)):''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
+  return {nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+troca+num(w.ba)+lv+S('atk')+(ab?ab.atq:0),flat:bonusD+(ab?ab.dano:0),fp:ab&&ab.dano?[...fp,['Sabedoria (Abençoar Arma)',ab.dano]]:fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD+(ab?ab.dano:0)?(bonusD+(ab?ab.dano:0)>0?'+':'')+(bonusD+(ab?ab.dano:0)):''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
  return {E,cds:typeof cdsCalc=='function'?cdsCalc(f,E):{},nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 

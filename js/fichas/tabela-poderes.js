@@ -257,11 +257,13 @@ const TABP=(()=>{
  g('Golpe Demolidor','dano',0,'quebrando ou atacando um objeto',null,{pm:2,ig:'toda'});
  g('Destruidor (Bárbaro)','dano',0,'arma corpo a corpo de duas mãos',w=>corpo(w)&&w.id!='des',{rr:2});
  /* ---- troca de atributo ou perícia: a linha soma a diferença (some quando não melhora) ---- */
- const itemArma=(f,w)=>w.id=='des'?{datr:'for',...f.desarm}:(f.inv||[]).find(i=>i.id==w.id)||{};
+ const itemArma=(f,w)=>w.id=='des'?{datr:'for',...f.desarm}:(f.inv||[]).find(i=>i.id==w.id)||(f.natural||[]).find(i=>i.id==w.id)||{};
  const desTrocada=(f,D,w)=>typeof rxLeve=='function'&&rxLeve(itemArma(f,w),w.sk,D.atr,f)>0;   /* regra de armas leves já trocou For por Des */
  const troca=(novo,w,D,f,dano)=>{const it=itemArma(f,w),datr=it.datr===undefined?'for':it.datr,l=desTrocada(f,D,w);
-  if(dano&&!l&&datr!='for')return 0;
-  return Math.max(0,D.atr[novo]-D.atr[l?'des':dano||w.sk!='pont'?'for':'des'])};
+  if(dano&&!l&&datr!='for'&&!(w.nat&&datr))return 0;
+  /* armas naturais podem ter outro atributo escolhido: a diferença é contada a partir dele */
+  const base=dano?(w.nat&&datr?datr:'for'):it.aatr||(w.sk!='pont'?'for':'des');
+  return Math.max(0,D.atr[novo]-D.atr[l&&!it.aatr?'des':base])};
  g('Acuidade com Arma','atq',(w,D,f)=>w.sk=='pont'?0:pelaArte('des',w,D,f),'Des no lugar de For: arma leve ou de arremesso');
  g('Acuidade com Arma','dano',(w,D,f)=>pelaArte('des',w,D,f,true),'Des no lugar de For: arma leve ou de arremesso');
  g('Armeiro','atq',(w,D,f)=>pelaArte('int',w,D,f),'Int no lugar do atributo (não some com outra troca)',corpo);
