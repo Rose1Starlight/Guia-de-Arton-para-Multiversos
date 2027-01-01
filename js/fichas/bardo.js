@@ -22,7 +22,13 @@ const leve=w=>!!w&&w.sk!='pont'&&(w.id=='des'||LEVE.test(w.n||''));
 
 /* ---------- estados ---------- */
 const inspJ=f=>{const v=f.tabp&&f.tabp['cena|Inspiração'];return typeof v=='number'?v:v===true?0:null};
-const bonusInsp=f=>inspJ(f)===null?0:(1+inspJ(f))*(f.brdSerenata&&tem(f,'Serenata de Amor')?2:1);
+const bonusInsp=f=>inspJ(f)===null?0:(1+inspJ(f)+(f.brdGaita?1:0))*(f.brdSerenata&&tem(f,'Serenata de Amor')?2:1);
+/* instrumento acoplado à arma canora (Armas de Canora / Balada do Belicista) */
+const INSTR=['Clarim deheoni','Cítara heptatônica','Cornamusa de Doherimm','Flauta sar-allan','Gaita de foles','Lira de casco de tartaruga','Marionetes','Pandeiro das estradas','Tamborete marcial','Trombeta tapistana','Violino soprano'];
+const comCanora=f=>algum(f,'Armas de Canora','Balada do Belicista (Antigo)');
+const inst=f=>comCanora(f)&&armas(f).some(w=>/canora/i.test(w.n))?f.brdInst||'':'';
+const INSTR_NOTA={'Cítara heptatônica':'aliados inspirados: +2 na CD da primeira habilidade mágica','Flauta sar-allan':'+5 em Atuação na Música contra reptilianos','Pandeiro das estradas':'manter Música: ação de movimento','Trombeta tapistana':'aliados inspirados: ação de movimento extra','Violino soprano':'aliados inspirados: +1d4 no próximo teste de perícia'};
+const instPA=f=>{const i=inst(f),b=bonusInsp(f),o={};if(i=='Cornamusa de Doherimm')o.def=-2;if(b&&i=='Clarim deheoni')o['sk:fort']=o['sk:refl']=o['sk:vont']=1;if(b&&i=='Tamborete marcial')o.desl=3;return o};
 const efx=(f,pex)=>(f.ef||[]).some(e=>e.pex==pex&&e.on);
 const cargas=(f,k)=>num((f.brdC||{})[k]);
 const magificado=f=>tem(f,'Magificação')&&cargas(f,'a')>0&&cargas(f,'m')>0;
@@ -36,6 +42,7 @@ const meio=f=>f.brdMeio!==false&&inspirado(f)&&(tem(f,'Artista Completo')||tem(f
 if(typeof PA!='undefined'){
  const DES=['acro','cava','furt','inic','ladi','pont','refl'];
  Object.assign(PA,{
+  'Armas de Canora':instPA,'Balada do Belicista (Antigo)':f=>tem(f,'Armas de Canora')?{}:instPA(f),
   'Inspiração Resoluta':f=>{const b=bonusInsp(f);return b?{def:b}:{}},
   'Ás de Espadas':f=>asEsp(f)?{'sk:atua':2}:{},
   'Ginga Acrobática (Antigo)':(f,atr)=>pesada(f)?{}:{'sk:atua':Math.min(Math.max(0,atr.des),nv(f))},
@@ -44,7 +51,7 @@ if(typeof PA!='undefined'){
   'Triunfo do Amor':f=>({pm:nv(f)*num(f.brdAmor)}),
   'Crescendo Vitorioso':f=>{const a=cargas(f,'a');return a?{atk:a,dano:a}:{}},
   'Música: Jogo da Morte (Antigo)':f=>f.brdMorte?{def:f.brdMorte}:{}});
- Object.assign(PA_ROT,{'sk:atua':'Atuação',atk:'Ataque',dano:'Dano','sk:acro':'Acrobacia','sk:cava':'Cavalgar','sk:furt':'Furtividade','sk:inic':'Iniciativa','sk:ladi':'Ladinagem','sk:pont':'Pontaria','sk:refl':'Reflexos'});
+ Object.assign(PA_ROT,{'sk:atua':'Atuação',atk:'Ataque',dano:'Dano','sk:acro':'Acrobacia','sk:cava':'Cavalgar','sk:furt':'Furtividade','sk:inic':'Iniciativa','sk:ladi':'Ladinagem','sk:pont':'Pontaria','sk:refl':'Reflexos','sk:fort':'Fortitude','sk:vont':'Vontade'});
 }
 /* passos de dano: Pé de Martelo, Mestre da Roda */
 const passo=(f,w)=>{let n=0;
@@ -62,7 +69,8 @@ function sync(f){if(!f||!Array.isArray(f.pod))return;const b=bonusInsp(f);
  if(b&&!f.brdI){f.brdI=1;
   if(tem(f,'Inspiração Revigorante'))temp(f,'pv',5*b,'Inspiração Revigorante');
   if(tem(f,'Inspiração Espirituosa')&&!f.tabp['cena|brdEsp']){f.tabp['cena|brdEsp']=true;temp(f,'pm',b,'Inspiração Espirituosa')}}
- else if(!b&&f.brdI)delete f.brdI}
+ else if(!b&&f.brdI)delete f.brdI;
+ if(inspJ(f)===null)delete f.brdGaita}
 const d0=window.derive;
 if(typeof d0=='function')window.derive=function(f){const antes=!!f.brdI,D=d0.apply(this,arguments);
  try{sync(f);if(antes!=!!f.brdI)return d0.apply(this,arguments)}catch(e){console.warn(e)}return D};
@@ -78,6 +86,7 @@ const marcados=f=>{try{const ids=new Set([...(VX.ms||[])].map(String));if(VT.sel
 function nosAliados(f,n,efs,rod){const L=marcados(f).filter(x=>x.f&&vtFichaEd(x.f));L.forEach(x=>efs.forEach(([a,v])=>efeito(x.f,n,a,v,'brdAl',rod)));return L.length}
 const periciasEf=(f,v)=>[['per',v]];
 function aliados(f){const b=bonusInsp(f);if(!b)return;const e=periciasEf(f,b);
+ if(inst(f)=='Clarim deheoni')e.push(['sk:fort',1],['sk:refl',1],['sk:vont',1]);
  if(tem(f,'Inspiração Resoluta'))e.push(['def',b]);if(tem(f,'Inspiração Marcial'))e.push(['dano',b]);
  const L=marcados(f).filter(x=>x.f&&vtFichaEd(x.f));if(!L.length)return toast('Marque no VTT os tokens dos aliados (com ficha que você possa editar).');
  L.forEach(x=>{e.forEach(([a,v])=>efeito(x.f,'Inspiração de '+(f.nome||'bardo'),a,v,'brdAl'));
@@ -89,6 +98,14 @@ function aliados(f){const b=bonusInsp(f);if(!b)return;const e=periciasEf(f,b);
    t: 1 = rola Atuação · cd: CD fixa · res: resistência (CD por Car; 'opo' = oposto)
    dado(f,x,op): expressão de dano/cura · txt(f,x,op,tot) · fx(f,x,op,tot): efeitos na ficha */
 const passos=(f,cada=4)=>Math.floor((nv(f)-1)/cada);
+/* marca o bardo e os aliados marcados no mapa (consumido no botão de descanso) */
+function marca(f,k,max=99){f[k]=1;marcados(f).filter(x=>x.f&&vtFichaEd(x.f)).slice(0,max).forEach(x=>x.f[k]=1)}
+/* no descanso: sobe a categoria (Canção de Ninar/Fogueira), soma PM (História de Acampamento) e encerra festas */
+function descanso(f,m,D){const r={m:f.brdDesc&&m<999?(m<=.5?1:m<=1?2:3):m,pm:f.brdHist?D.nivel:0};delete f.brdDesc;delete f.brdHist;f.ef=(f.ef||[]).filter(e=>e.pex!='festa');return r}
+function festa(f,n,b){const to=rolar('1d10',1).tot*nv(f),din=f.din&&spendC(f.din,to*100);
+ if(!din)return `saldo insuficiente (precisa de ${to} TO): sem bônus`;f.din=din;
+ if(b>0){efeito(f,n,'per',b,'festa');nosAliados(f,n,[['per',b]]);[f,...marcados(f).map(x=>x.f)].forEach(y=>(y&&y.ef||[]).forEach(e=>{if(e.pex=='festa'||(e.pex=='brdAl'&&e.n==n)){e.cena=false;e.pex='festa'}}))}
+ return `gastou ${to} TO · +${b} em perícias até o próximo descanso (não acumula com Inspiração)`}
 const A={
  'Música: Balada Fascinante':{m:1,pm:1,res:'opo',opc:[['massa','em Massa',2,'Fascinar em Massa']],txt:()=>'fascinado enquanto você se concentrar (hostil ou em combate: +5)'},
  'Manipular':{pm:1,res:'Vontade',opc:[['massa','em Massa',2,'Manipular em Massa']],txt:()=>'criatura fascinada fica enfeitiçada até o fim da cena'},
@@ -113,14 +130,14 @@ const A={
  'Celebridade Artoniana':{pm:3,res:'opo',txt:()=>'se vencer: +5 em perícias contra a fã, −5 dela contra você'},
  'Dança da Distração':{pm:2,t:1,cd:20,txt:(f,x,o,t)=>t>=20?`aliado adjacente: +${1+Math.floor((t-20)/10)} na Defesa e ataque`:'falhou',fx:(f,x,o,t)=>{if(t>=20){const b=1+Math.floor((t-20)/10);nosAliados(f,'Dança da Distração',[['def',b],['atk',b]],1)}}},
  'Ginga Distratora (Antigo)':{pm:2,t:1,cd:20,txt:(f,x,o,t)=>t>=20?`aliado adjacente: +${1+Math.floor((t-20)/10)} na Defesa e ataque`:'falhou',fx:(f,x,o,t)=>{if(t>=20){const b=1+Math.floor((t-20)/10);nosAliados(f,'Ginga Distratora',[['def',b],['atk',b]],1)}}},
- 'Canção de Ninar':{pm:0,t:1,cdf:(o,f)=>20+nv(f),txt:()=>'se passar: categoria de descanso +1'},
- 'Canção de Fogueira (Antigo)':{pm:0,t:1,cd:20,txt:()=>'se passar: categoria de descanso +1'},
- 'Grandes Festejos':{pm:0,t:1,txt:(f,x,o,t)=>`gaste 1d10 × ${nv(f)} TO · +${Math.min(circ(f),Math.floor(t/10))} em perícias até o fim do dia (não acumula com Inspiração)`},
- 'Folia (Antigo)':{pm:0,t:1,txt:(f,x,o,t)=>`gaste 1d10 × ${nv(f)} TO · +${Math.floor(t/10)} em perícias até o fim do dia (não acumula com Inspiração)`},
+ 'Canção de Ninar':{pm:0,t:1,cdf:(o,f)=>20+nv(f),txt:()=>'se passar: o próximo descanso sobe uma categoria',fx:(f,x,o,t)=>{if(t>=20+nv(f))marca(f,'brdDesc')}},
+ 'Canção de Fogueira (Antigo)':{pm:0,t:1,cd:20,txt:()=>'se passar: o próximo descanso sobe uma categoria',fx:(f,x,o,t)=>{if(t>=20)marca(f,'brdDesc')}},
+ 'Grandes Festejos':{pm:0,t:1,txt:()=>'festa',fx:(f,x,o,t)=>festa(f,'Grandes Festejos',Math.min(circ(f),Math.floor(t/10)))},
+ 'Folia (Antigo)':{pm:0,t:1,txt:()=>'festa',fx:(f,x,o,t)=>festa(f,'Folia',Math.floor(t/10))},
  'Dar uma Moral':{pm:0,t:1,txt:()=>'vale como Mudar Atitude em relação à pessoa elogiada'},
  'Dar Uma Moral (Antigo)':{pm:0,txt:()=>'teste de Diplomacia ou Enganação CD 20 (1 hora): atitude do NPC sobe um passo'},
  'Apresentação Impactante':{pm:0,txt:()=>'o próximo teste de ataque ou resistência de cada inimigo usa o pior de 2d20'},
- 'História de Acampamento':{pm:0,txt:f=>`até ${nv(f)} pessoas: +1 PM por nível na recuperação do dia`},
+ 'História de Acampamento':{pm:0,txt:f=>`até ${nv(f)} pessoas: +1 PM por nível no próximo descanso`,fx:f=>{marca(f,'brdHist',nv(f))}},
  'Dança das Lâminas':{pm:1,txt:()=>'após magia de ação padrão: ataque corpo a corpo como ação livre'},
  'Chute Relâmpago':{pm:1,txt:()=>'ataque desarmado como ação livre (1/rodada)'},
  'Provocação':{pm:1,num:'bônus da ação vulgar',txt:(f,x,o)=>`bônus +${num(o.n)+1} na CD da próxima magia`,fx:(f,x,o)=>efeito(f,'Provocação','cd',num(o.n)+1,'brd',1)},
@@ -129,26 +146,65 @@ const A={
    fx:(f,x)=>{delete f.brdApres;const e=periciasEf(f,1+x/2);e.forEach(([a,v])=>efeito(f,'Ensaio Pornográfico',a,v,'brdEns'));nosAliados(f,'Ensaio Pornográfico',e)}}
 };
 const chave=(n,k)=>n+'|'+k;
+
+/* ---------- condições nos tokens do mapa ---------- */
+const CONDS={'Música: Balada Fascinante':[['Quem falhou',['fascinado']]],'Manipular':[['Quem falhou',['enfeitiçado']]],
+ 'Música: Canção Assustadora':[['Quem falhou',['abalado']]],'Música: Sonata da Distração':[['Quem falhou',['desprevenido'],1]],
+ 'Música: Canção Mortal':[['Quem falhou',['esmorecido']],['Quem passou',['frustrado']]],
+ 'Zombaria':[['Quem falhou',['alquebrado'],1]],'Zombaria Provocante (Antigo)':[['Quem falhou',['alquebrado'],2]]};
+function alvos(f,titulo,L){if(!L||typeof VT=='undefined'||!VT.open||typeof vtToks!='function'||!window.VX||!VX.poeCond)return;
+ const eu=t=>{try{const x=vtFicha(t);return x&&x.id==f.id}catch(e){return false}},toks=vtToks().filter(t=>!eu(t));if(!toks.length)return;
+ document.getElementById('brdalv')?.remove();const c=document.createElement('div');c.id='brdalv';c.setAttribute('role','dialog');
+ c.style.cssText='position:fixed;left:12px;top:70px;z-index:10050;max-width:min(320px,92vw);max-height:70vh;overflow:auto;padding:12px;border-radius:10px;border:1px solid var(--line,#6668);background:var(--card,#222);color:var(--ink,#eee);box-shadow:0 8px 30px #0008';
+ const marc=new Set();try{[...(VX.alvos||[]),...(VX.ms||[])].forEach(x=>marc.add(String(x)))}catch(e){}
+ c.innerHTML=`<b>🎵 ${esc(titulo)}</b>`+toks.map(t=>`<label style="display:block"><input type="checkbox" value="${esc(t.id)}"${marc.has(String(t.id))?' checked':''}> ${esc(t.hNome?'???':t.nome||'token')}</label>`).join('')+
+  '<p>'+L.map((o,i)=>`<button type="button" class="mini" data-bc="${i}">${esc(o[0])}</button>`).join(' ')+' <button type="button" class="mini" data-bc="x">Fechar</button></p>';
+ c.onclick=e=>{const b=e.target.closest('[data-bc]');if(!b)return;if(b.dataset.bc=='x')return c.remove();
+  const [,ids,dur,extra]=L[+b.dataset.bc],sel=[...c.querySelectorAll('input:checked')];if(!sel.length)return toast('Marque os alvos');
+  sel.forEach(i=>{const t=vtToks().find(x=>String(x.id)==i.value);if(!t)return;ids.forEach(id=>VX.poeCond(t,id,dur));if(extra)extra(t);i.checked=false;i.parentElement.style.opacity=.5});
+  vtDraw();toast('Aplicado em '+sel.length+' alvo(s)')};
+ document.body.append(c)}
+function condsDe(f,n,o,x){
+ if(n=='Acorde Místico')return [['Você venceu',[o.linha||o.linha2?'surdo':tem(f,'Acorde Poderoso')?'desprevenido':'vulneravel'],1]];
+ if(n=='Sinfonia da Destruição'){const p=1+x/2,N=nv(f),ef=t=>{const y=vtFicha(t);if(!y||!vtFichaEd(y))return;
+   [['per',-p],...(N>=5?[['dano',-p]]:[]),...(N>=9?[['def',-p]]:[])].forEach(([a,v])=>efeito(y,'Sinfonia da Destruição',a,v,'brdAl'))};
+  return [['Inimigos',['x:Sinfonia −'+p],undefined,ef]]}
+ const L=CONDS[n];return n=='Música: Canção Mortal'&&o.sof?[...L,['Falhou por 10+',['pasmo'],1]]:L}
+const ELEM=[['acido','ácido: vulnerável (1 rodada)','vulneravel',1],['elet','eletricidade: ofuscado (1 rodada)','ofuscado',1],['fogo','fogo: em chamas','chamas'],['frio','frio: lento (1 rodada)','lento',1]];
+function encantada(f,el){const e=ELEM.find(x=>x[0]==el);if(e)setTimeout(()=>alvos(f,'Espada Encantada',[['Quem sofreu o dano',[e[2]],e[3]]]),0)}
+
+/* ---------- Adereço Musical: esotérico acoplado vale no Acorde Místico ---------- */
+const ehEso=i=>/esot|cajado|varinha|orbe|cetro|medalh|tomo|ankh|bolsa de p/i.test((i.c||'')+' '+i.n);
+const eso=f=>tem(f,'Adereço Musical')&&(f.inv||[]).find(i=>i.id==f.brdEso);
+const esoMods=f=>{const i=eso(f);if(!i||!window.MJX)return [];return MJX.lista({...f,pod:[],inv:[i]},{n:'Acorde Místico',t:'arc',es:'',rs:'Vontade',dm:['1d6 essência'],ap:[]}).filter(m=>m.origem!='poder')};
 function usar(f,n){const a=A[n];if(!a||!tem(f,n))return;const o={};
  for(const [k,,,req] of a.opc||[])o[k]=!!op[chave(n,k)]&&tem(f,req);
  o.n=op[chave(n,'n')];const x=a.mais?+op[chave(n,'x')]||0:0;
  let pm=a.pm+x;for(const [k,,c] of a.opc||[])if(o[k])pm+=c;
  if(a.m){if(op.pout&&tem(f,'Pout-Pourri'))pm+=2;if(op.voz&&tem(f,'Discípulo de Canora'))pm+=1}
+ const em=n=='Acorde Místico'?esoMods(f).filter((m,i)=>op['eso|'+i]):[];pm=Math.max(0,pm+em.reduce((s,m)=>s+num(m.v),0));
+ const i=inst(f),mar=i=='Marionetes',marT=mar&&/Fascinante/.test(n)?2:0,marCD=mar&&n=='Manipular'?2:0;
  if(n=='Ensaio Pornográfico'&&f.brdApres)pm=Math.max(0,pm-2);
  if(!paga(f,n,pm))return;const D=derive(f);
  let tot=0,det=[];
- if(a.t||a.res=='opo'){const r=rolar('1d20+'+D.sk.atua.tot,1);tot=r.tot;det.push('Atuação '+r.tot+' ('+r.det+')')}
- const cd=a.cd||(a.cdf?a.cdf(o,f):0),cdR=a.res&&a.res!='opo'?10+D.meio+D.atr.car+cdMais(f)+(typeof PEXT=='object'?PEXT.cdExtra(f,D):0):n=='Sinfonia da Destruição'?0:0;
+ if(a.t||a.res=='opo'){const r=rolar('1d20+'+(D.sk.atua.tot+marT),1);tot=r.tot;det.push('Atuação '+r.tot+' ('+r.det+')')}
+ const cd=a.cd||(a.cdf?a.cdf(o,f):0),cdR=a.res&&a.res!='opo'?10+D.meio+D.atr.car+cdMais(f)+marCD+em.reduce((s,m)=>s+num(m.cd),0)+(typeof PEXT=='object'?PEXT.cdExtra(f,D):0):0;
  const cab=[pm+' PM',a.res=='opo'?'oposto à Vontade':'',cdR?`${a.res} CD ${cdR}`:'',cd?`CD ${cd}: ${tot>=cd?'passou':'falhou'}`:''].filter(Boolean).join(' · ');
- const ex=a.dado?a.dado(f,x,o):'';let val=a.res=='opo'||a.t?tot:'usado';
+ let ex=a.dado?a.dado(f,x,o):'';let val=a.res=='opo'||a.t?tot:'usado';
+ if(ex&&a.cura&&i=='Lira de casco de tartaruga')ex+='+'+(1+x);
+ for(const m of em)if(m.dice)ex+='+'+m.dice;
+ if(em.length)det.push('esotérico: '+em.map(m=>m.n).join(', '));
  if(ex){const r=rolar(ex,1);val=r.tot;det.push((a.cura?'cura ':'')+ex+': '+r.det);
   if(a.cura&&typeof vtmPvMuda=='function')marcados(f).forEach(y=>vtmPvMuda(y.t.id,r.tot,'cura',n))}
- det.push(a.txt(f,x,o,tot));if(a.fx)a.fx(f,x,o,tot);
- log(n,cab,det.join(' · '),val);fim(f)}
+ det.push(a.txt(f,x,o,tot));const mais=a.fx&&a.fx(f,x,o,tot);if(typeof mais=='string')det.push(mais);
+ if(i=='Flauta sar-allan'&&a.m)det.push(INSTR_NOTA[i]);
+ log(n,cab,det.join(' · '),val);fim(f);alvos(f,n,condsDe(f,n,o,x))}
 
 /* ---------- Inspiração, cargas, Ginga, Jogo da Morte ---------- */
-function inspirar(f){if(inspJ(f)!==null)return;const j=Math.min(+op.insp||0,Math.floor((nv(f)-1)/4));
- if(!paga(f,'Inspiração',2+2*j))return;(f.tabp=f.tabp||{})['cena|Inspiração']=j;derive(f);fim(f)}
+function inspirar(f){if(inspJ(f)!==null)return;const j=Math.min(+op.insp||0,Math.floor((nv(f)-1)/4)),i=inst(f),pm=2+2*j-(i=='Cornamusa de Doherimm'?1:0);
+ if(!paga(f,'Inspiração',pm))return;delete f.brdGaita;
+ if(i=='Gaita de foles'){const r=rolar('1d20+'+derive(f).sk.atua.tot,1),ok=r.tot>=20+pm;log('Gaita de foles',`Atuação CD ${20+pm}`,r.det+(ok?' · bônus da Inspiração +1':' · Inspiração falhou'),r.tot);if(!ok)return fim(f);f.brdGaita=1}
+ (f.tabp=f.tabp||{})['cena|Inspiração']=j;if(INSTR_NOTA[i])log('Inspiração',i,INSTR_NOTA[i],'ativo');derive(f);fim(f)}
 function encerrar(f){if(f.tabp)delete f.tabp['cena|Inspiração'];f.ef=(f.ef||[]).filter(e=>e.pex!='brdEns');derive(f);fim(f)}
 const maxC=(f,D)=>Math.max(0,D.atr.car);
 function carga(f,k,d){const D=derive(f),c=f.brdC||(f.brdC={});c[k]=Math.max(0,Math.min(maxC(f,D),num(c[k])+d));fim(f)}
@@ -163,6 +219,36 @@ function morte(f,k){if(k=='on'){if(!f.brdMorte&&!paga(f,'Música: Jogo da Morte 
  else if(tem(f,'Pé de Martelo (Antigo)')&&confirm('Gastar 2 PM (Pé de Martelo) para não encerrar?')){if(!paga(f,'Pé de Martelo (Antigo)',2))return;f.brdMorte=1}else delete f.brdMorte;
  f.ef=(f.ef||[]).filter(e=>e.pex!='brdMorte');if(f.brdMorte)efeito(f,'Jogo da Morte','dano',2*f.brdMorte,'brdMorte');fim(f)}
 function gingar(f){efeito(f,'Ginga','',0,'brdGinga',1);fim(f)}
+
+/* ---------- Cadência Magimarcial: cargas automáticas ---------- */
+const autoC=f=>f&&tem(f,'Cadência Magimarcial')&&f.brdAuto!==false;
+function soma(f,k,d){const c=f.brdC||(f.brdC={});c[k]=Math.max(0,Math.min(maxC(f,derive(f)),num(c[k])+d))}
+function gasta(f,k,q){if(!gastaC(f,k,q))return false;save();renderFichas();return true}
+document.addEventListener('arton:magia',e=>{try{const f=e.detail&&e.detail.f;if(!f)return;let mudou=0;
+ if(typeof MJ!='undefined'&&MJ.f===f&&MJ.M&&tem(f,'Bravado Magimarcial')){const q=MJ.M.mods.filter(m=>m.on&&/^(Bravado Magimarcial|Arte Sublime)/.test(m.n)).length;
+  if(q){mudou=1;if(cargas(f,'m')<q)toast('Bravado Magimarcial: faltam cargas marciais');soma(f,'m',-q)}}
+ if(autoC(f)){soma(f,'a',1);mudou=1}
+ if(mudou){save();renderFichas()}}catch(x){console.warn(x)}});
+/* agredir: todas as rolagens de ataque passam por rmPedir (ficha, mini-ficha e “Atacar” do mapa) */
+const p0=window.rmPedir;
+if(typeof p0=='function')window.rmPedir=function(cfg){const t=cfg&&cfg.tab,f=cfg&&(cfg.f||(typeof cur=='function'?cur():null));
+ if(t&&(t.tipo=='atq'||t.tipo=='atqdano')&&autoC(f)){const run=cfg.run;cfg={...cfg,run:o=>{const r=run(o);if(!o||o.ad!='dano'){soma(f,'m',1);save();renderFichas()}return r}}}
+ return p0.call(this,cfg)};
+/* Crescendo Vitorioso: +1 de cada carga quando o combate começa (o vtt.js carrega depois deste arquivo) */
+window.addEventListener('DOMContentLoaded',()=>{const s0=window.vtIniSalva;if(typeof s0!='function')return;
+ window.vtIniSalva=function(){try{const I=VT.cena.ini;if(I&&I.on&&I.l.length&&!I.brd){I.brd=1;
+  I.l.forEach(id=>{const t=VT.tokens.find(x=>x.id==id),f=t&&vtFicha(t);if(f&&tem(f,'Crescendo Vitorioso')&&vtFichaEd(f)){soma(f,'a',1);soma(f,'m',1);toast(`${f.nome||'Bardo'}: Crescendo Vitorioso, +1 carga de cada`)}});save()}}catch(e){console.warn(e)}
+  return s0.apply(this,arguments)}});
+
+/* ---------- Músico de Convés e Groupies ---------- */
+const deBucaneiro=()=>(CATALOGO.pod||[]).filter(p=>p.t=='classe'&&p.s=='Bucaneiro').sort((a,b)=>a.n.localeCompare(b.n));
+function conves(f,nome){f.pod=f.pod.filter(p=>p.pex!='Bardo conves');const s=nome&&deBucaneiro().find(p=>p.n==nome);
+ if(s&&!f.pod.some(p=>p.n==s.n))f.pod.push({...JSON.parse(JSON.stringify(s)),id:uid(),pex:'Bardo conves'});fim(f)}
+const TIPOSG=['ajudante','assassino','atirador','combatente','destruidor','fortão','guardião','magivocador','médico','perseguidor','vigilante'];
+const groupie=f=>(f.parc||[]).find(p=>p.brdG);
+function criaGroupie(f){const t=op.gtipo||TIPOSG[0],src=(CATALOGO.par||[]).find(o=>norm(o.n)==norm(t+' (tipo de parceiro)'));if(!src)return toast('Tipo de parceiro não encontrado no catálogo');
+ f.parc=(f.parc||[]).filter(p=>!p.brdG);f.parc.push({...novoParc(src),niv:1,nome:'Groupie',brdG:1});toast('Groupie adicionado aos parceiros');fim(f)}
+function sobeGroupie(f,niv){const g=groupie(f),pm=niv==2?3:6;if(!g||g.niv>=niv)return;if(!paga(f,'Groupies',pm))return;g.niv=niv;fim(f)}
 
 /* ---------- magias: escolas e vagas extras ---------- */
 const focou=f=>algum(f,'Focar na Carreira','Foco na Carreira (Antigo)');
@@ -203,6 +289,14 @@ function html(f){if(!f||!Array.isArray(f.pod)||!(f.classes||[]).some(c=>CL.test(
   if(tem(f,'Crescendo Vitorioso'))L.push(bt('crescendo','Início do combate: +1 de cada carga'));
   if(tem(f,'Arte Sublime'))L.push(ck('sublime','Arte Sublime: gastar carga extra e dobrar'));
   if(tem(f,'Dança Defensiva'))L.push(bt('rddanca',`Dança Defensiva: RD ${10*dobra(f)} contra este dano`))}
+ if(tem(f,'Cadência Magimarcial'))L.push(ck('auto','Ganhar cargas sozinho ao lançar magia e ao atacar',f.brdAuto!==false));
+ if(comCanora(f))L.push('Instrumento da arma canora: '+sel('inst',[['','nenhum'],...INSTR.map(x=>[x,x])],f.brdInst||'','Instrumento'));
+ if(tem(f,'Adereço Musical')){L.push('Adereço Musical (esotérico acoplado): '+sel('eso',[['','nenhum'],...(f.inv||[]).filter(ehEso).map(x=>[x.id,x.n])],f.brdEso||'','Esotérico'));
+  if(tem(f,'Acorde Místico'))esoMods(f).forEach((m,i)=>L.push(ck('eso|'+i,'Acorde Místico: '+m.n+(m.nota?' ('+m.nota+')':''))))}
+ if(tem(f,'Músico de Convés'))L.push('Músico de Convés: '+sel('conves',[['','poder de bucaneiro…'],...deBucaneiro().map(p=>[p.n,p.n])],f.pod.find(p=>p.pex=='Bardo conves')?.n||'','Poder de bucaneiro'));
+ if(tem(f,'Groupies')){const g=groupie(f);L.push('Groupies: '+sel('gtipo',TIPOSG.map(x=>[x,x]),op.gtipo||TIPOSG[0],'Tipo de parceiro')+' '+bt('groupie','Há um groupie aqui')+
+  (g&&n>=7&&g.niv<2?' '+bt('gsobe:2','Veterano (3 PM)'):'')+(g&&n>=15&&g.niv<3?' '+bt('gsobe:3','Mestre (6 PM)'):''))}
+ if(f.brdDesc||f.brdHist)L.push(`Próximo descanso: ${[f.brdDesc?'uma categoria melhor':'',f.brdHist?'+1 PM por nível':''].filter(Boolean).join(' e ')}`);
  if((f.ef||[]).some(e=>e.rod)&&!(typeof BRB=='object'&&/data-brb="turno"/.test(BRB.html(f))))L.push(bt('turno','Novo turno (encerra efeitos de 1 rodada)'));
  const vg=vagas(f);
  if(vg.length||focou(f)){L.push('Escolas do bardo: '+Array.from({length:nEsc(f)},(_,i)=>sel('esc:'+i,[['','escola…'],...Object.entries(ESC)],(f.brdEsc||[])[i]||'','Escola '+(i+1))).join(' '));
@@ -213,14 +307,19 @@ if(typeof PEXT=='object'){const h0=PEXT.html;PEXT.html=f=>h0(f)+html(f)}
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('#v-fichas [data-brds]'),f=s&&cur();if(!f)return;const k=s.dataset.brds;
  if(k=='serenata'){f.brdSerenata=s.checked;return fim(f)}if(k=='meio'){f.brdMeio=s.checked;return fim(f)}
  if(k=='amor'){f.brdAmor=+s.value;return fim(f)}
+ if(k=='auto'){f.brdAuto=s.checked;return fim(f)}
+ if(k=='inst'){f.brdInst=s.value;return fim(f)}
+ if(k=='eso'){f.brdEso=s.value;return fim(f)}
+ if(k=='conves')return conves(f,s.value);
  if(k.startsWith('esc:')){(f.brdEsc=f.brdEsc||[])[+k.slice(4)]=s.value;return fim(f)}
  if(k.startsWith('mag:'))return poeMagia(f,s.value,'Bardo '+k.slice(4));
  op[k]=s.type=='checkbox'?s.checked:s.value;if(k=='sublime')fim(f)});
 document.addEventListener('click',e=>{const b=e.target.closest('#v-fichas [data-brd]'),f=b&&cur();if(!f)return;const [a,...r]=b.dataset.brd.split(':'),x=r.join(':');
  if(a=='usar')usar(f,x);else if(a=='inspirar')inspirar(f);else if(a=='encerrar')encerrar(f);else if(a=='aliados')aliados(f);
  else if(a=='golpe')golpe(f);else if(a=='lembrete')lembrete(f);else if(a=='ginga')gingar(f);else if(a=='morte')morte(f,x);else if(a=='c')carga(f,r[0],+r[1]);
+ else if(a=='groupie')criaGroupie(f);else if(a=='gsobe')sobeGroupie(f,+x);
  else if(a=='crescendo'){carga(f,'a',1);carga(f,'m',1)}else if(a=='rddanca')rdDanca(f);else if(a=='turno'){BRB.novoTurno(f);fim(f)}});
-document.addEventListener('arton:cena',()=>{try{for(const f of FX.fichas){if(f._nv&&!vtFichaEd(f))continue;delete f.brdC;delete f.brdMorte;f.ef=(f.ef||[]).filter(e=>!/^brd/.test(e.pex||''))}save()}catch(e){}});
+document.addEventListener('arton:cena',()=>{try{for(const f of FX.fichas){if(f._nv&&!vtFichaEd(f))continue;delete f.brdC;delete f.brdMorte;delete f.brdGaita;f.ef=(f.ef||[]).filter(e=>!/^brd/.test(e.pex||''))}save()}catch(e){}});
 
-return {nv,circ,inspJ,bonusInsp,inspirado,cdMais,cargas,magificado,ginga,leve,passo,passoNv,html,usar,A};
+return {descanso,golpe,lembrete,morte,gasta,inst,encantada,ELEM,nv,circ,inspJ,bonusInsp,inspirado,cdMais,cargas,magificado,ginga,leve,passo,passoNv,html,usar,A};
 })();

@@ -2,6 +2,34 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v115 — Clérigo, Usurpador e Frade
+
+- `js/fichas/clerigo.js`: botões com rolagem própria (Canalizar, Missas, Sacrários etc.); Erudição, Dizimar infiéis e Arma Divina na tabela de rolagem.
+
+## v114 — Cavaleiro e Vassalo
+
+- `js/fichas/cavaleiro.js`: posturas, Paixões, ações, passivos, concessões e escolhas do Vassalo; linhas novas na tabela de rolagem.
+
+## v113 — Caçador e Seteiro
+
+- Marca da Presa, armadilhas, ervas, companheiro e passivos em `js/fichas/cacador.js`; linhas novas na tabela e em Ações extras.
+- Correção: nível do Seteiro na Marca da Presa.
+- Teste: `SMOKE_EXTRA=tests/cacador.mjs node tests/smoke.mjs`.
+
+## v112 — Bucaneiro e Duelista
+
+- Ações, passivos e rerrolagem em `js/fichas/bucaneiro.js`; linhas novas na tabela de rolagem e em Ações extras.
+- Correções: Duelo do Duelista e linhas por escola de duelo.
+- Teste: `SMOKE_EXTRA=tests/bucaneiro.mjs node tests/smoke.mjs`.
+
+## v111 — Bardo e variantes: o que faltava
+
+- Correções: Mestre dos Sussurros, Lendas e Histórias, Espada Encantada, Maculelê e Cordão de Ouro não apareciam na tabela de rolagem.
+- Linhas-gatilho: Golpe Mágico, Lembrete Mortal, Chute Relâmpago, Jogo da Morte, Bravado e Dança Defensiva (gastam cargas), Estrela Talentosa; Magificação já vem marcada.
+- Cargas magimarciais automáticas, descanso (Canção de Ninar/Fogueira, História de Acampamento), Festejos/Folia, Músico de Convés, Groupies, instrumento da arma canora, Adereço Musical e condições das músicas nos tokens.
+- Novos recursos de linha: `auto` (já vem marcada) e `faz(f, linha)` (recebe a opção escolhida).
+- Teste: `SMOKE_EXTRA=tests/bardo.mjs node tests/smoke.mjs`.
+
 ## v110 — Pastas arrastadas para os mapas do VTT
 
 - Solte pastas ou imagens do computador na área 🖼️ Mapas: as pastas e subpastas são criadas com os mesmos nomes (as de mesmo nome são reaproveitadas). Botões 📂 Importar pasta e 📥 em cada pasta.

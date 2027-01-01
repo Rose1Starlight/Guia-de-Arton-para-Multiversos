@@ -21,6 +21,7 @@
   if(tem('Vitória a qualquer custo')&&(T.atq||T.res||T.k=='guer'))L.push({rot:'Vitória a qualquer custo',pm:2+usos,tag:'Vitória'});
   if(tem('Uma Mão Lava a Outra')&&T.per)L.push({rot:'Uma Mão Lava a Outra',pm:1,obs:'fora de combate'});
   if(tem('Teologia Aplicada')&&T.per&&f){const r=derive(f).sk.reli;if(r)L.push({rot:'Teologia Aplicada (usa Religião)',pm:1,formula:'1d20'+(r.tot?sgn(r.tot):''),obs:'só nas duas perícias escolhidas'})}
+  if(tem('Etiqueta')&&(T.k=='dipl'||T.k=='nobr'))L.push({rot:'Etiqueta',pm:1});
   if(tem('Resoluto')&&T.res)L.push({rot:'Resoluto (+5)',pm:1,mais:'+5',obs:'contra uma condição que afeta você'});
   if(tem('Aura Antimagia')&&T.res)L.push({rot:'Aura Antimagia',pm:0,obs:'contra magia, com a aura ativa'});
   if(tem('Bênção da Justiça: Égide Sagrada')&&T.res)L.push({rot:'Égide Sagrada',pm:5,obs:'contra magia lançada em você'});

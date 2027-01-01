@@ -99,7 +99,7 @@ function magias(f){
  if(!f||!Array.isArray(f.pod)||!Array.isArray(f.mag)||!(f.aj&&f.aj.efauto===true))return;
  const feito=f.pexmag||(f.pexmag={}),cat=CATALOGO.mag||[];
  for(const p of f.pod){
-  if(p.on===false||feito[p.n]||!(p.t=='concedido'||p.s=='Paladino'))continue;
+  if(p.on===false||feito[p.n]||!(p.t=='concedido'||p.s=='Paladino'||p.s=='Bucaneiro'||p.s=='Caçador'))continue;
   const m=String(p.d||'').match(/(?:aprende e pode lançar|Você pode lançar) (?:a magia )?/);if(!m)continue;
   const resto=norm(p.d.slice(m.index+m[0].length));
   const s=cat.filter(x=>resto.startsWith(norm(x.n))).sort((a,b)=>b.n.length-a.n.length)[0];if(!s)continue;

@@ -22,8 +22,8 @@ async function pcDescanso(){if(!pcMestre())return;const L=pcFichas();if(!L.lengt
  const r=prompt(`Descanso de: ${L.map(f=>f.nome||'?').join(', ')}\n\nQualidade: 0,5 (ruim), 1 (normal), 2 (confortável) ou total`,'1');if(r===null)return;
  const t=r.trim().toLowerCase().replace(',','.'),m=t=='total'?9999:Number(t);
  if(![0.5,1,2,9999].includes(m))return toast('Use 0,5, 1, 2 ou total.');
- let n=0;L.forEach(f=>{try{const D=derive(f),q=m>=999?1e9:Math.floor(D.nivel*m);
-  f.pv.v=Math.min(Math.max(f.pv.v,0)+q,D.pvMax);f.pm.v=Math.min(f.pm.v+q,D.pmMax);n++;
+ let n=0;L.forEach(f=>{try{const D=derive(f),B=typeof BRD=='object'?BRD.descanso(f,m,D):{m,pm:0},q=B.m>=999?1e9:Math.floor(D.nivel*B.m);
+  f.pv.v=Math.min(Math.max(f.pv.v,0)+q,D.pvMax);f.pm.v=Math.min(f.pm.v+q+B.pm,D.pmMax);n++;
   if(typeof ArtonEv=='function')ArtonEv('descanso',{ficha:f.nome,mult:m,extra:'descanso do grupo'})}catch(e){console.warn('descanso',f.nome,e)}});
  pcSemPergunta=true;try{await pcPassa('dia')}finally{pcSemPergunta=false}
  try{renderFichas()}catch(e){}

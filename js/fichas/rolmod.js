@@ -191,7 +191,7 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
     if(!on)delete m[id];else m[id]=l.ops?(l.ops[l.sel].k!==undefined?l.ops[l.sel].k:l.sel):true})});
   if(L.tl.some(l=>l.n=='Jogada Decisiva'))(RMS.f.pexdia||(RMS.f.pexdia={})).jd=1;
   /* linhas-gatilho: executam o efeito uma vez por nome */
-  {const feitos=new Set();for(const l of L.tl){if(!l.faz||feitos.has(l.n))continue;feitos.add(l.n);try{l.faz(RMS.f)}catch(e){console.warn(e)}}}
+  {const feitos=new Set();for(const l of L.tl){if(!l.faz||feitos.has(l.n))continue;feitos.add(l.n);try{l.faz(RMS.f,l)}catch(e){console.warn(e)}}}
   o.passo=L.tl.reduce((a,l)=>a+(l.passo||0),0);o.ame=L.tl.reduce((a,l)=>a+l.ame,0);o.mult=L.tl.reduce((a,l)=>a+l.mult,0);
   if(L.tl.length)o.obs=[o.obs,L.tl.map(l=>l.n+' '+TABP.efeito(l)).join(' · '),o.pmTab?'gasto: '+o.pmTab:''].filter(Boolean).join(' · ');
   if(typeof BRB=='object')try{derive(RMS.f)}catch(e){}
