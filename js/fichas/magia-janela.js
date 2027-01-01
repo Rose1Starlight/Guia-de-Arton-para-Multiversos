@@ -38,6 +38,7 @@ function mjDireto(f,p,depois){
  let tot=0;const det=[];
  dmDe(p).forEach(s=>{const m=String(s).match(/^([\dd+\- ]+?)\s*([A-Za-zçãéíóúêôáà]*)$/i),r=rolar(m?m[1]:s);tot+=r.tot;det.push(r.det+(m&&m[2]?' '+m[2]:''))});
  logRoll('Magia: '+p.n,`${g} · CD ${D.cd}`,det.join(' + ')||'sem rolagem de dano',det.length?tot:'CD '+D.cd);
+ document.dispatchEvent(new CustomEvent('arton:magia',{detail:{f,p}}));
  if(depois)depois()}
 
 /* ponto de entrada: f = ficha, p = magia da ficha, depois = função opcional chamada após lançar (ex.: redesenhar a mini-ficha) */
@@ -174,6 +175,7 @@ function mjOk(){const f=MJ.f,p=MJ.p;if(!f||!p)return;
  if(L.obs)notas.push(L.obs);
  const form=`${g} · CD ${mm.cd}`;
  d_fecha();
+ try{document.dispatchEvent(new CustomEvent('arton:magia',{detail:{f,p}}))}catch(e){}
  try{
   const x=L.rolar?mm.L.map(l=>({l,r:rdice(l.dice,l.flat,1,mm.maxi)})):[];
   if(!x.length){logRoll('Magia: '+mm.nome,form,notas.join(' · ')||(L.rolar?'sem rolagem de dano':'sem rolar o dano'),'CD '+mm.cd)}

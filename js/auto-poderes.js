@@ -8,7 +8,7 @@
  const Q={uma:1,duas:2,'três':3};
  /* o limite é POR ALVO (ou é de outra criatura): um contador único estaria errado */
  const POR_ALVO=new Set(['Alterar Programação','Cabeçada','Carícias Revigorantes','Curar o Espírito','Dominação Vampírica','Domar Criatura','Fragrância de Rosas','Inspirar Glória','Julgamento Divino: Autoridade','Medicina','Olhar Atordoante','Presença Aristocrática','Roubo de Mana','Salto Trovejante','Selo Impedidor','Senhor do Submundo','Sermão da Celeridade','Super Choque','Trovão Retumbante','Veterinário de Campo']);
- const brbPA=new Set(['Pele de Ferro','Fúria da Savana','Totem Espiritual','Totemista Tribal','Conexão Espiritual','Resiliência Primal','Rigidez Selvagem','Aversão Mágica','Tatuagens de Sangue','Tesão Furioso']);
+ const brbPA=new Set(['Inspiração Resoluta','Ás de Espadas','Ginga Acrobática (Antigo)','Cordão de Ouro','Ginga','Triunfo do Amor','Crescendo Vitorioso','Música: Jogo da Morte (Antigo)','Pele de Ferro','Fúria da Savana','Totem Espiritual','Totemista Tribal','Conexão Espiritual','Resiliência Primal','Rigidez Selvagem','Aversão Mágica','Tatuagens de Sangue','Tesão Furioso']);
  const porAlvo=p=>POR_ALVO.has(p.n)||/(numa? |em um |contra um )mesm[oa] (criatura|alvo)|uma mesma criatura|em cada aliado|contra cada criatura/i.test(String(p.d||''));
  window.apPorAlvo=porAlvo;
  /* apaga o contador criado sozinho (id “ap…”); os feitos à mão ficam */

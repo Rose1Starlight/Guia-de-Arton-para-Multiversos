@@ -24,6 +24,25 @@ export default async (page, ok) => {
   await monta(['Fúria', 'Ímpeto (Bárbaro)']);
   await clica('[data-brb="uso:Ímpeto (Bárbaro)"]'); ok((await D()).desl === 6, 'Ímpeto soma 6 m');
 
+  const escolhe = (k, v) => page.evaluate(([k, v]) => { const s = document.querySelector(`#v-fichas [data-brbs="${k}"]`); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return s.value }, [k, v]);
+  await monta(['Totem Espiritual']); await escolhe('totem', 'Lobo');
+  ok(await page.evaluate(() => cur().mag.map(m => m.n).join() === 'Concentração de Combate'), 'Totem Espiritual dá a magia do animal');
+  await escolhe('totem', 'Coruja');
+  ok(await page.evaluate(() => cur().mag.map(m => m.n).join() === 'Orientação'), 'trocar de animal troca a magia');
+
+  await monta(['Totemista Tribal', 'Conexão Espiritual'], 'Presa de Sangue'); await escolhe('ps', 'Lobo');
+  const ps = await page.evaluate(() => { const s = document.querySelector('#v-fichas [data-brbs="mag:c1"]'); const v = s.options[1].value; s.value = v; s.dispatchEvent(new Event('change', { bubbles: true }));
+    const f = cur(), m = f.mag[0]; return { es: m.es, ci: +m.ci, cd: MJX.lista(f, m).some(x => x.cd === 2), vagas: document.querySelectorAll('#v-fichas [data-brbs^="mag:"]').length } });
+  ok(ps.es === 'evo' && ps.ci === 1 && ps.vagas === 3, 'Totemista escolhe magia da escola, com 3 vagas no 12º nível');
+  ok(ps.cd, 'Conexão Espiritual soma +2 na CD da magia');
+
+  await monta(['Investida Imprudente']); const i0 = await D();
+  await clica('[data-brb="imprudente"]'); const i1 = (await D()).def;
+  await clica('[data-brb="turno"]'); ok(i1 === i0.def - 5 && (await D()).def === i0.def, '−5 na Defesa acaba no novo turno');
+
+  await monta(['Pugilismo Tribal', 'Esquiva Sobrenatural', 'Aversão Mágica']);
+  ok(await page.evaluate(() => desarmado(cur()).dano === '1d10'), 'Briga: 1d10 no 12º nível');
+
   await monta(['Brado: Assombroso', 'Ampliar Brado']); const a = await D();
   await page.evaluate(() => { const s = document.querySelector('#v-fichas [data-brbs="Brado: Assombroso"]'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })) });
   await clica('[data-brb="brado:Brado: Assombroso"]'); d = await D();

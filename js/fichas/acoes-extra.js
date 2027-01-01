@@ -36,6 +36,7 @@ const AX=(()=>{
   ['frenesi','Frenesi',2,'em fúria, ao agredir corpo a corpo ou com arremesso, 1/rodada',todas],
   ['trocacao','Trocação',0,'após acertar desarmado; PM = ataques já feitos na rodada',desarm],
   ['trespassar','Trespassar',1,'após derrubar um alvo com ataque corpo a corpo',luta],
+  ['talhos','Talhos Invisíveis',0,'em fúria com Campeão Espiritual, 1/rodada: cone de 6 m, um teste contra a Defesa de cada criatura',luta],
   ['retaliadora','Provocação Retaliadora',3,'após Brado: Provocador, aliado adjacente sofreu dano',luta],
   ['ancora','Âncora Oportunista (Antigo)',3,'após Rugido da Âncora, por aliado atingido, 1/rodada',luta],
   ['revide','Revide',2,'em fúria, ao sofrer dano corpo a corpo, 1/rodada',luta],
@@ -92,7 +93,7 @@ const AX=(()=>{
   const pm=k=='trocacao'?Math.max(1,Math.round(+sel(f,k).pm)||1):k=='heroico'&&r!='0'?0:A[2],nome=A[1]==w.n?w.n+' (extra)':A[1]+' ('+w.n+')';
   if(pm>recDisp(f.pm))return toast('PM insuficientes');
   const nivel=a.D.nivel,apara=k=='aparar',mod=w.bAtq+(apara?nivel:0)+aj;
-  rmPedir({titulo:(apara?'':'Ataque extra: ')+nome,base:'1d20'+sgn(mod),d20:true,f:a.f,tab:{tipo:'atq',w,chave:'atq:'+id},depois:()=>depois(f),
+  rmPedir({titulo:(apara?'':'Ataque extra: ')+nome,base:'1d20'+sgn(mod),d20:true,f:a.f,tab:{tipo:'atq',w,chave:'atq:'+id,sem:[A[1]]},depois:()=>depois(f),
    run:o=>{const g=paga(f,pm);if(g===false)return;const gasto='gasto: '+g;
     if(apara)return teste(nome,mod,'evita o ataque se superar o do inimigo',{...o,obs:[o.obs,gasto].filter(Boolean).join(' · ')});
     if(k=='investida')toast('Compare o mesmo resultado no teste de derrubar');

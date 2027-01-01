@@ -77,7 +77,7 @@ const TABP=(()=>{
  g('Disparo Rápido','atq',-2,'ataque adicional',disparo);
  g('Combate Defensivo','atq',-2,'combate defensivo');
  g('Na Mosca','dano',dado,'',dist,PM(1));
- g('Golpe Poderoso','dano',dado,'corpo a corpo ou arremesso',null,PM(1));
+ g('Golpe Poderoso','dano',dado,'corpo a corpo ou arremesso',w=>corpo(w)||arrPont(w),PM(1));
  g('Cascos Poderosos','dano',dado,'com os cascos',desarm,PM(1));
  g('Golpe Imprudente','dano',dado,'no Golpe Relâmpago',desarm);
  g('…Maior a Porrada!','dano','1d8','ao acertar',corpo,PM(1));
@@ -118,7 +118,7 @@ const TABP=(()=>{
  g('Alquimista de Batalha','dano',attr('int'),'preparado alquímico ou poção');
  g('Investida Destruidora|Investida Tempestade','dano','2d8','em investida',null,PM(2));
  g('Carga de Cavalaria','dano','2d8','em investida montada');
- g('Investida Imprudente','dano','1d12','em investida');
+ g('Investida Imprudente','dano','1d12','em investida (−5 na Defesa)',null,{faz:f=>BRB.imprudente(f)});
  g('Golpe no Joelho','passo ame',1,'contra criatura maior no mesmo espaço',corpo);
  g('Grudar o Cano','passo',1,'alvo adjacente',fogo);
  g('Feroz','dano',2,'corpo a corpo ou arremesso'); g('Feroz','dano',2,'+2 após sofrer dano (total +4)');
@@ -208,18 +208,26 @@ const TABP=(()=>{
   if((f.pod||[]).some(p=>p.n=='Golpe de Gênio'&&p.on!==false))ops.push({pm:2*pm,v:2*int,rot:'+'+2*int+' (Golpe de Gênio, 1×/aventura)'});
   return ops})));
  g('Fúria','atq dano',0,'',corpo,OP((f,D,q)=>{const x=(f.pod||[]).some(p=>p.n=='Fúria Titânica'&&p.on!==false)?2:1;
-   return seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i-BRB.desconto(f,q&&q.w),v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
+   return seq(1+mais(BRB.nv(f),5),(k,i)=>({pm:2+i-BRB.desconto(f,q&&q.w),v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
  /* ---- Bárbaro e variantes ---- */
  const arrPont=w=>w.sk=='pont'&&/azagaia|adaga|machadinha|arpão|lança(?! montada| de justa)|tridente|dardo|rede|boleadeira|shuriken|chakram/i.test(w.n);
  g('Fúria','atq dano',0,'',arrPont,OP((f)=>{if(!(f.pod||[]).some(p=>p.n=='Fúria da Savana'&&p.on!==false))return [];const x=(f.pod||[]).some(p=>p.n=='Fúria Titânica'&&p.on!==false)?2:1;
-   return seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i-BRB.desconto(f),v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
+   return seq(1+mais(BRB.nv(f),5),(k,i)=>({pm:2+i-BRB.desconto(f),v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
  g('Força Indomável','atle atrfor',(w,D)=>D.nivel,'',null,PM(1));
  g('Alma Inabalável',res,(w,D,f,q)=>q.sk&&D.sk.inti&&D.sk[q.sk]?Math.max(0,D.sk.inti.tot-D.sk[q.sk].tot):0,'Intimidação no lugar da resistência',null,PM(1));
  g('Campeão Espiritual|Campeão Espiritual (Antigo)','atq dano',attr('sab'),'em fúria (Sabedoria)',corpo,CENA(3));
  g('Conexão Espiritual','dano',(w,D,f)=>BRB.conexao(f),'',corpo);
- g('Beberrão Selvagem','dano',0,'gasta 1 carga do preparado',corpo,OP(()=>[{pm:0,v:'1d6',rot:'+1d6 (fogo alquímico)'},{pm:0,v:'2d4',rot:'+2d4 (ácido)'}]));
+ g('Beberrão Selvagem','dano',(w,D,f)=>(BRB.bebida(f)||{}).d||0,'gasta 1 carga do preparado',corpo,{so:f=>!!BRB.bebida(f),faz:f=>BRB.bebeu(f),nota:f=>{const b=BRB.bebida(f);return b?`${b.n}, ${b.c} carga(s)`:''}});
  g('Tesão Furioso','atq dano',(w,D,f)=>+f.brbTes||0,'',null);
- g('Invocar os Ancestrais','atq',0,'1/rodada, ao agredir: gaste 1 ancestral para um ataque extra',corpo);
+ g('Invocar os Ancestrais','atq',0,'1/rodada, ao agredir',corpo,{nota:'gasta 1 ancestral: um ataque adicional',faz:f=>BRB.ancestral(f)});
+ /* ---- gatilhos: marcar a linha executa o efeito quando a rolagem sai ---- */
+ const emFuria={so:f=>BRB.ativa(f)};
+ g('Sede Sanguinária','dano',0,'este golpe foi crítico ou derrubou o alvo',null,{...emFuria,nota:'recupera 10 PV e 2 PM',faz:f=>BRB.sede(f)});
+ g('Brado Vitorioso','dano',0,'este golpe foi crítico ou derrubou o alvo',null,{...emFuria,nota:'um brado como ação livre (escolha na ficha)'});
+ g('Impulso Morticida','dano',0,'este crítico derrubou o alvo, 1/rodada',null,{...emFuria,nota:'mova metade do deslocamento e agrida outro (ação livre)'});
+ g('Kar En Tuk','dano',0,'crítico com corte ou perfuração',corpo,{nota:'o alvo fica sangrando'});
+ g('Frenesi','atq',0,'em fúria, ao agredir, 1/rodada',w=>corpo(w)||arrPont(w),{...emFuria,nota:'depois deste, ataque adicional (2 PM) em Ações extras'});
+ g('Revide','atq',0,'revidando um ataque corpo a corpo, 1/rodada',corpo,{...emFuria,pm:2,nota:'ataque de reação'});
  g('Duelo','atq dano',0,'contra o oponente do duelo',null,OP((f)=>seq(1+mais(nv(f,'Cavaleiro'),5,2),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
  const MARCA=['1d4','1d8','1d12','2d8','2d10'];                                   /* tabela do caçador (livro básico) */
  g('Marca da Presa','dano',0,'contra a presa marcada',null,OP((f)=>seq(Math.min(5,1+mais(nv(f,'Caçador'),4)),(k,i)=>({pm:k,v:MARCA[i],rot:'+'+MARCA[i]})),{cena:true}));
@@ -254,10 +262,10 @@ const TABP=(()=>{
  const troca=(novo,w,D,f,dano)=>{const it=itemArma(f,w),datr=it.datr===undefined?'for':it.datr,l=desTrocada(f,D,w);
   if(dano&&!l&&datr!='for')return 0;
   return Math.max(0,D.atr[novo]-D.atr[l?'des':dano||w.sk!='pont'?'for':'des'])};
- g('Acuidade com Arma','atq',(w,D,f)=>w.sk=='pont'?0:troca('des',w,D,f),'Des no lugar de For: arma leve ou de arremesso');
- g('Acuidade com Arma','dano',(w,D,f)=>troca('des',w,D,f,true),'Des no lugar de For: arma leve ou de arremesso');
- g('Armeiro','atq',(w,D,f)=>troca('int',w,D,f),'Int no lugar do atributo (não some com outra troca)',corpo);
- g('Armeiro','dano',(w,D,f)=>troca('int',w,D,f,true),'Int no lugar do atributo (não some com outra troca)',corpo);
+ g('Acuidade com Arma','atq',(w,D,f)=>w.sk=='pont'?0:pelaArte('des',w,D,f),'Des no lugar de For: arma leve ou de arremesso');
+ g('Acuidade com Arma','dano',(w,D,f)=>pelaArte('des',w,D,f,true),'Des no lugar de For: arma leve ou de arremesso');
+ g('Armeiro','atq',(w,D,f)=>pelaArte('int',w,D,f),'Int no lugar do atributo (não some com outra troca)',corpo);
+ g('Armeiro','dano',(w,D,f)=>pelaArte('int',w,D,f,true),'Int no lugar do atributo (não some com outra troca)',corpo);
  g('Balística','atq',(w,D)=>Math.max(0,D.atr.int-D.atr.des),'Int no lugar de Des',dist);
  g('Balística','dano',(w,D,f)=>(f.pod||[]).some(p=>p.n=='Estilo de Disparo'&&p.on!==false)?Math.max(0,D.atr.int-D.atr.des):0,'Int no lugar de Des (Estilo de Disparo)',w=>disparo.test(w.n));
  g('Arremesso Potente','atq',(w,D)=>Math.max(0,D.atr.for-D.atr.des),'For no lugar de Des: arma de arremesso',dist);
@@ -269,7 +277,7 @@ const TABP=(()=>{
  g('Ajuste de Mira|Pedra de Amolar','dano',0,'com a arma preparada',null,OP(()=>seq(5,k=>({pm:k,v:k,rot:'+'+k})),{cena:true}));
  g('Especialista',todas,(w,D)=>D.treino,'perícia escolhida e treinada',null,PM(1));
  /* crescem sozinhos com nível ou atributo */
- g('Instinto Selvagem','dano perc refl',(w,D,f)=>{const n=nv(f,'Bárbaro');return n<3?0:1+mais(n,6,3)},'');
+ g('Instinto Selvagem','dano perc refl',(w,D,f)=>{const n=BRB.nv(f);return n<3?0:1+mais(n,6,3)},'');
  g('Arqueiro (Caçador)','dano',(w,D,f)=>Math.min(D.atr.sab,nv(f,'Caçador')),'',dist);
  g('Arqueiro (Guerreiro)','dano',(w,D,f)=>Math.min(D.atr.sab,nv(f,'Guerreiro')),'',dist);
  g('Esgrimista (Bucaneiro)','dano',(w,D,f)=>Math.min(D.atr.int,nv(f,'Bucaneiro')),'arma leve ou ágil',corpo);
@@ -282,7 +290,7 @@ const TABP=(()=>{
  g('Escaramuça Superior','dano','1d12','no lugar da Escaramuça'); g('Escaramuça Superior','refl',5,'no lugar da Escaramuça');
  g('Executor','dano','1d6','alvo com menos da metade dos PV');
  g('Matador de Monstros','dano','1d10','criatura Grande ou maior');
- g('Fúria Elemental','dano','1d12','em fúria');
+ g('Fúria Elemental','dano','1d12','em fúria',null,{nota:f=>BRB.elemNome(f)});
  g('Último Sangue','dano',dado,'contra criatura sangrando');
  g('Enigma do Aço','atq',5,'com arma mundana'); g('Enigma do Aço','dano',w=>{const d=dado(w);return d?'2'+d.slice(1):''},'com arma mundana');
  g('Talho Tenebroso','dano','1d8','arma de corte',corpo,{pm:1,mx:'Talho Tenebroso'});
@@ -339,7 +347,7 @@ const TABP=(()=>{
  g('Sanguinário','dano',0,'10+ de dano causado',null,AC(1,(f,D)=>D.atr.for));
  g('Sequência de Golpes','atq dano',0,'mesmo alvo neste turno',corpo,AC(1,(f,D)=>D.atr.for));
  g('Sucesso Atrai Sucesso','dano',0,'acertos críticos',null,AC(2,(f,D)=>D.atr.car,{pm:2}));
- g('Sangue dos Inimigos','atq dano',0,'em fúria: críticos e quedas',null,AC(1,f=>nv(f,'Bárbaro')));
+ g('Sangue dos Inimigos','atq dano',0,'em fúria: críticos e quedas',null,AC(1,f=>BRB.nv(f)));
  g('Até Acertar','atq dano',0,'erros no mesmo oponente',desarm,AC(2,()=>99));
  g('Estudar o Adversário','atq',0,'erros no mesmo alvo',null,AC(2,()=>99));
  g('Sequência Especial','atq dano',0,'armas diferentes (limite maior: linha manual)',null,AC(1,()=>2,{pm:2}));
@@ -606,7 +614,7 @@ const TABP=(()=>{
  g('Dínamo Vivo','dano',0,'cargas elétricas',null,AC(1,(f,D)=>dePoder(f,'Gêmeo do Trovão')+D.atr.con));
 
  /* ---- 4ª leva ---- */
- g('Crítico Brutal','mult',1,'corpo a corpo ou arremesso');
+ g('Crítico Brutal','mult',1,'corpo a corpo ou arremesso',w=>corpo(w)||arrPont(w));
  g('Presas Afiadas','ame',2,'arma natural',natural);
  g('Investida Convicta','atq dano',attr('car'),'em investida',null,PM(1));
  g('Mago Vermelho','atq dano',(w,D,f)=>{const n=nv(f,'Bardo');return 1+(n>=6)+(n>=10)+(n>=14)},'arma leve ou ágil',leve);
@@ -942,6 +950,35 @@ const TABP=(()=>{
   return [...out,...daItem(f,q)];
  }
 
+ /* ---- Bardo e variantes ---- */
+ const tp=(f,n)=>(f.pod||[]).some(p=>p.n==n&&p.on!==false);
+ const pelaArte=sk=>(w,D,f,q)=>D.sk.atua&&D.sk[sk]?Math.max(0,D.sk.atua.tot-D.sk[sk].tot):0;
+ const umaMao=w=>w.sk!='pont'&&!/montante|alabarda|lança montada|machado de guerra|tacape|bordão|marreta|gadanho/i.test(w.n);
+ g('Esgrima Mágica','luta',pelaArte('luta'),'Atuação no lugar de Luta (inspirado)',umaMao);
+ g('Balada do Atirador','pont',pelaArte('pont'),'Atuação no lugar de Pontaria (inspirado)',w=>w.sk=='pont'&&!/arco longo|besta pesada|mosquete|canh/i.test(w.n));
+ g('Harpista Élfico','pont',pelaArte('pont'),'Atuação com arco (inspirado)',/arco/i);
+ g('Dança Acrobática','acro',pelaArte('acro'),'Atuação no lugar de Acrobacia');
+ g('Bailarino','atle',pelaArte('atle'),'Atuação no lugar de Atletismo');
+ const treinar=(w,D,f,q)=>D.sk[q.sk]&&!D.sk[q.sk].tr?D.treino:0;
+ const naoLuta=Object.keys({acro:1,ades:1,atle:1,atua:1,cava:1,conh:1,cura:1,dipl:1,enga:1,furt:1,guer:1,inic:1,inti:1,intu:1,inve:1,joga:1,ladi:1,mist:1,nobr:1,ofic:1,perc:1,reli:1,sobr:1}).join(' ');
+ g('Eclético',naoLuta,(w,D,f,q)=>tp(f,'Focar na Carreira')||tp(f,'Foco na Carreira (Antigo)')?0:treinar(w,D,f,q),'como se fosse treinado',null,PM(1));
+ g('Versatilidade',naoLuta,treinar,'como se fosse treinado',null,PM(1));
+ g('Lendas e Histórias','conh mist nobr reli',0,'rolar de novo (informação ou identificar)',null,PM(1));
+ g('Mestre dos Sussurros','inve enga',0,'interrogar ou intriga: role 2d20, use o melhor');
+ g('Estrelato','dipl enga inti',3,'após impressionar plateia (+5 em vez de +2)');
+ g('Maldita Bebida','fort',5,'contra bebida alcoólica');
+ g('Inspiração Maior',todas+' luta pont',0,'dado de auxílio',null,OP((f)=>seq(1+mais(nv(f,'Bardo'),4),(k,i)=>({pm:2+i,v:k+'d6',rot:'+'+k+'d6'})),{cena:true}));
+ g('Música: Cantiga Animada (Antigo)',todas+' luta pont',0,'dado de auxílio, próximo teste',null,OP(()=>seq(5,(k,i)=>({pm:0,v:'1d'+(4+2*i),rot:'+1d'+(4+2*i)}))));
+ g('Moshpit','dano',(w,D,f)=>BRD.inspJ(f)===null?0:(1+BRD.inspJ(f))+'d6','enquanto a Inspiração durar');
+ g('Moshpit (Antigo)','dano',0,'Bater Cabeça',null,OP(()=>[{pm:0,v:'2d6',rot:'+2d6 (movimento)'},{pm:0,v:'2d8',rot:'+2d8 (padrão)'}]));
+ g('Cantiga Inspiradora (Antigo)','dano','1d6','Cantiga Animada (psíquico)');
+ g('Música: Ciranda dos Pés (Antigo)','dano',0,'quadrados movidos até o inimigo',null,OP(()=>seq(12,k=>({pm:0,v:k,rot:'+'+k}))));
+ g('Ciranda de Rebolo (Antigo)','atq',0,'quadrados da Ciranda no ataque',null,OP(()=>seq(12,k=>({pm:1,v:k,rot:'+'+k}))));
+ g('Espada Encantada','dano',0,'Golpe Elemental: ácido vulnerável · elet. ofuscado · fogo em chamas · frio lento',corpo);
+ g('Ginga','atq dano',(w,D,f)=>1+mais(nv(f,'Capoeirista'),5),'após mover 6 m');
+ g('Maculelê','dano',(w,D,f)=>{const d=String(w.dano||'').match(/d(\d+)/);return d&&BRD.ginga(f)&&nv(f,'Capoeirista')>=3?(1+mais(nv(f,'Capoeirista'),6,3))+'d'+d[1]:0},'sob Ginga (impacto)',w=>BRD.leve({...w,id:w.des?'des':w.id}));
+ g('Cordão de Ouro','dano',attr('car'),'desarmado ou arma leve',w=>BRD.leve({...w,id:w.des?'des':w.id}));
+ g('Crescendo Vitorioso','dano',0,'cargas arcanas já somadas na ficha');
  /* Poder situacional: só entra na tabela com o efeito ✨ aplicado no token (arrastado ou clicado).
     Ficam de fora (aparecem sempre) as linhas com custo e as condições que são escolha fixa ou tipo de arma. */
  const SIT_FIXO=/^(arma (em que|de |alongada|natural|improvisada|marcial|leve|que você|feita|corpo)|com a arma|com arma|corpo a corpo ou|na arma natural|funda ou|ataque desarmado$|com espada|com as duas|com duas armas|com armadura|sem armadura|uma mão livre|Escola|se já|se tiver)|no lugar d/i;
@@ -968,6 +1005,7 @@ const TABP=(()=>{
     /* efeito só lido do texto (gen:2) nunca ligado: não conta como “já calculado” */
     const lido=!!(o.au&&o.au.length&&o.au.every(e=>e.gen===2))&&o.on===false;
     let R=ant?(o.tab?o.tab.map(([a,v,cond,pm])=>[a,v,cond,null,pm?PM(pm):undefined]):/\(Antigo\)$/.test(n)?T[n]:undefined):T[n];
+   if(n=='Ginga')R=T[n];   /* escala com o nível: substitui a linha fixa dos dados */
     /* sem linha própria: o bônus lido do texto vira linha desmarcada */
     if(!R&&lido)R=o.au.filter(e=>e.alvo=='atk'||e.alvo=='dano').map(e=>[e.alvo=='atk'?'atq':'dano',e.v,'confira a condição na descrição']);
    if(!R||!R.length||(ef&&!ef.sit)||vivos.some(v=>!(EMG.E[v]||{}).sit&&(v==n||(EMG.E[v]||{}).de==n))||visto.has(n)||(!lido&&(o.on===false||auCalcula(o))))continue;   /* já calculado pela automação da ficha */
@@ -977,6 +1015,7 @@ const TABP=(()=>{
    for(const [alvos,v,cond,arma,x] of R){
     const i=k++,a=alvos.split(' ');
     if(arma&&q.w&&!(arma instanceof RegExp?arma.test(q.w.n):arma(q.w)))continue;
+    if(x&&x.so&&!x.so(f,q))continue;   /* linha que só existe num estado da ficha (em fúria, com cargas…) */
     const sit=ehSit(cond,x),rq=window.REQ&&!ant?REQ(cond,f,q):null;
     if((rq===false&&!ativo)||(sit&&noMapa&&!ativo&&rq!==true))continue;
     const marcado=!cond||rq===true||(sit&&ativo&&umaSo);   /* acabou de aplicar: já vem marcado */
@@ -1004,17 +1043,17 @@ const TABP=(()=>{
        ...(x.outro?[{pm:0,k:j,v:q.tipo=='atq'?x.outro:0,dano:'',rot:'outro alvo: '+(q.tipo=='atq'?'−'+-x.outro+' no ataque':'sem o dano extra')+' (mantém o julgamento)'}]:[]),
        ...ops.map((o,k)=>({...o,k}))];
       out.push({...base,id,cena,ops:L,sel:0,bonus:L[0].v,leva:L[0].dano,levaTipo:ops.some(p=>p.dano),pm:0,on:true,cond:'ativo'})}
-     else out.push({...base,id,cena,ops,sel:0,bonus:ops[0].v,pm:ops[0].pm,levaTipo:ops.some(p=>p.dano),on:false,cond:[cond,cena?'dura a cena':''].filter(Boolean).join(' · ')});
+     else out.push({...base,id,cena,faz:x.faz,ops,sel:0,bonus:ops[0].v,pm:ops[0].pm,levaTipo:ops.some(p=>p.dano),on:false,cond:[cond,cena?'dura a cena':''].filter(Boolean).join(' · ')});
      continue}
     const val=typeof v=='function'?v(q.w,D||(D=derive(f)),f,q):v;
     const soma=alvo.some(y=>y!='ame'&&y!='mult'&&y!='passo'),bonus=soma?(typeof val=='string'&&val?'+'+val:val):0;
     const ame=alvo.includes('ame')?val:0,mult=alvo.includes('mult')?val:0,passo=alvo.includes('passo')?val:0;
     const mx=alvo.includes('dano')&&x&&x.mx||'';
-    const nota=x&&x.nota||'',vant=x&&x.vant,rr=x&&x.rr,ig=x&&x.ig;
+    const nota=x&&(typeof x.nota=='function'?x.nota(f,q):x.nota)||'',vant=x&&x.vant,rr=x&&x.rr,ig=x&&x.ig;
     if(!bonus&&!ame&&!mult&&!passo&&!mx&&!nota&&!vant&&!rr&&!ig)continue;
     const cena=!!(x&&x.cena),pm=x?x.pm:0;
     const id=cena?'cena|'+n:q.chave+'|'+n+'|'+i,m=marc[id];
-    out.push({...base,id,mx,vant,rr,ig,sub:x&&x.sub,nota,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm||0,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
+    out.push({...base,id,mx,vant,rr,ig,faz:x&&x.faz,sub:x&&x.sub,nota,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm||0,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
      on:cena?!!m:pm?false:m!==undefined?m:marcado});
    }
   }

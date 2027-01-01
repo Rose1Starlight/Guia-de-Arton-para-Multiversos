@@ -279,7 +279,9 @@ function vtLigaCanvas(cv){
  cv.addEventListener('dragover',e=>{if(VT.gm||!VT.cid||e.dataTransfer.types.includes('application/x-emg')){e.preventDefault();cv.classList.add('vtdrop')}});cv.addEventListener('dragleave',()=>cv.classList.remove('vtdrop'));
  cv.addEventListener('drop',e=>{cv.classList.remove('vtdrop');const g=e.dataTransfer.getData('text/plain')||'';
   if(g.startsWith('emg:')){e.preventDefault();const t=vtHit(vtPt(e));if(t)EMG.escolher([t],g.slice(4));else toast('Solte o efeito em cima de um token.');return}
-  if(!(VT.gm||!VT.cid))return;e.preventDefault();const s=e.dataTransfer.getData('text/plain')||'',fls=[...(e.dataTransfer.files||[])].filter(x=>/^image\//.test(x.type));
+  if(!(VT.gm||!VT.cid))return;e.preventDefault();
+  if([...(e.dataTransfer.items||[])].some(i=>{const x=i.webkitGetAsEntry&&i.webkitGetAsEntry();return x&&x.isDirectory})){vtLeSolto(e.dataTransfer).then(it=>vtImportaMapas(it,''));return}
+  const s=e.dataTransfer.getData('text/plain')||'',fls=[...(e.dataTransfer.files||[])].filter(x=>/^image\//.test(x.type));
   if(s.startsWith('vtbib:')){const b=VT.mesa.bib.find(x=>x.id==s.slice(6));if(b)vtCamAdd(b,vtPt(e))}else if(fls.length>1)vtArqVarios(fls);else if(fls.length){VT.arq='bg';vtArq(fls[0])}});
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,S0=vtS(),wx=(mx-VT.px)/S0,wy=(my-VT.py)/S0;
   VT.zoom=Math.min(4,Math.max(.2,VT.zoom*(e.deltaY<0?1.12:1/1.12)));const S1=vtS();VT.px=mx-wx*S1;VT.py=my-wy*S1;vtDraw()},{passive:false})}
@@ -502,13 +504,40 @@ async function vtCloudEnvia(file){const d=new FormData();d.append('file',await v
  const r=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(NUVEM_CFG.cloudName)+'/image/upload',{method:'POST',body:d}),j=await r.json().catch(()=>({}));
  if(!r.ok||!j.secure_url)throw new Error((j.error&&j.error.message)||('erro '+r.status));return j.secure_url}
 /* vários mapas de uma vez: entram só na biblioteca (na cena ficariam empilhados); o mestre põe os que quiser */
-async function vtArqVarios(files){VT.arq='';const M=VT.mesa,L=files.filter(f=>/^image\//.test(f.type));let ok=0,locais=0,erro='';
+/* ---------- arrastar arquivos e PASTAS do aparelho para a biblioteca de mapas ---------- */
+const vtEhImg=f=>!!f&&(/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(f.name));
+/* chamar dentro do evento drop (as entradas somem depois): devolve uma promessa de [{file, cam:['Pasta','Subpasta']}] */
+function vtLeSolto(dt){
+ const ent=[...(dt.items||[])].filter(i=>i.kind=='file').map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()),soltos=[...(dt.files||[])];
+ if(!ent.some(e=>e&&e.isDirectory))return Promise.resolve(soltos.map(file=>({file,cam:[]})));
+ const out=[];
+ const anda=async(e,cam)=>{
+  if(e.isFile){try{out.push({file:await new Promise((ok,no)=>e.file(ok,no)),cam})}catch(x){console.warn(e.name,x)}return}
+  const r=e.createReader(),L=[];
+  for(;;){const p=await new Promise((ok,no)=>r.readEntries(ok,no));if(!p.length)break;L.push(...p)}   /* o navegador entrega de 100 em 100 */
+  L.sort((a,b)=>a.name.localeCompare(b.name,'pt',{numeric:true}));
+  for(const x of L)await anda(x,[...cam,e.name])};
+ return (async()=>{for(const e of ent)if(e)try{await anda(e,[])}catch(x){console.warn(e.name,x)}return out})()}
+/* pasta da biblioteca pelo caminho, reaproveitando as de mesmo nome; devolve o id */
+function vtPastaPorCam(M,cam,base){let pai=base||'';
+ for(const n of cam){const nome=String(n).trim().slice(0,40)||'Pasta';
+  let p=M.bpastas.find(x=>x.nome.toLowerCase()==nome.toLowerCase()&&(x.pai||'')==pai);
+  if(!p){p={id:vtUid(),nome,...(pai?{pai}:{})};M.bpastas.push(p)}
+  pai=p.id}
+ return pai}
+/* itens = [{file, cam}] · base = pasta onde soltou ('' = raiz). Só cria pastas que têm imagem */
+async function vtImportaMapas(itens,base){
+ const L=itens.filter(i=>vtEhImg(i.file));
+ if(!L.length){toast('Nenhuma imagem encontrada no que foi solto.');return}
+ return vtArqVarios(L.map(i=>i.file),L.map(i=>i.cam),base)}
+async function vtArqVarios(files,cams,base){VT.arq='';const M=VT.mesa,L=files.filter(f=>cams?true:vtEhImg(f));let ok=0,locais=0,erro='';
+ const guarda=(src,file,ow,i)=>{const b=vtBibAdd(M,src,file.name.replace(/\.[^.]+$/,''),ow);if(b&&(base||cams))b.pasta=vtPastaPorCam(M,cams?cams[i]:[],base)};
  for(let i=0;i<L.length;i++){const file=L[i];toast(`🖼️ Importando mapa ${i+1} de ${L.length}…`);
   try{const id=vtUid(),key='local:'+id,u=URL.createObjectURL(file),x=await vtPrepara(u);URL.revokeObjectURL(u);if(!x.ow)continue;
-   if(vtCloudOn()){try{vtBibAdd(M,await vtCloudEnvia(file),file.name.replace(/\.[^.]+$/,''),x.ow);ok++;continue}catch(e){console.warn(file.name,e);erro=e.message;locais++}}
+   if(vtCloudOn()){try{guarda(await vtCloudEnvia(file),file,x.ow,i);ok++;continue}catch(e){console.warn(file.name,e);erro=e.message;locais++}}
    const fb=await vtReduBlob(file,2560);await vtDbPut('bg:'+id,fb);
    if(x.data)VT.bgXfer[id]=x.data;VT.locTent[key]=1;VT.loc[key]=URL.createObjectURL(fb);
-   vtBibAdd(M,key,file.name.replace(/\.[^.]+$/,''),x.ow);ok++}catch(e){console.warn(file.name,e)}}
+   guarda(key,file,x.ow,i);ok++}catch(e){console.warn(file.name,e)}}
  VT.ui.mapMin=false;vtUiSalva();vtSalvaC();vtPainel();vtDraw();
  toast(locais?`⚠️ ${locais} mapa(s) ficaram só neste aparelho: a nuvem recusou (${erro}).`:ok==L.length?`🖼️ ${ok} mapas na biblioteca — arraste ou toque em ＋ para pôr na cena.`:`⚠️ ${ok} de ${L.length} mapas importados (não consegui ler ou guardar os outros).`)}
 async function vtArq(file){const a=VT.arq,K=VT.arqK;VT.arq='';if(!file)return;
@@ -728,7 +757,7 @@ function vtPOpts(L,sel){const o=[],f=(p,d)=>{o.push(`<option value="${p.id}"${se
 function vtArvore(tipo,L,itens,pastaDe,render){const fc=VT.ui.fc||(VT.ui.fc={}),at=tipo=='cn'?'data-cnp':'data-bp',pre=tipo=='cn'?'pst':'bp';
  const cont=id=>itens.filter(x=>pastaDe(x)==id).length+L.filter(p=>p.pai==id).reduce((n,p)=>n+cont(p.id),0);
  const g=p=>{const fe=!!fc[p.id],fi=L.filter(q=>q.pai==p.id).sort(vtPAz),its=itens.filter(x=>pastaDe(x)==p.id);
-  return `<div class="vtbg vtdz vtpf${fe?' fech':''}" ${at}="${p.id}" draggable="true" data-pf="${p.id}" title="Arraste a pasta para dentro de outra"><span class="vtbgn"><button class="vtpt" data-vtb="pf-tog" data-id="${p.id}" title="${fe?'Abrir':'Minimizar'} a pasta">${fe?'▸':'▾'} 📁 ${esc(p.nome)} <small>${cont(p.id)}</small></button><span class="vtpa"><button data-vtb="${pre}-sub" data-id="${p.id}" title="Nova pasta dentro desta">＋</button><button data-vtb="${pre}-ren" data-id="${p.id}" title="Renomear pasta">✎</button><button data-vtb="${pre}-del" data-id="${p.id}" title="Apagar pasta (o conteúdo sobe um nível)">🗑</button></span></span>${fe?'':fi.map(g).join('')+(its.map(render).join('')||(fi.length?'':'<small class="mut vtsolte">solte aqui</small>'))}</div>`};
+  return `<div class="vtbg vtdz vtpf${fe?' fech':''}" ${at}="${p.id}" draggable="true" data-pf="${p.id}" title="Arraste a pasta para dentro de outra"><span class="vtbgn"><button class="vtpt" data-vtb="pf-tog" data-id="${p.id}" title="${fe?'Abrir':'Minimizar'} a pasta">${fe?'▸':'▾'} 📁 ${esc(p.nome)} <small>${cont(p.id)}</small></button><span class="vtpa">${tipo=='bp'?`<button data-vtb="arq-pasta" data-id="${p.id}" title="Importar imagens para esta pasta">📥</button>`:''}<button data-vtb="${pre}-sub" data-id="${p.id}" title="Nova pasta dentro desta">＋</button><button data-vtb="${pre}-ren" data-id="${p.id}" title="Renomear pasta">✎</button><button data-vtb="${pre}-del" data-id="${p.id}" title="Apagar pasta (o conteúdo sobe um nível)">🗑</button></span></span>${fe?'':fi.map(g).join('')+(its.map(render).join('')||(fi.length?'':'<small class="mut vtsolte">solte aqui</small>'))}</div>`};
  const sp=itens.filter(x=>!L.some(p=>p.id==pastaDe(x)));
  return L.filter(p=>vtPRaiz(L,p)).sort(vtPAz).map(g).join('')+`<div class="vtbg vtdz" ${at}="">${L.length?'<span class="vtbgn">🗂️ Sem pasta</span>':''}${sp.map(render).join('')||'<small class="mut vtsolte">solte aqui</small>'}</div>`}
 /* ---------- faixas do topo: 🎬 Cenas e 🖼️ Mapas (mesmo estilo da bandeja de fichas) ---------- */
@@ -749,10 +778,10 @@ function vtCamHtml(){const M=VT.mesa,C=VT.cena,U=VT.ui,S=C.cam.find(x=>x.id==VT.
  const cams=C.cam.map((L,i)=>`<span class="vtcam${marc.includes(L)?' on':''}"><button class="vtcamn" data-vtb="cam-sel" data-id="${L.id}" title="Selecionar (ferramenta 🧩 Mapas) · Shift/Ctrl: marcar vários">🧩 ${esc(L.nome||'Mapa')}</button><button data-vtb="cam-trav" data-id="${L.id}" title="${L.trav?'Destravar':'Travar: não move nem muda de tamanho'}">${L.trav?'🔒':'🔓'}</button><button data-vtb="cam-up" data-id="${L.id}" title="Para a frente"${i==C.cam.length-1?' disabled':''}>▲</button><button data-vtb="cam-dn" data-id="${L.id}" title="Para trás"${i?'':' disabled'}>▼</button><button data-vtb="cam-del" data-id="${L.id}" title="Tirar da cena (continua na biblioteca)">✕</button></span>`).reverse().join('');
  const ed=marc.length>1?`<span class="vtcamed"><b>${marc.length} mapas marcados</b><button data-vtb="cam-delm" data-id="${S.id}" title="Tirar os marcados da cena (continuam na biblioteca) — atalho: Delete">✕ Tirar da cena</button></span>`:S?`<span class="vtcamed"><label>Larg.<input data-vl="w" type="number" step="0.5" min="0.5" value="${dS?+dS.w.toFixed(2):''}"${tv}></label><label>X<input data-vl="x" type="number" step="0.5" value="${S.x}"${tv}></label><label>Y<input data-vl="y" type="number" step="0.5" value="${S.y}"${tv}></label><button data-vtb="cam-orig" data-id="${S.id}" title="Tamanho original"${tv}>↺</button><button data-vtb="cam-fx" data-id="${S.id}" title="Espelhar"${tv}>⇋</button><button data-vtb="cam-del" data-id="${S.id}" title="Tirar da cena (continua na biblioteca) — atalho: Delete">✕ Tirar da cena</button></span>`:'';
  const card=b=>{const u=vtSrc(b.src);return `<div class="vtmc" draggable="true" data-bib="${b.id}" title="${esc(b.nome||'')} — arraste para o mapa, para uma cena (🎬) ou para uma pasta">${u?`<img src="${esc(u)}" alt="" draggable="false">`:'<span class="vtmci">🖼️</span>'}<small>${esc(b.nome||'Mapa')}</small><span class="vtbia"><button data-vtb="bib-add" data-id="${b.id}" title="Pôr na cena aberta">＋</button><button data-vtb="bib-del" data-id="${b.id}" title="Tirar da biblioteca">✕</button></span></div>`};
- const bp=M.bpastas,lib=M.bib.length||bp.length?vtArvore('bp',bp,vtBibOrd(M.bib,U.bibOrd),b=>b.pasta,card):'<span class="mut vtbvz">Toda imagem que você enviar fica guardada aqui — arraste para o mapa ou para uma cena para mesclar.</span>';
- return `<div class="vtbh"><b>🖼️ Mapas</b><button data-vtb="arq-bg">📁 Do aparelho</button><button data-vtb="bib-link">🔗 Link</button><button data-atlas="por" title="Colocar um mapa de Arton na cena">🌍 Atlas</button><button data-vtb="bp-nova">＋ Pasta</button>
+ const bp=M.bpastas,lib=M.bib.length||bp.length?vtArvore('bp',bp,vtBibOrd(M.bib,U.bibOrd),b=>b.pasta,card):'<span class="mut vtbvz">Arraste pastas ou imagens do computador para cá — as pastas são criadas com os mesmos nomes. Depois arraste a imagem para o mapa ou para uma cena.</span>';
+ return `<div class="vtbh"><b>🖼️ Mapas</b><button data-vtb="arq-bg">📁 Do aparelho</button><button data-vtb="bib-link">🔗 Link</button><button data-atlas="por" title="Colocar um mapa de Arton na cena">🌍 Atlas</button><button data-vtb="bp-nova">＋ Pasta</button><button data-vtb="arq-dir" title="Importar uma pasta do aparelho com as imagens e subpastas">📂 Importar pasta</button>
   <select data-vtord aria-label="Ordenar os mapas" title="Ordenar os mapas">${Object.entries(VT_ORD).map(([v,l])=>`<option value="${v}"${(U.bibOrd||'ad')==v?' selected':''}>${l}</option>`).join('')}</select>
- <label class="chk"><input type="checkbox" data-vc="camTrav"${C.camTrav?' checked':''}> 🔒 Travar mapas da cena</label><small class="mut">Arraste para o mapa ou para uma cena (no celular: segure e arraste) · ✕ em “Nesta cena” tira o mapa da cena sem apagar · 🧩 Mapas (M) move e redimensiona · Shift/Ctrl + clique ou laço marca vários para arrastar juntos</small>
+ <label class="chk"><input type="checkbox" data-vc="camTrav"${C.camTrav?' checked':''}> 🔒 Travar mapas da cena</label><small class="mut" title="Arraste a imagem para o mapa ou para uma cena (no celular: segure e arraste). ✕ em “Nesta cena” tira o mapa da cena sem apagar. 🧩 Mapas (M) move e redimensiona; Shift/Ctrl + clique ou laço marca vários.">Solte pastas ou imagens aqui · arraste para o mapa ou uma cena</small>
  <span class="grow"></span><button data-vtb="map-min" title="${U.mapMin?'Mostrar':'Recolher'} a lista">${U.mapMin?'▾':'▴'}</button></div>
  ${cams?`<div class="vtbh vtcamr"><small class="mut">Nesta cena:</small>${cams}${ed}</div>`:''}<div class="vtbl">${lib}</div>`}
 function vtCenBand(){const b=$('vtcen'),m=$('vtmapb'),gm=VT.gm||!VT.cid,U=VT.ui;if(!b||!m)return;
@@ -864,6 +893,10 @@ function vtAcao(a,id){const t=VT.tokens.find(x=>x.id==VT.sel),gm=vtGmI();
    try{mcRodar(f,derive(f),m)}catch(e){toast('Não consegui rolar esta macro.')}
    if(mcTemCusto(m)){vtSync();VT.mfH='';vtMF()}}return}   // gasta PM/PV/contadores (temporários primeiro) e atualiza a mini-ficha
  if(/^(cn|cam|bib|pst|bp|pf)-/.test(a)){if(vtGmI())vtCenaAcao(a,id);return}
+ if(a=='arq-dir'){const i=document.createElement('input');i.type='file';i.multiple=true;i.webkitdirectory=true;
+  i.onchange=()=>vtImportaMapas([...i.files].map(file=>({file,cam:(file.webkitRelativePath||'').split('/').slice(0,-1)})),'');i.click();return}
+ if(a=='arq-pasta'){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='image/*';
+  i.onchange=()=>vtImportaMapas([...i.files].map(file=>({file,cam:[]})),id);i.click();return}
  if(a.startsWith('arq-')){VT.arq=a.slice(4);VT.arqK=id;$('vtfile').multiple=VT.arq=='bg';$('vtfile').click();return}
  if(a=='ini-abrir'){if(!gm)return;const I=vtIni();I.on=!I.on;vtIniSalva();return}
  if(a.startsWith('ini-')){if(!gm)return;const I=vtIni();
@@ -960,6 +993,11 @@ function vtMontar(){if($('vtt'))return;const d=document.createElement('div');d.i
   VT.cnDrag=VT.bibDrag=VT.pfDrag=null;limpa();vtPainel()};
  d.addEventListener('drop',e=>{const z=zona(e);if(!z)return;e.preventDefault();solta(z)});
  VT.dnd={zonaEl,solta,limpa};
+ const doAparelho=e=>vtGmI()&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')&&e.target.closest&&e.target.closest('#vtmapb');
+ const alvoArq=e=>e.target.closest('#vtmapb [data-bp]')||$('vtmapb');
+ d.addEventListener('dragover',e=>{if(!doAparelho(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';const z=alvoArq(e);limpa();z.classList.add('vtdropz')});
+ d.addEventListener('dragleave',e=>{const m=$('vtmapb');if(m&&e.target.closest&&e.target.closest('#vtmapb')&&!m.contains(e.relatedTarget))limpa()});
+ d.addEventListener('drop',e=>{if(!doAparelho(e))return;e.preventDefault();const base=alvoArq(e).dataset.bp||'';limpa();vtLeSolto(e.dataTransfer).then(it=>vtImportaMapas(it,base))});
  d.addEventListener('dragend',()=>{VT.cnDrag=VT.bibDrag=VT.pfDrag=null;limpa();vtCenBand()});
  d.addEventListener('pointerdown',e=>{const rz=e.target.closest('[data-vtrsz]');if(rz){e.preventDefault();return vtRsz(rz.dataset.vtrsz,e)}
   if(e.pointerType!='mouse'&&vtGmI()){const tc=e.target.closest('.vtmc,.vtsc,.vtpf');if(tc&&!e.target.closest('input,select')){vtToqueArrasta(e,tc);return}}

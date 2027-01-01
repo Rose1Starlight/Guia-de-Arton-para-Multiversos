@@ -264,3 +264,13 @@ input.vtini::-webkit-outer-spin-button,input.vtini::-webkit-inner-spin-button{-w
 @media(max-width:600px){#vtpassa{width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}}
 #vtpassa[hidden]{display:none}
 #vtpassa button{padding:8px 12px;border-radius:999px;font-size:13px;box-shadow:0 2px 8px #0006}
+/* biblioteca de mapas: pastas em seções, uma abaixo da outra, imagens em grade (o layout Foundry tem regras próprias) */
+#vtt #vtmapb .vtbl{display:flex;flex-direction:column;align-items:stretch;gap:6px;max-height:min(40vh,420px);overflow:hidden auto}
+#vtt.vtfl #vtmapb .vtbl{max-height:none;overflow:visible;flex:none}
+html:not([data-vtfd]) #vtt.vtfl #vtmapb:not(.min){max-height:56vh}
+#vtt #vtmapb .vtbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));align-content:start;align-items:start;flex:none;gap:6px;min-width:0;margin:0;padding:5px 7px 7px;border:1px solid var(--line);border-radius:10px}
+#vtt #vtmapb .vtbg>:is(.vtbgn,.vtsolte,.vtbg){grid-column:1/-1}
+#vtt #vtmapb .vtbgn{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;max-width:none;font-size:12px}
+#vtt #vtmapb .vtpt{font-size:12px}#vtt #vtmapb .vtmc{width:auto}#vtt #vtmapb .vtpf.fech>:not(.vtbgn){display:none}
+#vtt #vtmapb.vtdropz{outline:2px dashed var(--ac);outline-offset:-4px}
+#vtt #vtmapb .vtbg.vtdropz{border-color:var(--ac)}

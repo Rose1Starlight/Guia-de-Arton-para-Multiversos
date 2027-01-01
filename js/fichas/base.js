@@ -22,7 +22,7 @@ const RDT=[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fog
 const rdTipoDe=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),m=[['cort','corte'],['perfur','perf'],['impact','impacto'],['fogo','fogo'],['igne','fogo'],['frio','frio'],['eletric','eletr'],['acid','acido'],['luz','luz'],['trevas','trevas'],['essenc','essencia'],['psiq','psiq'],['magic','magico']].find(a=>n.includes(a[0]));return m?m[1]:''};
 /* RD específica escrita no campo de texto da ficha (rd.t): “fogo 5, corte 2” → {fogo:5, corte:2}. Tipos desconhecidos são ignorados */
 const rdTextoParse=s=>{const o={};String(s||'').split(/[,;·\n]+/).forEach(p=>{const m=p.match(/^\s*([^\d]+?)\s*(\d+)/);if(!m)return;const k=rdTipoDe(m[1]);if(k)o[k]=(o[k]||0)+(+m[2])});return o};
-const rdtTxt=d=>RDT.filter(([k])=>d&&d.rdt&&d.rdt[k]).map(([k,n])=>n+' '+d.rdt[k]).join(' · ');
+const rdtTxt=d=>RDT.filter(([k])=>d&&d.rdt&&d.rdt[k]).map(([k,n])=>n+' '+(d.rdt[k]>=999?'imune':d.rdt[k])).join(' · ');
 const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['limpm','Limite de PM por magia'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD geral)'],...RDT.map(r=>['rd:'+r[0],'RD contra '+r[1].toLowerCase()]),['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]+' (todas baseadas em '+a[2]+')']),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
 
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
@@ -226,7 +226,7 @@ function derive(f,tk){
   /* margem de ameaça, multiplicador e passos de dano (automação + aba Efeitos) */
   const critA0=w.critA||20,critM0=w.critM||2,critA=clamp(critA0-(E.crit||0)-S('crit'),2,20),critM=Math.max(2,critM0+(E.critm||0)+S('critm'));
   const ab=typeof SELV=='object'?SELV.bonus(f,w,atr,sk[sk0].at,datr):null;
-  const passos=(E.passo||0)+S('passo')+(ab?ab.passo:0),dano0=w.dano||'',dano=typeof passoDano=='function'?passoDano(dano0,passos):dano0;
+  const passos=(E.passo||0)+S('passo')+(ab?ab.passo:0)+(typeof BRD=='object'?BRD.passo(f,w):0),dano0=w.dano||'',dano=typeof passoDano=='function'?passoDano(dano0,passos):dano0;
   const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
   if(ab)mods.push('Abençoar Arma: mágica'+(ab.atq||ab.dano?', usa Sabedoria':''));
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
@@ -301,4 +301,4 @@ function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)retu
 
 
 /* Ataque desarmado: padrão do livro + o que a ficha tiver editado (f.desarm) */
-function desarmado(f){return {n:'Desarmado',atq:'luta',dano:'1d3',critA:20,critM:2,alc:'—',tdano:'Impacto',datr:'for',ba:0,bd:0,d:'',...f.desarm,id:'des',des:true}}
+function desarmado(f){return {n:'Desarmado',atq:'luta',dano:'1d3',critA:20,critM:2,alc:'—',tdano:'Impacto',datr:'for',ba:0,bd:0,d:'',...f.desarm,...(typeof BRB=='object'&&BRB.briga(f)&&(!f.desarm||!f.desarm.dano||f.desarm.dano=='1d3')?{dano:BRB.briga(f)}:{}),id:'des',des:true}}

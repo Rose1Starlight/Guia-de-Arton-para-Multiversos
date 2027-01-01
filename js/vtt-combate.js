@@ -98,7 +98,7 @@ const CPOR=Object.fromEntries(COND.map(c=>[c.id,c]));
 const defC=c=>CPOR[c.id]||{id:c.id,ic:c.ic||'🏷️',n:c.n||String(c.id).replace(/^x:/,''),d:'Marcador personalizado.'};
 VX.COND=COND;
 const temC=(t,id)=>(t.cond||[]).find(c=>c.id==id);
-function poeC(t,id,r,extra){if(!t.cond)t.cond=[];const c=temC(t,id);if(c){c.r=r;return}t.cond.push(Object.assign({id,r},extra||{}))}
+function poeC(t,id,r,extra){if(id=='surpreendido'&&typeof BRB=='object'&&BRB.semSurpresa(t)){toast('Esquiva Sobrenatural: nunca fica surpreendido.');return}if(!t.cond)t.cond=[];const c=temC(t,id);if(c){c.r=r;return}t.cond.push(Object.assign({id,r},extra||{}))}
 function tiraC(t,id){t.cond=(t.cond||[]).filter(c=>c.id!=id);if(!t.cond.length)delete t.cond}
 const sinc=()=>{try{vtSync()}catch(e){}};   // recalcula Defesa/deslocamento do token quando as condições mudam
 VX.poeCond=(t,id,r)=>{poeC(t,id,r);salvaT(t);sinc()};
@@ -252,6 +252,7 @@ function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
  const I=vtIni(),T=VX.lista(C,'tpl'),n0=T.length;C.tpl=T.filter(a=>!(a.dur>0&&(I.r-(a.r0||1))>=a.dur));
  if(C.tpl.length!=n0){toast('⌛ Uma área expirou.');VX.salvaC()}else if(exp.length)vtSalvaC()}
 function inicioTurno(t){if(!t||!gmI())return;
+ if(typeof BRB=='object')BRB.turno(t);
  const ids=new Set((t.cond||[]).map(c=>c.id)),nm=nomeT(t);
  /* dano por turno vindo de magia (c.dd = [dados, faces]; c.nv = turnos que faltam) */
   (t.cond||[]).filter(c=>c.dd).forEach(c=>{let r=0;for(let i=0;i<c.dd[0];i++)r+=dR(c.dd[1]);let tx=c.dd[0]+'d'+c.dd[1]+' = '+r;
@@ -326,7 +327,8 @@ function abreArea(idPre){if(!gmI()){toast('Só o mestre aplica dano em área.');
   let ps;try{ps=dxLinha(expr)}catch(er){toast('⚠️ '+er.message);return}const total=Math.max(0,somaTotais(ps));
   const linhas=[];let n=0;
   ids.forEach(id=>{const t=tokPor(id);if(!t)return;let dano=total,det='dano cheio';
-   if(rs){const bn=bonusSave(t,rs),d20=dR(20),tot=d20+bn,ok=tot>=cd;det=`${SAVES[rs][0]} ${d20}${bn>=0?'+':''}${bn}=${tot} vs CD ${cd}: ${ok?'passou':'falhou'}`;if(ok)dano=meio?Math.floor(total/2):0}
+   if(rs){const bn=bonusSave(t,rs),d20=dR(20),tot=d20+bn,ok=tot>=cd;det=`${SAVES[rs][0]} ${d20}${bn>=0?'+':''}${bn}=${tot} vs CD ${cd}: ${ok?'passou':'falhou'}`;if(ok)dano=meio?Math.floor(total/2):0;
+    if(ok&&dano>0&&/reflex/i.test(SAVES[rs][0])&&typeof BRB=='object'&&BRB.evasaoMagica(t)&&confirm(`${nomeT(t)} passou: o efeito é mágico? (Evasão da Aversão Mágica: nenhum dano)`))dano=0}
    if(usaRD&&dano>0&&window.vtmRD){const R=vtmRD(id,{tp:tipo});if(R.tot){det+=` · RD ${R.tot}`;dano=Math.max(0,dano-R.tot)}}
    linhas.push(`${nomeT(t)}: ${det} → ${dano}`);
    if(dano>0&&typeof vtmPvMuda=='function'){vtmPvMuda(id,dano,'dano',tipo||undefined);n++}});

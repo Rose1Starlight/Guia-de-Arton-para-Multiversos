@@ -2,9 +2,28 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v110 — Pastas arrastadas para os mapas do VTT
+
+- Solte pastas ou imagens do computador na área 🖼️ Mapas: as pastas e subpastas são criadas com os mesmos nomes (as de mesmo nome são reaproveitadas). Botões 📂 Importar pasta e 📥 em cada pasta.
+- Biblioteca em seções, com as imagens em grade.
+- Teste: `SMOKE_EXTRA=tests/importar-pasta.mjs node tests/smoke.mjs`.
+
+## v109 — Bárbaro: o que faltava
+
+- Nova linha-gatilho na janela de rolagem (`faz`, `so` e `nota` calculada em `tabela-poderes.js`): marcar e rolar executa o efeito (Sede Sanguinária, Investida Imprudente, Beberrão, ancestrais).
+- Beberrão Selvagem (preparado e 3 cargas), elemento da Fúria Elemental e imunidade das Tatuagens, condições dos brados nos tokens, curas no início do turno, Tatuagens e Absorver Intenções automáticos.
+- Correções: Esquiva Sobrenatural do bárbaro, Crítico Brutal e Golpe Poderoso em arco, nível das variantes na Fúria.
+- Teste: `SMOKE_EXTRA=tests/barbaro-2.mjs node tests/smoke.mjs`.
+
+## v108 — Bardo e variantes
+
+- Músicas, Inspiração, cargas magimarciais e passivos (`js/fichas/bardo.js`); linhas novas em `tabela-poderes.js`.
+- Teste: `SMOKE_EXTRA=tests/bardo.mjs node tests/smoke.mjs`.
+
 ## v107 — Bárbaro e variantes
 
 - Fúria, brados, Vigor Primal e demais ativáveis na ficha; passivos (Pele de Ferro/Aço, Rigidez Selvagem, RDs, PM) e novas linhas na janela de rolagem (`js/fichas/barbaro.js`, `tabela-poderes.js`).
+- Magias dos animais totêmicos, efeitos que duram 1 turno, fortificação, Evasão mágica e Briga do Pugilismo Tribal.
 - Teste: `SMOKE_EXTRA=tests/barbaro.mjs node tests/smoke.mjs`.
 
 ## v106 — Limitações resolvidas

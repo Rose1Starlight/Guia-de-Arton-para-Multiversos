@@ -32,16 +32,19 @@ function inicio(id){
  const t=vtToks().find(x=>x.id==id),f=ficha(t);if(!f)return;
  let d;try{d=derive(f)}catch(e){return}
  const acel=tem(f,'Cura Acelerada')&&pmTem(t)>=1&&t.pv<t.pvm,cura=tem(f,'Aura de Cura'),arde=tem(f,'Aura Ardente');
- if(!acel&&!cura&&!arde)return;
+ const brb=typeof BRB=='object'&&t.pv<t.pvm?BRB.curas(f,t):[];
+ if(!acel&&!cura&&!arde&&!brb.length)return;
  const c=caixa(),v=5+vtN(d.atr.car,0),pc=d.nivel>=11?10:5;
  const alvos=(k,eu)=>vtToks().filter(x=>eu||x.id!=t.id).map(x=>`<label style="display:block"><input type="checkbox" data-al="${k}" value="${esc(x.id)}"${(t[k]||[]).includes(x.id)?' checked':''}> ${esc(x.nome||'token')}</label>`).join('');
  c.innerHTML=`<b>⏱️ Turno de ${esc(t.nome||f.nome)}</b>`+
   (acel?`<p><button type="button" class="mini" data-atr="acel">Cura Acelerada: 1 PM → ${pc} PV</button></p>`:'')+
+  brb.map(([n,v],i)=>`<p><button type="button" class="mini" data-atr="brb${i}">${n}: curar ${v} PV</button></p>`).join('')+
   (cura?`<details open><summary>Aura de Cura (${v} PV) — se a aura estiver ativa</summary>${alvos('auraC',true)}<button type="button" class="mini" data-atr="auraC">Curar marcados</button></details>`:'')+
   (arde?`<details open><summary>Aura Ardente (${v} de luz) — espíritos e mortos-vivos</summary>${alvos('auraD',false)}<button type="button" class="mini" data-atr="auraD">Ferir marcados</button></details>`:'')+
   '<p><button type="button" class="mini" data-atr="x">Fechar</button></p>';
  c.onclick=e=>{const b=e.target.closest('[data-atr]');if(!b)return;const a=b.dataset.atr;
   if(a=='x')return fecha();
+  if(a.startsWith('brb')){const [n,v]=brb[+a.slice(3)];vtmPvMuda(t.id,v,'cura',n);b.disabled=true;return}
   if(a=='acel'){if(pmTem(t)<1)return toast('Sem PM.');if(vtmPvMuda(t.id,pc,'cura','Cura Acelerada'))gastaPM(t,1)}
   else{const ids=[...c.querySelectorAll(`[data-al="${a}"]:checked`)].map(i=>i.value);if(!ids.length)return toast('Marque os alvos.');t[a]=vtToks().filter(x=>ids.includes(String(x.id))).map(x=>x.id);
    ids.forEach(i=>{const x=vtToks().find(y=>String(y.id)==i);if(!x)return;if(a=='auraC')return vtmPvMuda(x.id,v,'cura','Aura de Cura');
