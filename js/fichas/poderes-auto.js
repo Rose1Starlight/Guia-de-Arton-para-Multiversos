@@ -6,7 +6,7 @@ const paNivel=(f,cl)=>{const t=f.classes.reduce((a,c)=>a+(+c.niv||0),0),n=f.clas
 const paArm=f=>f.inv.find(i=>i.eq&&i.tipo=='armadura');
 const paPes=f=>!!(paArm(f)&&paArm(f).pesada);
 const PA={
- 'Casca Grossa':(f,atr)=>{const n=paNivel(f,'lutador');return n>=3&&!paPes(f)?{def:Math.max(0,Math.min(atr.con,n))+(n>=7?1+Math.floor((n-7)/4):0)}:{}},
+ 'Casca Grossa':(f,atr)=>{const n=typeof LUT=='object'?LUT.nv(f):paNivel(f,'lutador');return n>=3&&!paPes(f)?{def:Math.max(0,Math.min(atr.con,n))+(n>=7?1+Math.floor((n-7)/4):0)}:{}},
  'Tanga de Peles':(f,atr)=>{const n=f.classes.reduce((a,c)=>a+(+c.niv||0),0);return paArm(f)?{}:{def:atr.con+(n>=3?1+Math.floor((n-3)/4):0)}},
  'Encouraçado':f=>paPes(f)?{def:2+2*f.pod.filter(p=>/pré-requisito:[^\n]*encouraçado/i.test(p.d||'')).length}:{},
  'Redução de Dano':f=>{const n=paNivel(f,'barbaro');return n>=5?{rd:Math.min(10,2+2*Math.floor((n-5)/3))}:{}},

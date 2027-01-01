@@ -1,6 +1,49 @@
 # Guia de Arton para Multiversos
 
+## v126 — Paladino e Santo
+
+- `js/fichas/paladino.js`: Aura Sagrada e Ladainha sustentadas, Égide, Bloqueio, Vingador, julgamentos restantes, Mártir, Sacrifício e Orar.
+
+## v125 — Nobre e Burguês
+
+- `js/fichas/nobre.js`: Palavras Afiadas, ações com PM, Poder Monetário, magias simuladas, Defesa por Carisma; Orgulho com Linhagem Distinta.
+
+## v124 — Atleta
+
+- Arremesso Atlético, Poderio Muscular (Primor Atlético), lembretes do Corpo Ideal e do Mais Alto e Mais Rápido; nível de lutador certo em multiclasse.
+
+## v123 — Automáticos do lutador
+
+- `js/fichas/lutador.js`: dano da Briga por nível e tamanho; Sarado (PV), Braços Calejados, Corpo Ideal, Mais Alto e Mais Rápido; botões, contadores de cena e combinações; linhas novas na tabela de rolagem.
+- Teste: `SMOKE_EXTRA=tests/lutador.mjs node tests/smoke.mjs`.
+
+## v122 — Automáticos do ladino
+
+- Ataque Furtivo Letal (sufixo de dado `af`), Delinquente (passo de dano), CD do Truque de Mestre, escolha de magias com regras (Truques do Ofício incluso) e O Grande Golpe.
+
+## v121 — Ladino e Ventanista
+
+- `js/fichas/ladino.js`: ações com PM, lembretes e truques; linhas novas na tabela de rolagem.
+
+## v120 — Companheiro animal e o restante do druida
+
+- `js/fichas/companheiro.js`: tipos e graus (7º/15º), segundo tipo, lendário, aberrante, elemental, póstumo; ações e linhas de dano; magias aprendidas; lembretes; Forma Primal.
+
+## v119 — Variantes do druida
+
+- Polimorfo passa a ver a Forma Selvagem; Couraça, Polimorfia Real, Predador Primal e Faro (margem). Ermitão: terrenos, Temperado pelo Clima, Vínculo com a Terra, Eixo de Pedras. Formas e poderes do suplemento.
+
+## v118 — Druida
+
+- `js/fichas/druida.js`: Forma Selvagem e formas especiais, ativáveis, usos com custo em PM e RD do Aspecto do Inverno, +PM do Xamã Místico; Força dos Penhascos (+2 Fortitude) na tabela.
+- Os bônus de cada animal são preenchidos na ficha.
+
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
+
+## v117 — Clérigo, Usurpador e Frade: o que faltava
+
+- Dádiva da Fé, sacrários restantes e demais ações em `js/fichas/clerigo.js`; Mago Branco e Versiculário na janela de magia; ofícios do Frade na tabela.
+- Teste: `SMOKE_EXTRA=tests/clerigo.mjs node tests/smoke.mjs`.
 
 ## v116 — Atributos das armas naturais
 

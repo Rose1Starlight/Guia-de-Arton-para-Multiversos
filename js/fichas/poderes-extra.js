@@ -45,7 +45,7 @@ function ganhar(f,n){const g=GANHOS[n];if(!g||!tem(f,n))return;const D=derive(f)
 const cdExtra=(f,D)=>tem(f,'Poder Sem Limites')?(D.nivel>=17?3:D.nivel>=11?2:D.nivel>=5?1:0):0;
 function avisar(f,n){const u=USOS[n];if(!u||!tem(f,n))return;
  /* Sentença Dobrada: o próximo julgamento leva +1 PM (o segundo julgamento na mesma ação) */
- const dobra=/^Julgamento/.test(n)&&f.sentDobra&&tem(f,'Sentença Dobrada'),pm=u[0]+(dobra?1:0);
+ const dobra=/^Julgamento/.test(n)&&f.sentDobra&&tem(f,'Sentença Dobrada'),pm=(n=='Julgamento Divino: Libertação'&&tem(f,'Virtude Paladinesca: Caridade')?u[0]-1:u[0])+(dobra?1:0);
  if(mcCusto(f,{n,cpm:pm})===false)return;if(dobra)delete f.sentDobra;
  const D=derive(f);logRoll(n,pm+' PM'+(u[2]?` · ${u[2]} CD ${10+D.meio+D.atr.car+cdExtra(f,D)}`:''),u[1],'usado');save();renderFichas()}
 /* Espírito Animal: PM extra (+5 PV temp cada, custo total até Sab), tipo de dano e ataque extra */

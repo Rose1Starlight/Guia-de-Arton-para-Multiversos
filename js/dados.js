@@ -32,6 +32,7 @@ function dxDados(n,lados,m,ctx){
  for(let i=0;i<n;i++){let v=g(),o={v};
   if(m.rr!=null&&v<=m.rr){const nv=g();o.rr=v;v=nv;o.v=v}
   ds.push(o);
+  if(m.af&&o.v>=L-1){ds.push({v:g(),ex:true});extra++}
   if(m.ex!=null&&!fudge&&L>1){const th=m.ex||L;let u=v,k=0;while(u>=th&&k<50&&extra<100){u=g();extra++;k++;ds.push({v:u,ex:true})}}}
  const idx=ds.map((_,i)=>i).sort((a,b)=>ds[a].v-ds[b].v||a-b);
  const drop=new Set(),dropN=(arr,c)=>arr.slice(0,Math.max(0,c)).forEach(i=>drop.add(i));
@@ -66,6 +67,7 @@ function dxAval(src,ctx){
    const mod={};let ok=true;
    while(ok){const q=t.slice(i);let k;ok=false;
     if((k=q.match(/^(kh|kl|k)(\d+)/))){mod[k[1]=='kl'?'kl':'kh']=+k[2];mod.mod=1;i+=k[0].length;ok=true}
+    else if(q.startsWith('af')){mod.af=1;mod.mod=1;i+=2;ok=true}
     else if((k=q.match(/^(dh|dl|d)(\d+)/))){mod[k[1]=='dh'?'dh':'dl']=+k[2];mod.mod=1;i+=k[0].length;ok=true}
     else if((k=q.match(/^(?:!|e)(\d*)/))&&!/^e(?![\d]|$|[+\-*\/)])/.test(q)){mod.ex=k[1]?+k[1]:0;mod.mod=1;i+=k[0].length;ok=true}
     else if((k=q.match(/^ro?(\d+)/))){mod.rr=+k[1];mod.mod=1;i+=k[0].length;ok=true}

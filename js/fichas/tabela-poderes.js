@@ -69,6 +69,7 @@ const TABP=(()=>{
  const dist=w=>w.sk=='pont', desarm=/desarmado/i, disparo=/arco|besta|pistola|mosquete|garrucha|arcabuz|bacamarte|funda|zarabatana|balestra/i;
  const dado=w=>{const m=String(w.dano||'').match(/d(\d+)/);return m?'1d'+m[1]:''};            /* um dado extra da própria arma */
  const attr=(k,min)=>(w,D)=>{const v=D.atr[k];return min?Math.max(min,v):v};
+ const letal=f=>(f.pod||[]).some(p=>p.n=='Ataque Furtivo Letal'&&p.on!==false)?'af':'';
  const g=(nome,alvos,v,cond,arma,x)=>nome.split('|').forEach(n=>(T[n]=T[n]||[]).push([alvos,v,cond,arma,x]));
  const PM=n=>({pm:n}), CENA=n=>({pm:n,cena:true});
  /* combate */
@@ -158,6 +159,20 @@ const TABP=(()=>{
  g('Inocência Dissimulada','enga',2); g('Metalurgia Hobgoblin|Calor Natural','ofic',2);
  g('Lobo Solitário|Ladrão de Túmulos',todas,1,'sem aliado perto (Túmulos: +2 contra mortos-vivos)');
  g('Torcida',todas,2,'com a torcida a favor');
+ g('Força dos Penhascos','fort',2);
+ g('Garras Atrozes','mult',1,'',natural);
+ 'Aquático|Ártico|Colina|Deserto|Floresta|Montanha|Pântano|Planície|Subterrâneo'.split('|').forEach(x=>g('Terreno associado: '+x,'furt perc mist reli sobr',attr('sab',1),'nesse terreno'));
+ g('Faro Predatório','ame',(w,D,f)=>daClasse(f,'Polimorfo')&&nv(f,'Polimorfo')>=7?1:0,'criatura marcada (+2 PM)',null,CENA(4));
+ [['fortão',corpo,'fortão, 1/rodada, corpo a corpo'],['atirador',w=>!corpo(w),'atirador, 1/rodada, à distância'],['assassino',null,'Ataque Furtivo do assassino']].forEach(([k,a,c])=>g('Companheiro Animal (Druida)','dano',(w,D,f)=>DRUC.dano(f,k),c,a));
+ g('Predador Primal','atq dano',(w,D,f)=>daClasse(f,'Polimorfo')?2:0,'terreno natural: dobra o Faro (marque os dois)');
+ g('Gatuno','atle',2); g('Mente Ardilosa','enga intu joga',attr('int',1)); g('Deus da Trapaça','enga',5);
+ g('Assassinar','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+'d6'+letal(f),'dobra os dados do 1º Ataque Furtivo no alvo analisado',null,PM(3));
+ g('Delinquente','passo',1,'arma simples ou improvisada (sem −2 por improvisada)');
+ g('Atacar os Olhos','atq',0,'arremesso com arma leve: alvo cego 1 rodada',null,PM(2));
+ g('Ataque Surpresa','atq',0,'alvo surpreendido, 1º turno: ação livre',null,PM(3));
+ g('Apunhalar Pelas Costas','dano',0,'com Ataque Furtivo: alvo sangrando',null,PM(1));
+ g('Investida Rasteira','atq',0,'alvo que sofreu investida: desprevenido e caído');
+ g('Predador Primal','dano',0,'forma selvagem: ignora 5 de RD');
  g('Linhagem Kipane: Luz','cava',2); g('Linhagem Kipane: Trevas','furt',2); g('Linhagem Kipane: Trevas',res,2,'contra veneno');
  g('Manha da Cidade','conh inve ladi nobr',attr('sab',1),'em uma comunidade');
  g('Manto Ardiloso','dipl',10,'primeira interação disfarçado');
@@ -192,11 +207,11 @@ const TABP=(()=>{
   const ving=(f.pod||[]).some(p=>p.n=='Vingador Sagrado'&&p.on!==false);
   /* Armas da Selvageria: arma natural é a preferida, então o d12 vale sem escolher */
   const pref=q.w&&soNatural(q.w)&&(f.pod||[]).some(p=>p.n=='Armas da Selvageria'&&p.on!==false);
-  return (ving?[0,1]:[0]).flatMap(s=>(exp?[0,1]:[0]).flatMap(e=>(sagrada?(pref?['d12']:['d8','d12']):['d8']).flatMap(dado=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=(k+e+2*s)+dado,c=D.atr.car,pm=Math.max(0,(s?Math.floor((2+i)/2):2+i)-e-((f.inv||[]).some(x=>x.eq&&x.n=='Vingadora Sagrada')&&(f.classes||[]).some(c=>/^Paladino/.test(c.n))?1:0)),ex=(dado=='d12'?' · arma preferida (Arma Sagrada)':'')+(e?' · abissal ou morto-vivo (Expurgo)':'')+(s?' · Vingador Sagrado':'');
+  return (ving?[0,1]:[0]).flatMap(s=>(exp?[0,1]:[0]).flatMap(e=>(sagrada?(pref?['d12']:['d8','d12']):['d8']).flatMap(dado=>seq(1+mais(PAL.nv(f),4),(k,i)=>{const d=(k+e+2*s)+dado,c=D.atr.car,pm=Math.max(0,(s?Math.floor((2+i)/2):2+i)-e-((f.inv||[]).some(x=>x.eq&&x.n=='Vingadora Sagrada')&&(f.classes||[]).some(c=>/^Paladino/.test(c.n))?1:0)),ex=(dado=='d12'?' · arma preferida (Arma Sagrada)':'')+(e?' · abissal ou morto-vivo (Expurgo)':'')+(s?' · Vingador Sagrado':'');
    return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano${ex}`}:{pm,v:d,rot:`+${d} no dano${ex}`}}))))};
  /* Arquearia de Outrora: Golpe Divino também com arcos */
  g('Golpe Divino','atq dano',0,'',null,OP((f,D,q)=>!q.w||corpo(q.w)||(arco.test(q.w.n)&&(f.pod||[]).some(p=>p.n=='Arquearia de Outrora'&&p.on!==false))?golpe(f,D,q):[]));
- g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6'),'alvo desprevenido ou flanqueado, 1/rodada');
+ g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6')+letal(f),'alvo desprevenido ou flanqueado, 1/rodada');
  /* Fúria Titânica (20º nível) dobra o bônus, sem mudar o custo */
  /* Engenhosidade (inventor, alquimista, kliren): +Int em teste de perícia (inclusive Ofício), nunca em ataque.
     Quem a recebe duas vezes paga 1 PM a menos e vê uma linha só. Golpe de Gênio: usa duas vezes no mesmo teste. */
@@ -248,11 +263,12 @@ const TABP=(()=>{
  g('Gritar Ordens',todas+' luta pont',0,'vale para os aliados; marque se o mestre contar você',null,OP((f,D)=>seq(D.atr.car,k=>({pm:k,v:k,rot:'+'+k}))));
  g('Baluarte',res,0,'até o próximo turno (Defesa à parte)',null,OP((f)=>{const n=nv(f,'Cavaleiro');return seq(1+mais(n,4),k=>k).flatMap(k=>[['',0],...(n>=7?[[' · aliados adjacentes',2]]:[]),...(n>=15?[[' · aliados em alcance curto',5]]:[])].map(([t,x])=>({pm:k+x,v:2*k,rot:'+'+2*k+t})))}));
  g('Audácia',todas,attr('car'),'',null,PM(2));
- g('Orgulho',todas,0,'',null,OP((f,D)=>seq(D.atr.car,k=>({pm:k,v:2*k,rot:'+'+2*k}))));
+ g('Orgulho',todas,0,'',null,OP((f,D)=>{const ld=(f.pod||[]).some(p=>p.n=='Linhagem Distinta'&&p.on!==false),pm=k=>ld?Math.max(1,k-1):k,L=seq(D.atr.car,k=>({pm:pm(k),v:2*k,rot:'+'+2*k}));
+  return ld?[...L,...seq(D.atr.car,k=>({pm:pm(k)+5,v:4*k,rot:'+'+4*k+' dobrado (1/cena, role 2 e use o melhor)'}))]:L}));
  /* ---- vantagem (vant), ignorar RD (ig: pontos ou 'toda') e rerrolar os dados da arma (rr: até que face) ---- */
  g('Concentração de Combate','atq luta pont',0,'magia ativa',null,{vant:1});
  g('Orientação',todas+' luta pont',0,'magia em você: próximo teste de perícia',null,{vant:1});
- g('Punhos de Adamante','dano',0,'',w=>w.id=='des'||desarm.test(w.n),{ig:10});
+ g('Punhos de Adamante','dano',0,'',w=>w.id=='des'||w.arrDes||desarm.test(w.n),{ig:10});
  g('Romper Resistências','dano',0,'junto com o Ataque Especial',null,{pm:1,ig:10});
  g('Golpe Demolidor','dano',0,'quebrando ou atacando um objeto',null,{pm:2,ig:'toda'});
  g('Destruidor (Bárbaro)','dano',0,'arma corpo a corpo de duas mãos',w=>corpo(w)&&w.id!='des',{rr:2});
@@ -274,7 +290,7 @@ const TABP=(()=>{
  g('Fé Guerreira',todas,(w,D,f,q)=>q.sk&&q.sk!='guer'&&D.sk.guer&&D.sk[q.sk]?Math.max(0,D.sk.guer.tot-D.sk[q.sk].tot):0,'em combate: teste de Guerra no lugar desta perícia',null,PM(2));
  g('Audácia','atq',attr('car'),'sob o efeito do Grogue rubro',null,PM(2));
  /* +2 por PM em perícias: a lista de perícias de cada um é conferida por quem joga */
- g('Caminho Suave|Erudição|Façanha Atlética|Charme',todas,0,'só nas perícias do poder',null,OP(()=>seq(5,k=>({pm:k,v:2*k,rot:'+'+2*k}))));
+ g('Erudição|Charme',todas,0,'só nas perícias do poder',null,OP(()=>seq(5,k=>({pm:k,v:2*k,rot:'+'+2*k}))));
  g('Combate Elemental','dano',0,'até o círculo máximo de magia',null,OP(()=>seq(5,k=>({pm:k,v:k+'d6',rot:'+'+k+'d6'}))));
  g('Ajuste de Mira|Pedra de Amolar','dano',0,'com a arma preparada',null,OP(()=>seq(5,k=>({pm:k,v:k,rot:'+'+k})),{cena:true}));
  g('Especialista',todas,(w,D)=>D.treino,'perícia escolhida e treinada',null,PM(1));
@@ -285,7 +301,24 @@ const TABP=(()=>{
  g('Esgrimista (Bucaneiro)','dano',(w,D,f)=>Math.min(D.atr.int,nv(f,'Bucaneiro')),'arma leve ou ágil',corpo);
  g('Esgrimista (Guerreiro)','dano',(w,D,f)=>Math.min(D.atr.int,nv(f,'Guerreiro')),'arma leve ou ágil',corpo);
  g('Trincado','dano',attr('con'),'',desarm);
- g('Aquecimento','atq',(w,D,f)=>Math.min(D.atr.con,nv(f,'Lutador')),'após aquecer',desarm);
+ g('Aquecimento','atq',(w,D,f)=>Math.min(D.atr.con,LUT.nv(f)),'após aquecer',desarm,{auto:f=>!!LUT.cena(f,'lutAquec')});
+ /* Lutador */
+ const porPM=max=>OP((f,D)=>seq(Math.max(0,max(D)),k=>({pm:k,v:2*k,rot:'+'+2*k})));
+ g('Caminho Suave','atq luta',0,'manobra com ataque desarmado',desarm,porPM(D=>D.atr.sab));
+ g('Façanha Atlética',todas+' luta pont',0,'teste de perícia',null,porPM(D=>D.atr.for));
+ g('Corpo Fechado','fort refl vont',attr('con'),'teste de resistência',null,PM(1));
+ g('Língua dos Becos',car,(w,D)=>Math.max(0,D.atr.for-D.atr.car),'For no lugar de Car',null,PM(1));
+ g('Invencível',car,attr('for'),'soma Força',null,PM(2));
+ g('Cabeçada','atq',0,'1/cena por alvo',desarm,{pm:2,nota:'alvo desprevenido contra este ataque'});
+ g('Golpe Baixo','atq',0,'',desarm,{pm:2,nota:f=>`se acertar: Fortitude CD ${10+derive(f).meio+derive(f).atr.for} ou atordoado 1 rodada`});
+ g('Rasteira','atq',0,'alvo até uma categoria maior',desarm,{pm:2,nota:'se acertar, o alvo fica caído'});
+ g('Trocação Tumultuosa','atq',0,'ao agredir',desarm,{pm:2,nota:'compare com a Defesa de todos os adjacentes, inclusive aliados'});
+ g('Combinação: Boca do Estômago','dano',(w,D,f)=>LUT.combo(f),'golpe debilitante',null,{pm:1,nota:'alvo enjoado'});
+ g('Combinação: Chute Circular','dano',(w,D,f)=>LUT.combo(f)?LUT.combo(f)+'d6':0,'golpe giratório',null,{pm:2,nota:'manobra empurrar livre'});
+ g('Combinação: Chute no Joelho','atq',0,'chute baixo',null,{pm:1,nota:f=>`alvo lento e −${LUT.combo(f)} em ataque e dano`});
+ g('Combinação: Quebra-guarda','atq',(w,D,f)=>LUT.combo(f),'supera defesas',null,{pm:1,nota:'sem redução de dano; alvo vulnerável'});
+ g('Combinação: Um-Dois','atq',0,'flanqueia sozinho',null,{pm:1,nota:f=>`se acertar: +${LUT.combo(f)} na Defesa`});
+ g('Combinação: Técnica de Sacrifício','atq',0,'projeção',null,{pm:1,nota:f=>`agarrar com +${LUT.combo(f)}; ambos caídos`});
  g('Explorador','acro atle furt perc sobr',attr('sab',1),'no terreno escolhido');
  /* dados extras e bônus de situação */
  g('Escaramuça','dano','1d8','após mover 6m'); g('Escaramuça','refl',2,'após mover 6m');
@@ -304,21 +337,22 @@ const TABP=(()=>{
  /* ---- bônus diretos que faltavam ---- */
  g('Golpe Cruel','ame',1,'',desarm); g('Golpe Violento','mult',1,'',desarm);
  g('Dançar nas Cordas','atq dano',5,'no lugar do Ataque Acrobático');
- g('Julgamento Divino: Vindicação','atq',0,'contra o inimigo julgado',null,OP((f)=>seq(1+Math.floor(nv(f,'Paladino')/5),(k,i)=>({pm:2+i,v:1+i,rot:'+'+(1+i)+' no ataque'})),{cena:true,outro:-5}));
- g('Julgamento Divino: Vindicação','dano',0,'contra o inimigo julgado',null,OP((f)=>seq(1+Math.floor(nv(f,'Paladino')/5),k=>({pm:1+k,v:k+'d8',rot:'+'+k+'d8 no dano'})),{cena:true,outro:-5}));
+ g('Julgamento Divino: Vindicação','atq',0,'contra o inimigo julgado',null,OP((f)=>seq(1+Math.floor(PAL.nv(f)/5),(k,i)=>({pm:2+i,v:1+i,rot:'+'+(1+i)+' no ataque'})),{cena:true,outro:-5}));
+ g('Julgamento Divino: Vindicação','dano',0,'contra o inimigo julgado',null,OP((f)=>seq(1+Math.floor(PAL.nv(f)/5),k=>({pm:1+k,v:k+'d8',rot:'+'+k+'d8 no dano'})),{cena:true,outro:-5}));
+ g('Precisão Assassina','dano',0,'com Assassinar: +1 por 6 m de distância',null,OP((f)=>seq(Math.max(1,nv(f,'Ladino')),k=>({pm:0,v:1+k,rot:'+'+(1+k)}))));
  g('Luz Purificadora','dano',0,'com Golpe Divino: dano vira luz e ignora 10 de RD',corpo,PM(1));
  g('Fulgor Ardente','dano',0,'com Golpe Divino: o dano extra atinge inimigos a 6m do alvo',corpo,PM(1));
  g('Investida Sagrada','dano','1d8','investida montada',corpo,PM(1));
  g('Sacrifício','dano',(w,D)=>pat(D)+'d10','1/rodada; desconte 5 PV por patamar',corpo);
  /* Mitos de Arton */
  g('Julgamento Divino: Culpa','dano',0,'contra o marcado, se desonrado, corrupto ou vilão',null,OP(()=>seq(5,k=>({pm:2,v:k+'d12',rot:'+'+k+'d12 psíquico'+(k>1?' (acumulado '+k+'×)':'')})),{cena:true}));
- g('Julgamento Divino: Pureza','dano',0,'contra espíritos e mortos-vivos (luz)',null,OP((f)=>['1d4','1d6','1d8','1d10','1d12'].slice(0,1+mais(nv(f,'Paladino'),4)).map((d,i)=>({pm:2+i,v:d,rot:'+'+d+' de luz'})),{cena:true}));
+ g('Julgamento Divino: Pureza','dano',0,'contra espíritos e mortos-vivos (luz)',null,OP((f)=>['1d4','1d6','1d8','1d10','1d12'].slice(0,1+mais(PAL.nv(f),4)).map((d,i)=>({pm:2+i,v:d,rot:'+'+d+' de luz'})),{cena:true}));
  g('Verdugo da Morte','dano',dado,'arma de corte, alvo sangrando ou morto-vivo, 1/rodada',corpo,PM(1));
  g('Julgamento Divino: Coragem','atq',2,'contra o inimigo de maior ND',null,CENA(2));
- g('Ladainha de Combate','atq dano',0,'dentro da aura',null,OP((f)=>{const L=seq(1+mais(nv(f,'Santo'),4),(k,i)=>({pm:2+2*i,v:1+i,rot:'+'+(1+i)}));
+ g('Ladainha de Combate','atq dano',0,'dentro da aura',null,OP((f)=>{const L=seq(1+mais(PAL.nv(f),4),(k,i)=>({pm:2+2*i,v:1+i,rot:'+'+(1+i)}));
   if(!(f.pod||[]).some(p=>p.n=='Vingador Santificado'&&p.on!==false))return L;   /* +5 PM: bônus em dobro */
   return [...L,...L.map(o=>({pm:o.pm+5,v:2*o.v,rot:'+'+2*o.v+' (Vingador Santificado)'}))]},{cena:true}));
- g('Ladainha de Combate','dano',(w,D,f)=>nv(f,'Santo')>=5?'1d8':0,'luz: contra criatura maligna ou devoto de energia negativa');
+ g('Ladainha de Combate','dano',(w,D,f)=>PAL.nv(f)>=5?'1d8':0,'luz: contra criatura maligna ou devoto de energia negativa');
  g('Vaso do Espírito',res,attr('car'),'',null,PM(1));
  /* julgamentos e efeitos sem bônus numérico: a linha cobra o PM e anota o efeito */
  g('Julgamento Divino: Salvação','dano',0,'contra o inimigo julgado',corpo,{pm:2,cena:true,nota:'recupera 5 PV ao acertar'});
@@ -328,7 +362,7 @@ const TABP=(()=>{
  g('Fulgor Divino','dano',0,'se tiver usado Golpe Divino',corpo,{nota:'inimigos em alcance curto ficam ofuscados'});
  g('Rajada Divina','dano',0,'com Golpe Divino e Luz Purificadora',corpo,{pm:1,nota:'alcance curto'});
  g('Aura Antimagia',res,0,'aura ativa, contra magia',null,{nota:'pode rolar novamente'});
- g('Bênção da Justiça: Égide Sagrada',res,0,'contra magia, com a égide ativa',null,OP((f)=>nv(f,'Paladino')>=11?[{pm:5,v:0,rot:'rolar novamente (se for o único alvo e passar, reverte a magia)'}]:[]));
+ g('Bênção da Justiça: Égide Sagrada',res,0,'contra magia, com a égide ativa',null,OP((f)=>PAL.nv(f)>=11?[{pm:5,v:0,rot:'rolar novamente (se for o único alvo e passar, reverte a magia)'}]:[]));
  /* Mestre das Posturas: assumir qualquer postura custa 1 PM a menos */
  const mp=f=>(f.pod||[]).some(p=>p.n=='Mestre das Posturas'&&p.on!==false)?1:0;
  g('Postura de Combate: Aríete Implacável','atq',0,'em investida',null,OP((f)=>seq(4,(k,i)=>({pm:2+2*i-mp(f),v:2+i,rot:'+'+(2+i)})),{cena:true}));
@@ -346,7 +380,7 @@ const TABP=(()=>{
  g('Inércia do Aço','dano',0,'se acertar com arma de duas mãos',corpo,{pm:3,nota:'metade do dano em cada inimigo adjacente ao alvo'});
  g('Cavaleiro Bandido','dano',(w,D,f)=>(f.pod||[]).some(p=>p.n=='Ataque Furtivo'&&p.on!==false)?0:Math.ceil(nv(f,'Cavaleiro')/2)+'d6','alvo desprevenido ou flanqueado, 1/rodada');
  g('Golpe Elemental','dano',0,'sob Inspiração, ao acertar',corpo,OP((f)=>seq(1+Math.floor(nv(f,'Bardo')/4),k=>({pm:k,v:k+'d6',rot:'+'+k+'d6'}))));
- g('Dança Marcial','acro enga',0,'Enganação: para fintar',null,OP((f)=>seq(1+mais(nv(f,'Lutador'),5),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
+ g('Dança Marcial','acro enga',0,'Enganação: para fintar',null,OP((f)=>seq(1+mais(LUT.nv(f),5),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
  g('Truques de Capa','refl vont '+car,5,'com a capa',null,PM(2));
  g('Sacrifício','dano',0,'gaste o PV na ficha à mão',corpo,OP(()=>seq(4,k=>({pm:0,v:k+'d10',rot:'+'+k+'d10, perde '+5*k+' PV'}))));
  /* ---- acumulam: o contador diz quantas vezes; bônus = vezes × por, até o limite ---- */
@@ -359,8 +393,7 @@ const TABP=(()=>{
  g('Estudar o Adversário','atq',0,'erros no mesmo alvo',null,AC(2,()=>99));
  g('Sequência Especial','atq dano',0,'armas diferentes (limite maior: linha manual)',null,AC(1,()=>2,{pm:2}));
  g('Sequência Destruidora','dano',0,'ataques certos, só no último',null,AC(4,()=>99,{pm:2}));
- g('Combinação: Chute Circular','dano',0,'contagem de combinações',null,AC(1,()=>10,{dado:'d6'}));
- g('Voadora','dano',0,'cada 3m até o oponente',desarm,AC(1,f=>nv(f,'Lutador'),{dado:'d6',pm:2,uso:true}));
+ g('Voadora','dano',0,'cada 3m até o oponente',desarm,AC(1,f=>LUT.nv(f),{dado:'d6',pm:2,uso:true}));
 
  /* ---- 2ª leva: poderes do catálogo que entram numa rolagem ---- */
  /* “a cada dois outros poderes da Tormenta”: base + metade dos outros */
@@ -408,7 +441,7 @@ const TABP=(()=>{
  g('Introdução Calorosa','dano',2,'declarou ligação pessoal');
  g('Montaria Corajosa','dano','1d6','montado',corpo);
  g('Mascote: Águia Real','dano','1d6','1/rodada');
- g('Aura Vingadora','dano','1d6','aura ativa, 1/rodada (luz)',corpo);
+ g('Aura Vingadora','dano','1d6','aura ativa, 1/rodada (luz)',corpo,{auto:f=>PAL.aura(f)});
  g('Imolação Sagrada','dano','1d6','fogo',corpo,CENA(1));
  g('Aspecto do Verão','dano','1d6','arma em chamas',null,CENA(1));
  g('Saliva Corrosiva','dano','1d6','',/mordida/i); g('Saliva Corrosiva','dano','1d6','arma coberta de saliva',w=>!/mordida/i.test(w.n));
@@ -474,7 +507,7 @@ const TABP=(()=>{
  g('Vendedor de Carcaças','sobr',5,'para extrair recursos');
  g('Banquete selvagem','inti',5,'após devorar, em forma selvagem');
  g('Introdução Calorosa',car,2,'apresentou o próprio nome');
- g('Nome na Arena',car,2,'após passar no teste de Luta');
+ g('Nome na Arena',car,(w,D,f)=>LUT.cena(f,'lutArena')??2,'após passar no teste de Luta');
  g('Senescal',todas,(w,D)=>D.nivel>=17?4:D.nivel>=11?3:D.nivel>=5?2:1,'ação de base, domínio ou negócio');
  g('Convicção Ambiciosa',todas,2,'lutando em desvantagem');
  g('Cancioneiro da Esperança',todas,2,'durante a canção');
@@ -509,8 +542,8 @@ const TABP=(()=>{
  g('Escola de Duelo','dano',2,'Escola Clássica: outra mão vazia',corpo,{so:f=>BUC.escola(f,'Clássica')}); g('Escola de Duelo','refl',2,'Escola Ambidestra: duas armas',null,{so:f=>BUC.escola(f,'Ambidestra')});
  g('Meditação Autoafirmativa','atq',1,'“Eu sei lutar.”'); g('Piqueiro','dano',w=>{const m=String(w.dano||'').match(/d(\d+)/);return m?'2d'+m[1]:''},'alvo fez investida',corpo);
  g('Magia Ofídica','dano','1d8','investida montada'); g('Empunhadura Poderosa','atq',-2,'arma de tamanho maior');
- g('Língua de Prata','ades atua dipl enga inti joga',(w,D)=>Math.floor(D.nivel/2),'',null,PM(2));
- g('Aura Sagrada','fort refl vont',attr('car',1),'aura ativa'); g('Marquês','fort refl vont',attr('car'),'',null,{so:f=>(f.pod||[]).some(p=>p.n=='Caminho do Governante')});
+ g('Língua de Prata','ades atua dipl enga inti joga',(w,D,f)=>Math.floor(NOB.nv(f)/2),'',null,PM(2));
+ g('Aura Sagrada','fort refl vont',attr('car',1),'aura ativa',null,{auto:f=>PAL.aura(f)}); g('Marquês','fort refl vont',attr('car'),'',null,{so:f=>(f.pod||[]).some(p=>p.n=='Caminho do Governante')});
  g('Exaltação do Rejeitado','fort refl vont',0,'após magia divina',null,OP(()=>seq(5,k=>({pm:0,v:k,rot:'+'+k}))));
  g('Ataque Furtivo','ame',1,'com Diagrama anatômico');
  const dePoder=(f,s,fora)=>(f.pod||[]).filter(p=>p.s==s&&!/^Distinção/.test(p.n)&&p.n!=fora).length;
@@ -609,6 +642,10 @@ const TABP=(()=>{
  g('Batedor Marcial','guer',troca2('sobr'),'Sobrevivência no lugar de Guerra');
  g('Flecheiro','ofic',troca2('sobr'),'Sobrevivência no lugar de Ofício: munições');
 
+ /* ---- Frade: ofícios ---- */
+ [['Cozinheiro da Abadia','combine dois pratos num teste (paga os dois)'],['Ofício do Mosteiro','vestuário com uma melhoria (artesão)'],['Copista','pergaminhos como Escrever Pergaminho'],
+  ['Psicografia','pergaminho de qualquer magia divina: CD +5'],['Zelador dos Vinhedos','poções em forma de bebida (cozinheiro)']].forEach(([n,nota])=>g(n,'ofic',0,'ao fabricar',null,{nota}));
+
  /* dados que multiplicam no crítico: mx = nome da linha cujos dados passam a multiplicar */
  g('Tiro de Abate','dano',0,'após mirar',dist,{mx:'Marca da Presa'});
  g('Flagelo Elemental','dano',0,'',corpo,{mx:'Combate Elemental'});
@@ -671,7 +708,7 @@ const TABP=(()=>{
  const arremesso=/azagaia|adaga|machadinha|arpão|shuriken|rede|boleadeira|dardo|lança(?! montada| de justa)|tridente|funda|chakram/i;
  g('Arremesso Violento','passo',1,'em fúria, com arma de arremesso',arremesso);
  g('Força dos Titãs','dano',0,'ataque corpo a corpo ou de arremesso',null,{pm:1,nota:'no resultado máximo de um dado da arma, role um dado extra (até Força dados)'});
- g('Conhecimento Anatômico','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d10':d,'d8'),'contra humanoides (troca o Ataque Furtivo)',null,{sub:'Ataque Furtivo'});
+ g('Conhecimento Anatômico','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d10':d,'d8')+letal(f),'contra humanoides (troca o Ataque Furtivo)',null,{sub:'Ataque Furtivo'});
  g('Cavaleiro das Paixões','atr',5,'teste para usar uma Paixão');
  /* escolhe o bônus do atributo no ataque e +1d8 no dano, por 2 PM */
  const golpeAtr=k=>(f,D,q)=>{const v=D.atr[k];return q.tipo=='atq'?[{pm:2,v,dano:'+1d8',rot:`${v>=0?'+':''}${v} no ataque e +1d8 no dano`},{pm:2,v:2,dano:'+1d8',rot:'+2 no ataque (já soma o atributo) e +1d8 no dano'}]:[{pm:2,v:'1d8',rot:'+1d8 no dano'}]};
@@ -1065,11 +1102,11 @@ const TABP=(()=>{
    const ativo=vivos.includes(n),umaSo=new Set(R.filter(r=>ehSit(r[2],r[4])).map(r=>r[2])).size==1;
    for(const [alvos,v,cond,arma,x] of R){
     const i=k++,a=alvos.split(' ');
-    if(arma&&q.w&&!(arma instanceof RegExp?arma.test(q.w.n):arma(q.w)))continue;
+    if(arma&&q.w&&!(arma===desarm&&q.w.arrDes&&o.s=='Lutador')&&!(arma instanceof RegExp?arma.test(q.w.n):arma(q.w)))continue;
     if(x&&x.so&&!x.so(f,q))continue;   /* linha que só existe num estado da ficha (em fúria, com cargas…) */
     const sit=ehSit(cond,x),rq=window.REQ&&!ant?REQ(cond,f,q):null;
     if((rq===false&&!ativo)||(sit&&noMapa&&!ativo&&rq!==true))continue;
-    const marcado=!cond||rq===true||!!(x&&x.auto)||(sit&&ativo&&umaSo);   /* acabou de aplicar: já vem marcado */
+    const marcado=!cond||rq===true||!!(x&&x.auto&&(typeof x.auto!='function'||x.auto(f)))||(sit&&ativo&&umaSo);   /* acabou de aplicar: já vem marcado */
     if(x&&x.esc){
      if(q.tipo!='atq'&&q.tipo!='teste')continue;
      const sk=q.tipo=='atq'?q.w.sk:q.sk,p=(f.tabesc||{})[n]||[],falta=p.filter(y=>y).length<x.esc.n;
@@ -1105,7 +1142,7 @@ const TABP=(()=>{
     const cena=!!(x&&x.cena),pm=x?x.pm:0;
     const id=cena?'cena|'+n:q.chave+'|'+n+'|'+i,m=marc[id];
     out.push({...base,id,mx,vant,rr,ig,faz:x&&x.faz,sub:x&&x.sub,nota,bonus,ame,mult,passo,cena,pm:cena&&m?0:pm||0,cond:[cond,cena?(m?'ativo':'dura a cena'):''].filter(Boolean).join(' · '),
-     on:cena?!!m:pm?false:x&&x.auto?true:m!==undefined?m:marcado});
+     on:cena?!!m:pm?false:x&&x.auto&&(typeof x.auto!='function'||x.auto(f))?true:m!==undefined?m:marcado});
    }
   }
   return out;

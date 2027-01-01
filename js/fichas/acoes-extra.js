@@ -16,6 +16,8 @@ const AX=(()=>{
   natural:(f,D,n,re,tdano)=>{const w=D.atq.find(x=>re.test(x.n));return w?{f,D,ids:[w.id]}:virtual(f,{id:'ax-'+n,n,dano:'1d6',tdano,nat:true})},
   escudo:(f,D)=>{const w=D.atq.find(x=>/escudo/i.test(x.n));if(w)return {f,D,ids:[w.id]};const e=escudo(f);if(!e)return null;
    return virtual(f,{id:'ax-escudo',n:e.n,dano:/pesado/i.test(e.n)?'1d6':'1d4',tdano:'Impacto',mel:e.mel,enc:e.enc})}};
+ ARMAS.atleta=(f,D)=>{if(typeof LUT!='object')return null;const i=(f.inv||[]).find(x=>x.tipo=='arma'&&x.eq&&(x.sk||x.atq||'luta')=='luta'&&LUT.ARR.test(x.n));
+  return i?virtual(f,{...i,id:'ax-atleta',atq:'pont',sk:'pont',datr:'for',alc:i.alc||'curto'}):null};
  function virtual(f,arma){const f2=comArma(f,arma);return {f:f2,D:derive(f2),ids:[arma.id]}}
  /* Escudo Heroico: o escudo vira arma de arremesso (teste de Pontaria, Força no dano) */
  function arremesso(f){const e=escudo(f);if(!e)return null;
@@ -34,6 +36,8 @@ const AX=(()=>{
   ['investida','Investida com Escudo',1,'na investida (+2 no ataque, –2 Defesa); o mesmo resultado vale para derrubar',ARMAS.escudo],
   ['derrubou','Golpe após a Investida',2,'se a investida derrubou o alvo',empunhadas,'Investida com Escudo'],
   ['frenesi','Frenesi',2,'em fúria, ao agredir corpo a corpo ou com arremesso, 1/rodada',todas],
+  ['arratl','Arremesso Atlético',0,'arremessar arma corpo a corpo: dano da Briga, alcance maior',(f,D)=>ARMAS.atleta(f,D)],
+  ['relampago','Golpe Relâmpago',1,'ao agredir desarmado',desarm],
   ['trocacao','Trocação',0,'após acertar desarmado; PM = ataques já feitos na rodada',desarm],
   ['trespassar','Trespassar',1,'após derrubar um alvo com ataque corpo a corpo',luta],
   ['talhos','Talhos Invisíveis',0,'em fúria com Campeão Espiritual, 1/rodada: cone de 6 m, um teste contra a Defesa de cada criatura',luta],
@@ -51,6 +55,7 @@ const AX=(()=>{
   ['trespassante','Tiro Trespassante',1,'alvo a 0 PV: outro na mesma linha',todas],
   ['sentinela','Sentinela',1,'a presa acertou um aliado, 1/rodada',todas],
   ['mestredisp','Mestre do Disparo',0,'contra a presa, 1/rodada',todas],
+  ['punicao','Punição Divina (ataque)',0,'após a magia com Punição Divina, 1/rodada',luta,'Punição Divina'],
   ['ripostar','Ripostar',1,'depois de evitar o ataque com Aparar',luta],
   ['castigo','Castigo de Ferro',1,'aliado adjacente sofreu ataque corpo a corpo',luta,'Postura de Combate: Castigo de Ferro'],
   ['quebramagia','Quebra-Magia',1,'criatura ao seu alcance usou habilidade mágica, 1/rodada',luta,'Postura de Combate: Quebra-Magia'],

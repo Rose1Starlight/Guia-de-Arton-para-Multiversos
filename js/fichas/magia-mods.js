@@ -11,6 +11,14 @@
  const E=(nomes,d)=>({nomes:nomes.split('|'),...d});
  const ENC=['enc','ilu'];
  const PODERES=[
+  E('Explosão Fulgente',{v:1,dano:/fogo/,res:/./,nota:'quem falhar fica cego (ou ofuscado) 1 rodada'}),
+  E('Miasma Tóxico',{v:1,dano:/acid/,res:/./,nota:'quem falhar fica enjoado 1 rodada'}),
+  E('Prisão Gélida',{v:1,dano:/frio/,res:/./,nota:'quem falhar fica enredado 1 rodada'}),
+  E('Gênese Elemental',{v:3,dano:true,nota:'cria 1d4 (+1 por círculo) capangas elementais'}),
+  E('Magia Suspensa',{rot:'Magia Suspensa: ação completa',cd:1,res:/./}),
+  E('Magia Suspensa',{rot:'Magia Suspensa: 2 rodadas',cd:2,res:/./}),
+  E('Magia Suspensa',{rot:'Magia Suspensa: 3 rodadas',cd:5,res:/./}),
+  E('Magia Venenosa',{v:1,res:/fort/,nota:'veja o efeito do veneno na descrição do poder'}),
   E('Mestre em Escola',{v:-1,t:'arc',nota:'só na escola escolhida'}),
   E('Especialista em Escola',{cd:2,au:'cd',t:'arc',nota:'só na escola escolhida'}),
   E('Especialização em Magia',{cd:2,au:'cd',nota:'só na magia escolhida'}),
@@ -19,7 +27,12 @@
   E('Linhagem Dracônica',{v:-1,pd:1,dano:/fogo|frio|acid|eletr/,exato:true,nota:'exige a Aprimorada; só no tipo da linhagem'}),
   E('Linhagem Feérica Aprimorada|Linhagem Feérica Superior',{v:-1,cd:2,esc:ENC}),
   E('Linhagem Feérica',{v:-1,cd:2,esc:ENC,exato:true,nota:'exige a Aprimorada'}),
-  E('Vínculo com a Terra',{v:-1,nota:'no terreno do sítio sagrado'}),
+  E('Companheiro Animal (Druida)',{v:-1,nota:'só com companheiro adepto (1º círculo; 2º a partir do 7º)'}),
+E('Truque de Mestre',{cd:(D,f)=>1+Math.floor((Math.max(1,(f.classes||[]).filter(c=>/^(Ladino|Ventanista)/.test(c.n)).reduce((a,c)=>a+(+c.niv||0),0))-1)/4),pex:'lad:',on:true}),
+E('Vínculo com a Terra',{v:-1,nota:'no terreno do sítio sagrado'}),
+  E('Mago Branco',{v:-1,pd:1,t:'div',cura:true,nota:'só cura de luz'}),
+  E('Versiculário',{apx:1,t:'div',nota:'magia anotada hoje: +1 PM de aprimoramento'}),
+  E('Sacrário da Erudição',{apx:1,nota:'de pergaminho, dentro do sacrário'}),
   E('Navegador Sagrado',{v:-2,t:'div',nota:'em embarcação aquática'}),
   E('Força da Natureza',{v:-2,cd:2,au:'cd'}),
   E('Força da Natureza',{rot:'Força da Natureza: terreno natural',v:-2,cd:2,nota:'marque junto com a linha acima (dobra)'}),
@@ -30,7 +43,8 @@
   E('Fortalecimento Arcano',{au:'cd',cd:(D,f)=>nivelDe(f,'Arcanista')>=13?2:1}),
   E('Força da Devoção',{au:'cd',t:'div',cd:(D,f)=>Math.floor((f.pod||[]).filter(p=>p.t=='concedido').length/2),nota:'só magias de clérigo'}),
   E('Xamã Místico',{au:'cd',cd:1}),
-  E('Oráculo da Natureza',{cd:2,apx:2,nota:'parado no mesmo lugar'}),
+  E('Vínculo com a Terra',{v:-1,nota:'em terreno associado (no sítio: –2)'}),
+E('Oráculo da Natureza',{cd:2,apx:2,nota:'parado no mesmo lugar'}),
   E('Liturgia Mágica',{cd:2,nota:'após a liturgia (ação de movimento)'}),
   E('Familiar Cobra|Familiar Ofídico',{au:'cd',cd:1,res:/fortitude/}),
   E('Familiar Lagarto',{au:'cd',cd:1,res:/reflexos|relfexos/}),
@@ -96,6 +110,7 @@
  const temCura=p=>(p.dm||[]).some(s=>/pv|cura/i.test(s))||/^cur/i.test(p.n||'');
  const temDano=p=>(p.dm||[]).some(s=>!/pv|cura/i.test(s))||(p.ap||[]).some(a=>/dano/i.test(a)&&apParse(a).dano.length);
  function vale(r,p){
+  if(r.pex&&!String(p.pex||'').startsWith(r.pex))return false;
   if(r.t&&p.t&&p.t!='uni'&&p.t!=r.t)return false;
   if(r.esc&&p.es&&!r.esc.includes(p.es))return false;
   if(r.res&&!r.res.test(nz(p.rs)))return false;
@@ -122,7 +137,7 @@
   const poe=(r,hit,nome)=>{
    if(!vale(r,p))return;
    const val=k=>typeof r[k]=='function'?r[k](D,f):r[k];
-   const m={n:r.rot||nome,on:false,v:r.v||0,dice:val('dice')||'',cd:val('cd')||0,lim:val('lim')||0,auto:true,origem:hit.o,
+   const m={n:r.rot||nome,on:!!r.on,v:r.v||0,dice:val('dice')||'',cd:val('cd')||0,lim:val('lim')||0,auto:true,origem:hit.o,
     nota:[r.nota,hit.onde?'em '+hit.onde:''].filter(Boolean).join(' · ')};
    /* a automação da ficha já soma a CD / o limite deste poder: não somar de novo */
    if(r.au&&hit.au.some(a=>a.alvo==r.au)){if(r.au=='cd')m.cd=0;else m.lim=0;if(!m.v&&!m.dice&&!m.cd&&!m.lim)return}

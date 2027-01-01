@@ -219,6 +219,8 @@ function derive(f,tk){
  const rdtTx=rdTextoParse(f.rd&&f.rd.t),rdt={};RDT.forEach(([k])=>{const v=Math.max(0,num(f.rdt&&f.rdt[k])+(rdtTx[k]||0)+(E['rd:'+k]||0));if(v)rdt[k]=v});
  const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
  const atq=[desarmado(f),...(typeof PEXT=='object'?PEXT.naturais(f):f.natural||[]),...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
+  /* Arremesso Atlético: só no ataque à distância (o corpo a corpo com a mesma arma não muda) */
+  if(typeof LUT=='object'&&(w.sk||w.atq)=='pont')w={...w,...LUT.arremesso(f,w)};
   const sk0=w.sk||w.atq||'luta';const lv0=typeof rxLeve=='function'?rxLeve(w,sk0,atr,f):0,datr=lv0&&rxOn('leves',f)&&(!w.nat||w.datr=='for')?'des':w.datr;
   /* atributo do ataque escolhido na arma (armas naturais): troca o da perícia, junto com os bônus ligados ao atributo */
   const at0=sk[sk0].at,atA=w.aatr&&w.aatr in atr?w.aatr:at0,lv=w.aatr?0:lv0,troca=atA==at0?0:atr[atA]-atr[at0]+(E['satr:'+atA]||0)-(E['satr:'+at0]||0);
@@ -232,15 +234,15 @@ function derive(f,tk){
   const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
   if(ab)mods.push('Abençoar Arma: mágica'+(ab.atq||ab.dano?', usa Sabedoria':''));
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
-  return {nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+troca+num(w.ba)+lv+S('atk')+(ab?ab.atq:0),flat:bonusD+(ab?ab.dano:0),fp:ab&&ab.dano?[...fp,['Sabedoria (Abençoar Arma)',ab.dano]]:fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD+(ab?ab.dano:0)?(bonusD+(ab?ab.dano:0)>0?'+':'')+(bonusD+(ab?ab.dano:0)):''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
+  return {arrDes:!!w.arrDes,nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+troca+num(w.ba)+lv+S('atk')+(ab?ab.atq:0),flat:bonusD+(ab?ab.dano:0),fp:ab&&ab.dano?[...fp,['Sabedoria (Abençoar Arma)',ab.dano]]:fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD+(ab?ab.dano:0)?(bonusD+(ab?ab.dano:0)>0?'+':'')+(bonusD+(ab?ab.dano:0)):''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
  return {E,cds:typeof cdsCalc=='function'?cdsCalc(f,E):{},nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];
 /* sufixos de dado dos macros/chat, aceitos também no dano: e5 ou !5 (explode em 5+) · ! (explode no máximo) · r1 (rerrola) · kh/kl/dl/dh */
-const DADO_SUF='(?:!\\d*|(?:kh|kl|k|dl|dh|ro|r|e)\\d+)*';
-function dadoMods(md){const m={};String(md).toLowerCase().replace(/(!|kh|kl|k|dl|dh|ro|r|e)(\d*)/g,(x,t,v)=>{if(t=='!'||t=='e')m.ex=+v||0;else if(t=='r'||t=='ro')m.rr=+v;else m[t=='k'?'kh':t]=+v});return m}
+const DADO_SUF='(?:!\\d*|af|(?:kh|kl|k|dl|dh|ro|r|e)\\d+)*';
+function dadoMods(md){const m={};String(md).toLowerCase().replace(/(af|!|kh|kl|k|dl|dh|ro|r|e)(\d*)/g,(x,t,v)=>{if(t=='af')m.af=1;else if(t=='!'||t=='e')m.ex=+v||0;else if(t=='r'||t=='ro')m.rr=+v;else m[t=='k'?'kh':t]=+v});return m}
 /* rola um termo com sufixo (motor do chat, js/dados.js). maxi: maior resultado sem explosões */
 function dadoEspecial(n,f,md,maxi,rr){const m=dadoMods(md);if(rr&&m.rr==null)m.rr=rr;if(m.kh!=null||m.kl!=null||m.dl!=null||m.dh!=null)m.mod=1;
  if(maxi){const q=m.kh??m.kl,k=q!=null?Math.min(n,q):Math.max(0,n-(m.dl??m.dh??0));return {v:k*f,s:n+'d'+f+md+' = '+k*f}}
@@ -248,7 +250,7 @@ function dadoEspecial(n,f,md,maxi,rr){const m=dadoMods(md);if(rr&&m.rr==null)m.r
 function rolar(expr,mult,max,rr){   /* rr: rerrola uma vez os resultados até essa face, só no primeiro grupo (os dados da arma) */let tot=0,det=[],first=true;
  String(expr).replace(/\s+/g,'').replace(new RegExp('([+-]?)(\\d*)d(\\d+)('+DADO_SUF+')|([+-]?\\d+)','gi'),(m,s,n,fc,md,k)=>{
   if(fc){let nn=(+n||1);const re=first?rr||0:0;if(first&&mult>1){nn*=mult}first=false;const sg1=s=='-'?-1:1;
-   if(md){const x=dadoEspecial(nn,+fc,md,max,re);tot+=sg1*x.v;det.push((sg1<0?'−':'')+x.s);return m}
+   if(md){if(md=='af'&&max){tot+=sg1*nn*+fc;det.push(nn+'d'+fc+' = '+nn*+fc);return m}const x=dadoEspecial(nn,+fc,md,max,re);tot+=sg1*x.v;det.push((sg1<0?'−':'')+x.s);return m}
    const tx=[],rs=Array.from({length:nn},()=>{if(max)return +fc;const v=dR(fc);if(v>re){tx.push(v);return v}const w=dR(fc);tx.push(v+'→'+w);return w});tot+=sg1*rs.reduce((a,b)=>a+b,0);det.push((sg1<0?'−':'')+nn+'d'+fc+'['+tx.concat(max?rs:[]).join(',')+']')}
   else{tot+=+k;det.push(k)}return m});
  return {tot,det:det.join(' ')}}
@@ -303,4 +305,4 @@ function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)retu
 
 
 /* Ataque desarmado: padrão do livro + o que a ficha tiver editado (f.desarm) */
-function desarmado(f){return {n:'Desarmado',atq:'luta',dano:'1d3',critA:20,critM:2,alc:'—',tdano:'Impacto',datr:'for',ba:0,bd:0,d:'',...f.desarm,...(typeof BRB=='object'&&BRB.briga(f)&&(!f.desarm||!f.desarm.dano||f.desarm.dano=='1d3')?{dano:BRB.briga(f)}:{}),id:'des',des:true}}
+function desarmado(f){return {n:'Desarmado',atq:'luta',dano:'1d3',critA:20,critM:2,alc:'—',tdano:'Impacto',datr:'for',ba:0,bd:0,d:'',...f.desarm,...(typeof BRB=='object'&&BRB.briga(f)&&(!f.desarm||!f.desarm.dano||f.desarm.dano=='1d3')?{dano:BRB.briga(f)}:{}),...(typeof LUT=='object'&&LUT.briga(f)&&(!f.desarm||!f.desarm.dano||f.desarm.dano=='1d3')?{dano:LUT.briga(f)}:{}),id:'des',des:true}}
