@@ -281,7 +281,7 @@ function aplica(t,n,ap){const x0={n,...(ap&&Object.keys(ap).length?{ap}:{})},d=d
  if(d.livra&&t.cond){t.cond=t.cond.filter(c=>!d.livra.includes(c.id));if(!t.cond.length)delete t.cond;faxina(t)}
  const c=[];
  if(d.dot){const id='x:'+d.dot.n;t.cond=(t.cond||[]).filter(y=>y.id!=id);t.cond.push({id,r:null,...d.dot});c.push(id)}
- (d.c||[]).map(s=>{const b=s.split(':')[0];return d.sobe&&d.sobe[b]&&(t.cond||[]).some(y=>y.id==b)?d.sobe[b]:s}).forEach(s=>{const x=s.match(/^(.*?)(?::(d?)(\d+)(?:\+(\d+))?)?$/),id=x[1],r=x[3]?(x[2]?dR(+x[3]):+x[3])+(+x[4]||0):null;
+ (d.c||[]).filter(s=>!(typeof PEXT=='object'&&PEXT.imune(t,s.split(':')[0]))).map(s=>{const b=s.split(':')[0];return d.sobe&&d.sobe[b]&&(t.cond||[]).some(y=>y.id==b)?d.sobe[b]:s}).forEach(s=>{const x=s.match(/^(.*?)(?::(d?)(\d+)(?:\+(\d+))?)?$/),id=x[1],r=x[3]?(x[2]?dR(+x[3]):+x[3])+(+x[4]||0):null;
   const ja=(t.cond||[]).find(y=>y.id==id),meu=(t.emg||[]).some(e=>(e.c||[]).includes(id));
   if(!ja)(t.cond=t.cond||[]).push(id.startsWith('x:')?{id,r,n:id.slice(2),ic:'✨'}:{id,r});
   else{if(!meu)return;if(ja.r!=null)ja.r=r==null?null:Math.max(ja.r,r)}   /* condição posta à mão fica como está */

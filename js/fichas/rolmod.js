@@ -189,8 +189,10 @@ function rmOk(){const c=RMS.cfg;if(!c)return;
     const g0=N[l.n]||{};N[l.n]={n:l.n2,pago:!!(l.n2&&!l.uso&&(g0.pago||on&&l.custo))};ids.forEach(id=>m[id]=on);return}
    ids.forEach(id=>{if(!l.cena){m[id]=on;return}
     if(!on)delete m[id];else m[id]=l.ops?(l.ops[l.sel].k!==undefined?l.ops[l.sel].k:l.sel):true})});
+  if(L.tl.some(l=>l.n=='Jogada Decisiva'))(RMS.f.pexdia||(RMS.f.pexdia={})).jd=1;
   o.passo=L.tl.reduce((a,l)=>a+(l.passo||0),0);o.ame=L.tl.reduce((a,l)=>a+l.ame,0);o.mult=L.tl.reduce((a,l)=>a+l.mult,0);
   if(L.tl.length)o.obs=[o.obs,L.tl.map(l=>l.n+' '+TABP.efeito(l)).join(' · '),o.pmTab?'gasto: '+o.pmTab:''].filter(Boolean).join(' · ');
+  if(typeof BRB=='object')try{derive(RMS.f)}catch(e){}
   if(typeof save=='function')save()}
  if(RMS.f&&c.tab&&c.tab.w){const P=RMS.f.tabpend||(RMS.f.tabpend={}),w=c.tab.w.id;   /* bônus de dano pago no ataque */
   delete P[w];L.tl.forEach(l=>{if(c.tab.tipo=='atq'&&l.leva&&!l.atq)(P[w]||(P[w]={}))[l.n]=l.leva});if(typeof save=='function')save()}

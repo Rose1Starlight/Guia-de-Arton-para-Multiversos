@@ -138,6 +138,10 @@ const TABP=(()=>{
  /* perícias e resistências */
  const car='ades atua dipl enga inti joga', res='fort refl vont';
  const todas='acro ades atle atua cava conh cura dipl enga fort furt guer inic inti intu inve joga ladi mist nobr perc pilo refl reli sobr vont', tudo=todas+' luta pont';
+ g('Beleza Protetora',res,attr('car'),'',null,PM(1));
+ g('Jogada Decisiva',todas+' luta pont',(w,D,f)=>f.pexdia&&f.pexdia.jd?0:D.nivel,'1 vez por dia',null,PM(3));
+ g('Inimigo dos Deuses',res,5,'contra magia divina');
+ g('Kiai Divino','dano',0,'se acertar',corpo,{pm:3,nota:'dano máximo, sem rolar dados'});
  g('Adaptável','inti',2); g('Afinidade com a Tormenta',res,10,'contra a Tormenta'); g('Cria da Tormenta',res,5,'contra lefeu e Tormenta');
  g('Âmago de Escultor',tudo,2,'relacionado a rochas');
  g('Análise Tática','guer',2); g('Ameaça Brutal','inti',5,'assustar quem você feriu');
@@ -186,9 +190,12 @@ const TABP=(()=>{
   const exp=(f.pod||[]).some(p=>p.n=='Expurgo Sagrado'&&p.on!==false);
   /* Vingador Sagrado (20º nível): custo à metade (antes do desconto do Expurgo) e mais dois dados */
   const ving=(f.pod||[]).some(p=>p.n=='Vingador Sagrado'&&p.on!==false);
-  return (ving?[0,1]:[0]).flatMap(s=>(exp?[0,1]:[0]).flatMap(e=>(sagrada?['d8','d12']:['d8']).flatMap(dado=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=(k+e+2*s)+dado,c=D.atr.car,pm=Math.max(0,(s?Math.floor((2+i)/2):2+i)-e-((f.inv||[]).some(x=>x.eq&&x.n=='Vingadora Sagrada')&&(f.classes||[]).some(c=>/^Paladino/.test(c.n))?1:0)),ex=(dado=='d12'?' · arma preferida (Arma Sagrada)':'')+(e?' · abissal ou morto-vivo (Expurgo)':'')+(s?' · Vingador Sagrado':'');
+  /* Armas da Selvageria: arma natural é a preferida, então o d12 vale sem escolher */
+  const pref=q.w&&soNatural(q.w)&&(f.pod||[]).some(p=>p.n=='Armas da Selvageria'&&p.on!==false);
+  return (ving?[0,1]:[0]).flatMap(s=>(exp?[0,1]:[0]).flatMap(e=>(sagrada?(pref?['d12']:['d8','d12']):['d8']).flatMap(dado=>seq(1+mais(nv(f,'Paladino'),4),(k,i)=>{const d=(k+e+2*s)+dado,c=D.atr.car,pm=Math.max(0,(s?Math.floor((2+i)/2):2+i)-e-((f.inv||[]).some(x=>x.eq&&x.n=='Vingadora Sagrada')&&(f.classes||[]).some(c=>/^Paladino/.test(c.n))?1:0)),ex=(dado=='d12'?' · arma preferida (Arma Sagrada)':'')+(e?' · abissal ou morto-vivo (Expurgo)':'')+(s?' · Vingador Sagrado':'');
    return q.tipo=='atq'?{pm,v:c,dano:'+'+d,rot:`${c>=0?'+':''}${c} no ataque e +${d} no dano${ex}`}:{pm,v:d,rot:`+${d} no dano${ex}`}}))))};
- g('Golpe Divino','atq dano',0,'',corpo,OP(golpe));
+ /* Arquearia de Outrora: Golpe Divino também com arcos */
+ g('Golpe Divino','atq dano',0,'',null,OP((f,D,q)=>!q.w||corpo(q.w)||(arco.test(q.w.n)&&(f.pod||[]).some(p=>p.n=='Arquearia de Outrora'&&p.on!==false))?golpe(f,D,q):[]));
  g('Ataque Furtivo','dano',(w,D,f)=>Math.ceil(nv(f,'Ladino')/2)+(((f.inv||[]).find(i=>i.id==w.id)||{}).enc||[]).reduce((d,n)=>/^Assassina/.test(n)?'d8':d,'d6'),'alvo desprevenido ou flanqueado, 1/rodada');
  /* Fúria Titânica (20º nível) dobra o bônus, sem mudar o custo */
  /* Engenhosidade (inventor, alquimista, kliren): +Int em teste de perícia (inclusive Ofício), nunca em ataque.
@@ -200,8 +207,19 @@ const TABP=(()=>{
   const pm=tem.length>1?1:2,ops=[{pm,v:int,rot:'+'+int+' (Int)'}];
   if((f.pod||[]).some(p=>p.n=='Golpe de Gênio'&&p.on!==false))ops.push({pm:2*pm,v:2*int,rot:'+'+2*int+' (Golpe de Gênio, 1×/aventura)'});
   return ops})));
- g('Fúria','atq dano',0,'',corpo,OP((f)=>{const x=(f.pod||[]).some(p=>p.n=='Fúria Titânica'&&p.on!==false)?2:1;
-   return seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i,v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
+ g('Fúria','atq dano',0,'',corpo,OP((f,D,q)=>{const x=(f.pod||[]).some(p=>p.n=='Fúria Titânica'&&p.on!==false)?2:1;
+   return seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i-BRB.desconto(f,q&&q.w),v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
+ /* ---- Bárbaro e variantes ---- */
+ const arrPont=w=>w.sk=='pont'&&/azagaia|adaga|machadinha|arpão|lança(?! montada| de justa)|tridente|dardo|rede|boleadeira|shuriken|chakram/i.test(w.n);
+ g('Fúria','atq dano',0,'',arrPont,OP((f)=>{if(!(f.pod||[]).some(p=>p.n=='Fúria da Savana'&&p.on!==false))return [];const x=(f.pod||[]).some(p=>p.n=='Fúria Titânica'&&p.on!==false)?2:1;
+   return seq(1+mais(nv(f,'Bárbaro'),5),(k,i)=>({pm:2+i-BRB.desconto(f),v:x*(2+i),rot:'+'+x*(2+i)}))},{cena:true}));
+ g('Força Indomável','atle atrfor',(w,D)=>D.nivel,'',null,PM(1));
+ g('Alma Inabalável',res,(w,D,f,q)=>q.sk&&D.sk.inti&&D.sk[q.sk]?Math.max(0,D.sk.inti.tot-D.sk[q.sk].tot):0,'Intimidação no lugar da resistência',null,PM(1));
+ g('Campeão Espiritual|Campeão Espiritual (Antigo)','atq dano',attr('sab'),'em fúria (Sabedoria)',corpo,CENA(3));
+ g('Conexão Espiritual','dano',(w,D,f)=>BRB.conexao(f),'',corpo);
+ g('Beberrão Selvagem','dano',0,'gasta 1 carga do preparado',corpo,OP(()=>[{pm:0,v:'1d6',rot:'+1d6 (fogo alquímico)'},{pm:0,v:'2d4',rot:'+2d4 (ácido)'}]));
+ g('Tesão Furioso','atq dano',(w,D,f)=>+f.brbTes||0,'',null);
+ g('Invocar os Ancestrais','atq',0,'1/rodada, ao agredir: gaste 1 ancestral para um ataque extra',corpo);
  g('Duelo','atq dano',0,'contra o oponente do duelo',null,OP((f)=>seq(1+mais(nv(f,'Cavaleiro'),5,2),(k,i)=>({pm:2+i,v:2+i,rot:'+'+(2+i)})),{cena:true}));
  const MARCA=['1d4','1d8','1d12','2d8','2d10'];                                   /* tabela do caçador (livro básico) */
  g('Marca da Presa','dano',0,'contra a presa marcada',null,OP((f)=>seq(Math.min(5,1+mais(nv(f,'Caçador'),4)),(k,i)=>({pm:k,v:MARCA[i],rot:'+'+MARCA[i]})),{cena:true}));
@@ -949,7 +967,7 @@ const TABP=(()=>{
    const ant=!!o&&String(o.f||'').startsWith('Mitos de Arton (Antigo)');
     /* efeito só lido do texto (gen:2) nunca ligado: não conta como “já calculado” */
     const lido=!!(o.au&&o.au.length&&o.au.every(e=>e.gen===2))&&o.on===false;
-    let R=ant?(o.tab||[]).map(([a,v,cond,pm])=>[a,v,cond,null,pm?PM(pm):undefined]):T[n];
+    let R=ant?(o.tab?o.tab.map(([a,v,cond,pm])=>[a,v,cond,null,pm?PM(pm):undefined]):/\(Antigo\)$/.test(n)?T[n]:undefined):T[n];
     /* sem linha própria: o bônus lido do texto vira linha desmarcada */
     if(!R&&lido)R=o.au.filter(e=>e.alvo=='atk'||e.alvo=='dano').map(e=>[e.alvo=='atk'?'atq':'dano',e.v,'confira a condição na descrição']);
    if(!R||!R.length||(ef&&!ef.sit)||vivos.some(v=>!(EMG.E[v]||{}).sit&&(v==n||(EMG.E[v]||{}).de==n))||visto.has(n)||(!lido&&(o.on===false||auCalcula(o))))continue;   /* já calculado pela automação da ficha */
@@ -1062,10 +1080,11 @@ const TABP=(()=>{
  /* fim da cena (ou do dia): desliga o que estava ativo e zera os contadores */
  const DIA=['Sequência Dedutiva','Agrilhoar os Caídos'];
  function fimCena(f,dia){
+  if(dia)delete f.pexdia;delete f.sentDobra;
   Object.keys(f.tabp||{}).forEach(k=>{if(k.startsWith('cena|'))delete f.tabp[k]});delete f.tabpend;
   Object.keys(f.tabn||{}).forEach(n=>{if(dia||!DIA.includes(n))delete f.tabn[n]});
   (f.ef||[]).forEach(e=>{if(e.cena)e.on=false})}
- return {fimCena,temBonus:n=>(T[n]||[]).some(r=>/(^| )(atq|dano)( |$)/.test(r[0])),linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:comAuto(f,q),conta,html,form,efeito,maxCirc,nomes:[...new Set([...Object.keys(T),...Object.entries(window.EMG?EMG.E:{}).map(([n,d])=>d.de||n)])]};
+ return {soNatural,fimCena,temBonus:n=>(T[n]||[]).some(r=>/(^| )(atq|dano)( |$)/.test(r[0])),linhas:(f,q)=>q&&q.tipo=='atqdano'?[...juntas(f,q),...manuais(f,{tipo:'atq',chave:q.chave}).map(l=>({...l,atq:true,ids:[l.id]})),...manuais(f,{tipo:'dano',chave:q.chaveD}).map(l=>({...l,soDano:true,ids:[l.id]}))]:comAuto(f,q),conta,html,form,efeito,maxCirc,nomes:[...new Set([...Object.keys(T),...Object.entries(window.EMG?EMG.E:{}).map(([n,d])=>d.de||n)])]};
 })();
 
 /* Poderes de defesa que ligam e desligam: viram linhas em “Efeitos e modificadores” (desligadas; o PM é gasto à parte) */

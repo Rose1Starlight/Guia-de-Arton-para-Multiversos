@@ -84,7 +84,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pa]'))return;co
  case 'rollclr':ROLLS.length=0;$('rolls').innerHTML=rollsHTML();break;
  case 'hit':{const o=f[id],bruto=Math.abs(num($v('q-'+id)));if(!bruto)break;const usaRD=id=='pv'&&$('q-rd')&&$('q-rd').checked,r0=usaRD?Math.max(0,bruto-D.rd):bruto;UI.rdOn=!!usaRD;if(!r0){toast(`RD ${D.rd} absorveu todo o dano (${bruto})`);break}let r=r0;const t=Math.min(o.t,r);o.t-=t;r-=t;o.v-=r;o.v=Math.max(o.v,id=='pv'?-Math.floor(D.pvMax/2):0);save();renderFichas();toast(`${id.toUpperCase()} −${r0}`+(usaRD?` (${bruto} − RD ${D.rd})`:''));break}
  case 'heal':{const o=f[id],r0=Math.abs(num($v('q-'+id)));if(!r0)break;o.v=Math.min(Math.max(o.v,0)+r0,id=='pv'?D.pvMax:D.pmMax);save();renderFichas();toast(`${id.toUpperCase()} +${r0}`);break}
- case 'descanso':{const m=num(id),q=m>=999?1e9:Math.floor(D.nivel*m);f.pv.v=Math.min(Math.max(f.pv.v,0)+q,D.pvMax);f.pm.v=Math.min(f.pm.v+q,D.pmMax);save();renderFichas();toast('Descansou');break}
+ case 'descanso':{delete f.pexdia;const m=num(id),q=m>=999?1e9:Math.floor(D.nivel*m);f.pv.v=Math.min(Math.max(f.pv.v,0)+q,D.pvMax);f.pm.v=Math.min(f.pm.v+q,D.pmMax);save();renderFichas();toast('Descansou');break}
  case 'fav':{f.fav[id]=!f.fav[id];el.classList.toggle('on',f.fav[id]);save();skFilter();break}
  case 'skadd':skModal();break;
  case 'sksave':{const n=$v('k-n').trim();if(!n)break;const k='c_'+uid();f.per[k]={custom:true,n,at0:$v('k-at'),at:$v('k-at'),tr:false,o:0};closeModal();save();renderFichas();break}

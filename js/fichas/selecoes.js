@@ -21,6 +21,8 @@ function selDetecta(p){if(SEL_TREINO[p.n])return {tp:'per',q:String(SEL_TREINO[p
 /* poderes em que se escolhem magias da ficha: q = quantas · pm = PM só para aprimoramentos · red = redução no custo · cd = bônus na CD */
 const SEL_NOME={
  'Aspecto da Primavera':{tp:'mag',q:'max(1,@car)',red:1},
+ 'Conhecimento Enciclopédico':{tp:'per',q:'2',tr:1},
+ 'Biblioteca Divina':{tp:'per',q:'1+@patamar',tr:1},
  'Foco em Magia':{tp:'mag',q:'1',red:1},
  'Especialização em Magia':{tp:'mag',q:'1',cd:2},
  'Linhagem Rubra Aprimorada':{tp:'mag',q:'@tormenta',red:1},

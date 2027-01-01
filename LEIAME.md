@@ -2,6 +2,33 @@
 
 Abra `index.html` no navegador (não precisa de servidor). Os dados ficam salvos no próprio navegador (localStorage).
 
+## v107 — Bárbaro e variantes
+
+- Fúria, brados, Vigor Primal e demais ativáveis na ficha; passivos (Pele de Ferro/Aço, Rigidez Selvagem, RDs, PM) e novas linhas na janela de rolagem (`js/fichas/barbaro.js`, `tabela-poderes.js`).
+- Teste: `SMOKE_EXTRA=tests/barbaro.mjs node tests/smoke.mjs`.
+
+## v106 — Limitações resolvidas
+
+- Espírito Animal: PM extra, tipo de dano e ataque extra. Jogada Decisiva: uma vez por dia.
+- Arma Juramentada e Sacramentada (escolha na ficha), Sentença Dobrada, Poder Sem Limites, Paladino do Reino.
+- Abraço da Fênix (RD fogo), imunidades de Coragem Total e Dom da Esperança, efeitos em token para julgamentos e reações.
+
+## v105 — Segunda leva de poderes
+
+- Botões: Escudo Sagrado, Julgamentos, Espírito Animal, auras, reações e ganhos de PM temporário.
+- Linhas na rolagem: Beleza Protetora, Jogada Decisiva, Inimigo dos Deuses, Kiai Divino.
+- Perícias escolhidas (Conhecimento Enciclopédico, Biblioteca Divina), parceiros (Companheiro Celeste/Silvestre, Égide dos Mares) e invocações (Tropas Goblinoides, Legião Tapistana).
+
+## v104 — Mais poderes de paladino e concedidos
+
+- Botões na ficha: Percepção Temporal, Barreira de Coral, Despertar do Gigante, Músculos Divinos, Poder Oculto e Toque de Não Vida.
+- Automáticos: RD de Bênção do Frio, Fulgor Solar e Habitante do Deserto; PV por Sabedoria (Dom da Esperança); Mordida de Víbora; Golpe Divino com arco (Arquearia de Outrora); magias ensinadas por poderes (com “Efeitos automáticos” ligado).
+
+## v103 — Armas da Selvageria automatizada
+
+- Botão para Abençoar Arma em todas as armas naturais (3 PM): passo de dano, Sabedoria se for maior, até o fim da cena (`js/fichas/selvageria.js`).
+- Golpe Divino com arma natural e Arma Sagrada já usa d12.
+
 ## v102 — Visual novo dos escudos de Valkaria, Guerra Artoniana, Vectora e do Escudo do Mestre
 
 - Mesmo padrão do Coração de Rubi: grupos coloridos, aventuras e desafios numerados, índice em cada trecho, CDs realçadas e fichas em cartão com copiar (`js/escudo-visual.js`, `css/escudo-visual.css`).

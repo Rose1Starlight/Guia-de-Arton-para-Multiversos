@@ -119,7 +119,7 @@ function pdDireto(f,p,dn,depois){const g=gastarRec(f,p);if(g===false)return;recA
  let D;try{D=derive(f)}catch(e){return}
  const dice=[];let flat=0;const add=(ex,m)=>{const e=dparse(pdVars(ex,f,D),D);e.dice.forEach(x=>dice.push({...x,n:x.n*m,m:false}));flat+=e.flat*m};
  add(dn.d,1);const st=pdPassoPad(dn,D),pas=dn.esc=='circ'?Math.max(0,st-1):st;if(pas&&dn.ed)add(dn.ed,pas);
- const r=rdice(dice,flat,1,false);logRoll('Poder: '+p.n,`${g} · CD ${D.cd}`,r.det+(dn.tp?' '+pdTipoRot(dn.tp):''),r.tot);
+ const r=rdice(dice,flat,1,false);logRoll('Poder: '+p.n,`${g} · CD ${D.cd+(typeof PEXT=='object'?PEXT.cdExtra(f,D):0)}`,r.det+(dn.tp?' '+pdTipoRot(dn.tp):''),r.tot);
  if(depois)depois()}
 
 function pdDlg(){let d=document.getElementById('poddano');if(d)return d;
@@ -196,7 +196,7 @@ function pdModelo(L){const f=PD.f,p=PD.p,dn=PD.dn,D=derive(f),S=PD.sel,at=PD.ops
  const pmMac=mc.reduce((a,m)=>a+Math.max(0,Math.round(num(m.cpm))),0),pvMac=mc.reduce((a,m)=>a+Math.max(0,Math.round(num(m.cpv))),0);
  const alOp=at.find(o=>o.alvos=='chave'),alvos=L.alvos>0?L.alvos:alOp?Math.max(1,pdChave(f,D)):1;
  const notas=[];at.forEach(o=>{const nt=[o.n];if(o.tipos&&o.notaTipo&&o.notaTipo[S[o.k].tipo])nt.push(pdTipoRot(S[o.k].tipo)+': '+o.notaTipo[S[o.k].tipo]);else if(o.nota)nt.push(o.nota);notas.push(nt.join(' — '))});
- return {dice,flat,tp,passos,rows,fin,pmMac,pvMac,tot:fin+pmMac,alvos,cd:D.cd+L.cd,notas,st:dstat(dice,flat),txt:dtxt(dice,flat),maxi:!!L.max,mc,
+ return {dice,flat,tp,passos,rows,fin,pmMac,pvMac,tot:fin+pmMac,alvos,cd:D.cd+L.cd+(typeof PEXT=='object'?PEXT.cdExtra(f,D):0),notas,st:dstat(dice,flat),txt:dtxt(dice,flat),maxi:!!L.max,mc,
   metade:!!(dn.metade||/metade/i.test(dn.rs||''))}}
 
 function pdPrev(){const e=document.getElementById('pd-p'),b=document.getElementById('pd-ok');if(!e||!PD.p)return;

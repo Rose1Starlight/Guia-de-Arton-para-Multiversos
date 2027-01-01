@@ -72,6 +72,8 @@ window.INV_EXTRA=[
 
 /* ---------- poderes ---------- */
 {re:/^Servos do Dragão$/i,pm:()=>2,criar:()=>varios(d(4)+d(4)+1,'Kobold',{pv:1,def:12,desl:9,nota:'Capanga · For −1, Des 1 · Def 12 · 1 PV · 1d6−1 perfuração'})},
+{re:/^Tropas Goblin[oó]ides$/i,pm:()=>2,criar:()=>varios(d(4)+1,'Goblinoide',{pv:1,def:15,desl:9,nota:'Capanga · For 1, Des 1 · Def 15 · 1 PV · 1d6+1 corte'})},
+{re:/^Legião Tapistana$/i,pm:()=>2,criar:()=>varios(d(4)+1,'Legionário',{pv:1,desl:6,nota:'+2 cumulativo na Defesa de um aliado adjacente; um some quando um ataque contra o aliado erra'})},
 {re:/^Cuspir Enxame$/i,campos:(f,p)=>[['extra','PM extra (+1d6 cada)',Array.from({length:Math.floor(tormenta(f,p)/2)+1},(_,i)=>i)]],pm:x=>2+(+x.op.extra||0),
  criar:x=>[{n:'Enxame Rubro (insetos)',desl:9,nota:`${2+(+x.op.extra||0)}d6 ácido no fim do seu turno · sustentado · mover: ação de movimento`}]},
 {re:/^Chamado da Colmeia$/i,campos:f=>[['extra','PM extra (+2d6 cada)',Array.from({length:patamar(nivel(f))+1},(_,i)=>i)]],pm:x=>1+(+x.op.extra||0),
@@ -90,6 +92,7 @@ window.INV_EXTRA=[
  const o=parc(x.op.especie)||parc('Adepto (tipo de parceiro)')||{};return [{n:x.op.nome||x.op.especie,k:'famel',nota:'Familiar elemental: '+(o.fm||o.I||x.op.especie)}]}},
 {re:/^Familiar Ofídico$/i,campos:()=>[cNome()],criar:x=>familiar({...x,op:{...x.op,especie:'Cobra'}},' · não conta no limite de parceiros')},
 {re:/^Familiar( (Coruja|Cobra|Sapo|Falcão|Rato|Lagarto|Corvo|Gato|Borboleta|Morcego))?$/i,campos:f=>[cNome(),cFam(f)],criar:x=>familiar(x)},
+{re:/^Invocar os Ancestrais$/i,campos:()=>[cNome('Ancestral')],pm:()=>2,criar:x=>varios(d(4)+1,x.op.nome||'Ancestral',{n:'',nota:'Capanga incorpóreo · 1 PV · Defesa igual à sua · +2 no dano de um personagem adjacente (cumulativo) · até o fim da cena'})},
 {re:/^Manifestar Totem$/i,campos:()=>[cNome('Animal totêmico'),cTipo(COMP.filter(t=>t!='ajudante'))],pm:()=>3,criar:x=>[{...parceiro(x.op.nome||'Totem',x.op.tipo,'V','até o fim da cena'),k:'totem'}]},
 {re:/Montaria Sagrada/i,campos:()=>[cNome(),['base','Montaria',montarias()]],pm:()=>2,criar:x=>{
  const c=montaria(x.op.base,(nvClasse(x.f,'paladino')||nivel(x.f))>=11?'M':'V','até o fim da cena');c.n=x.op.nome||'Montaria Sagrada';c.k='sagrada';return [c]}},

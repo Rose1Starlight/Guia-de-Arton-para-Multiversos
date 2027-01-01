@@ -13,16 +13,20 @@ const PA={
  'Caminho do Cavaleiro: Bastião':f=>paPes(f)?{rd:5}:{},
  'Especialização em Armadura (Cavaleiro)':f=>paPes(f)?{rd:5}:{},
  'Poder Mágico':f=>({pm:f.classes.filter(c=>norm(c.n||'').trim()=='arcanista').reduce((a,c)=>a+(+c.niv||0),0)}),
+ 'Abraço da Fênix':()=>({'rd:fogo':999}),
+ 'Bênção do Frio':()=>({'rd:frio':5}),
+ 'Fulgor Solar':()=>({'rd:frio':5,'rd:trevas':5}),
+ 'Habitante do Deserto':()=>({'rd:fogo':10}),
  'Soldado de Infantaria':()=>({desl:3,carga:6})};
-const PA_ROT={def:'Defesa',rd:'RD',pm:'PM',desl:'m de deslocamento',carga:'espaços de carga'};
+const PA_ROT={def:'Defesa',rd:'RD',pm:'PM',desl:'m de deslocamento',carga:'espaços de carga','rd:frio':'RD frio','rd:trevas':'RD trevas','rd:fogo':'RD fogo'};
 const paAtivo=p=>PA[p.n]&&p.on!==false&&!p.paOff&&!(p.au&&p.au.length);
 /* soma em E e devolve as perícias treinadas por escolhas de poderes */
 function paAplica(f,E,atr){const tr=new Set();(f.pod||[]).forEach(p=>{
- if(paAtivo(p))for(const [k,v] of Object.entries(PA[p.n](f,atr)))if(v)E[k]=(E[k]||0)+v;
+ if(paAtivo(p))for(const [k,v] of Object.entries(PA[p.n](f,atr,p)))if(v)E[k]=(E[k]||0)+v;
  const s=p.on!==false&&selDe(p);if(s&&s.tp=='per'&&s.tr)s.ids.slice(0,+s.q||0).forEach(k=>tr.add(k))});return tr}
 /* linha no cartão do poder: o que está sendo somado, com opção de desligar */
-function paHTML(f,p){if(!f||!PA[p.n])return '';if(p.au&&p.au.length)return '<p class="dica">⚙️ Este poder usa a automação que você configurou.</p>';
+function paHTML(f,p){if(!f||!PA[p.n]||(p.n=='Resiliência Primal'&&p.t!='ability'))return '';if(p.au&&p.au.length)return '<p class="dica">⚙️ Este poder usa a automação que você configurou.</p>';
  const atr={};ATR.forEach(([k])=>atr[k]=num(derive(f).atr[k]));
- const t=Object.entries(PA[p.n](f,atr)).filter(x=>x[1]).map(([k,v])=>`+${v} ${PA_ROT[k]}`).join(', ');
+ const t=Object.entries(PA[p.n](f,atr,p)).filter(x=>x[1]).map(([k,v])=>`+${v} ${PA_ROT[k]}`).join(', ');
  return `<p class="dica"><label><input type="checkbox" data-paoff="${p.id}"${p.paOff?'':' checked'}> ⚙️ Somar automaticamente: ${t||'nada no momento (nível ou equipamento)'}</label></p>`}
 document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.paoff;if(!id)return;const f=cur(),p=f&&f.pod.find(x=>x.id==id);if(p){p.paOff=!e.target.checked;save();refresh()}});
