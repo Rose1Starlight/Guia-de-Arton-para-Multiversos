@@ -671,7 +671,7 @@ function vtLMac(f,d){let V={};try{V=mcVars(f,d)}catch(e){}const gs=[...new Set((
 function vtLInv(f,ed){const lb=i=>i.tipo=='arma'?'Armas':i.tipo=='armadura'?'Armaduras':i.tipo=='escudo'?'Escudos':(i.c||'Itens'),gs=[...new Set((f.inv||[]).map(lb))].sort(vtAz);
  return gs.map(g=>{const L=f.inv.filter(i=>lb(i)==g).sort((a,b)=>vtAz(a.n,b.n));return vtPst('inv:'+g,g,L.length,L.map(i=>{
   const st=[i.tipo=='arma'?[i.dano||i.dd,i.critA<20?i.critA+'-20':'',i.critM?'x'+i.critM:'',i.alc&&i.alc!='—'?i.alc:''].filter(Boolean).join(' · '):'',(i.tipo=='armadura'||i.tipo=='escudo')?'Defesa +'+(i.def||0)+(i.pen?' · pen. '+i.pen:''):'',i.esp?i.esp+' esp.':''].filter(Boolean);
-  return vtIt('inv:'+i.id,(i.q>1?i.q+'× ':'')+i.n,i.eq?'✔ em uso':'',(i.gc&&i.gc.length)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="inv:${i.id}" title="Usar (gasta ${esc(custoRot(f,i))})">${esc(custoRot(f,i))}</button>`:`<span class="vtcost">${esc(custoRot(f,i))}</span>`):i.eq?'<span class="vtcost">em uso</span>':'',(st.length?`<div class="vtmeta">${st.map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:'')+vtTx(i.d,600))}).join(''))}).join('')||vtVazio('Inventário vazio.')}
+  return vtIt('inv:'+i.id,(i.q>1?i.q+'× ':'')+i.n,i.eq?'✔ em uso':'',window.PP&&PP.tem(i)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="inv:${i.id}" title="${PP.verbo(i)}: aplica a magia sem gastar PM e gasta 1 unidade">${PP.ico(i)} ${PP.verbo(i)}</button>`:''):(i.gc&&i.gc.length)?(ed?`<button class="vtusa" data-vtb="mf-usar" data-k="inv:${i.id}" title="Usar (gasta ${esc(custoRot(f,i))})">${esc(custoRot(f,i))}</button>`:`<span class="vtcost">${esc(custoRot(f,i))}</span>`):i.eq?'<span class="vtcost">em uso</span>':'',(st.length?`<div class="vtmeta">${st.map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:'')+vtTx(i.d,600))}).join(''))}).join('')||vtVazio('Inventário vazio.')}
 const vtNomeUI=(t,pd)=>pd?`<label class="chk" title="Os outros jogadores veem '???' no lugar do nome. Você continua vendo."><input type="checkbox" data-vt="hNome"${t.hNome?' checked':''}> 🙈 Ocultar o nome deste token dos outros</label>`:'';
 const vtOcultaUI=t=>`<div class="vtocul"><small>🙈 Só para o mestre — esconder dos jogadores:</small>
  <label class="chk"><input type="checkbox" data-vt="hN"${t.hN?' checked':''}> Números de PV/PM</label>
@@ -731,6 +731,7 @@ function vtUsar(k){const [tipo,id]=k.split(':'),tk=VT.tokens.find(x=>x.id==VT.mf
  const p=(tipo=='mag'?f.mag:tipo=='inv'?f.inv:f.pod).find(x=>x.id==id);if(!p)return;
  const fim=()=>{vtSync();VT.mfH='';vtMF()};
  if(tipo=='pod'&&typeof pdTem=='function'&&pdTem(p))return pdAbrir(f,p,fim);     /* poder com dano: janela de opções (js/fichas/poder-dano.js) */
+ if(tipo=='inv'&&window.PP&&PP.tem(p))return PP.usar(f,p,fim);
  if(tipo=='mag')return mjLancar(f,p,fim);                 /* janela de lançar magia (aprimoramentos, PM, bônus, valor máximo, macros) */
  const g=gastarRec(f,p);if(g===false)return;
  toast(`${p.n}: ${g}`);

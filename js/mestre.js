@@ -60,10 +60,13 @@ function msMagico(c,forca){const nm={n:'menor',a:'médio',M:'maior'}[c],k={n:1,a
   if((f=='A'&&escudo)||(f=='E'&&!escudo)||(f=='N'&&k<2))continue;   /* não se aplica ao item: role de novo */
   const dois=f=='D';if(dois&&k-tot<2)continue;usados.push(y[1]);en.push(y[1]+msLv(y));tot+=dois?2:1}
  return `${({arma:'Arma mágica',armadura:'Armadura/escudo mágico',esot:'Esotérico mágico'})[t]} ${nm}: ${base[1]}${msLv(base)} (${en.join(', ')})`}
+/* itens sorteados que podem virar item de ficha (poções e diversos do catálogo): botão ➕ ao lado do resultado (js/fichas/gerar-itens.js) */
+let MSGER=[];
+const msBtnsGer=()=>{const L=MSGER.splice(0);return typeof GER=='object'?L.map(([k,d])=>k=='poc'?GER.botao('poc',d,'Poção'):(typeof ITEMS!='undefined'&&ITEMS.some(i=>norm(i.n)==norm(d))?GER.botao('itm',d,String(d).length>22?'item':d):'')).join(''):''};
 function msItem(v){if(!v)return null;let m;
- if(v=='D'){const d=msW(TT.div);return 'Diverso: '+d[1]+msLv(d)}
+ if(v=='D'){const d=msW(TT.div);MSGER.push(['itm',d[1]]);return 'Diverso: '+d[1]+msLv(d)}
  if(v[0]=='E'){const g=()=>{const e=msW(TT[msTipo()]);return e[1]+msLv(e)};return 'Equipamento: '+(v=='E2'?`${g()} ou ${g()} (escolha)`:g())}
- if(m=v.match(/^P(.+?)(\+?)$/)){const q=msD(m[1]);return `${q} poç${q>1?'ões':'ão'}: `+Array.from({length:q},()=>{const p=msW(TT.poc,m[2]?20:0,120);return `${p[1]} (T$ ${msNum(p[2])})${msLv(p)}`}).join('; ')}
+ if(m=v.match(/^P(.+?)(\+?)$/)){const q=msD(m[1]);return `${q} poç${q>1?'ões':'ão'}: `+Array.from({length:q},()=>{const p=msW(TT.poc,m[2]?20:0,120);MSGER.push(['poc',p]);return `${p[1]} (T$ ${msNum(p[2])})${msLv(p)}`}).join('; ')}
  if(m=v.match(/^S(\d)(2?)$/))return m[2]?`${msSuperior(+m[1])} — ou — ${msSuperior(+m[1])} (escolha)`:msSuperior(+m[1]);
  if(m=v.match(/^M([naM])(2?)$/))return m[2]?`${msMagico(m[1])} — ou — ${msMagico(m[1])} (escolha)`:msMagico(m[1]);return v}
 /* sorteios à parte, lidos do catálogo (não diluem o tesouro por ND) */
@@ -90,7 +93,7 @@ function msTesouro(nd,mod){const t=T81[nd];if(!t)return '';if(mod=='nenhum')retu
  const vezes=mod=='dobro'?2:1,out=[];
  for(let i=0;i<vezes;i++){const [rd,vd]=msRoll(t[0]),[ri,vi]=msRoll(t[1]);let din=msDinheiro(vd);
   if(din&&mod=='metade')din=din.replace(/^([\d.]+) (T\$|TC|TO)/,(_,n,c)=>msNum(Math.floor(+n.replace(/\./g,'')/2))+' '+c)+(/riquez/.test(din)?' (metade do valor)':'');
-  out.push(`<li>💰 <span class="mut2">d% ${rd}</span> ${din?esc(din):'nada'}</li><li>🎒 <span class="mut2">d% ${ri}</span> ${esc(msItem(vi)||'nada')}</li>`)}
+  out.push(`<li>💰 <span class="mut2">d% ${rd}</span> ${din?esc(din):'nada'}</li><li>🎒 <span class="mut2">d% ${ri}</span> ${esc(msItem(vi)||'nada')}${msBtnsGer()}</li>`)}
  return `<b>Tesouro ND ${nd}${mod!='padrao'?' ('+mod+')':''}</b><ul>${out.join('')}</ul>`}
 function msXP(){const g=id=>$(id)?$(id).value:'';const nd=(v=>{const m=String(v).match(/^(\d+)\/(\d+)$/);return m?m[1]/m[2]:+v||0})(g('ms-xnd')),p=Math.max(1,+g('ms-xp')||1),nv=+g('ms-xnv')||1,f={v:1,e:.5,d:.25}[g('ms-xr')]||1;
  if(nd<=nv-5)return `Desafio irrelevante (ND ${nd} ≤ nível ${nv} − 5): <b>0 XP</b>.`;const tot=Math.floor(nd*1000*f);const o=$('ms-xout');if(o)o.dataset.cada=Math.floor(tot/p);return `Total <b>${msNum(tot)} XP</b> → <b>${msNum(Math.floor(tot/p))} XP</b> para cada um dos ${p} personagens.`}
@@ -159,7 +162,7 @@ try{const s=JSON.parse(localStorage.getItem(MSK)||'null');if(s){Object.assign(MS
 MS.joia=MS.joia||{dia:0,est:0,vb:0};if(MS.chat==null)MS.chat=true;MS.bar={cards:[],troca:false};
 const msSave=()=>{try{localStorage.setItem(MSK,JSON.stringify({ext:MS.ext,joia:MS.joia,chat:MS.chat,oculto:MS.oculto}))}catch(e){}};
 const msChat=h=>{if(MS.chat)msEnviar(h,typeof CH!='undefined'&&CH.vis=='gm')};
-const msEnviar=(h,oculto)=>{if(typeof chEnvia!='function')return;const t=h.replace(/<li>/g,'\n• ').replace(/<[^>]+>/g,' ').replace(/[ \t]+/g,' ').trim();try{chEnvia('msg',[],'🛡️ '+t,oculto)}catch(e){}};
+const msEnviar=(h,oculto)=>{if(typeof chEnvia!='function')return;const t=h.replace(/<button[^>]*>.*?<\/button>/g,'').replace(/<li>/g,'\n• ').replace(/<[^>]+>/g,' ').replace(/[ \t]+/g,' ').trim();try{chEnvia('msg',[],'🛡️ '+t,oculto)}catch(e){}};
 const T31=[0,300,600,1000,2000,3000,5000,7000,10000,13000,18000,25000,35000,50000,65000,90000,120000,160000,220000,300000];
 const BAR=[[5,'Abismo','redução 10 contra um tipo de dano aleatório'],[9,'Amigo','um parceiro racional o trairá no pior momento (em até 1 ano)'],[14,'Anel','+5 PM permanentes'],[19,'Árvore','+10 PV permanentes'],[24,'Coração','+1 permanente num atributo à escolha'],[28,'Crânio','uma cópia sombria sua ataca; só você pode feri-la (amigos dão bônus)'],[33,'Donzela','vença sozinho um monstro de ND = seu nível −1 e suba de nível; se perder, fica inconsciente'],[38,'Fogo','na próxima morte, volta com PV e PM cheios'],[43,'Gema','10 riquezas maiores'],[48,'Lua','Desejos para usar até o fim da cena'],[52,'Martelo','todos os itens mágicos que carrega são destruídos'],[56,'Noite','−1 permanente em resistências (devoto de Tenebra/morto-vivo: arma mágica maior)'],[60,'Presas','todo o seu dinheiro e itens mundanos viram pó'],[65,'Servo','um parceiro veterano de tipo à escolha'],[70,'Sol','uma arma mágica maior, pode rolar 2× (devoto de Tenebra/morto-vivo: −1 em resistências)'],[75,'Tentáculo','−1 permanente num atributo aleatório'],[80,'Tolo','perde 10.000 XP (sem cair abaixo de 0) e saca outra carta'],[85,'Trono','+2 Diplomacia permanente e um feudo (poder Título)'],[90,'Vizir','resposta verdadeira a uma pergunta (usar em até 1 ano)'],[94,'Nada','anula qualquer ataque/efeito e imunidade a tudo por 1 rodada (usar em até 1 ano)'],[98,'Vazio','a alma vai para o vazio entre os Planos; o corpo fica em coma'],[100,'Curinga','escolha: 10.000 XP ou sacar mais duas cartas']];
 const DANOS=['ácido','corte','eletricidade','essência','fogo','frio','impacto','luz','perfuração','psíquico','trevas'],ATRS=['Força','Destreza','Constituição','Inteligência','Sabedoria','Carisma'];

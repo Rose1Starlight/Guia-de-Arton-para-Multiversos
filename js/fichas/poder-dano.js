@@ -144,7 +144,7 @@ function pdFecha(){const d=document.getElementById('poddano');if(d&&d.open)d.clo
 /* ---------- formulário ---------- */
 function pdOpHTML(o){const s=PD.sel[o.k],pm=num(o.pm),tag=[];
  if(o.sup)tag.push('<small>sem PM no tipo da linhagem</small>');
- const info=[o.faces?'dados d'+o.faces:'',o.dado?'+'+o.dado+' dado':'',o.add?'+ '+o.add.replace(/^\+/,''):'',o.tipo?pdTipoRot(o.tipo):'',o.nota||''].filter(Boolean).join(' · ');
+ const info=[o.faces?'dados d'+o.faces:'',o.dado?'+'+o.dado+' dado':'',o.add?'+ '+o.add.replace(/^\+/,''):'',o.cd?'CD +'+o.cd:'',o.tipo?pdTipoRot(o.tipo):'',o.nota||''].filter(Boolean).join(' · ');
  return `<label class="mjap pdop${s.on?' on':''}"><input type="checkbox" data-pdk="${esc(o.k)}" ${s.on?'checked':''} aria-label="${esc(o.n||'Opção')}">
   <div class="mjapt">${pm?`<b class="pc">${pm>0?'+':'−'}${Math.abs(pm)} PM</b> `:''}<b>${esc(o.n||'Opção')}</b>${o.perm?' <i class="ptag">poder da ficha</i>':''}
   ${o.tipos?` <select data-pdt="${esc(o.k)}" aria-label="Tipo de dano">${o.tipos.map(t=>`<option value="${t}"${s.tipo==t?' selected':''}>${esc(pdTipoRot(t))}</option>`).join('')}</select>`:''}
@@ -183,6 +183,10 @@ function pdLe(){const v=id=>{const e=document.getElementById(id);return e?e.valu
  const n=Math.round(num(v('pd-n')));
  return {aj:mjInt(v('pd-aj')),cd:mjInt(v('pd-cd')),n:Math.max(PD.dn.esc=='circ'?1:0,n),tipo:v('pd-tp'),alvos:Math.max(0,Math.round(num(v('pd-al')))),
   ms,extra:extra.v||'',max:q('pd-mx'),sep:q('pd-sep'),rolar:q('pd-rd'),obs:v('pd-o').trim()}}
+/* itens alquímicos: CD = 10 + metade do nível + atributo do texto de resistência (Granadeiro: Int no lugar de Des) */
+function pdCdAtr(f,dn){const m=String(dn.rs||'').match(/CD (Destreza|Sabedoria|Carisma|Inteligência|Força|Constituição)/i);if(!m)return '';
+ const k={destreza:'des',sabedoria:'sab',carisma:'car',inteligencia:'int',forca:'for',constituicao:'con'}[norm(m[1])];
+ return k=='des'&&(f.pod||[]).some(p=>p.n=='Granadeiro'&&p.on!==false)?'int':k}
 function pdModelo(L){const f=PD.f,p=PD.p,dn=PD.dn,D=derive(f),S=PD.sel,at=PD.ops.filter(o=>S[o.k]&&S[o.k].on);
  let faces=0;at.forEach(o=>{if(o.faces)faces=Math.max(faces,+o.faces||0)});
  let tp=L.tipo||'';if(!tp)at.forEach(o=>{const t=o.tipos?S[o.k].tipo:o.tipo;if(t)tp=t});if(!tp)tp=dn.tp||'';
@@ -195,8 +199,9 @@ function pdModelo(L){const f=PD.f,p=PD.p,dn=PD.dn,D=derive(f),S=PD.sel,at=PD.ops
  const fin=Math.max(0,rows.reduce((a,r)=>a+r.v,0)),mc=L.ms.map(x=>x.m);
  const pmMac=mc.reduce((a,m)=>a+Math.max(0,Math.round(num(m.cpm))),0),pvMac=mc.reduce((a,m)=>a+Math.max(0,Math.round(num(m.cpv))),0);
  const alOp=at.find(o=>o.alvos=='chave'),alvos=L.alvos>0?L.alvos:alOp?Math.max(1,pdChave(f,D)):1;
+ const ak=dn.alq?pdCdAtr(f,dn):'';
  const notas=[];at.forEach(o=>{const nt=[o.n];if(o.tipos&&o.notaTipo&&o.notaTipo[S[o.k].tipo])nt.push(pdTipoRot(S[o.k].tipo)+': '+o.notaTipo[S[o.k].tipo]);else if(o.nota)nt.push(o.nota);notas.push(nt.join(' — '))});
- return {dice,flat,tp,passos,rows,fin,pmMac,pvMac,tot:fin+pmMac,alvos,cd:D.cd+L.cd+(typeof PEXT=='object'?PEXT.cdExtra(f,D):0),notas,st:dstat(dice,flat),txt:dtxt(dice,flat),maxi:!!L.max,mc,
+ return {dice,flat,tp,passos,rows,fin,pmMac,pvMac,tot:fin+pmMac,alvos,cd:(ak?10+D.meio+(+D.atr[ak]||0):D.cd+(typeof PEXT=='object'?PEXT.cdExtra(f,D):0))+L.cd+at.reduce((a,o)=>a+(num(o.cd)||0),0),notas,st:dstat(dice,flat),txt:dtxt(dice,flat),maxi:!!L.max,mc,
   metade:!!(dn.metade||/metade/i.test(dn.rs||''))}}
 
 function pdPrev(){const e=document.getElementById('pd-p'),b=document.getElementById('pd-ok');if(!e||!PD.p)return;

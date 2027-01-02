@@ -23,8 +23,9 @@ async function pcDescanso(){if(!pcMestre())return;const L=pcFichas();if(!L.lengt
  const t=r.trim().toLowerCase().replace(',','.'),m=t=='total'?9999:Number(t);
  if(![0.5,1,2,9999].includes(m))return toast('Use 0,5, 1, 2 ou total.');
  let n=0;L.forEach(f=>{try{const D=derive(f),B=typeof BRD=='object'?BRD.descanso(f,m,D):{m,pm:0},q=B.m>=999?1e9:Math.floor(D.nivel*B.m);
-  f.pv.v=Math.min(Math.max(f.pv.v,0)+q,D.pvMax);f.pm.v=Math.min(f.pm.v+q+B.pm,D.pmMax);n++;
-  if(typeof ArtonEv=='function')ArtonEv('descanso',{ficha:f.nome,mult:m,extra:'descanso do grupo'})}catch(e){console.warn('descanso',f.nome,e)}});
+  const C=typeof CONS=='object'?CONS.descanso(f,D.nivel):{pv:0,pm:0,n:[]};   /* pratos “próximo sono” */
+  f.pv.v=Math.min(Math.max(f.pv.v,0)+q+C.pv,D.pvMax);f.pm.v=Math.min(f.pm.v+q+B.pm+C.pm,D.pmMax);n++;
+  if(typeof ArtonEv=='function')ArtonEv('descanso',{ficha:f.nome,mult:m,extra:'descanso do grupo'+(C.n.length?CONS.descTxt(C):'')})}catch(e){console.warn('descanso',f.nome,e)}});
  pcSemPergunta=true;try{await pcPassa('dia')}finally{pcSemPergunta=false}
  try{renderFichas()}catch(e){}
  toast(`Descanso do grupo: ${n} ficha(s) recuperaram PV e PM`)}

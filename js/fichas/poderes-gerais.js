@@ -1,8 +1,8 @@
 /* Poderes gerais (combate, destino, magia, Tormenta): botões com PM, valores calculados e linhas de dano. */
 const PGER=(()=>{
 const tem=(f,n)=>(f.pod||[]).some(p=>p.n==n&&p.on!==false);
-let TOR;
-const torm=f=>{TOR=TOR||new Set(CATALOGO.pod.filter(p=>p.t=='geral'&&/tormenta/i.test(p.s)).map(p=>p.n));return (f.pod||[]).filter(p=>p.on!==false&&TOR.has(p.n)).length};
+let TOR;/* refeito quando um pacote (Mitos) entra ou sai do catálogo */
+const torm=f=>{if(!TOR||TOR.n!=CATALOGO.pod.length){TOR=new Set(CATALOGO.pod.filter(p=>p.t=='geral'&&/tormenta/i.test(p.s)).map(p=>p.n));TOR.n=CATALOGO.pod.length}return (f.pod||[]).filter(p=>p.on!==false&&TOR.has(p.n)).length};
 const outros=f=>Math.max(0,torm(f)-1),pares=f=>Math.floor(outros(f)/2);
 const paga=(f,n,pm)=>mcCusto(f,{n,cpm:pm})!==false;
 /* [poder, PM, texto do efeito, dado opcional] */

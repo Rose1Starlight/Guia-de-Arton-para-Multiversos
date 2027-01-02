@@ -11,6 +11,11 @@
  const E=(nomes,d)=>({nomes:nomes.split('|'),...d});
  const ENC=['enc','ilu'];
  const PODERES=[
+  /* Mitos de Arton: poderes gerais de Magia */
+  ...[['Alcance/Alvo',3],['Área',2],['Resistência',4]].map(([n,c])=>E('Alterar a Magia',{rot:'Alterar a Magia: '+n,v:(D,f,p)=>c*(+p.ci||1),nota:'1/rodada; Misticismo CD 20 + custo em PM da magia'})),
+  ...[1,2,3,4,5].map(k=>E('Cálculos Místicos',{rot:'Cálculos Místicos: poupar '+k,v:k,nota:'limite: seu maior círculo (o dobro se já podia poupar alvos); magia de área'})),
+  E('Magia Corrompida',{v:2,dano:/trev/,res:/./,nota:'dano vira perda de vida; quem falhar não pode ser curado por 1 rodada'}),
+  E('Magia Rápida',{v:2,nota:'execução completa→padrão ou padrão→movimento; 1/rodada'}),
   E('Explosão Fulgente',{v:1,dano:/fogo/,res:/./,nota:'quem falhar fica cego (ou ofuscado) 1 rodada'}),
   E('Miasma Tóxico',{v:1,dano:/acid/,res:/./,nota:'quem falhar fica enjoado 1 rodada'}),
   E('Prisão Gélida',{v:1,dano:/frio/,res:/./,nota:'quem falhar fica enredado 1 rodada'}),
@@ -67,6 +72,9 @@ E('Oráculo da Natureza',{cd:2,apx:2,nota:'parado no mesmo lugar'}),
   E('Arcanista de Linha de Frente',{dano:true,maisDado:1,nota:'criaturas adjacentes: −2 na resistência e 1 dado extra'}),
   E('Cura Gentil',{cura:true,dice:D=>String(D.atr.car),nota:'soma Carisma nos PV curados'}),
   E('Médico de Campo',{cura:true,dice:D=>String(D.atr.sab),nota:'só em cura mundana (habilidade ou item)'}),
+  E('Arcano de Batalha',{dano:true,on:true,dice:(D,f)=>String(typeof ARC=='object'?ARC.chaveV(f,D.atr):0),nota:'soma o atributo-chave no dano'}),
+  E('Familiar Coruja',{v:1,nota:'só em magia de toque: alcance curto'}),
+  E('Magia Performática',{cd:1,nota:'depois do teste de Atuação (CD 20 + PM); +1 a cada 10 pontos acima da CD'}),
   E('Freira',{cura:true,v:1,curaDado:1,nota:'+1 dado de cura'})
  ];
  const ITENS=[
@@ -101,7 +109,18 @@ E('Oráculo da Natureza',{cd:2,apx:2,nota:'parado no mesmo lugar'}),
   E('Gelo eterno',{dano:/frio/,mat:true,nota:'role de novo os 1 do dano (à mão)'}),
   E('Lanajuste',{dano:/corte/,mat:true,nota:'role de novo os 1 do dano (à mão)'}),
   E('Prata',{dano:true,dice:'2',mat:true,nota:'contra espíritos e mortos-vivos'}),
-  E('Aço rubi',{dano:true,mat:true,nota:'ignora 10 de RD e imunidades de lefeu'})
+  E('Aço rubi',{dano:true,mat:true,nota:'ignora 10 de RD e imunidades de lefeu'}),
+  E('Essência abissal',{dano:/fogo/,passo:1,nota:'catalisador: dados de dano de fogo sobem uma categoria'}),
+  E('Corrosivo mineral',{dano:/acid/,passo:1,nota:'catalisador: dados de dano de ácido sobem uma categoria'}),
+  E('Gelo extremo',{dano:/frio/,passo:1,nota:'catalisador: dados de dano de frio sobem uma categoria'}),
+  E('Raio cristalizado',{dano:/eletr/,passo:1,nota:'catalisador: dados de dano de eletricidade sobem uma categoria'}),
+  E('Musgo púrpura',{cd:2,esc:['ilu'],nota:'catalisador'}),
+  E('Ossos de monstro',{cd:2,esc:['nec'],nota:'catalisador'}),
+  E('Saco de sal',{cd:2,esc:['abj'],nota:'catalisador'}),
+  E('Frasco de luz',{cd:2,nota:'catalisador: só magias de luz'}),
+  E('Pedaço de língua',{cd:1,res:/fort/,nota:'catalisador'}),
+  E('Ramo verdejante',{cura:true,pd:1,nota:'catalisador: +1 PV por dado de cura'}),
+  E('Essência fantasmal',{nota:'catalisador: a magia ignora 5 pontos da RD das criaturas afetadas'})
  ];
  const nivelDe=(f,c)=>{const x=(f.classes||[]).find(y=>String(y.n).startsWith(c));return +(x&&x.niv)||0};
 
@@ -137,7 +156,7 @@ E('Oráculo da Natureza',{cd:2,apx:2,nota:'parado no mesmo lugar'}),
   const poe=(r,hit,nome)=>{
    if(!vale(r,p))return;
    const val=k=>typeof r[k]=='function'?r[k](D,f):r[k];
-   const m={n:r.rot||nome,on:!!r.on,v:r.v||0,dice:val('dice')||'',cd:val('cd')||0,lim:val('lim')||0,auto:true,origem:hit.o,
+   const m={n:r.rot||nome,on:!!r.on,v:(typeof r.v=='function'?r.v(D,f,p):r.v)||0,dice:val('dice')||'',cd:val('cd')||0,lim:val('lim')||0,auto:true,origem:hit.o,
     nota:[r.nota,hit.onde?'em '+hit.onde:''].filter(Boolean).join(' · ')};
    /* a automação da ficha já soma a CD / o limite deste poder: não somar de novo */
    if(r.au&&hit.au.some(a=>a.alvo==r.au)){if(r.au=='cd')m.cd=0;else m.lim=0;if(!m.v&&!m.dice&&!m.cd&&!m.lim)return}

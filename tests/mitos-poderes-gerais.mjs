@@ -1,0 +1,35 @@
+export default async (page,ok)=>{
+ await page.evaluate(async()=>{MT.on=true;await mtLigar()});
+ const r=await page.evaluate(()=>{
+  const f=FX.fichas[0],o={falhas:[]};window.prompt=()=>'2';window.confirm=()=>true;
+  const P=n=>({...structuredClone(CATALOGO.pod.find(p=>p.n==n&&p.t=='geral')),id:uid(),on:true});
+  const todos=CATALOGO.pod.filter(p=>p.t=='geral'&&['Combate','Destino','Tormenta'].includes(p.s)).map(p=>p.n);
+  const meus=new Set([...MITOSPG.U.map(x=>x.n),...MITOSPG.LIGA.map(x=>x[0]),...Object.keys(MITOSPG.AV)]);
+  f.aj=f.aj||{};f.aj.efauto=true;
+  o.semCatalogo=[...meus].filter(n=>!todos.includes(n));
+  f.classes=[{n:'Guerreiro',niv:13,pv:5,pm:3}];f.attr.con.b=3;f.attr.int.b=2;f.attr.sab.b=2;f.ef=[];
+  const clica=sel=>{renderFichas();const b=document.querySelector('#v-fichas '+sel);if(b)b.click();return !!b},idx=n=>MITOSPG.U.findIndex(x=>x.n==n);
+  f.pod=[...meus].map(P);
+  MITOSPG.U.forEach((x,i)=>{f.pm.v=99;f.pv.v=99;f.tabp={};delete f.mgAv;if(!clica(`[data-mpgu="${i}"]`))o.falhas.push(x.n)});
+  f.ef=[];f.pod=[P('Bicho do Mato')];const d0=derive(f).def;clica('[data-mpgl="4"]');o.mato=[d0,derive(f).def];
+  f.ef=[];f.pod=['Precisão Cruel','Otimismo','Vômito Aberrante','Dentes Afiados','Quelíceras','Estilo das Três Deusas'].map(P);
+  f.inv=[{id:uid(),n:'Arco longo',tipo:'arma',eq:true,dano:'1d8',critA:20,critM:3,atq:'pont',q:1},{id:uid(),n:'Espada longa',tipo:'arma',eq:true,dano:'1d8',critA:19,critM:2,atq:'luta',datr:'for',q:1}];
+  PGER.armas(f,'Dentes Afiados');renderFichas();
+  const d=derive(f),w=n=>d.atq.find(a=>a.n==n);
+  o.arco=[w('Arco longo').flat,w('Arco longo').critM];o.esp=[w('Espada longa').flat,w('Espada longa').critM];
+  o.resc=d.resc&&d.resc.medo;o.mordida=PEXT.naturais(f).find(x=>x.n=='Mordida').dano;o.torm=PGER.torm(f);
+  f.pm.v=20;clica(`[data-mpgu="${idx('Vômito Aberrante')}"]`);o.pm=f.pm.v;
+  f.pod=['Magia Rápida','Alterar a Magia','Cálculos Místicos','Magia Corrompida'].map(n=>({...structuredClone(CATALOGO.pod.find(p=>p.n==n)),id:uid(),on:true}));
+  const bola=CATALOGO.mag.find(m=>m.n=='Bola de Fogo');
+  o.mag=MJX.lista(f,bola).map(x=>x.n+'='+x.v);
+  f.pod=[...meus,'Precisão Cruel','Otimismo','Magia Rápida'].map(P);derive(f);renderFichas();o.off=f.pod.filter(p=>p.on===false).map(p=>p.n);
+  return o});
+ console.log(JSON.stringify(r));
+ ok(!r.falhas.length&&!r.semCatalogo.length,'nomes batem com o catálogo e os botões aparecem');
+ ok(!r.off.length,'a leitura automática do texto não desliga nenhum destes poderes');
+ ok(r.mato[1]-r.mato[0]===2,'Bicho do Mato soma +2 na Defesa');
+ ok(r.resc===5&&r.torm===3&&r.pm===17,'Otimismo, contagem da Tormenta e Vômito Aberrante');
+ ok(r.arco[0]===-5&&r.esp[0]>=0&&r.esp[1]===3,'−5 só nos arcos; Precisão Cruel sobe o multiplicador');
+ ok(r.mordida!=='1d4','Quelíceras aumenta a mordida');
+ ok(r.mag.some(x=>x.startsWith('Magia Rápida'))&&r.mag.some(x=>x.startsWith('Alterar a Magia')),'aprimoramentos na janela de magia');
+};

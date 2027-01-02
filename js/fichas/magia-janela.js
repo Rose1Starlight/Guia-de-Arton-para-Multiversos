@@ -27,8 +27,8 @@ const mjInt=v=>{let t=String(v||'').replace(/[−–—]/g,'-').replace(',','.')
  const c=typeof rmConta=='function'?rmConta(t):null;return c!==null?c:(Math.round(parseFloat(t))||0)};
 
 /* lançamento direto (janela desligada): custo base + dano base */
-function mjDireto(f,p,depois){
- const g=gastarRec(f,p);if(g===false)return;
+function mjDireto(f,p,depois,opt){
+ const g=opt&&opt.livre?'item (sem PM)':gastarRec(f,p);if(g===false)return;
  recAtualiza(f);
  let D;try{D=derive(f)}catch(e){D={cd:'?'}}
  if(DM_ALT[p.n]||p.n=='Mata-Dragão'){
@@ -42,12 +42,13 @@ function mjDireto(f,p,depois){
  if(depois)depois()}
 
 /* ponto de entrada: f = ficha, p = magia da ficha, depois = função opcional chamada após lançar (ex.: redesenhar a mini-ficha) */
-function mjLancar(f,p,depois){
+function mjLancar(f,p,depois,opt){
  if(!f||!p)return;
- if(typeof RMOD!='undefined'&&!RMOD.on)return mjDireto(f,p,depois);
- MJ.f=f;MJ.p=p;MJ.depois=depois||null;
+ if(typeof RMOD!='undefined'&&!RMOD.on)return mjDireto(f,p,depois,opt);
+ MJ.f=f;MJ.p=p;MJ.depois=depois||null;MJ.livre=!!(opt&&opt.livre);
  MJ.M={ci:p.ci||1,base:num(p.c)>0?'':0,ap:{},mods:[...mjNaFicha(f),...(window.MJX?MJX.lista(f,p):[])].filter(m=>!selCobre(f,m.n)),half:false,ritual:false,limExtra:0,flat:0,extra:'',rodadas:1,src:p.id};
  MJ.M.mods.forEach(m=>{if(m.n=='Cálice sagrado')m.pd=1});
+ if(opt&&opt.ap)Object.assign(MJ.M.ap,opt.ap);       /* poção/pergaminho: aprimoramentos já embutidos no item */
  MJ.ml=rmMacroLista(f,{dano:true,semCusto:false});
  const d=mjDlg();{const t=document.getElementById('toast');if(t&&d.contains(t))document.body.append(t)}
  d.innerHTML=mjHTML();
@@ -58,7 +59,7 @@ function mjDlg(){let d=document.getElementById('magjan');if(d)return d;
  d=document.createElement('dialog');d.id='magjan';document.body.append(d);
  d.addEventListener('click',e=>{const b=e.target.closest('[data-mj]');if(!b)return;const a=b.dataset.mj,i=+b.dataset.i;
   if(a=='ok')return mjOk();
-  if(a=='apup'||a=='apdn'){const n=Math.max(0,Math.round(num(MJ.M.ap[i]))+(a=='apup'?1:-1));MJ.M.ap[i]=n;
+  if(a=='apup'||a=='apdn'){if(MJ.livre)return;const n=Math.max(0,Math.round(num(MJ.M.ap[i]))+(a=='apup'?1:-1));MJ.M.ap[i]=n;
    const c=document.getElementById('mj-apn-'+i);if(c)c.textContent=n;const r=b.closest('.mjap');if(r)r.classList.toggle('on',n>0);mjPrev();return}
   if(a=='moddel'){MJ.M.mods.splice(i,1);mjMods();mjPrev();return}
   if(a=='chip'){const t=document.getElementById('mj-d');if(t){t.value=(t.value||'')+b.dataset.v;mjPrev()}return}
@@ -140,18 +141,18 @@ function mjModelo(L){const f=MJ.f,p=MJ.p,D=derive(f),M=MJ.M;
 
 function mjPrev(){const e=document.getElementById('mj-p'),b=document.getElementById('mj-ok');if(!e||!MJ.p)return;
  const L=mjLe();if(L.err){e.innerHTML='<span class="rmerr">'+L.err+'</span>';if(b)b.disabled=true;return}
- const f=MJ.f,mm=mjModelo(L),disp=recDisp(f.pm),falta=mm.tot>disp,pt=Math.max(0,num(f.pm.t));
+ const f=MJ.f,mm=mjModelo(L),disp=recDisp(f.pm),falta=!MJ.livre&&mm.tot>disp,pt=Math.max(0,num(f.pm.t));
  const rows=[...mm.rows,...L.ms.filter(x=>num(x.m.cpm)>0).map(x=>({l:'Macro '+x.m.n,v:Math.round(num(x.m.cpm))}))];
  const cel=(r,i)=>`${r.v>0&&i>0?'+':''}${r.v<0?'−'+Math.abs(r.v):r.v}`;
  const dm=mm.L.filter(l=>!l.cura);
  const dmgRows=mm.L.map(l=>{const s=l.st,v=mm.maxi?{mn:s.mx,av:s.mx,mx:s.mx}:s;return `<tr><th>${esc(l.txt)} <small>${esc(tdLabel(l.tipo)||(l.cura?'':'dano'))}</small></th><td>${v.mn}</td><td><b>${fmt(v.av)}</b></td><td>${v.mx}</td></tr>`}).join('');
  const gcTxt=[...gcMerge(f,MJ.p).map(g=>g.q+' '+contNome(g.c)),...(mm.pvMac?[mm.pvMac+' PV']:[]),...L.ms.flatMap(x=>gcMerge(f,x.m).map(g=>g.q+' '+contNome(g.c)))].join(' · ');
- e.innerHTML=`<table class="ct cost"><tbody>${rows.map((r,i)=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}</th><td>${cel(r,i)}</td></tr>`).join('')}${mm.M.half?`<tr class="neg"><th>Custo pela metade</th><td>${mm.halfBefore} → ${mm.fin}</td></tr>`:''}<tr class="tt"><th>Custo final</th><td><b>${mm.tot} PM</b></td></tr></tbody></table>
+ e.innerHTML=`<table class="ct cost"><tbody>${rows.map((r,i)=>`<tr class="${r.v<0?'neg':''}"><th>${esc(r.l)}</th><td>${cel(r,i)}</td></tr>`).join('')}${mm.M.half?`<tr class="neg"><th>Custo pela metade</th><td>${mm.halfBefore} → ${mm.fin}</td></tr>`:''}<tr class="tt"><th>${MJ.livre?'Custo em PM (já pago na fabricação)':'Custo final'}</th><td><b>${MJ.livre?0:mm.tot} PM</b></td></tr></tbody></table>
  ${(()=>{const t=window.MJX?MJX.testes(MJ.p,mm.tot):[];return t.length?`<div class="lim bad">🎯 Teste antes de lançar: <b>${esc(t.join(' · '))}</b></div>`:''})()}
- <small class="mut2">${falta?'⚠️ PM insuficientes':`PM: ${f.pm.v}${pt?` + ${pt} temp.`:''} → depois de lançar: <b>${f.pm.v-Math.max(0,mm.tot-pt)}</b>`}${gcTxt?` · também gasta ${esc(gcTxt)}`:''}</small>
+${MJ.livre?'<small class="mut2">📜 Uso de item: não gasta PM nem contadores; gasta 1 unidade do item. Aprimoramentos vêm fixos do item.</small>':` <small class="mut2">${falta?'⚠️ PM insuficientes':`PM: ${f.pm.v}${pt?` + ${pt} temp.`:''} → depois de lançar: <b>${f.pm.v-Math.max(0,mm.tot-pt)}</b>`}${gcTxt?` · também gasta ${esc(gcTxt)}`:''}</small>`}
  <div class="lim${mm.exced?' bad':''}">Limite de PM por magia: <b>${mm.lim}</b> — custo bruto: <b>${mm.bruto}</b>${mm.exced?' ⚠️ acima do limite (você ainda pode lançar, o mestre decide)':' ✓'} · CD <b>${mm.caos?'1d20 '+(mm.cd-10>=0?'+':'−')+Math.abs(mm.cd-10):mm.cd}</b></div>
  ${dmgRows?`<table class="ct"><thead><tr><th>Efeito${mm.maxi?' (máximo)':''}</th><th>Mín</th><th>Média</th><th>Máx</th></tr></thead><tbody>${dmgRows}</tbody></table>`:''}`;
- if(b){b.disabled=falta;b.textContent=`✨ Lançar (−${mm.tot} PM)`}}
+ if(b){b.disabled=falta;b.textContent=MJ.livre?'✨ Usar o item':`✨ Lançar (−${mm.tot} PM)`}}
 
 /* ---------- lançar ---------- */
 function mjOk(){const f=MJ.f,p=MJ.p;if(!f||!p)return;
@@ -159,8 +160,8 @@ function mjOk(){const f=MJ.f,p=MJ.p;if(!f||!p)return;
  const mm=mjModelo(L),mc=L.ms.map(x=>x.m);
  const gc=[...(p.gc||[]),...mc.flatMap(m=>m.gc||[])],pv=mm.pvMac;
  const tp=Math.min(Math.max(0,num(f.pm.t)),mm.tot);
- const g=gastarCusto(f,{pm:mm.tot,pv,gc});if(g===false)return;          /* tudo ou nada */
- try{if(f.calc&&Array.isArray(f.calc.log))logPM(f,mm.nome,mm.tot,tp)}catch(e){}
+ const g=MJ.livre?'item (sem PM)':gastarCusto(f,{pm:mm.tot,pv,gc});if(g===false)return;          /* tudo ou nada */
+ try{if(!MJ.livre&&f.calc&&Array.isArray(f.calc.log))logPM(f,mm.nome,mm.tot,tp)}catch(e){}
  const D=derive(f),notas=[];
  (p.ap||[]).forEach((a,i)=>{const n=Math.max(0,Math.round(num(MJ.M.ap[i])));if(n)notas.push((n>1?n+'× ':'')+(typeof a=='string'?a:'aprimoramento '+(i+1)))});
  MJ.M.mods.filter(m=>m.on).forEach(m=>notas.push(m.n||'modificador'));

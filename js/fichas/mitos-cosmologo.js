@@ -1,0 +1,270 @@
+/* Automação do Cosmólogo (Mitos de Arton): mão de cartas (2d20 + 1d20 a cada quatro níveis), cartas aprimoradas,
+   Afortunado / Tirar do Monte / Trocar a Mão, cemitério, Coringa, Sacrificar, Vínculo das Almas, Oráculos Errante e
+   Primordial, passivos das cartas (PA), Carta Prismática e Lançar as Cartas (janela 💥 Usar) e os poderes de classe.
+   Usa o motor de mitos-racas.js. Estado na ficha: f.cosm (persistido com a ficha). */
+(function(){
+'use strict';
+if(!window.MITOSR)return;
+const {ACOES,achar,passivo}=MITOSR,C='Cosmólogo';
+const nv=f=>paNivel(f,'cosmologo'),tem=(f,n)=>!!achar(f,C,n);
+const uso=(s,n,pm,txt,o)=>ACOES.push([s,n,{pm,txt:typeof txt=='function'?txt:()=>txt,...o}]);
+const lem=(n,txt)=>uso(C,n,0,txt,{rot:'lembrete'});
+const LIM=4;
+
+/* ---------- as 20 cartas (número = resultado do d20) ---------- */
+const NOMES=['Allihanna','Azgher','Glórienn','Kallyadranoch','Keenn','Khalmyr','Lena','Lin-Wu','Marah','Megalokk','Nimb','Oceano','Ragnar','Sszzaas','Tanna-Toh','Tauron','Tenebra','Thyatis','Valkaria','Wynna'];
+const PERC=[null,'sobr','inve','perc','vont','guer','intu','cura','inic','dipl','inti',null,'atle','fort','enga','conh','atle','furt','intu','refl','mist'];
+const PNOME={sobr:'Sobrevivência',inve:'Investigação',perc:'Percepção',vont:'Vontade',guer:'Guerra',intu:'Intuição',cura:'Cura',inic:'Iniciativa',dipl:'Diplomacia',inti:'Intimidação',atle:'Atletismo',fort:'Fortitude',enga:'Enganação',conh:'Conhecimento',furt:'Furtividade',refl:'Reflexos',mist:'Misticismo'};
+const errante=f=>tem(f,'Oráculo Errante'),prim=f=>tem(f,'Oráculo Primordial');
+const ERR={3:'Aharadak',5:'Arsenal',13:'Hyninn',16:'Thwor'};
+const nome=(f,c)=>errante(f)&&ERR[c]?ERR[c]:(prim(f)&&c==13?'Tilliann':NOMES[c-1]);
+const pericia=(f,c)=>errante(f)&&[3,13,16].includes(c)?null:(prim(f)&&c==13?null:PERC[c]);
+const RDM=f=>tem(f,'Resistência Meteórica')?2:1,RSM=f=>tem(f,'Resistência Meteórica')&&nv(f)>=17?2:1;
+const lv5=f=>Math.floor(nv(f)/5),lv4=f=>Math.floor((nv(f)-1)/4);
+const social=['dipl','enga','inti','atua'];
+const escudo=f=>(f.inv||[]).some(i=>i.eq&&i.tipo=='escudo');
+const profArma=f=>((f.prof&&f.prof.armas)||[]).includes('marcial'),profEsc=f=>((f.prof&&f.prof.arm)||[]).includes('esc');
+const nivTotal=f=>(f.classes||[]).reduce((a,c)=>a+(+c.niv||0),0),treinoTot=f=>{const n=nivTotal(f);return n>14?6:n>6?4:2};
+
+/* ---------- estado ---------- */
+const novo=()=>({dados:[],mao:[],ent:[],sac:[],livre:[],pen:0,rr:0,ex:0,tr:0,ant:[],fix:{manga:[],manga1:[],marias:[],rep:[]},cor:0,corUso:0,sacUso:0,cemUso:0,nimb:null,ling:0,tt:[]});
+const S=f=>{const c=f.cosm=f.cosm||novo();for(const k in novo())if(c[k]===undefined)c[k]=novo()[k];return c};
+const L=f=>f.cosm?S(f):novo();   /* leitura sem criar */
+const carta=(f,v)=>{const r=L(f).fix.rep.find(x=>x[0]==v);return r?r[1]:v};
+const livre=f=>nv(f)>=20&&tem(f,'O Nada e o Vazio');
+const nDados=f=>2+lv4(f);
+const devotos=f=>{try{return divToks(f).map(d=>norm(d))}catch(e){return[]}};
+/* cartas sorteadas (sem repetir) e quantas vezes cada uma saiu */
+const sorteadas=f=>{const m=new Map();L(f).dados.forEach(d=>{if(d.x)return;const c=carta(f,d.v);m.set(c,(m.get(c)||0)+1)});return m};
+const rolou=(f,c)=>L(f).dados.some(d=>carta(f,d.v)==c);
+const marcada=(f,c)=>tem(f,'Cartas Marcadas')&&L(f).dados.some(d=>carta(f,d.v)==c&&L(f).ant.includes(d.v));
+const devota=(f,c)=>tem(f,'Devoto das Cartas')&&rolou(f,c)&&devotos(f).includes(norm(NOMES[c-1]));
+const aprim=(f,c)=>{if(livre(f))return true;const n=(sorteadas(f).get(c)||0),x=L(f).dados.filter(d=>d.x&&carta(f,d.v)==c).length;
+ return n+x>=2||marcada(f,c)||devota(f,c)||((L(f).fix.manga.includes(c)||L(f).fix.marias.includes(c))&&rolou(f,c))};
+const gratis=(f,c)=>L(f).fix.marias.includes(c)||devota(f,c)||L(f).cor==c;
+const fixas=f=>[...L(f).fix.manga,...L(f).fix.manga1];
+/* mão = cartas que valem agora (gratuitas + fixas + as escolhidas que não foram entregues/sacrificadas) */
+const mao=f=>{const c=L(f),s=new Set();c.fix.marias.forEach(x=>s.add(x));fixas(f).forEach(x=>s.add(x));if(c.cor)s.add(c.cor);
+ c.mao.forEach(x=>{if(!c.ent.includes(x)&&!c.sac.includes(x))s.add(x)});
+ sorteadas(f).forEach((q,x)=>{if(devota(f,x)&&!c.ent.includes(x)&&!c.sac.includes(x))s.add(x)});
+ return[...s].sort((a,b)=>a-b)};
+const contadas=f=>mao(f).filter(c=>!gratis(f,c));
+const pool=f=>{const c=L(f),s=new Set();sorteadas(f).forEach((q,x)=>s.add(x));c.dados.forEach(d=>{if(d.x)s.add(carta(f,d.v))});return[...s].sort((a,b)=>a-b)};
+const cemiterio=f=>pool(f).filter(c=>!mao(f).includes(c)&&!L(f).ent.includes(c)&&!L(f).sac.includes(c));
+const autoMao=f=>{const c=S(f);if(livre(f))return;const fx=new Set(fixas(f)),gr=c.fix.marias,sel=[];
+ let rest=LIM-fx.size;
+ const ordem=[...new Set(c.dados.map(d=>carta(f,d.v)))];
+ for(const x of ordem){if(rest<=0)break;if(fx.has(x)||gr.includes(x)||devota(f,x)||c.sac.includes(x)||c.ent.includes(x))continue;sel.push(x);rest--}
+ c.mao=sel};
+const novoDado=(f,x)=>{const c=S(f);for(let i=0;i<60;i++){const v=dR(20),k=carta(f,v);
+  if(c.sac.includes(k))continue;
+  if(!x&&c.dados.filter(d=>!d.x&&carta(f,d.v)==k).length>=2)continue;
+  return{v,x:!!x}}return{v:dR(20),x:!!x}};
+
+/* ---------- passivos das cartas (PA: sem chamar derive) ---------- */
+const efCarta=(f,atr,c,up)=>{const n=nv(f),o={},M=RDM(f),I=atr.int;
+ const P=(k,v)=>{if(v)o[k]=(o[k]||0)+v};
+ if(c==2){P('rd:fogo',(up?10:5)*M);P('rd:luz',(up?10:5)*M)}
+ if(c==4){P('resc:magia',(up?5:2)*RSM(f));P('resc:medo',(up?5:2)*RSM(f));P('rd:mundano',(up?10:5)*M)}
+ if(c==5){const b=2+(up?lv5(f):0);if(up||profArma(f)){P('atk',b);P('dano',b)}if(escudo(f)&&(up||profEsc(f)))P('def',b)}
+ if(c==14)P('resc:veneno',(up?5:2)*RSM(f));
+ if(c==9){const b=Math.max(0,Math.min(I,n));P('pv',b);P('def',b);P('res',b);social.forEach(k=>P('sk:'+k,b));if(up)P('rd',b*M)}
+ if(c==10&&up)P('pv',n);
+ if(c==17){P('rd:frio',(up?10:5)*M);P('rd:trevas',(up?10:5)*M)}
+ if(c==18){const b=2+(up?lv5(f):0);P('sk:intu',b);P('sk:vont',b)}
+ if(c==19){P('desl',up?6:3);P('resc:medo',(up?5:2)*RSM(f));P('resc:movimento',(up?5:2)*RSM(f))}
+ return o};
+const soma=(o,p)=>{for(const k in p)if(p[k])o[k]=(o[k]||0)+p[k]};
+passivo(C,'Oráculo Divino',(f,atr)=>{const o={},c=L(f);
+ mao(f).forEach(x=>soma(o,efCarta(f,atr,x,aprim(f,x))));soma(o,ttEf(f));
+ if(c.pen)o.pm=-c.pen;
+ return o});
+/* Tanna-Toh: treina perícias escolhidas (soma o treino só onde a ficha ainda não tem); aprimorada: +2 nas perícias treinadas */
+const ttPer=f=>{const c=L(f);return mao(f).includes(15)?c.tt.slice(0,1+lv4(f)):[]};
+const treinada=(f,k)=>!!((f.per&&f.per[k]&&f.per[k].tr)||ttPer(f).includes(k));
+const ttEf=f=>{const o={};if(!mao(f).includes(15))return o;const T=treinoTot(f);
+ ttPer(f).forEach(k=>{if(!(f.per&&f.per[k]&&f.per[k].tr))o['sk:'+k]=(o['sk:'+k]||0)+T});
+ if(aprim(f,15))PER.map(p=>p[0]).forEach(k=>{if(treinada(f,k))o['sk:'+k]=(o['sk:'+k]||0)+2});
+ return o};
+passivo(C,'Guiado pelas Estrelas',(f,atr)=>{const o={pm:atr.int},vis=new Set();
+ mao(f).forEach(c=>{const k=pericia(f,c);if(!k)return;o['sk:'+k]=(o['sk:'+k]||0)+(vis.has(k)?2:atr.int);vis.add(k)});return o});
+Object.assign(PA_ROT,{atk:'no ataque',dano:'no dano',res:'nas resistências',pv:'PV','rd:luz':'RD luz','rd:trevas':'RD trevas','rd:fogo':'RD fogo','rd:frio':'RD frio','rd:mundano':'RD mundano','resc:magia':'contra magia','resc:medo':'contra medo','resc:veneno':'contra veneno','resc:movimento':'contra efeitos de movimento',pm:'PM','sk:inve':'Investigação','sk:sobr':'Sobrevivência','sk:perc':'Percepção','sk:vont':'Vontade','sk:guer':'Guerra','sk:intu':'Intuição','sk:cura':'Cura','sk:inic':'Iniciativa','sk:dipl':'Diplomacia','sk:inti':'Intimidação','sk:atle':'Atletismo','sk:fort':'Fortitude','sk:enga':'Enganação','sk:conh':'Conhecimento','sk:furt':'Furtividade','sk:refl':'Reflexos','sk:mist':'Misticismo','sk:atua':'Atuação'});
+
+/* dados extras de dano das cartas: Azgher (luz) e Tenebra (trevas) somam em todo ataque (não multiplicam no crítico) */
+XD.add(f=>{if(!X(f))return[];const h=mao(f),o=[];
+ if(h.includes(2))o.push({d:aprim(f,2)?'1d12':'1d8',t:'luz',n:nome(f,2)});
+ if(h.includes(17))o.push({d:aprim(f,17)?'1d12':'1d8',t:'trevas',n:nome(f,17)});
+ return o});
+
+/* ---------- efeitos por atributo (Tauron, Nimb): o PA não mexe nos atributos, então viram efeitos da ficha ---------- */
+const ATRK=['for','des','con','int','sab','car'];
+const sincroniza=f=>{f.ef=(f.ef||[]).filter(e=>!String(e.pex||'').startsWith('cos|a|'));
+ const h=mao(f),add=(alvo,v,n)=>{if(v)f.ef.push({n,alvo,v,on:true,cena:false,pex:'cos|a|'+alvo+'|'+n})};
+ if(h.includes(16)&&aprim(f,16)&&nome(f,16)=='Tauron')add('atr:for',2,'Tauron');
+ const nb=L(f).nimb;
+ if(h.includes(11)&&nb){ATRK.forEach(k=>{if(nb.sel.includes(k))add('atr:'+k,1,'Nimb');else if(nb.d<6&&nb.sel.length>=nb.d)add('atr:'+k,-1,'Nimb')})}};
+
+/* ---------- texto de cada carta (só para a interface) ---------- */
+const int_=f=>num(derive(f).atr.int);
+const TXT=(f,c,up)=>{const n=nv(f),M=RDM(f),R=RSM(f),I=int_(f),nm=nome(f,c),s=(a,b)=>up?b:a;
+ switch(nm){
+ case'Allihanna':return `companheiro animal espiritual de ${s('um tipo','dois tipos')} à escolha, com a progressão do quadro`;
+ case'Azgher':return `RD fogo e luz ${s(5,10)*M}; aura de luz (raio 6m); +${s('1d8','1d12')} de luz em todo dano (somado sozinho nos ataques)`;
+ case'Glórienn':return `arco ou arma corpo a corpo leve/ágil: 1 PM soma Int (+${I}) no ataque${up?'; +2 PM: +2d8 de luz':''}`;
+ case'Kallyadranoch':return `+${s(2,5)*R} nas resistências contra magia e medo; RD ${s(5,10)*M}/mundano`;
+ case'Keenn':case'Arsenal':{const b=2+(up?lv5(f):0);return `proficiente com armas marciais e escudos (marque na ficha); +${b} no ataque e no dano${up?'':profArma(f)?'':' (só vale se você já era proficiente com armas marciais: marque a proficiência na ficha)'}, +${b} na Defesa com escudo${up||profEsc(f)?'':' (só se já era proficiente com escudos)'}`}
+ case'Khalmyr':return `1/rodada: d20 abaixo de 10 vira 10 (3 PM)${up?'; em resistência, 5 PM':''}`;
+ case'Lena':return `2 PM, 1/rodada: teste de Cura; 1d8+1 PV por 10 pontos${up?' (+1 PM por cada 5 pontos adicionais)':''}`;
+ case'Lin-Wu':{const k=up?lv4(f):0;return `início do combate: ${passoDano('1d10',k)} PV e ${passoDano('1d6',k)} PM temporários; sai da mão se testar Enganação, Furtividade ou Ladinagem`}
+ case'Marah':{const b=Math.max(0,Math.min(I,n));return `+${b} (Int até o nível) em PV, Defesa, resistências e testes sociais${up?' e na RD':''}; sai da mão se causar dano ou perda de vida`}
+ case'Megalokk':return `${up?`+${n} PV; `:''}arma natural 1d6 (se já tem uma arma natural, suba o dano dela um passo à mão); 1 PM: ataque corpo a corpo extra com ela (1/rodada)`;
+ case'Nimb':return `escolha 1d6 atributos para +1; se o dado for menor que 6, os outros têm −1${up?'; 3 PM: rerrolar um teste (1/rodada; se falhar de novo, perde 1d6 PM)':''}`;
+ case'Oceano':return `camuflagem ${s('leve','leve (total submerso)')}, nado igual ao deslocamento, sem penalidade ao lutar submerso`;
+ case'Ragnar':return `1/rodada: ataque que acerta causa +${1+lv4(f)}d${s(6,8)} de trevas`;
+ case'Sszzaas':return `+${s(2,5)*R} nas resistências a veneno; 1/rodada: ataque que acerta faz o alvo perder ${s('1d12','3d12')} PV`;
+ case'Tanna-Toh':return `treina ${1+lv4(f)} perícia(s) à escolha, mesmo fora da classe${up?'; +2 nas perícias em que é treinado':''}`;
+ case'Tauron':return `${up?'+2 Força; ':''}dano corpo a corpo, natural e desarmado +1 passo (+2 nas investidas)`;
+ case'Tenebra':return `RD frio e trevas ${s(5,10)*M}; visão no escuro (até a mágica); +${s('1d8','1d12')} de trevas em todo dano (somado sozinho nos ataques)`;
+ case'Thyatis':{const b=2+(up?lv5(f):0);return `+${b} em Intuição e Vontade; cura acelerada ${s(5,10)} em combate`}
+ case'Valkaria':return `+${s(2,5)*R} nas resistências a medo e movimento; +${s(3,6)}m de deslocamento`;
+ case'Wynna':return `aprende e lança até ${Math.ceil(n/2)} magia(s) ${s('arcana(s)','divina(s)')} de 1º círculo (Int), como bardo de nível ${n}`;
+ case'Aharadak':return `${1+lv4(f)} poder(es) da Tormenta (Car perdido é temporário)${up?`; conta como +${Math.floor(I/2)} poderes da Tormenta`:''}`;
+ case'Hyninn':return `Ataque Furtivo como ladino de nível ${n}${up?'; +1 em Enganação, Furtividade e Ladinagem (+1 a cada quatro níveis)':''}`;
+ case'Thwor':return `+${1+(up?lv4(f):0)} na CD dos seus efeitos de medo; 1 PM: rola 1d10 e aplica no próximo teste`;
+ case'Tilliann':return `um item seu recebe uma melhoria${up?' e um encanto':''} à escolha (exceto material especial), sem pré-requisitos e fora dos limites do item`;
+ }return ''};
+
+/* ---------- ações ---------- */
+const gasta=(f,n,pm,txt)=>{if(pm&&mcCusto(f,{n,cpm:pm})===false)return false;logRoll(n,(pm||0)+' PM',txt,'usado');return true};
+const AC={
+ glor(f){const I=int_(f);gasta(f,'Glórienn',1,`+${I} (Int) no teste de ataque com arco ou arma leve/ágil`)},
+ glor2(f){gasta(f,'Glórienn',2,`+${'2d8'}: ${dR(8)+dR(8)} de luz (aprimorada)`)},
+ khal(f){gasta(f,'Khalmyr',3,'o d20 (abaixo de 10) vira 10 antes de saber o resultado; 1/rodada')},
+ khal2(f){gasta(f,'Khalmyr (resistência)',5,'o d20 (abaixo de 10) vira 10 em teste de resistência; 1/rodada')},
+ lena(f){const D=derive(f),t=dR(20)+num(D.sk.cura.tot),q=Math.floor(Math.max(0,t)/10);let s=0;for(let i=0;i<q;i++)s+=dR(8)+1;
+  const ex=aprim(f,7)?Math.floor(Math.max(0,t)/5)-q:0;
+  gasta(f,'Lena',2,`Cura ${t}: ${q}× (1d8+1) = ${s} PV nas criaturas escolhidas em alcance curto${ex>0?` · aprimorada: até +${ex}× (1d8+1), +1 PM cada`:''}`)},
+ linwu(f){const k=aprim(f,8)?lv4(f):0,pv=rdAux(passoDano('1d10',k)),pm=rdAux(passoDano('1d6',k));f.pv.t=Math.max(num(f.pv.t),pv);f.pm.t=Math.max(num(f.pm.t),pm);
+  logRoll('Lin-Wu',' 0 PM',`${pv} PV e ${pm} PM temporários até o fim da cena`,'usado')},
+ mega(f){gasta(f,'Megalokk',1,'ataque corpo a corpo extra com a arma natural (1/rodada, ao agredir com outra arma)')},
+ ragn(f){const up=aprim(f,13),q=1+lv4(f);let s=0;for(let i=0;i<q;i++)s+=dR(up?8:6);logRoll('Ragnar',' 0 PM',`${q}d${up?8:6} de trevas = ${s} (1/rodada, no ataque que acertar)`,s)},
+ ssz(f){const up=aprim(f,14),q=up?3:1;let s=0;for(let i=0;i<q;i++)s+=dR(12);logRoll('Sszzaas',' 0 PM',`alvo perde ${q}d12 = ${s} PV (1/rodada, no ataque que acertar)`,s)},
+ nimb3(f){gasta(f,'Nimb',3,'rerrola um teste seu ou de aliado em alcance curto (1/rodada); se ainda fracassar, perde 1d6 PM ('+dR(6)+')')},
+ thya(f){const q=aprim(f,18)?10:5,D=derive(f);f.pv.v=Math.min(D.pvMax,num(f.pv.v)+q);logRoll('Thyatis',' 0 PM',`cura acelerada: +${q} PV (início do turno, só em combate)`,'usado')},
+ thwor(f){const r=dR(10);gasta(f,'Thwor',1,`1d10 = ${r} no próximo teste`)},
+ tauron(f){const k='cos|tauron';if((f.ef||[]).some(e=>e.pex==k)){f.ef=f.ef.filter(e=>e.pex!=k);return}
+  (f.ef=f.ef||[]).push({n:'Tauron (passo de dano)',alvo:'passo',v:1,on:true,cena:true,pex:k})}
+};
+const rdAux=s=>{const m=String(s).match(/(\d+)d(\d+)/);if(!m)return 0;let t=0;for(let i=0;i<+m[1];i++)t+=dR(+m[2]);return t};
+/* botões por carta na mão */
+const BOT=(f,c,up)=>{const nm=nome(f,c),B=[],b=(a,t)=>B.push(`<button type="button" class="mini" data-cos="${a}">${t}</button>`);
+ if(nm=='Glórienn'){b('glor','+Int no ataque (1 PM)');if(up)b('glor2','+2d8 luz (2 PM)')}
+ if(nm=='Khalmyr'){b('khal','d20→10 (3 PM)');if(up)b('khal2','resistência (5 PM)')}
+ if(nm=='Lena')b('lena','curar (2 PM)');
+ if(nm=='Lin-Wu')b('linwu','início de combate');
+ if(nm=='Megalokk')b('mega','ataque extra (1 PM)');
+ if(nm=='Ragnar')b('ragn','rolar trevas');
+ if(nm=='Sszzaas')b('ssz','rolar veneno');
+ if(nm=='Nimb'&&up)b('nimb3','rerrolar (3 PM)');
+ if(nm=='Thyatis')b('thya','cura acelerada');
+ if(nm=='Thwor')b('thwor','1d10 (1 PM)');
+ if(nm=='Tauron'){const on=(f.ef||[]).some(e=>e.pex=='cos|tauron');B.push(`<button type="button" class="mini${on?' on':''}" data-cos="tauron">${on?'✓ ':''}passo de dano</button>`)}
+ return B.join(' ')};
+
+/* ---------- interface ---------- */
+const X=f=>achar(f,C,'Oráculo Divino');
+function html(f){if(!X(f))return '';const c=L(f),n=nv(f),h=mao(f),ct=contadas(f),lv=livre(f),pl=pool(f),cem=cemiterio(f);
+ const afort=tem(f,'Afortunado'),rrMax=1+lv4(f),exMax=tem(f,'Tirar do Monte')&&n>=3?1+Math.floor((n-3)/5):0;
+ let o=`<div class="dica" data-cosbox><p><b>🎴 Oráculo Divino</b> · ${lv?'cartas escolhidas (20º nível)':nDados(f)+'d20'} · mão ${ct.length}/${LIM}${h.length>ct.length?` (+${h.length-ct.length} fora do limite)`:''}${c.pen?` · PM máx. −${c.pen}`:''}</p><p>`;
+ if(!lv&&!c.dados.length)o+=`<button type="button" class="mini" data-cos="rolar">🎲 Rolar as cartas</button> `;
+ if(tem(f,'Trocar a Mão')&&!lv)o+=`<button type="button" class="mini" data-cos="trocar">Trocar a mão (${c.tr}/${1+lv4(f)}) · 1 h</button> `;
+ o+=`<button type="button" class="mini" data-cos="nova">🌠 Nova aventura</button> <button type="button" class="mini" data-cos="cena">↺ Nova cena</button></p>`;
+ if(!lv&&c.dados.length){o+=`<p>Dados: ${c.dados.map((d,i)=>{const k=carta(f,d.v);return `<span class="tag">${d.x?'+':''}${d.v}${k!=d.v?'→'+k:''} ${esc(nome(f,k))}${c.sac.includes(k)?' ✝':''}`
+   +(afort&&!d.x&&c.rr<rrMax?` <button type="button" class="mini" data-cos="rr|${i}" title="−1 PM máx.">↻</button>`:'')+`</span>`}).join(' ')}</p>`;
+  if(exMax&&c.ex<exMax&&c.rr<rrMax)o+=`<p><button type="button" class="mini" data-cos="extra">+1 dado (Tirar do Monte, −2 PM máx.) ${c.ex}/${exMax}</button></p>`}
+ if(lv){const livres=NOMES.map((x,i)=>i+1).filter(x=>!h.includes(x));
+  o+=`<p><select data-coss="add"><option value="">adicionar carta…</option>${livres.map(x=>`<option value="${x}">${x} ${esc(nome(f,x))}</option>`).join('')}</select></p>`}
+ const linhas=lv?h:[...new Set([...pl,...h])].sort((a,b)=>a-b);
+ if(linhas.length)o+=`<ul style="margin:.3em 0;padding-left:1.1em">`+linhas.map(x=>{const up=aprim(f,x),est=h.includes(x)?'m':c.ent.includes(x)?'e':c.sac.includes(x)?'s':'d';
+  const fx=fixas(f).includes(x)||c.fix.marias.includes(x);
+  return `<li><b>${x} ${esc(nome(f,x))}</b>${up?' ★':''}${gratis(f,x)?' <small>(fora do limite)</small>':''}${fx?' <small>(fixa)</small>':''}${pericia(f,x)?` <small>· ${PNOME[pericia(f,x)]}</small>`:''}<br><small>${esc(TXT(f,x,up))}</small><br>`
+   +(est=='s'?'<small>sacrificada ✝</small>':`<select data-coss="est|${x}"${fx||lv?' disabled':''}><option value="m"${est=='m'?' selected':''}>na mão</option><option value="d"${est=='d'?' selected':''}>descartada</option>${tem(f,'Vínculo das Almas')?`<option value="e"${est=='e'?' selected':''}>entregue ao grupo</option>`:''}</select>`)
+   +(est=='m'?' '+BOT(f,x,up):'')+(lv&&est=='m'?` <button type="button" class="mini" data-cos="tira|${x}">remover</button>`:'')
+   +(est=='m'&&tem(f,'Sacrificar as Cartas')&&n>=9&&!c.sacUso?` <button type="button" class="mini" data-cos="sac|${x}">✝ sacrificar</button>`:'')
+   +(est=='m'&&tem(f,'Carta Coringa')&&!c.corUso&&!gratis(f,x)?` <button type="button" class="mini" data-cos="cor|${x}">🃏 coringa</button>`:'')+`</li>`}).join('')+`</ul>`;
+ /* Tanna-Toh */
+ if(h.includes(15)){const mx=1+lv4(f),ja=ttPer(f),op=PER.filter(p=>!ja.includes(p[0])&&!(f.per&&f.per[p[0]]&&f.per[p[0]].tr));
+  o+=`<p>Tanna-Toh (${ja.length}/${mx}): ${ja.map(k=>`<span class="tag">${esc((PER.find(p=>p[0]==k)||[0,k])[1])} <button type="button" class="mini" data-cos="ttx|${k}" title="remover">✕</button></span>`).join(' ')||'nenhuma perícia escolhida'} ${ja.length<mx?`<select data-coss="tt"><option value="">treinar perícia…</option>${op.map(p=>`<option value="${p[0]}">${esc(p[1])}</option>`).join('')}</select>`:''}</p>`}
+ /* Nimb */
+ if(h.includes(11)){const nb=c.nimb;o+=`<p>Nimb: <button type="button" class="mini" data-cos="nimb">🎲 rolar 1d6</button>${nb?` d6 = <b>${nb.d}</b> · escolha ${nb.d} atributo(s): ${ATRK.map(k=>`<label><input type="checkbox" data-cosnimb="${k}"${nb.sel.includes(k)?' checked':''}>${k.toUpperCase()}</label>`).join(' ')}`:''}</p>`}
+ /* escolhas fixas */
+ const esc1=(nomeP,lista,alvo,rot)=>{const ja=alvo.length;return tem(f,nomeP)?`<p>${esc(nomeP)}: ${ja?alvo.map(x=>`<b>${x} ${esc(nome(f,x))}</b>`).join(', ')+' (fixa)':`<select data-coss="fix|${nomeP}"><option value="">${rot}</option>${lista.map(x=>`<option value="${x}">${x} ${esc(nome(f,x))}</option>`).join('')}</select>`}</p>`:''};
+ const todas=NOMES.map((x,i)=>i+1);
+ o+=esc1('Carta na Manga',todas,c.fix.manga1,'escolher carta (não muda depois)')+esc1('Cartas na Manga',todas,c.fix.manga,'escolher carta (não muda depois)')+esc1('Três Marias',[5,15,20],c.fix.marias,'5ª, 15ª ou 20ª (não muda depois)');
+ if(tem(f,'Carta Repetida'))o+=`<p>Carta Repetida: ${c.fix.rep.map(r=>`${r[0]}→<b>${r[1]} ${esc(nome(f,r[1]))}</b>`).join(', ')||'nenhuma'} <select data-coss="rep"><option value="">trocar carta…</option>${todas.map(x=>`<option value="${x}">${x} ${esc(nome(f,x))}</option>`).join('')}</select> <select data-coss="rep2"><option value="">por…</option>${todas.map(x=>`<option value="${x}">${x} ${esc(nome(f,x))}</option>`).join('')}</select> <button type="button" class="mini" data-cos="rep">fixar</button></p>`;
+ if(tem(f,'Cemitério de Cartas')&&n>=9&&cem.length&&ct.length)o+=`<p>Cemitério (5 PM, 1/cena${c.cemUso?' · usado':''}): <select data-coss="cemSai"><option value="">sai da mão…</option>${ct.map(x=>`<option value="${x}">${x} ${esc(nome(f,x))}</option>`).join('')}</select> <select data-coss="cemEnt"><option value="">entra…</option>${cem.map(x=>`<option value="${x}">${x} ${esc(nome(f,x))}</option>`).join('')}</select> <button type="button" class="mini" data-cos="cem">trocar</button></p>`;
+ return o+`</div>`}
+const x0=PEXT.html;PEXT.html=f=>x0(f)+html(f);
+
+function agir(f,a){const c=S(f),[k,v]=a.split('|');
+ if(AC[k]){AC[k](f)}
+ else if(k=='rolar'||k=='trocar'){if(k=='trocar'){if(c.tr>=1+lv4(f))return toast('Sem usos de Trocar a Mão nesta aventura');c.tr++;c.rr=0;c.ex=0}
+  c.dados=[];for(let i=0;i<nDados(f);i++)c.dados.push(novoDado(f,false));autoMao(f);
+  logRoll('Oráculo Divino',nDados(f)+'d20',c.dados.map(d=>`${d.v} ${nome(f,carta(f,d.v))}`).join(' · '),'cartas')}
+ else if(k=='rr'){const i=+v;if(c.rr>=1+lv4(f))return toast('Sem rerrolagens de Afortunado');c.pen++;c.rr++;c.dados[i]=novoDado(f,false);autoMao(f)}
+ else if(k=='extra'){c.pen+=2;c.rr++;c.ex++;c.dados.push(novoDado(f,true));autoMao(f)}
+ else if(k=='nova'){if(c.dados.length)c.ant=c.dados.filter(d=>!d.x).map(d=>d.v);Object.assign(c,{dados:[],mao:[],ent:[],sac:[],livre:[],pen:0,rr:0,ex:0,tr:0,cor:0,corUso:0,sacUso:0,cemUso:0,nimb:null,tt:[]})}
+ else if(k=='cena'){c.cemUso=0}
+ else if(k=='sac'){const x=+v;if(c.sacUso)return toast('Já sacrificou uma carta nesta aventura');c.sacUso=1;c.sac.push(x);c.mao=c.mao.filter(y=>y!=x);
+  logRoll('Sacrificar as Cartas',' 0 PM',`${x} ${nome(f,x)} sacrificada: o alvo que morreu volta com 1 PV e 0 PM (só uma vez por criatura). Esta carta não sai mais nesta aventura: role de novo`,'usado')}
+ else if(k=='cor'){c.cor=+v;c.corUso=1}
+ else if(k=='ttx'){c.tt=c.tt.filter(y=>y!=v)}
+ else if(k=='tira'){c.mao=c.mao.filter(y=>y!=+v)}
+ else if(k=='nimb'){c.nimb={d:dR(6),sel:[]}}
+ else if(k=='rep'){const a1=+c.repDe,a2=+c.repPara;if(!a1||!a2||a1==a2)return toast('Escolha as duas cartas');if(c.fix.rep.some(r=>r[0]==a1))return toast('Essa carta já foi trocada');c.fix.rep.push([a1,a2]);delete c.repDe;delete c.repPara}
+ else if(k=='cem'){const s=+c.cemSai,e=+c.cemEnt;if(c.cemUso)return toast('Cemitério já usado nesta cena');if(!s||!e)return toast('Escolha as duas cartas');
+  if(mcCusto(f,{n:'Cemitério de Cartas',cpm:5})===false)return;c.cemUso=1;c.mao=c.mao.filter(y=>y!=s);c.mao.push(e);delete c.cemSai;delete c.cemEnt;
+  logRoll('Cemitério de Cartas','5 PM',`${s} ${nome(f,s)} vai para o cemitério; ${e} ${nome(f,e)} vai para a mão`,'usado')}
+ sincroniza(f);save();renderFichas()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#v-fichas [data-cos]'),f=b&&cur();if(f&&X(f))agir(f,b.dataset.cos)});
+document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&cur();if(!f||!X(f))return;const c=S(f);
+ if(t.dataset.cosnimb){const k=t.dataset.cosnimb,nb=c.nimb;if(!nb)return;if(t.checked){if(nb.sel.length>=nb.d){t.checked=false;return toast(`Escolha só ${nb.d} atributo(s)`)}nb.sel.push(k)}else nb.sel=nb.sel.filter(x=>x!=k);sincroniza(f);save();return renderFichas()}
+ const s=t.dataset.coss;if(!s)return;const [k,v]=s.split('|');
+ if(k=='est'){const x=+v,ent=c.ent.filter(y=>y!=x);c.ent=ent;
+  if(t.value=='m'){if(!c.mao.includes(x)){if(contadas(f).length>=LIM&&!gratis(f,x)){toast('A mão aceita '+LIM+' cartas');return renderFichas()}c.mao.push(x)}}
+  else{c.mao=c.mao.filter(y=>y!=x);if(t.value=='e')c.ent.push(x)}}
+ else if(k=='add'){const x=+t.value;if(x&&!mao(f).includes(x)){if(contadas(f).length>=LIM){toast('A mão aceita '+LIM+' cartas');return renderFichas()}c.mao.push(x)}}
+ else if(k=='fix'){const x=+t.value;if(!x)return;const L0={'Carta na Manga':'manga1','Cartas na Manga':'manga','Três Marias':'marias'}[v];c.fix[L0].push(x);c.mao=c.mao.filter(y=>y!=x)}
+ else if(k=='rep'){c.repDe=+t.value;return save()}else if(k=='rep2'){c.repPara=+t.value;return save()}
+ else if(k=='tt'){if(t.value&&!c.tt.includes(t.value)&&c.tt.length<1+lv4(f))c.tt.push(t.value)}
+ else if(k=='cemSai'){c.cemSai=+t.value;return save()}else if(k=='cemEnt'){c.cemEnt=+t.value;return save()}
+ sincroniza(f);save();renderFichas()});
+
+/* arma natural de Megalokk */
+const nat0=PEXT.naturais;
+PEXT.naturais=f=>{const Lr=[...nat0(f)];if(X(f)&&mao(f).includes(10))
+  Lr.push({id:'pexvib-cos',n:'Arma natural (Megalokk)',dano:'1d6',tdano:'',critA:20,critM:2,atq:'luta',datr:'for',alc:'—',nat:true});
+ return Lr};
+
+/* ---------- poderes de classe ---------- */
+const cartas=f=>mao(f).length;
+uso(C,'Barreira de Cartas',1,f=>`+${cartas(f)} na Defesa (1 por carta na mão) até o fim da cena`,{rot:'Defesa por carta',ef:f=>[['def',cartas(f)]]});
+uso(C,'Guerreiro Estelar',2,f=>{const D=derive(f),d=Math.max(0,D.atr.int-Math.max(D.atr.for,D.atr.des));return `vincula a mente à arma até o fim da cena: Inteligência como atributo-chave do ataque (+${d} sobre o maior entre For e Des; se a arma usa o menor, some a diferença à mão)`},
+ {rot:'Int no ataque (movimento)',ef:f=>{const D=derive(f);return[['atk',Math.max(0,D.atr.int-Math.max(D.atr.for,D.atr.des))]]}});
+lem('Concessão Oracular','uma carta da mão concede o poder do deus dela; quebrar as O&R tira o poder e a carta sai da mão (sem perder PM)');
+lem('Divinauta','Teletransporte e Viagem Planar (sem componente); fora de Arton: voo 18m, sem respirar e imune a frio');
+
+/* ---------- dano: Lançar as Cartas e Carta Prismática (janela 💥 Usar) ---------- */
+const pdc=pdConf;
+pdConf=function(p){const f=cur();if(p&&!p.dn&&f&&p.s==C){
+  if(p.n=='Lançar as Cartas'){const op=[];for(let k=1;k<=lv4(f);k++)op.push({n:`+${k} PM: +${k}d8`,pm:k,add:k+'d8',grp:'lc'});
+   return {d:'1d8+@int',pm:1,tp:'essencia',esc:'',ed:'',rs:'Reflexos (CD Int) reduz à metade',metade:true,pre:'cos-lc',op}}
+  if(p.n=='Carta Prismática'){const fc=tem(f,'Potência Prismática')?12:8,h=cartas(f),op=[];
+   for(let k=1;k<h;k++)op.push({n:`+${k} PM: +${k}d${fc}`,pm:k,add:k+'d'+fc,grp:'cp'});
+   if(tem(f,'Disparo Múltiplo de Cartas')&&nv(f)>=6)op.push({n:`Disparo Múltiplo: até ${h} alvo(s) adicional(is) (+2 PM)`,pm:2,nota:`até ${h} alvos adicionais`});
+   if(tem(f,'Jogar do Baralho'))op.push({n:'Jogar do Baralho (mundano, corte, sem PM)',pm:-1,tipo:'corte',grp:'jb',nota:'efeito mundano'});
+   return {d:`1d${fc}+@int`,pm:1,tp:'essencia',esc:'',ed:'',rs:`Reflexos (CD Int) reduz à metade · alcance ${tem(f,'Potência Prismática')?'médio':'curto'} · máx. ${h} PM (cartas na mão)`,metade:true,pre:'cos-cp',op}}}
+ return pdc.apply(this,arguments)};
+const pdm=pdModelo;
+pdModelo=function(){const m=pdm.apply(this,arguments);if(PD.p&&PD.p.s==C){const D=derive(PD.f);m.cd+=num(D.atr.int)-num(D.atr[(PD.f.aj&&PD.f.aj.cdAtr)||'int'])}return m};
+})();

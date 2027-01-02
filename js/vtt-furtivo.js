@@ -18,6 +18,8 @@ const cond=t=>(t&&t.cond||[]).find(c=>c.id=='furtivo');
 const ficha=t=>typeof vtFicha=='function'?vtFicha(t):null;
 const deriva=f=>{try{return f?derive(f):null}catch(e){return null}};
 const nivLadino=f=>((f&&f.classes)||[]).reduce((a,c)=>a+(fold(c.n).includes('ladino')?+c.niv||0:0),0);
+/* Ninja (Mitos de Arton): Ataque Furtivo como o ladino; Ninjutsu baixa o dado uma categoria (d6→d4) */
+const nivNinja=f=>((f&&f.classes)||[]).reduce((a,c)=>a+(fold(c.n).trim()=='ninja'?+c.niv||0:0),0);
 const poder=(f,n)=>((f&&f.pod)||[]).find(p=>fold(p.n)==fold(n)&&p.on!==false);
 const lado=t=>t.am!=null?'m':(t.char||t.owner)?'p':'m';
 const salva=t=>{if(VX.salvaT)VX.salvaT(t);else vtSalvaT(t,true)};
@@ -53,7 +55,7 @@ function antes(A,T,w){
  if(hT&&!(hT.viu||[]).includes(A.id)){const d=1+Math.floor(Math.random()*10);R.falha=d<=5;R.notas.push(`🌫️ alvo furtivo (camuflagem total, 1d10=${d}: ${R.falha?'errou':'passou'})`)}
  const fl=w&&w.sk!='pont'&&w.id!='des'&&quad(A,T)<=1?flanqueia(A,T):null;
  if(fl){R.atk+=2;R.notas.push(`⚔️ flanqueando com ${pub(fl)} (+2)`)}
- const nl=nivLadino(f);
+ const nl=nivLadino(f)+nivNinja(f);
  if(nl&&w&&(oculto||ja||fl)){
   const r=rodada();
   if(metros(A,T)>9)R.notas.push('🗡️ sem Ataque Furtivo: alvo além do alcance curto');
@@ -62,7 +64,7 @@ function antes(A,T,w){
   else{
    R.dados=Math.ceil(nl/2);
    const as=A.assas;if(as&&as.t==T.id&&(as.r==null||r==null||(r>=as.r&&r<=as.r+1))){R.dados*=2;R.assas=true}
-   const it=(f.inv||[]).find(i=>i.id==w.id);R.face=it&&(it.enc||[]).some(n=>/^Assassina/.test(n))?8:6}}
+   const it=(f.inv||[]).find(i=>i.id==w.id);R.face=(it&&(it.enc||[]).some(n=>/^Assassina/.test(n))?8:6)-(!nivLadino(f)&&poder(f,'Shunin: Ninjutsu')?2:0)}}
  return R}
 
 /* ---------- ATAQUE: depois de saber se acertou (acrescenta o dano furtivo às partes) ---------- */

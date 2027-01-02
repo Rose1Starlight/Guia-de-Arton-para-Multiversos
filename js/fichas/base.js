@@ -18,12 +18,19 @@ const ESC={abj:'Abjuração',adv:'Adivinhação',con:'Convocação',enc:'Encanta
 const MTIPO={arc:'Arcana',div:'Divina',uni:'Universal'};
 const PTIPO={ability:'Habilidades de classe',classe:'Poderes de classe',escolha:'Escolhas de classe e raça',racial:'Poderes raciais',origem:'Poderes de origem',geral:'Poderes gerais',concedido:'Poderes concedidos',grupo:'Poderes de grupo',distincao:'Poderes de distinção',custom:'Personalizados'};
 /* tipos de RD: ficha (f.rdt) + efeitos com alvo "rd:<tipo>" (Automação/Efeitos/temporários). Geral vale contra tudo; o tipo vale só contra aquele dano */
-const RDT=[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido'],['luz','Luz'],['trevas','Trevas'],['essencia','Essência'],['psiq','Psíquico'],['magico','Mágico']];
-const rdTipoDe=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),m=[['cort','corte'],['perfur','perf'],['impact','impacto'],['fogo','fogo'],['igne','fogo'],['frio','frio'],['eletric','eletr'],['acid','acido'],['luz','luz'],['trevas','trevas'],['essenc','essencia'],['psiq','psiq'],['magic','magico']].find(a=>n.includes(a[0]));return m?m[1]:''};
+const RDT=[['corte','Corte'],['perf','Perfuração'],['impacto','Impacto'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido'],['luz','Luz'],['trevas','Trevas'],['essencia','Essência'],['psiq','Psíquico'],['magico','Mágico'],['mundano','Mundano']];
+const rdTipoDe=s=>{const n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),m=[['cort','corte'],['perfur','perf'],['impact','impacto'],['fogo','fogo'],['igne','fogo'],['frio','frio'],['eletric','eletr'],['acid','acido'],['luz','luz'],['trevas','trevas'],['essenc','essencia'],['psiq','psiq'],['magic','magico'],['mundan','mundano']].find(a=>n.includes(a[0]));return m?m[1]:''};
 /* RD específica escrita no campo de texto da ficha (rd.t): “fogo 5, corte 2” → {fogo:5, corte:2}. Tipos desconhecidos são ignorados */
 const rdTextoParse=s=>{const o={};String(s||'').split(/[,;·\n]+/).forEach(p=>{const m=p.match(/^\s*([^\d]+?)\s*(\d+)/);if(!m)return;const k=rdTipoDe(m[1]);if(k)o[k]=(o[k]||0)+(+m[2])});return o};
+/* resistências condicionais (bônus só contra uma coisa: magia, medo, veneno…): efeitos com alvo "resc:<tipo>" */
+const RESC=[['magia','Magia'],['medo','Medo'],['movimento','Efeitos de movimento'],['veneno','Veneno'],['doenca','Doença'],['mental','Efeitos mentais'],['fogo','Fogo'],['frio','Frio'],['eletr','Eletricidade'],['acido','Ácido']];
+const rescTxt=d=>RESC.filter(([k])=>d&&d.resc&&d.resc[k]).map(([k,n])=>n.toLowerCase()+' '+(d.resc[k]>0?'+':'')+d.resc[k]).join(' · ');
+/* dados extras de dano (ex.: +1d8 de luz): cada automação registra uma função (f,arma,perícia)→[{d:'1d8',t:'luz',n:'Azgher',mult:false}].
+   mult:true = os dados multiplicam no crítico. Somam em todo ataque (dano) e na calculadora de arma. */
+const XD={fns:[],add(fn){this.fns.push(fn)},lista(f,w,sk){const L=[];this.fns.forEach(fn=>{try{(fn(f,w,sk)||[]).forEach(x=>{if(x&&x.d)L.push(x)})}catch(e){}});return L},
+ txt:L=>(L||[]).map(x=>'+'+x.d+(x.t?' '+x.t:'')).join(' ')};
 const rdtTxt=d=>RDT.filter(([k])=>d&&d.rdt&&d.rdt[k]).map(([k,n])=>n+' '+(d.rdt[k]>=999?'imune':d.rdt[k])).join(' · ');
-const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['limpm','Limite de PM por magia'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD geral)'],...RDT.map(r=>['rd:'+r[0],'RD contra '+r[1].toLowerCase()]),['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]+' (todas baseadas em '+a[2]+')']),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
+const EFALVO=[['per','Todas as perícias'],['atk','Testes de ataque (Luta/Pontaria)'],['dano','Dano das armas'],['crit','Margem de ameaça'],['critm','Multiplicador de crítico'],['passo','Passos de dano'],['def','Defesa'],['res','Resistências (Fort/Refl/Vont)'],['pv','PV máximo'],['pm','PM máximo'],['limpm','Limite de PM por magia'],['cd','CD de habilidades e magias'],['carga','Limite de carga'],['rd','Redução de dano (RD geral)'],...RDT.map(r=>['rd:'+r[0],'RD contra '+r[1].toLowerCase()]),...RESC.map(r=>['resc:'+r[0],'Resistência contra '+r[1].toLowerCase()+' (só contra isso)']),['desl','Deslocamento (m)'],...ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]]),...ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]+' (todas baseadas em '+a[2]+')']),...PER.map(p=>['sk:'+p[0],'Perícia: '+p[1]])];
 
 /* ---------- catálogo (poderes, magias, classes, raças do compêndio do Foundry) ---------- */
 const CAT=()=>CATALOGO;
@@ -118,7 +125,7 @@ const podAuto=(f,nome)=>((f&&f.pod)||[]).some(p=>p.n==nome&&p.on!==false);
 const espEf=(f,i)=>podAuto(f,'Inventário organizado')&&num(i.esp)==0.5?0.25:num(i.esp);
 
 /* ---------- efeitos ativos → somas por alvo ---------- */
-function efSoma(f){const E={};f.ef.forEach(e=>{if(e.on)E[e.alvo]=(E[e.alvo]||0)+num(e.v)});
+function efSoma(f){const E={};f.ef.forEach(e=>{if(e.on&&(!e.esc||e.esc=='all'))E[e.alvo]=(E[e.alvo]||0)+num(e.v)});
  /* efeitos de automação “gerais”; os com escopo (só uma arma, só Luta…) são somados por arma em derive() */
  if(typeof efAtivos=='function')efAtivos(f).forEach(x=>{if(x.esc!='all')return;E[x.alvo]=(E[x.alvo]||0)+x.v});
  if(typeof rxEfeitos=='function')rxEfeitos(f,E);return E}
@@ -182,6 +189,7 @@ function derive(f,tk){
  const E=efSoma(f),A=f.aj;
  const nivel=f.classes.reduce((a,c)=>a+(+c.niv||0),0),meio=Math.floor(nivel/2),treino=nivel>14?6:nivel>6?4:2;
  const atr={};ATR.forEach(([k])=>{const a=f.attr[k];atr[k]=num(a.b)+num(a.r)+num(a.t)+(E['atr:'+k]||0)});
+ if(typeof AUA=='object')ATR.forEach(([k])=>atr[k]+=AUA.soma(f,k));   /* Aumento de Atributo (js/fichas/aumento-atributo.js) */
  const PT=typeof paAplica=='function'?paAplica(f,E,atr):new Set();
  let pv=0,pm=0;
  f.classes.forEach((c,ci)=>{for(let i=1;i<=(+c.niv||0);i++){pv+=Math.max((ci==0&&i==1?4:1)*num(c.pv)+num(A.pvNivel)+atr[podAuto(f,'Dom da Esperança')?'sab':'con'],1);pm+=num(c.pm)+num(A.pmNivel)}});
@@ -217,7 +225,7 @@ function derive(f,tk){
  const carga={v:peso,limit:limite,max,pct:clamp(peso*100/(max||1),0,100),sob:peso>limite,acima:peso>max,io:invOrg,ioBonus:bIO};
  const cd=10+meio+atr[A.cdAtr||'int']+(E.cd||0),rd=Math.max(0,num(f.rd&&f.rd.v)+(E.rd||0));
  const rdtTx=rdTextoParse(f.rd&&f.rd.t),rdt={};RDT.forEach(([k])=>{const v=Math.max(0,num(f.rdt&&f.rdt[k])+(rdtTx[k]||0)+(E['rd:'+k]||0));if(v)rdt[k]=v});
- const AE=typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[];   // efeitos de arma com escopo
+ const AE=(typeof efAtivos=='function'?efAtivos(f).filter(x=>x.esc!='all'):[]).concat((f.ef||[]).filter(e=>e.on&&e.esc&&e.esc!='all').map(e=>({alvo:e.alvo,v:num(e.v),esc:e.esc})));   // efeitos de arma com escopo
  const atq=[desarmado(f),...(typeof PEXT=='object'?PEXT.naturais(f):f.natural||[]),...f.inv.filter(i=>i.tipo=='arma'&&i.eq)].map(w=>{
   /* Arremesso Atlético: só no ataque à distância (o corpo a corpo com a mesma arma não muda) */
   if(typeof LUT=='object'&&(w.sk||w.atq)=='pont')w={...w,...LUT.arremesso(f,w)};
@@ -226,17 +234,19 @@ function derive(f,tk){
   const at0=sk[sk0].at,atA=w.aatr&&w.aatr in atr?w.aatr:at0,lv=w.aatr?0:lv0,troca=atA==at0?0:atr[atA]-atr[at0]+(E['satr:'+atA]||0)-(E['satr:'+at0]||0);
   const sc=AE.filter(x=>efEscCasa(x.esc,w,sk0)),S=a=>sc.filter(x=>x.alvo==a).reduce((s,x)=>s+x.v,0);
   const dEf=(E.dano||0)+S('dano'),bonusD=(datr?atr[datr]:0)+num(w.bd)+dEf;
+  const xdL=XD.lista(f,w,sk0);
   const fp=[];if(datr&&atr[datr])fp.push([ATRN[datr][2],atr[datr]]);if(num(w.bd))fp.push(['bônus da arma',num(w.bd)]);if(dEf)fp.push(['efeitos',dEf]);
   /* margem de ameaça, multiplicador e passos de dano (automação + aba Efeitos) */
   const critA0=w.critA||20,critM0=w.critM||2,critA=clamp(critA0-(E.crit||0)-S('crit'),2,20),critM=Math.max(2,critM0+(E.critm||0)+S('critm'));
   const ab=typeof SELV=='object'?SELV.bonus(f,w,atr,atA,datr):null;
   const passos=(E.passo||0)+S('passo')+(ab?ab.passo:0)+(typeof BRD=='object'?BRD.passo(f,w):0),dano0=w.dano||'',dano=typeof passoDano=='function'?passoDano(dano0,passos):dano0;
-  const mods=[];if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
+  const mods=[];xdL.forEach(x=>mods.push(`${x.d}${x.t?' de '+x.t:''}${x.n?' ('+x.n+')':''}`.replace(/^/,'+')));if(critA!=critA0)mods.push(`ameaça ${critA0}→${critA}`);if(critM!=critM0)mods.push(`mult. x${critM0}→x${critM}`);if(dano!=dano0)mods.push(`dano ${dano0}→${dano}`);if(S('atk'))mods.push(`ataque ${sgn(S('atk'))}`);if(S('dano'))mods.push(`dano fixo ${sgn(S('dano'))}`);
   if(ab)mods.push('Abençoar Arma: mágica'+(ab.atq||ab.dano?', usa Sabedoria':''));
   const ed=w.art=='espada-deus',bloq=ed&&!edOk(f);if(ed){mods.push('ignora RD','crítico afeta imunes');if(bloq)mods.push('⚠ exige 15 níveis em classe com Luta: erra todos os ataques')}
-  return {arrDes:!!w.arrDes,nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+troca+num(w.ba)+lv+S('atk')+(ab?ab.atq:0),flat:bonusD+(ab?ab.dano:0),fp:ab&&ab.dano?[...fp,['Sabedoria (Abençoar Arma)',ab.dano]]:fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD+(ab?ab.dano:0)?(bonusD+(ab?ab.dano:0)>0?'+':'')+(bonusD+(ab?ab.dano:0)):''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
+  return {xd:xdL,xdT:XD.txt(xdL),arrDes:!!w.arrDes,nat:!!w.nat,bloq,ignRD:ed,critImune:ed,id:w.id,n:w.n,sk:sk0,bAtq:sk[sk0].tot+troca+num(w.ba)+lv+S('atk')+(ab?ab.atq:0),flat:bonusD+(ab?ab.dano:0),fp:ab&&ab.dano?[...fp,['Sabedoria (Abençoar Arma)',ab.dano]]:fp,dano,danoBase:dano0,passos,danoF:dano?dano+(bonusD+(ab?ab.dano:0)?(bonusD+(ab?ab.dano:0)>0?'+':'')+(bonusD+(ab?ab.dano:0)):''):'',critA,critM,critA0,critM0,mods,tdano:w.tdano||'',alc:w.alc||'—'}});
  const xpA=XPT(nivel),xpN=XPT(nivel+1);
- return {E,cds:typeof cdsCalc=='function'?cdsCalc(f,E):{},nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
+ const resc={};RESC.forEach(([k])=>{const v=E['resc:'+k]||0;if(v)resc[k]=v});
+ return {resc,E,cds:typeof cdsCalc=='function'?cdsCalc(f,E):{},nivel,meio,treino,atr,rd,rdt,pvMax,pmMax,def,pda,pdaAll,semProf,sk,carga,cd,atq,trein,arm,esc,escs,wallet:walletC(f.din),xpA,xpN,xpPct:nivel>=20?100:clamp((num(f.xp)-xpA)*100/(xpN-xpA||1),0,100)}}
 
 /* ---------- rolagens ---------- */
 const ROLLS=[];
@@ -300,8 +310,9 @@ function dano(f,D,id,crit,o){const w=D.atq.find(x=>x.id==id);if(!w||!w.dano)retu
  if(o&&o.rep&&o.rep.n>1){const L=[x],mx=o.rep.r=='maior';for(let i=1;i<Math.min(10,o.rep.n);i++)L.push(rolar(w.danoF,crit?w.critM:1,o&&o.max,o&&o.rr));   /* rolar o dano várias vezes e ficar com o maior / menor total */
   x=L.reduce((a,b)=>(mx?b.tot>a.tot:b.tot<a.tot)?b:a);rp=` · ${mx?'maior':'menor'} de ${L.length} rolagens: ${L.map(y=>y.tot).join(', ')}`}
  const X=(String((o&&o.xd)||'').match(new RegExp('[+-]\\d*d\\d+'+DADO_SUF,'gi'))||[]).map(t=>({neg:t[0]=='-',r:rolar(t.slice(1),crit?w.critM:1,o&&o.max)}));   /* dados marcados “×crítico” */
+ const XE=(w.xd||[]).map(x=>({x,r:rolar(x.d,crit&&x.mult?w.critM:1,o&&o.max)}));X.push(...XE.map(y=>({neg:false,r:y.r})));
  const xt=X.reduce((a,y)=>a+(y.neg?-1:1)*y.r.tot,0),xdet=X.map(y=>(y.neg?' − ':' + ')+y.r.det).join('');
- logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+((o&&o.xd)||'')+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+xdet+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+xt+(e?e.tot:0)),crit?'crit':'')}
+ logRoll((crit?'Dano crítico: ':'Dano: ')+w.n,w.danoF+((o&&o.xd)||'')+XE.map(y=>'+'+y.x.d).join('')+(crit?` (dados ×${w.critM})`:'')+(e?e.f:''),x.det+xdet+(o&&o.max?' (máximo)':'')+rp+(e?' · mod. '+e.det:'')+(o&&o.obs?' · '+o.obs:'')+(w.tdano&&w.tdano!='—'?' · '+w.tdano:'')+(w.ignRD?' · ignora RD':'')+(crit&&w.critImune?' · crítico afeta até imunes':''),Math.max(0,x.tot+xt+(e?e.tot:0)),crit?'crit':'')}
 
 
 /* Ataque desarmado: padrão do livro + o que a ficha tiver editado (f.desarm) */

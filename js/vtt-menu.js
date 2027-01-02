@@ -270,7 +270,7 @@
   if(+T.desl>0)L.push(['👟 Deslocamento',T.desl+' m']);
   if(ve&&d){
    ['fort','refl','vont'].forEach(k=>{if(d.sk[k])L.push(['🎲 '+SKN(k),sg(d.sk[k].tot)])});
-   if(d.rd!=null&&+d.rd>0)L.push(['🛡 RD',d.rd]);if(typeof rdtTxt=='function'&&rdtTxt(d))L.push(['🛡 RD por tipo',rdtTxt(d)])}
+   if(d.rd!=null&&+d.rd>0)L.push(['🛡 RD',d.rd]);if(typeof rdtTxt=='function'&&rdtTxt(d))L.push(['🛡 RD por tipo',rdtTxt(d)]);if(typeof rescTxt=='function'&&rescTxt(d))L.push(['🛡 Resistência condicional',rescTxt(d)])}
   L.push(['📏 Tamanho',(+T.tam||1)+' q']);
   const linhas=L.map(r=>`<div class="vtm-lin"><span>${r[0]}</span><b>${esc(String(r[1]))}</b></div>`).join('');
   fecha();

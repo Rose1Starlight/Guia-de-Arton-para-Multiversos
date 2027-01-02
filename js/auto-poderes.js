@@ -44,6 +44,9 @@
    const naTab=typeof TABP!=='undefined'&&TABP.temBonus(p.n),daTab=e=>e.gen===2&&(e.alvo==='atk'||e.alvo==='dano');
    if(naTab&&p.on===false&&p.au&&p.au.some(daTab)){p.au=p.au.filter(e=>!daTab(e));if(!p.au.length){delete p.au;delete p.on}}
    if(brbPA.has(p.n)&&p.au&&p.au.every(e=>e.gen===2)){delete p.au;if(p.on===false)delete p.on}
+   /* poderes gerais do Mitos já automatizados: a leitura do texto não cria efeito desligado (que esconderia os botões) */
+   const mpg=!!window.MITOSPG&&MITOSPG.trata(p);
+   if(mpg&&p.au&&p.au.every(e=>e.gen===2)){delete p.au;if(p.on===false)delete p.on}
    if(p.ap||p.t==='escolha')continue;
    const r=analisa(p.d);if(porAlvo(p))delete r.u;p.ap=1;
    if(r.pm&&!(+p.c)){p.c=r.pm;p.apc=r.pm}
@@ -54,7 +57,7 @@
     p.gc=[{c:c.id,q:1}];
    }
    /* bárbaro: passivos já somados por PA não viram efeito desligado (que travaria o poder) */
-   if(brbPA.has(p.n))delete r.au;
+   if(brbPA.has(p.n)||mpg)delete r.au;
    if(naTab&&r.au){r.au=r.au.filter(e=>!daTab(e));if(!r.au.length)delete r.au}
    if(r.au&&p.au===undefined&&!p.auOff){p.au=r.au;p.on=false}
   }

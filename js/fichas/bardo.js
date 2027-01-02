@@ -121,7 +121,7 @@ const A={
    dado:f=>circ(f)+(tem(f,'Acorde Poderoso')?'d10':'d6'),txt:(f,x,o)=>'dano de essência; se vencer: '+(o.linha||o.linha2?'surdas':tem(f,'Acorde Poderoso')?'desprevenida (alcance médio)':'vulnerável 1 rodada')},
  'Zombaria':{pm:2,mais:passos,res:'opo',dado:(f,x)=>(2+x)+'d6',txt:()=>'dano psíquico; quem falhar fica alquebrado 1 rodada'},
  'Zombaria Provocante (Antigo)':{pm:2,mais:passos,res:'opo',dado:(f,x)=>(2+x)+'d6',txt:()=>'dano psíquico; quem falhar fica alquebrado até o fim da próxima rodada'},
- 'Sinfonia da Destruição':{pm:2,mais:f=>2*Math.floor(nv(f)/4),de:2,res:'',opc:[['trevas','Filho das Trevas',2,'Filho das Trevas'],['mov','Bater Cabeça: movimento',2,'Bater Cabeça'],['pad','Bater Cabeça: padrão',4,'Bater Cabeça']],
+ 'Sinfonia da Destruição':{pm:2,mais:f=>2*Math.floor(Math.max(0,nv(f)-1)/4),de:2,res:'',opc:[['trevas','Filho das Trevas',2,'Filho das Trevas'],['mov','Bater Cabeça: movimento',2,'Bater Cabeça'],['pad','Bater Cabeça: padrão',4,'Bater Cabeça']],
    dado:(f,x)=>nv(f)>=13?((2+x)/2)+'d6':'',txt:(f,x)=>{const p=1+x/2,n=nv(f);return `inimigos: −${p} em perícias${n>=5?', dano':''}${n>=9?' e Defesa':''} até o fim da cena${n>=13?' e dano de trevas':''}`}},
  'Paródia':{pm:1,t:1,num:'PM da magia',cdf:o=>15+num(o.n),txt:()=>'se passar, pode lançar essa magia até o fim do próximo turno'},
  'Prestidigitação':{pm:0,t:1,num:'PM da magia',cdf:o=>15+num(o.n),txt:()=>'se passar, magia como ação livre (falhou: perde os PM)'},

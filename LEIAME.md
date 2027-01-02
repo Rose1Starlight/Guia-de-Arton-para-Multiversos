@@ -1,5 +1,67 @@
 # Guia de Arton para Multiversos
 
+## v131 — Mitos: poderes gerais (Combate, Destino, Magia e Tormenta)
+
+- `js/fichas/mitos-poderes-gerais.js`: passivos, ligáveis, botões com PM e rolagem e lembretes. Os quatro de Magia estão na janela de magia (`magia-mods.js`).
+- **Corrigido:** efeitos ativos restritos a uma arma valem só para ela; a contagem da Tormenta é refeita quando o pacote Mitos entra; a leitura automática do texto não desliga mais estes poderes.
+- Teste: `SMOKE_EXTRA=tests/mitos-poderes-gerais.mjs node tests/smoke.mjs`.
+
+## v130 — Mitos: classes variantes, lotes 3 e 4
+
+- `js/fichas/mitos-variantes-2.js` (depois de `mitos-variantes.js`): General, Maquinista, Piloto, Ocultista, Punho Divino e Ninja. Com isso as vinte variantes do Mitos têm automação.
+- **Metaleiro corrigido:** Magias soma Carisma nos PM (antes não somava) e o PM extra da Sinfonia da Destruição vale só a partir do 5º nível, a cada quatro.
+- **Presa de Sangue** conferida contra o livro (já rodava por `barbaro.js`), sem mudança.
+- **Ninja no VTT:** o Ataque Furtivo do Ninja agora funciona (1d6 a cada dois níveis; Ninjutsu baixa para d4).
+- Testes: `SMOKE_EXTRA=tests/mitos-variantes-2.mjs node tests/smoke.mjs` e `tests/furtivo-ninja.mjs`.
+- Quadro completo do que está e do que falta: `automacao-classes-mitos.md`.
+
+## Mitos: Cosmólogo
+
+- `js/fichas/mitos-cosmologo.js` (carregado depois de `mitos-classes-extra-2.js`): mão de cartas do Oráculo Divino no cartão Ataques (rolar 2d20 + 1d20 a cada quatro níveis, aprimoradas, limite de 4, Afortunado, Tirar do Monte, Trocar a Mão, Cemitério, Coringa, Sacrificar, Vínculo das Almas, Oráculos Errante e Primordial), passivos das cartas e de Guiado pelas Estrelas, Barreira de Cartas, Guerreiro Estelar e dano de Carta Prismática e Lançar as Cartas na janela 💥.
+- Teste: `SMOKE_EXTRA=tests/mitos-cosmologo.mjs node tests/smoke.mjs`.
+- Quadro completo do que está e do que falta: `automacao-classes-mitos.md`.
+
+## Mitos: restos de Hemófago, Inquisidor, Penitente, Vaqueiro e Xamanista
+
+- `js/fichas/mitos-classes-extra-2.js`: Grande Petulância e Grilhões da Alma (alvos extras), Humilhação: Abnegação (PV temporários), Deslizar na Pista (rola Acrobacia), Ameaça Veloz (+1 na margem de ameaça) e lembretes com o número já calculado (Sem Misericórdia, Carranca, Pilar Resistente, Contrição, Modão de Viola e outros).
+- Teste: `SMOKE_EXTRA=tests/mitos-classes-3.mjs node tests/smoke.mjs`.
+- Quadro completo do que está e do que falta: `automacao-classes-mitos.md`.
+
+## Mitos: Vaqueiro e Xamanista
+
+- `js/fichas/mitos-vaqueiro-xamanista.js`. Teste: `SMOKE_EXTRA=tests/vaqueiro-xamanista.mjs node tests/smoke.mjs`.
+
+## Mitos: pendências de Hemófago, Inquisidor e Penitente
+
+- `js/fichas/mitos-classes-extra.js`: cura da Hemofagia, Aperto Fágico, Maldição, Orbe, Explosão em Cadeia, cargas das ordens na janela 💥, ligáveis e lembretes.
+- Teste: `SMOKE_EXTRA=tests/mitos-classes.mjs node tests/smoke.mjs`.
+
+## v129 — Comidas com efeito no sono, poções e pergaminhos como itens
+
+- **Correção:** os botões 🧪 Beber / 📜 Ler (v127) nunca apareciam na ficha nem no VTT: `window.PP` não existia (`const` não vira propriedade de `window`). Agora existe.
+- **Pratos de “próximo sono”** (`js/fichas/consumiveis.js`): Prato do aventureiro (+1 PV por nível), Sopa de peixe (+1 PM por nível) e Gorlogg ensopado (os dois) entram sozinhos na recuperação dos botões de descanso da ficha e do 🏕️ Descanso do grupo, e o efeito acaba. O botão “Novo dia” do inventário não apaga esses pratos antes de dormir.
+- **Tesouro → itens** (`js/fichas/gerar-itens.js`): no 🛡️ Escudo do Mestre, cada poção e cada item diverso sorteado ganha um botão ➕ que põe o item numa ficha. A poção vira “Poção de <magia>” com a magia e os aprimoramentos do livro já marcados (conferidos pelo preço T$ 30 × PM²; se não fecharem, o item avisa na descrição). Magias fora do catálogo viram item comum. O botão não vai para o chat da mesa.
+- **Origens:** origens com poção ou pergaminho nos itens iniciais (Turista da Academia, Plebeu Arcano, Aprendiz de Drogadora, Escriba…) ganham 🎁 Receber itens: escolha as magias (“três pergaminhos de magias arcanas de 1º círculo”) e tudo entra no inventário.
+- **Bandoleira de poções e Organizador de pergaminhos:** no cartão de ataques, “Saque rápido” marca quais estão vestidos. Vestidos, sacar poção, item alquímico ou pergaminho é ação livre; senão, ação de movimento. O custo do saque aparece ao usar o item e no registro de rolagens.
+- Teste: `SMOKE_EXTRA=tests/sono-gerar.mjs node tests/smoke.mjs`.
+- Ainda de fora: duração automática de efeitos temporários (poções, condições) por rodada.
+
+## v128 — Arcanista, Guerreiro, Inventor e alquímicos
+
+- `js/fichas/classe-comum.js`: molde dos módulos de classe (botões de uso com PM, lembretes e ações).
+- `js/fichas/guerreiro.js`: Defesa Estratégica, Solidez e Especialização em Armadura somam sozinhas; Durão, Tornado de Dor, Golpe de Raspão, Bloqueio Brutal, investidas e demais custos em PM; Recuperar Fôlego, Estrategista Inspirador e Resiliência Marcial (RD cumulativa).
+- `js/fichas/arcanista.js`: Familiar Sapo (PV) e Rato (Fortitude) somam sozinhos; Corvo (2 dados), Coruja, Trama Célere, Magia Performática e lembretes. Na janela de lançar: Arcano de Batalha, Familiar Coruja, Magia Performática e 11 catalisadores novos (`magia-mods.js`).
+- `js/fichas/inventor.js`: Couraceiro e Blindagem (Int na Defesa); Invenção Potente, Ativação Rápida, Catalizador Instável, Explicação Científica etc.
+- Alquímicos: CD própria do item (10 + metade do nível + atributo; Granadeiro usa Int); opções Alquimista Exímio, Alquimia Arcana, Invenção Potente, Saraivada, Mistura Fervilhante e Infusão Distante na janela do 🧪; Óleo de besouro; `consumiveis.js` ganha Essência de mana, Pó azul (recuperam PM), Analgésico, elixires, pós e 7 venenos de condição.
+- Teste: `SMOKE_EXTRA=tests/classes-novas.mjs node tests/smoke.mjs`.
+
+## v127 — Poções e pergaminhos automáticos
+
+- `js/fichas/pergpoc.js`: botão 🧪 Beber / 📜 Ler no inventário (ficha e mini-ficha do VTT) para itens feitos na 🔨 Fabricação ou chamados "Poção de …" / "Pergaminho de …" com magia do catálogo.
+- Abre a janela de lançar magia em modo item: não gasta PM nem contadores, aprimoramentos fixos do item (já pagos na fabricação), CD de quem usa (campo "Bônus na CD" para ajustar); ao confirmar, gasta 1 unidade. Cancelar não gasta nada.
+- `magia-janela.js`: `mjLancar(f,p,depois,{livre,ap})`.
+- Teste: `SMOKE_EXTRA=tests/pergpoc.mjs node tests/smoke.mjs`.
+
 ## v126 — Paladino e Santo
 
 - `js/fichas/paladino.js`: Aura Sagrada e Ladainha sustentadas, Égide, Bloqueio, Vingador, julgamentos restantes, Mártir, Sacrifício e Orar.

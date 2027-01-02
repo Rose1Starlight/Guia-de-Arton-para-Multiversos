@@ -119,13 +119,14 @@ function cwPoolDist(M,po){const n=po.n,r=po.r,um=r=='kh1'||r=='kl1'||n==2;let ph
 
 function armaModel(f,D){const W=f.calc.w,def0=(D.atq[1]||D.atq[0]).id,it=cwItem(f);
  const sid=W.src=='custom'?'custom':it?it.id:(W.src&&D.atq.some(a=>a.id==W.src)?W.src:def0),src=sid=='custom'?null:D.atq.find(a=>a.id==sid)||D.atq.find(a=>a.id==def0);let b;
- if(src)b={n:src.n,dano:src.dano||'',flat:src.flat,fp:src.fp,atk:src.bAtq,sk:src.sk,critA:src.critA||20,critM:src.critM||2,tipo:src.tdano,auto:src.mods||[]};
+ if(src)b={xd:src.xd||[],n:src.n,dano:src.dano||'',flat:src.flat,fp:src.fp,atk:src.bAtq,sk:src.sk,critA:src.critA||20,critM:src.critM||2,tipo:src.tdano,auto:src.mods||[]};
  else{const a=W.datr?D.atr[W.datr]:0,fp=[];if(a)fp.push([ATRN[W.datr][2],a]);if(num(W.bd))fp.push(['bônus',num(W.bd)]);
   b={n:'Arma personalizada',dano:W.dano,flat:a+num(W.bd),fp,atk:(D.sk[W.atq]?D.sk[W.atq].tot:0)+num(W.ba),sk:W.atq,critA:clamp(Math.round(num(W.critA))||20,2,20),critM:Math.max(2,Math.round(num(W.critM))||2),tipo:'',auto:[]}}
  const on=(W.mods||[]).filter(m=>m.on),sum=k=>on.reduce((a,m)=>a+num(m[k]),0);
  b.critA=clamp(b.critA-sum('crit'),2,20);b.critM=Math.max(2,b.critM+sum('critm'));
  if(sum('passo')&&typeof passoDano=='function')b.dano=passoDano(b.dano,sum('passo'));
  const bd=dparse(b.dano,D),dice=bd.dice.map(d=>({...d,m:true}));
+ (b.xd||[]).forEach(x=>{const e=dparse(x.d,D);e.dice.forEach(d=>dice.push({...d,m:!!x.mult}));bd.flat+=e.flat});
  let flat=num(b.flat)+bd.flat+on.reduce((a,m)=>a+num(m.dmg),0);
  on.forEach(m=>{const e=dparse(m.dice,D);e.dice.forEach(d=>dice.push({...d,m:!!m.mult}));flat+=e.flat});
  const macs=[];on.filter(cEhMac).forEach(m=>{const r=cMacRes(f,m);if(!r)return;macs.push(r.m);if(r.b){const e=dparse(r.b,D);e.dice.forEach(d=>dice.push({...d,m:!!m.mult}));flat+=e.flat}});
