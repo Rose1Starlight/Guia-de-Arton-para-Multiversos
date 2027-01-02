@@ -70,6 +70,7 @@ const efCarta=(f,atr,c,up)=>{const n=nv(f),o={},M=RDM(f),I=atr.int;
  else if(c==5){const b=2+(up?lv5(f):0);if(up||profArma(f)){P('atk',b);P('dano',b)}if(escudo(f)&&(up||profEsc(f)))P('def',b)}
  if(c==13&&errante(f)&&up){P('sk:enga',I);P('sk:ladi',I)}   /* Hyninn aprimorada: Int em Enganação e Ladinagem */
  if(c==16&&errante(f))P('sk:inti',up?5:2);   /* Thwor: CD de medo e Intimidação */
+ if(c==12){P('natdesl',1);P('camufl',1);if(up)P('camufs',1)}   /* Oceano: nado igual ao deslocamento, camuflagem leve (total submerso, se aprimorada) */
  if(c==14)P('resc:veneno',(up?5:2)*RSM(f));
  if(c==9){const b=Math.max(0,Math.min(I,n));P('pv',b);P('def',b);P('res',b);social.forEach(k=>P('sk:'+k,b));if(up)P('rd',b*M)}
  if(c==10&&up)P('pv',n);
@@ -92,7 +93,7 @@ const ttEf=f=>{const o={};if(!mao(f).includes(15))return o;const T=treinoTot(f);
  return o};
 passivo(C,'Guiado pelas Estrelas',(f,atr)=>{const o={pm:atr.int},vis=new Set();
  mao(f).forEach(c=>{const k=pericia(f,c);if(!k)return;o['sk:'+k]=(o['sk:'+k]||0)+(vis.has(k)?2:atr.int);vis.add(k)});return o});
-Object.assign(PA_ROT,{atk:'no ataque',dano:'no dano',res:'nas resistências',pv:'PV','rd:luz':'RD luz','rd:trevas':'RD trevas','rd:fogo':'RD fogo','rd:frio':'RD frio','rd:mundano':'RD mundano','resc:magia':'contra magia','resc:medo':'contra medo','resc:veneno':'contra veneno','resc:movimento':'contra efeitos de movimento',pm:'PM','sk:inve':'Investigação','sk:sobr':'Sobrevivência','sk:perc':'Percepção','sk:vont':'Vontade','sk:guer':'Guerra','sk:intu':'Intuição','sk:cura':'Cura','sk:inic':'Iniciativa','sk:dipl':'Diplomacia','sk:inti':'Intimidação','sk:atle':'Atletismo','sk:fort':'Fortitude','sk:enga':'Enganação','sk:conh':'Conhecimento','sk:furt':'Furtividade','sk:refl':'Reflexos','sk:mist':'Misticismo','sk:atua':'Atuação','sk:ladi':'Ladinagem'});
+Object.assign(PA_ROT,{natdesl:'natação igual ao deslocamento (1 = sim)',camufl:'camuflagem leve (1 = sim)',camufs:'camuflagem total submerso (1 = sim)',deslv:'m de deslocamento de voo',atk:'no ataque',dano:'no dano',res:'nas resistências',pv:'PV','rd:luz':'RD luz','rd:trevas':'RD trevas','rd:fogo':'RD fogo','rd:frio':'RD frio','rd:mundano':'RD mundano','resc:magia':'contra magia','resc:medo':'contra medo','resc:veneno':'contra veneno','resc:movimento':'contra efeitos de movimento',pm:'PM','sk:inve':'Investigação','sk:sobr':'Sobrevivência','sk:perc':'Percepção','sk:vont':'Vontade','sk:guer':'Guerra','sk:intu':'Intuição','sk:cura':'Cura','sk:inic':'Iniciativa','sk:dipl':'Diplomacia','sk:inti':'Intimidação','sk:atle':'Atletismo','sk:fort':'Fortitude','sk:enga':'Enganação','sk:conh':'Conhecimento','sk:furt':'Furtividade','sk:refl':'Reflexos','sk:mist':'Misticismo','sk:atua':'Atuação','sk:ladi':'Ladinagem'});
 
 /* dados extras de dano das cartas: Azgher (luz) e Tenebra (trevas) somam em todo ataque (não multiplicam no crítico) */
 XD.add(f=>{if(!X(f))return[];const h=mao(f),o=[];
@@ -183,12 +184,17 @@ const AC={
  khal(f){gasta(f,'Khalmyr',3,'o d20 (abaixo de 10) vira 10 antes de saber o resultado; 1/rodada')},
  khal2(f){gasta(f,'Khalmyr (resistência)',5,'o d20 (abaixo de 10) vira 10 em teste de resistência; 1/rodada')},
  lena(f){const D=derive(f),t=dR(20)+num(D.sk.cura.tot),q=Math.floor(Math.max(0,t)/10);let s=0;for(let i=0;i<q;i++)s+=dR(8)+1;
-  const ex=aprim(f,7)?Math.floor(Math.max(0,t)/5)-q:0;
-  gasta(f,'Lena',2,`Cura ${t}: ${q}× (1d8+1) = ${s} PV nas criaturas escolhidas em alcance curto${ex>0?` · aprimorada: até +${ex}× (1d8+1), +1 PM cada`:''}`)},
- linwu(f){const k=aprim(f,8)?lv4(f):0,pv=rdAux(passoDano('1d10',k)),pm=rdAux(passoDano('1d6',k));f.pv.t=Math.max(num(f.pv.t),pv);f.pm.t=Math.max(num(f.pm.t),pm);
+  /* aprimorada: cada 5 pontos do teste além dos 10 de cada dado libera mais um 1d8+1, por +1 PM; o limite é o que o teste permite e os PM que sobram */
+  const ex=aprim(f,7)?Math.floor(Math.max(0,t)/5)-q:0,sobra=Math.max(0,num(f.pm.v)+num(f.pm.t)-2),lim=Math.min(ex,sobra);
+  let x=0;if(lim>0){const r=typeof prompt=='function'?prompt(`Lena aprimorada — teste de Cura ${t}.\nPM extras (cada +1 PM cura mais 1d8+1 PV), de 0 a ${lim}:`,'0'):null;x=Math.max(0,Math.min(lim,Math.floor(num(r))))}
+  let e=0;for(let i=0;i<x;i++)e+=dR(8)+1;
+  if(!gasta(f,'Lena',2+x,`Cura ${t}: ${q}× (1d8+1) = ${s} PV${x?` + ${x}× (1d8+1) extra = ${e} PV`:''} nas criaturas escolhidas em alcance curto${ex>x?` · aprimorada: ainda dava para +${ex-x}× (1d8+1) por +1 PM cada`:''}`))return;
+  COSMV.curaAlvos(s+e)},
+ linwu(f){const k=aprim(f,8)?lv4(f):0,pv=rdAux(passoDano('1d10',k)),pm=rdAux(passoDano('1d6',k)),p0=num(f.pv.t),m0=num(f.pm.t);f.pv.t=Math.max(p0,pv);f.pm.t=Math.max(m0,pm);
+  S(f).lw={pv:pv>p0?pv:0,pm:pm>m0?pm:0};   /* o que foi concedido: sai no fim da cena */
   logRoll('Lin-Wu',' 0 PM',`${pv} PV e ${pm} PM temporários até o fim da cena`,'usado')},
  mega(f){gasta(f,'Megalokk',1,'ataque corpo a corpo extra com a arma natural (1/rodada, ao agredir com outra arma)')},
- ssz(f){const up=aprim(f,14),q=up?3:1;let s=0;for(let i=0;i<q;i++)s+=dR(12);logRoll('Sszzaas',' 0 PM',`alvo perde ${q}d12 = ${s} PV (1/rodada, no ataque que acertar)`,s)},
+ ssz(f){const up=aprim(f,14),q=up?3:1;let s=0;for(let i=0;i<q;i++)s+=dR(12);logRoll('Sszzaas',' 0 PM',`alvo perde ${q}d12 = ${s} PV (1/rodada, no ataque que acertar)`,s);COSMV.perdaAlvos(f,s)},
  nimb3(f){gasta(f,'Nimb',3,'rerrola um teste seu ou de aliado em alcance curto (1/rodada); se ainda fracassar, perde 1d6 PM ('+dR(6)+')')},
  thya(f){const q=aprim(f,18)?10:5,D=derive(f);f.pv.v=Math.min(D.pvMax,num(f.pv.v)+q);logRoll('Thyatis',' 0 PM',`cura acelerada: +${q} PV (início do turno, só em combate)`,'usado')},
  thwor(f){const up=aprim(f,16),r=dR(up?12:8);gasta(f,'Thwor',1,`1d${up?12:8} = ${r} no próximo teste (Intimidação)`)},
@@ -199,6 +205,8 @@ const AC={
  tauron(f){const k='cos|tauron';if((f.ef||[]).some(e=>e.pex==k)){f.ef=f.ef.filter(e=>e.pex!=k);return}
   (f.ef=f.ef||[]).push({n:'Tauron (passo de dano)',alvo:'passo',v:1,on:true,cena:true,pex:k})}
 };
+/* Lin-Wu: no fim da cena saem os PV e PM temporários que a carta deu (o que sobrou deles; temporários de outra fonte maiores ficam) */
+const lwFim=f=>{const w=f&&f.cosm&&f.cosm.lw;if(!w)return false;if(w.pv&&num(f.pv.t)<=w.pv)f.pv.t=0;if(w.pm&&num(f.pm.t)<=w.pm)f.pm.t=0;delete f.cosm.lw;return true};
 const rdAux=s=>{const m=String(s).match(/(\d+)d(\d+)/);if(!m)return 0;let t=0;for(let i=0;i<+m[1];i++)t+=dR(+m[2]);return t};
 /* botões por carta na mão */
 const BOT=(f,c,up)=>{const nm=nome(f,c),B=[],b=(a,t)=>B.push(`<button type="button" class="mini" data-cos="${a}">${t}</button>`);
@@ -246,10 +254,10 @@ function html(f){if(!X(f))return '';const c=L(f),n=nv(f),h=mao(f),ct=contadas(f)
  if(h.includes(11)){const nb=c.nimb;o+=`<p>Nimb: <button type="button" class="mini" data-cos="nimb">🎲 rolar 1d6</button>${nb?` d6 = <b>${nb.d}</b> · escolha ${nb.d} atributo(s): ${ATRK.map(k=>`<label><input type="checkbox" data-cosnimb="${k}"${nb.sel.includes(k)?' checked':''}>${k.toUpperCase()}</label>`).join(' ')}`:''}</p>`}
  /* deslocamentos e sentidos que as cartas dão (calculados, sem lembrete solto) */
  {const ext=[],Dd=derive(f),ds=num(f.desl)+num((Dd.E||{}).desl);
-  if(h.includes(12)&&nome(f,12)=='Oceano')ext.push(`Oceano: nado ${ds} m · camuflagem ${aprim(f,12)?'leve (total se submerso)':'leve'} · sem penalidade ao lutar submerso`);
+  if(h.includes(12)&&nome(f,12)=='Oceano')ext.push(`Oceano: nado ${ds} m · camuflagem ${aprim(f,12)?'leve (total se submerso)':'leve'} · sem penalidade ao lutar submerso (no VTT: o token mostra o nado e o marcador 🏊 Nadando usa esse deslocamento e vale a camuflagem total)`);
   if(h.includes(2)&&nome(f,2)=='Azgher')ext.push('Azgher: aura de luz de 6 m (no VTT o token ilumina sozinho)');
   if(h.includes(17)&&nome(f,17)=='Tenebra')ext.push('Tenebra: visão no escuro 18 m, até a mágica (no VTT o token enxerga sozinho)');
-  if(tem(f,'Divinauta')&&(f.ef||[]).some(e=>String(e.pex||'').startsWith('mr|Cosmólogo|Divinauta')&&e.on))ext.push('Divinauta (fora de Arton): voo 18 m · não precisa respirar · imune a frio');
+  if(tem(f,'Divinauta')&&(f.ef||[]).some(e=>String(e.pex||'').startsWith('mr|Cosmólogo|Divinauta')&&e.on))ext.push('Divinauta (fora de Arton): voo 18 m · não precisa respirar · imune a frio (no VTT: o marcador 🪽 Voando usa o voo na régua do token)');
   if(ext.length)o+=`<p><small>${ext.map(esc).join('<br>')}</small></p>`}
  /* Tilliann (Oráculo Primordial): melhoria (e, aprimorada, encanto) num item seu, sem pré-requisitos */
  if(h.includes(13)&&nome(f,13)=='Tilliann'){const it=(f.inv||[]).find(i=>i.id==c.til)||null,up=aprim(f,13);
@@ -283,8 +291,8 @@ function agir(f,a){const c=S(f),[k,v]=a.split('|');
   else if(k=='tile'&&typeof encModal=='function'){UI.enc={id:it.id,sel:(it.enc||[]).slice()};encModal(f,it)}return}
  else if(k=='um'){const U={glo:[1,'Glórienn','+Int no teste de ataque com arco ou arma leve/ágil'],glo2:[2,'Glórienn','+2d8 de luz no dano'],rag:[0,'Ragnar','dados de trevas no dano do ataque que acertar'],hyn:[0,'Hyninn','dados de ataque furtivo no dano (alvo desprevenido ou flanqueado)']}[v];
   if(c.um[v])delete c.um[v];else{if(U[0]&&mcCusto(f,{n:U[1],cpm:U[0]})===false)return;c.um[v]=1;logRoll(U[1],U[0]+' PM',U[2]+' no próximo ataque (soma sozinho e desliga depois)','usado')}}
- else if(k=='nova'){if(c.dados.length)c.ant=c.dados.filter(d=>!d.x).map(d=>d.v);Object.assign(c,{dados:[],mao:[],ent:[],sac:[],livre:[],pen:0,rr:0,ex:0,tr:0,cor:0,corUso:0,sacUso:0,cemUso:0,nimb:null,tt:[],um:{},conc:null});f.ef=(f.ef||[]).filter(e=>e.pex!='cos|aha')}
- else if(k=='cena'){c.cemUso=0;c.um={};f.ef=(f.ef||[]).filter(e=>e.pex!='cos|aha')}
+ else if(k=='nova'){if(c.dados.length)c.ant=c.dados.filter(d=>!d.x).map(d=>d.v);Object.assign(c,{dados:[],mao:[],ent:[],sac:[],livre:[],pen:0,rr:0,ex:0,tr:0,cor:0,corUso:0,sacUso:0,cemUso:0,nimb:null,tt:[],um:{},conc:null});f.ef=(f.ef||[]).filter(e=>e.pex!='cos|aha');lwFim(f)}
+ else if(k=='cena'){c.cemUso=0;c.um={};f.ef=(f.ef||[]).filter(e=>e.pex!='cos|aha');lwFim(f)}
  else if(k=='sac'){const x=+v;if(c.sacUso)return toast('Já sacrificou uma carta nesta aventura');c.sacUso=1;c.sac.push(x);c.mao=c.mao.filter(y=>y!=x);
   logRoll('Sacrificar as Cartas',' 0 PM',`${x} ${nome(f,x)} sacrificada: o alvo que morreu volta com 1 PV e 0 PM (só uma vez por criatura). Esta carta não sai mais nesta aventura: role de novo`,'usado')}
  else if(k=='cor'){c.cor=+v;c.corUso=1}
@@ -321,9 +329,9 @@ PEXT.naturais=f=>{const Lr=[...nat0(f)];if(X(f)&&mao(f).includes(10))
 /* ---------- poderes de classe ---------- */
 const cartas=f=>mao(f).length;
 uso(C,'Barreira de Cartas',1,f=>`+${cartas(f)} na Defesa (1 por carta na mão) até o fim da cena`,{rot:'Defesa por carta',ef:f=>[['def',cartas(f)]]});
-uso(C,'Guerreiro Estelar',2,f=>{const D=derive(f),d=Math.max(0,D.atr.int-Math.max(D.atr.for,D.atr.des));return `vincula a mente à arma até o fim da cena: Inteligência como atributo-chave do ataque (+${d} sobre o maior entre For e Des; se a arma usa o menor, some a diferença à mão)`},
- {rot:'Int no ataque (movimento)',ef:f=>{const D=derive(f);return[['atk',Math.max(0,D.atr.int-Math.max(D.atr.for,D.atr.des))]]}});
-uso(C,'Divinauta',0,'fora de Arton: voo 18m, sem respirar e imune a frio (Teletransporte e Viagem Planar já entram em Magias, sem componente)',{rot:'fora de Arton (voo 18m, imune a frio)',ef:()=>[['rd:frio',999]]});
+uso(C,'Guerreiro Estelar',2,f=>{const D=derive(f),d=Math.max(0,D.atr.int-Math.max(D.atr.for,D.atr.des));return `vincula a mente à arma até o fim da cena: Inteligência como atributo-chave do ataque (+${d} sobre o maior entre For e Des; cada arma soma a própria diferença, inclusive a que usa o atributo menor)`},
+ {rot:'Int no ataque (movimento)',ef:()=>[['atk',0]]});
+uso(C,'Divinauta',0,'fora de Arton: voo 18m, sem respirar e imune a frio (Teletransporte e Viagem Planar já entram em Magias, sem componente)',{rot:'fora de Arton (voo 18m, imune a frio)',ef:()=>[['rd:frio',999],['deslv',18]]});
 
 /* ---------- dano: Lançar as Cartas e Carta Prismática (janela 💥 Usar) ---------- */
 const pdc=pdConf;
@@ -355,4 +363,58 @@ const limpa=(f,ks)=>{try{const u=f&&f.cosm&&f.cosm.um;if(!u)return;let m=false;k
 const at0=window.atacar;if(typeof at0=='function')window.atacar=function(f){const r=at0.apply(this,arguments);limpa(f,['glo']);return r};
 const dn0=window.dano;if(typeof dn0=='function')window.dano=function(f){const r=dn0.apply(this,arguments);limpa(f,['glo2','rag','hyn']);return r};
 const dv0=window.derive;if(typeof dv0=='function')window.derive=function(f){try{if(f&&f.cosm&&f.parc&&X(f)){const g=GRAU(f)+1;f.parc.forEach(p=>{if(p.cosA&&p.niv!=g)p.niv=g})}}catch(e){}return dv0.apply(this,arguments)};
+
+/* ---------- integração com o combate do VTT ---------- */
+/* Guerreiro Estelar: Int como atributo do ataque, calculada arma por arma (a base.js soma em bAtq) */
+window.GEST={atq(f,w,atr,atA,lv){try{
+ if(!f||!X(f)||!(f.ef||[]).some(e=>e.on&&String(e.pex||'').startsWith('mr|Cosmólogo|Guerreiro Estelar')))return 0;
+ return Math.max(0,num(atr.int)-(num(atr[atA])+num(lv)))}catch(e){return 0}}};
+const vttOk=()=>{try{return typeof VT=='object'&&!!VT&&Array.isArray(VT.tokens)&&!VT.esp}catch(e){return false}};
+const fichaDe=t=>{try{return typeof vtFicha=='function'?vtFicha(t):null}catch(e){return null}};
+const tokDe=f=>vttOk()?VT.tokens.find(t=>{const x=fichaDe(t);return x&&x.id==f.id})||null:null;
+const nomeTok=t=>{try{return (typeof vtNm=='function'?vtNm(t):null)||t.nome||t.n||'Token'}catch(e){return 'Token'}};
+const emCombate=()=>{try{return !!vtIni().on}catch(e){return false}};
+const chatV=(t,d,tot,cls)=>{try{if(window.VX&&VX.chat)return VX.chat(t,d||'',tot||'',cls||'')}catch(e){}};
+const podePV=t=>{try{return typeof vtPodePV=='function'?vtPodePV(t):true}catch(e){return false}};
+const vn=(v,d)=>{const n=parseFloat(v);return isNaN(n)?d:n};
+/* Lin-Wu: PV e PM temporários uma vez por cena (o token guarda a marca e o que deu; no fim da cena a marca cai e o que sobrou dos temporários sai) */
+const linwuAplica=(f,t)=>{if(!X(f)||!mao(f).includes(8)||t.lwC)return false;
+ const k=aprim(f,8)?lv4(f):0,pv=rdAux(passoDano('1d10',k)),pm=rdAux(passoDano('1d6',k));
+ const dPV=pv>vn(t.pvt,0),dPM=pm>vn(t.pmt,0);t.lwC=1;t.lwV=dPV?pv:0;t.lwM=dPM?pm:0;if(typeof vtSalvaT=='function')vtSalvaT(t);
+ if(dPV)vtAplica('pvt',pv,t.id);if(dPM)vtAplica('pmt',pm,t.id);
+ chatV(`🃏 ${nomeTok(t)}: Lin-Wu`,`${passoDano('1d10',k)} e ${passoDano('1d6',k)}`,`+${pv} PV · +${pm} PM temp.`);return true};
+/* Thyatis: cura acelerada no início de cada turno do portador, só com a iniciativa ligada */
+const thyatisTurno=(f,t)=>{if(!X(f)||!mao(f).includes(18)||!emCombate())return;
+ const q=aprim(f,18)?10:5,max=vn(t.pvm,0);if(max>0&&vn(t.pv,0)>=max)return;
+ if(typeof vtmPvMuda=='function'&&podePV(t))vtmPvMuda(t.id,q,'cura','Thyatis · cura acelerada');
+ else chatV(`🃏 ${nomeTok(t)}: Thyatis`,'cura acelerada',`+${q} PV`)};
+window.COSMV={
+ turno(t){const f=fichaDe(t);if(!f||!X(f))return;linwuAplica(f,t);thyatisTurno(f,t)},
+ combate(cedo){if(!vttOk())return;let I;try{I=vtIni()}catch(e){return}
+  (I.l||[]).forEach(id=>{const t=VT.tokens.find(x=>x.id==id),f=t&&fichaDe(t);if(f&&X(f))linwuAplica(f,t)});
+  if(cedo)return;   /* ligada pelo ＋ antes de rolar a ordem: o turno do 1º começa quando a iniciativa for rolada */
+  const a=I.t&&VT.tokens.find(x=>x.id==I.t);if(a)COSMV.turno(a)},
+ /* quem entra na iniciativa já ligada começa o combate agora (Lin-Wu); se a entrada o deixa com a vez, o turno dele também começa (Thyatis) */
+ entrou(ids,vez){if(!vttOk())return;(ids||[]).forEach(id=>{const t=VT.tokens.find(x=>x.id==id),f=t&&fichaDe(t);if(f&&X(f))linwuAplica(f,t)});
+  if(vez){const a=VT.tokens.find(x=>x.id==vez);if(a)COSMV.turno(a)}},
+ /* Lena: cura igual nas criaturas escolhidas (tokens selecionados) */
+ curaAlvos(q){if(!vttOk()||!(q>0)||!window.VX||!VX.selecionados||typeof vtmPvMuda!='function')return;
+  const L=VX.selecionados().filter(podePV);if(!L.length)return;const col=[];
+  L.forEach(t=>vtmPvMuda(t.id,q,'cura','Lena',col));
+  if(col.length&&typeof chPublicaGrupo=='function')chPublicaGrupo(col)},
+ /* Sszzaas: o alvo (ou tokens selecionados, menos o próprio) perde PV direto, sem RD nem PV temporário */
+ perdaAlvos(f,q){if(!vttOk()||!(q>0)||!window.VX||!VX.alvoLista)return;const eu=tokDe(f);
+  VX.alvoLista().filter(t=>(!eu||t.id!=eu.id)&&podePV(t)).forEach(t=>{const a=vn(t.pv,0),b=a-q;vtAplica('pv',b,t.id);
+   chatV(`🃏 Sszzaas: ${nomeTok(t)} perde ${q} PV`,t.hPV||t.hN?'':`PV ${a} → ${b}`,'−'+q,'fail')})}};
+document.addEventListener('arton:combate',e=>{try{if(typeof vtGmI=='function'&&vtGmI())COSMV.combate(!!(e&&e.detail&&e.detail.cedo))}catch(err){}});
+/* fim da cena (iniciativa desligada): Lin-Wu volta a valer, e os botões “próximo ataque/dano”, o Cemitério e o Aharadak são limpos */
+document.addEventListener('arton:cena',()=>{try{
+ const feitos=new Set();
+ if(vttOk())VT.tokens.forEach(t=>{if(t.lwC||t.lwV||t.lwM){
+  if(t.lwV&&vn(t.pvt,0)<=t.lwV)vtAplica('pvt',0,t.id);if(t.lwM&&vn(t.pmt,0)<=t.lwM)vtAplica('pmt',0,t.id);
+  const f=fichaDe(t);if(f)feitos.add(f.id);delete t.lwC;delete t.lwV;delete t.lwM;if(typeof vtSalvaT=='function')vtSalvaT(t)}});
+ let m=false;(typeof vtFichas=='function'?vtFichas():[]).forEach(f=>{if(!f||!f.cosm||(typeof vtFichaEd=='function'&&!vtFichaEd(f)))return;
+  const c=f.cosm;if(c.lw){if(feitos.has(f.id))delete c.lw;else lwFim(f);m=true}
+  if(c.cemUso||Object.keys(c.um||{}).length||(f.ef||[]).some(e=>e.pex=='cos|aha')){c.cemUso=0;c.um={};f.ef=(f.ef||[]).filter(e=>e.pex!='cos|aha');m=true}});
+ if(m){save();if(typeof renderFichas=='function')renderFichas()}}catch(e){}});
 })();

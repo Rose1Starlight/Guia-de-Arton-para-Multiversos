@@ -33,6 +33,8 @@
  const lb=s=>String(s||'').replace(/[:;#()]/g,'').trim().slice(0,40);
  const TAM={'Minúsculo':.5,'Pequeno':1,'Médio':1,'Grande':2,'Enorme':3,'Colossal':4};
  const tamDe=a=>TAM[(a.t.match(/(Minúsculo|Pequeno|Médio|Grande|Enorme|Colossal)\s*$/)||[])[1]]||1;
+ /* voo e natação do bestiário (“9m (6q), voo 15m (10q)”): 0 = não tem */
+ const deslEsp=(a,re)=>{const m=String(a.ds||'').match(re);return m?nm(m[1]):0};
  const deslDe=a=>{const seg=String(a.ds||'').split(',').map(s=>s.trim());const p=seg.find(s=>/^\d/.test(s))||seg[0]||'';const m=p.match(/(\d+(?:[.,]\d+)?)\s*m\b/);return m?nm(m[1]):9};
  const ndv=s=>typeof amxNdv=='function'?amxNdv(s):nm(s);
 
@@ -73,7 +75,7 @@
   for(let i=0;i<n;i++){
    const num=AM.opt.num&&(n>1||ex>0)?' '+(ex+i+1):'';
    const t=vtNovo({nome:a.n+num,am:a.id,img:fotoDe(a.id),imod:nm(a.ini),cor:'#c0392b',tam,x:x0+(i%porLinha)*passo,y:y0+Math.floor(i/porLinha)*passo,
-    pv:nm(a.pv),pvm:nm(a.pv),pm:nm(a.pm),pmm:nm(a.pm),def:nm(a.df),desl:deslDe(a),
+    pv:nm(a.pv),pvm:nm(a.pv),pm:nm(a.pm),pmm:nm(a.pm),def:nm(a.df),desl:deslDe(a),deslV:deslEsp(a,/voo\s*(\d+(?:[.,]\d+)?)\s*m\b/i),deslN:deslEsp(a,/nata[cç][aã]o\s*(\d+(?:[.,]\d+)?)\s*m\b/i),
     oculto:!!AM.opt.oculto,hN:!!AM.opt.hN,hNome:!!AM.opt.hNome,hDef:!!AM.opt.hDef,owner:null});
    ids.push(t.id)}
   if(AM.opt.ini){

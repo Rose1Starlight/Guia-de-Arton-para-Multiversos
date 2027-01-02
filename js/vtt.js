@@ -244,9 +244,9 @@ function vtDraw(){if(!VT.open)return;const cv=$('vtcv');if(!cv)return;const r=cv
  let info='';
  if(VT.med)info=forma(VT.med,'#00d0ff');
  Object.values(VT.rem).forEach(m=>{if(Date.now()-m.ts<15000)forma(m,'#ff2bd6',m.n||'Jogador')});
- if(VT.drag){const t=VT.drag.t,o=VT.drag.o,n=vtDistMov(o,t),a={x:o.x+t.tam/2,y:o.y+t.tam/2},b={x:t.x+t.tam/2,y:t.y+t.tam/2},ex=t.desl>0&&n*C.m>t.desl+1e-6;
+ if(VT.drag){const t=VT.drag.t,o=VT.drag.o,n=vtDistMov(o,t),a={x:o.x+t.tam/2,y:o.y+t.tam/2},b={x:t.x+t.tam/2,y:t.y+t.tam/2},M=window.VX&&VX.deslModo?VX.deslModo(t):{v:t.desl,r:''},ex=M.v>0&&n*C.m>M.v+1e-6;
   g.save();g.strokeStyle=ex?'#ff5d73':'#3ddc84';g.lineWidth=3;g.setLineDash([8,6]);g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.stroke();g.restore();
-  info='Deslocamento '+vtFmt(n)+(t.desl>0?` / ${t.desl} m`:'')+(C.diag2?' (diagonal ×2)':'')+(ex?' — passou do limite':'');rot(X(b.x),Y(b.y),info,ex?'#ff5d73':'#3ddc84')}
+  info='Deslocamento '+(M.r?M.r+' ':'')+vtFmt(n)+(M.v>0?` / ${M.v} m`:'')+(C.diag2?' (diagonal ×2)':'')+(ex?' — passou do limite':'');rot(X(b.x),Y(b.y),info,ex?'#ff5d73':'#3ddc84')}
  const i=$('vtinfo');if(i)i.textContent=info}
 
 /* ---------- interação ---------- */
@@ -582,8 +582,12 @@ const vtFichaEd=f=>!!f&&!VT.esp&&(!ehNuvem(f)||!!NVMETA[f.id].edit);
 const vtSg=n=>(n>=0?'+':'')+n;
 /* deslocamento total = base da ficha + efeitos de Automação/Efeitos (alvo “desl”) */
 const vtDesl=(f,d)=>vtN(f.desl,9)+(d&&d.E?num(d.E.desl):0);
+/* voo e natação (alvos deslv, desln e natdesl): 0 = a criatura não tem. Natação igual ao deslocamento (Oceano) acompanha o total. */
+const vtDeslX=(f,d,base)=>{const E=(d&&d.E)||{};return{deslV:Math.max(0,vtN(E.deslv,0)),deslN:vtN(E.natdesl,0)>0?base:Math.max(0,vtN(E.desln,0))}};
 function vtLe(f,t){let d=null;try{d=derive(f)}catch(e){}const r={pv:vtN(f.pv&&f.pv.v,0),pvt:vtN(f.pv&&f.pv.t,0),pvm:d?d.pvMax:vtN(f.pv&&f.pv.max,0),pm:vtN(f.pm&&f.pm.v,0),pmt:vtN(f.pm&&f.pm.t,0),pmm:d?d.pmMax:vtN(f.pm&&f.pm.max,0),def:d?d.def:10,desl:vtDesl(f,d)};
- if(t&&window.VX&&VX.condDef){try{r.def+=VX.condDef(t).v+(VX.efxSoma?VX.efxSoma(t,f,'def'):0);r.desl=VX.condDesl(t,r.desl+(VX.efxSoma?VX.efxSoma(t,f,'desl'):0));if(VX.efxSoma){r.pvm+=VX.efxSoma(t,f,'pv');r.pmm+=VX.efxSoma(t,f,'pm')}}catch(e){}}   // condições do token mexem na Defesa e no deslocamento
+ const X=vtDeslX(f,d,r.desl);r.deslV=X.deslV;r.deslN=X.deslN;
+ if(t&&window.VX&&VX.condDef){try{r.def+=VX.condDef(t).v+(VX.efxSoma?VX.efxSoma(t,f,'def'):0);r.desl=VX.condDesl(t,r.desl+(VX.efxSoma?VX.efxSoma(t,f,'desl'):0));
+  const ex=a=>VX.efxSoma?VX.efxSoma(t,f,a):0;r.deslV=VX.condDesl(t,X.deslV+ex('deslv'));r.deslN=vtN(d&&d.E&&d.E.natdesl,0)>0?r.desl:VX.condDesl(t,X.deslN+ex('desln'));if(VX.efxSoma){r.pvm+=VX.efxSoma(t,f,'pv');r.pmm+=VX.efxSoma(t,f,'pm')}}catch(e){}}   // condições do token mexem na Defesa e no deslocamento
  return r}
 function vtPush(t){const f=vtFicha(t);if(!f||!vtFichaEd(f))return;f.pv.v=t.pv;f.pm.v=t.pm;f.pv.t=vtN(t.pvt,0);f.pm.t=vtN(t.pmt,0);save();VT.vis[t.id]=JSON.stringify(vtLe(f,t))}   // token → ficha (PV e PM atuais)
 function vtSync(){if(VT.esp)return;let mud=false;
@@ -698,7 +702,7 @@ function vtMF(soft){const w=$('vtmf'),c=$('vtmfc');if(!w||!c)return;const t=VT.t
  <label class="vttl">PV temp.<input data-vtmf="pvt" type="number" min="0" value="${vtN(f.pv.t,0)}"${dis}></label><label class="vttl">PM temp.<input data-vtmf="pmt" type="number" min="0" value="${vtN(f.pm.t,0)}"${dis}></label></div>${vtCtHTML(f,ed)}
  <div class="vtg"><label>Valor<input id="vtdelta" type="number" min="0" value="1"${tdis}></label><label>Em<select id="vtalvo"${tdis}><option value="pv">PV</option><option value="pm">PM</option><option value="pvt">PV temp.</option><option value="pmt">PM temp.</option></select></label></div>
  <div class="vtbt"><button data-vtb="dano"${tdis}>💥 Dano</button><button data-vtb="cura"${tdis}>💚 Cura</button></div>
- <div class="vtstat"><span>🛡 Defesa <b>${d.def}</b></span><span>👟 Desl. <b>${vtDesl(f,d)} m</b></span><span>✨ CD <b>${d.cd+ex('cd')}</b></span>${vtCdsHTML(f,d,ex('cd'))}<span>RD <b>${d.rd}</b>${rdtTxt(d)?` <small>+ ${esc(rdtTxt(d))}</small>`:''}</span></div>
+ <div class="vtstat"><span>🛡 Defesa <b>${d.def}</b></span><span>👟 Desl. <b>${vtDesl(f,d)} m</b></span>${(x=>(x.deslV?`<span>🪽 Voo <b>${x.deslV} m</b></span>`:'')+(x.deslN?`<span>🏊 Nado <b>${x.deslN} m</b></span>`:''))(vtDeslX(f,d,vtDesl(f,d)))}<span>✨ CD <b>${d.cd+ex('cd')}</b></span>${vtCdsHTML(f,d,ex('cd'))}<span>RD <b>${d.rd}</b>${rdtTxt(d)?` <small>+ ${esc(rdtTxt(d))}</small>`:''}</span></div>
  <div class="vtatr">${ATR.map(([k,n,s])=>`<button data-vtb="mf-atr" data-k="${k}" title="Rolar ${n}">${s}<b>${vtSg(d.atr[k])}</b></button>`).join('')}</div>
  ${(d.atq||[]).length?`<div class="vtat">${d.atq.map((a,i)=>`<div><span><b>${esc(a.n||'Ataque')}</b><small>${vtSg(a.bAtq)} · ${esc(a.danoF||'—')} · ${a.critA}${a.critA<20?'-20':''}/x${a.critM}</small></span><button data-vtb="mf-atq" data-k="${i}" title="Rolar ataque e dano">🎲</button></div>`).join('')}</div>`:''}${typeof AX=='object'?AX.mini(f):''}
  <details class="vtpst" data-vtpk="res:per"${U.ab['res:per']===false?'':' open'}><summary>📁 Perícias</summary><div class="vtper">${PER.filter(p=>d.sk[p[0]]).map(p=>`<button data-vtb="mf-per" data-k="${p[0]}" class="${d.sk[p[0]].tr?'tr':''}">${esc(p[1])}<b>${vtSg(d.sk[p[0]].tot)}</b></button>`).join('')}</div></details>`;
@@ -841,7 +845,7 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
  else if(t){const am=!!(window.vtAmTem&&vtAmTem(t)),pd=vtPode(t),lig=!!vtFicha(t),dis=pd?'':' disabled',f=(k,l,ty,ex,bl)=>`<label>${l}<input data-vt="${k}" type="${ty||'number'}" value="${esc(t[k]==null?'':t[k])}" ${ex||''}${pd&&!bl?'':' disabled'}></label>`;
   const donos=VT.cid&&VT.gm&&typeof NV!='undefined'?`<label>Dono (move o token)<select data-vt="owner"><option value="">— ninguém (só mestre) —</option>${Object.keys(NV.perfis||{}).map(u=>`<option value="${u}"${t.owner==u?' selected':''}>${esc(nvNome(u))}</option>`).join('')}</select></label>`:'';
   const mn=!!VT.ui.tokMin;h+=`<div class="vts${mn?' min':''}"><div class="vtsh"><b>🎭 ${esc(t.nome||'Token')}</b>${mn&&t.pvm>0?`<small>PV ${t.pv}/${t.pvm}${t.pvt>0?` +${t.pvt}`:''}${t.pmm>0?` · PM ${t.pm}/${t.pmm}${t.pmt>0?` +${t.pmt}`:''}`:''}</small>`:''}<button data-vtb="tok-min" title="${mn?'Expandir':'Minimizar'} o token">${mn?'▸':'▾'}</button></div>${lig?'<small class="vtlig">🔗 PV/PM sincronizados com a ficha</small>':''}${am?'<div class="vtbt"><button data-vtam="mini">📜 Mini ficha</button></div>':''}${f('nome','Nome','text')}
-  <div class="vtg vtg3">${am?'':`${vtVe(t)||!(t.hPV||t.hN)?f('pv','PV')+f('pvm','PV máx.','number','',lig):''}${vtVe(t)||!(t.hPM||t.hN)?f('pm','PM')+f('pmm','PM máx.','number','',lig):''}${vtVe(t)||!(t.hPV||t.hN)?f('pvt','PV temp.','number','min="0"'):''}${vtVe(t)||!(t.hPM||t.hN)?f('pmt','PM temp.','number','min="0"'):''}${vtVe(t)||!t.hDef?f('def','Defesa','number','',lig):''}${f('desl','Desloc. (m)','number','step="1.5" min="0"',lig)}`}${f('ini','Iniciativa')}</div>
+  <div class="vtg vtg3">${am?'':`${vtVe(t)||!(t.hPV||t.hN)?f('pv','PV')+f('pvm','PV máx.','number','',lig):''}${vtVe(t)||!(t.hPM||t.hN)?f('pm','PM')+f('pmm','PM máx.','number','',lig):''}${vtVe(t)||!(t.hPV||t.hN)?f('pvt','PV temp.','number','min="0"'):''}${vtVe(t)||!(t.hPM||t.hN)?f('pmt','PM temp.','number','min="0"'):''}${vtVe(t)||!t.hDef?f('def','Defesa','number','',lig):''}${f('desl','Desloc. (m)','number','step="1.5" min="0"',lig)}${f('deslV','Voo (m)','number','step="1.5" min="0"',lig)}${f('deslN','Nado (m)','number','step="1.5" min="0"',lig)}`}${f('ini','Iniciativa')}</div>
   <div class="vtg"><label>Tamanho (q)<input data-vt="tam" type="number" step="0.5" min="0.5" max="10" value="${t.tam}"${dis}></label>${f('cor','Cor','color')}</div>
   <label>Ficha vinculada<select data-vt="char"${dis}><option value="">— nenhuma —</option>${vtOpts(fs,t.char)}</select></label>
   ${am?'':`<div class="vtg"><label>Valor<input id="vtdelta" type="number" min="0" value="1"${dis}></label><label>Em<select id="vtalvo"><option value="pv">PV</option><option value="pm">PM</option><option value="pvt">PV temp.</option><option value="pmt">PM temp.</option></select></label></div>
@@ -866,7 +870,7 @@ function vtPainel(soft){try{vtImgAuto()}catch(e){}vtIniHtml(soft);vtMF(soft);vtB
  const pc=$('vtpanc'),sc=pc.scrollTop;pc.innerHTML=h;pc.scrollTop=sc;const dg=$('vtgrd');if(dg)dg.addEventListener('toggle',()=>VT.mgAberta=dg.open);const dt=$('vtcena');if(dt)dt.addEventListener('toggle',()=>VT.cenaAberta=dt.open);
  const fsel=$('vtfic');if(fsel)fsel.innerHTML='<option value="">📜 Token da ficha…</option>'+vtOpts(fs,'')}
 function vtAplica(k,v,id){const t=VT.tokens.find(x=>x.id==(id||VT.sel));if(!t||!(vtPode(t)||((k=='pv'||k=='pvt')&&vtPodePV(t))))return;
- if(['pv','pvm','pvt','pm','pmm','pmt','def','desl'].includes(k))v=vtN(v,0);if(k=='pvt'||k=='pmt')v=Math.max(0,v);else if(k=='ini')v=v===''||v==null?null:vtN(v,0);else if(k=='tam')v=Math.max(.5,Math.min(10,Math.round(vtN(v,1)*2)/2));else if(k=='oculto'||k=='pvLivre'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')v=!!v;else if(k=='owner')v=v||null;
+ if(['pv','pvm','pvt','pm','pmm','pmt','def','desl','deslV','deslN'].includes(k))v=vtN(v,0);if(k=='pvt'||k=='pmt')v=Math.max(0,v);else if(k=='ini')v=v===''||v==null?null:vtN(v,0);else if(k=='tam')v=Math.max(.5,Math.min(10,Math.round(vtN(v,1)*2)/2));else if(k=='oculto'||k=='pvLivre'||k=='hN'||k=='hNome'||k=='hPV'||k=='hPM'||k=='hDef')v=!!v;else if(k=='owner')v=v||null;
  t[k]=v;if(k=='img')t.imgF=false;   // imagem própria: o token deixa de acompanhar a ficha (botão “Da ficha” volta a ligar)
  if(k=='char'){const f=vtFicha(t);delete VT.vis[t.id];if(f){vtDaFicha(f,t);vtPush(t);if(!t.img)vtPuxaImg(f,t)}}
  if(k=='pv'||k=='pm'||k=='pvt'||k=='pmt')vtPush(t);

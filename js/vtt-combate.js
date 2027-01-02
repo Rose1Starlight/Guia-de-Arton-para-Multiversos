@@ -62,6 +62,8 @@ const COND=[
  ['apavorado','😱','Apavorado','−5 em testes de perícia e deve fugir da fonte do medo.'],
  ['atordoado','💫','Atordoado','Desprevenido e não pode fazer ações.'],
  ['caido','🛌','Caído','−5 em ataques corpo a corpo; deslocamento 1,5 m; −5 na Defesa contra corpo a corpo e +5 contra à distância.'],
+ ['camufleve','🌿','Camuflagem leve','Ataques contra você têm 20% de chance de falha (1d10: 1–2). Vale para quem ataca pelo VTT; quem ignora camuflagem leve (Instintos Aguçados, Sedento por Sangue) não erra por isso.'],
+ ['camuftotal','🌫️','Camuflagem total','Ataques contra você têm 50% de chance de falha (1d10: 1–5).'],
  ['cego','🕶️','Cego','Desprevenido e lento; −5 em testes de Força e Destreza e perícias baseadas; camuflagem total.'],
  ['confuso','🌀','Confuso','Comporta-se de modo aleatório (role 1d6 no início do turno).'],
  ['debilitado','🥀','Debilitado','−5 em testes de Força, Destreza e Constituição e perícias baseadas.'],
@@ -92,6 +94,8 @@ const COND=[
  ['sobrecarregado','🎒','Sobrecarregado','Penalidades de carga: −5 em perícias com penalidade e −3 m no deslocamento.'],
  ['surdo','🔇','Surdo','Não escuta; −5 em Iniciativa e Percepção.'],
  ['surpreendido','❗','Surpreendido','Desprevenido e sem ações até o fim da surpresa.'],
+ ['voando','🪽','Voando','Usa o deslocamento de voo (a régua do token passa a medir por ele). Se perder o voo ou a capacidade de agir, cai 150 m por rodada; se sofrer derrubar, cai 1d6 × 1,5 m e recupera o voo.'],
+ ['nadando','🏊','Nadando','Usa o deslocamento de natação. Sem ele, avança metade do deslocamento (teste de Atletismo). Quem tem deslocamento de natação não faz teste nem sofre penalidades por estar submerso, exceto as de armas.'],
  ['vulneravel','🪶','Vulnerável','−2 na Defesa.']
 ].map(a=>({id:a[0],ic:a[1],n:a[2],d:a[3],dot:!!a[4]}));
 const CPOR=Object.fromEntries(COND.map(c=>[c.id,c]));
@@ -132,6 +136,12 @@ VX.condMod=(t,tipo,k,d,w)=>{const R={v:0,n:[]};if(!t||!t.cond||!t.cond.length)re
 VX.condDef=t=>{const R={v:0,n:[]};if(!t||!t.cond||!t.cond.length)return R;const s=efCond(t);
  if(s.has('indefeso')){R.v-=10;R.n.push('Indefeso −10')}else if(s.has('desprevenido')){R.v-=5;R.n.push('Desprevenido −5')}
  if(s.has('vulneravel')){R.v-=2;R.n.push('Vulnerável −2')}return R};
+/* deslocamento que vale agora para a régua do token: voo (marcador Voando), natação (marcador Nadando) ou o terrestre.
+   Sem deslocamento de natação próprio, nadar é metade do deslocamento. Sem voo, o marcador Voando não muda a régua. */
+VX.deslModo=t=>{const c=new Set((t.cond||[]).map(x=>x.id)),n=+t.desl||0,v=+t.deslV||0,w=+t.deslN||0;
+ if((c.has('voando')||c.has('x:Voando'))&&v>0)return{v,r:'em voo'};
+ if(c.has('nadando'))return w>0?{v:w,r:'a nado'}:{v:Math.round(n/2*100)/100,r:'a nado (metade)'};
+ return{v:n,r:''}};
 VX.condDesl=(t,b)=>{if(!t||!t.cond||!t.cond.length)return b;const s=efCond(t);let d=+b||0;
  if(s.has('imovel'))return 0;if(s.has('lento'))d/=2;if(s.has('caido'))d=Math.min(d,1.5);if(s.has('sobrecarregado'))d=Math.max(0,d-3);return Math.round(d*100)/100};
 
@@ -167,7 +177,7 @@ VX.abreCond=abreCond;   // usado pelo menu de botão direito do token (mestre e 
    podem adicionar. Entram sozinhos em Defesa, deslocamento, testes/ataques/dano das rolagens da mini-ficha, iniciativa e RD.
    Cada efeito: {id, n:nome, alvo, v:número ou fórmula (@nivel…), r:rodadas restantes|null, c:1 = até o fim da cena, src:origem}
    ===================================================================== */
-const efxAlvos=()=>[['def','🛡 Defesa'],['atk','⚔️ Testes de ataque'],['dano','💥 Dano das armas'],['crit','🎯 Margem de ameaça (+1: 19→18)'],['critm','✖️ Multiplicador de crítico'],['passo','🎲 Passos de dano (+1: 1d8→1d10)'],['pv','❤️ PV máximo'],['pm','🔷 PM máximo'],['cd','✨ CD de habilidades e magias'],['per','🎯 Todas as perícias (e ataques)'],['res','🧿 Resistências (Fort/Refl/Vont)'],['desl','👟 Deslocamento (m)'],['rd','🧱 RD (geral)'],
+const efxAlvos=()=>[['def','🛡 Defesa'],['atk','⚔️ Testes de ataque'],['dano','💥 Dano das armas'],['crit','🎯 Margem de ameaça (+1: 19→18)'],['critm','✖️ Multiplicador de crítico'],['passo','🎲 Passos de dano (+1: 1d8→1d10)'],['pv','❤️ PV máximo'],['pm','🔷 PM máximo'],['cd','✨ CD de habilidades e magias'],['per','🎯 Todas as perícias (e ataques)'],['res','🧿 Resistências (Fort/Refl/Vont)'],['desl','👟 Deslocamento (m)'],['deslv','🪽 Deslocamento de voo (m)'],['desln','🏊 Deslocamento de natação (m)'],['rd','🧱 RD (geral)'],
  ...(typeof RDT!='undefined'?RDT.map(r=>['rd:'+r[0],'🧱 RD contra '+r[1].toLowerCase()]):[]),
  ...(typeof ATR!='undefined'?ATR.map(a=>['atr:'+a[0],'Atributo '+a[1]+' (testes)']):[]),
  ...(typeof ATR!='undefined'?ATR.map(a=>['satr:'+a[0],'Perícias de '+a[1]]):[]),
@@ -253,6 +263,7 @@ function tickRodada(n){if(!gmI())return;const C=VT.cena,exp=[];
  if(C.tpl.length!=n0){toast('⌛ Uma área expirou.');VX.salvaC()}else if(exp.length)vtSalvaC()}
 function inicioTurno(t){if(!t||!gmI())return;
  if(typeof BRB=='object')BRB.turno(t);
+ if(window.COSMV)try{COSMV.turno(t)}catch(e){}
  const ids=new Set((t.cond||[]).map(c=>c.id)),nm=nomeT(t);
  /* dano por turno vindo de magia (c.dd = [dados, faces]; c.nv = turnos que faltam) */
   (t.cond||[]).filter(c=>c.dd).forEach(c=>{let r=0;for(let i=0;i<c.dd[0];i++)r+=dR(c.dd[1]);let tx=c.dd[0]+'d'+c.dd[1]+' = '+r;
@@ -267,7 +278,13 @@ function inicioTurno(t){if(!t||!gmI())return;
  const SEM=['atordoado','inconsciente','pasmo','paralisado','petrificado','surpreendido','fascinado'].filter(x=>ids.has(x));
  if(SEM.length)VX.chat(`⛔ ${nm} não pode fazer ações (${SEM.map(x=>CPOR[x].n.toLowerCase()).join(', ')})`,'','','fail');
  (t.sus||[]).slice().forEach(s=>{const pm=num(t.pm,0);if(window.EMG&&t.pmm>0&&pm<s.pm){t.sus=t.sus.filter(y=>y!=s);EMG.solta(s.n);salvaT(t);VX.chat(`✨ ${nomeT(t)} ficou sem PM: ${s.n} acabou`);return}if(t.pmm>0||pm>0){const n=Math.max(0,pm-s.pm);vtAplica('pm',n,t.id);VX.chat(`✨ ${nomeT(t)} sustenta ${s.n}: −${s.pm} PM`,`PM ${pm} → ${n}`,'−'+s.pm)}else VX.chat(`✨ ${nomeT(t)} deve gastar ${s.pm} PM para sustentar ${s.n}`)})}
-{const o=window.vtAcao;if(typeof o=='function')window.vtAcao=function(a){const I=a=='ini-abrir'?vtIni():null,on0=!!(I&&I.on),r=o.apply(this,arguments);try{if(I&&on0&&!I.on)fimCena(true)}catch(err){}return r}}
+{const o=window.vtAcao;if(typeof o=='function')window.vtAcao=function(a){const I=a=='ini-abrir'?vtIni():null,on0=!!(I&&I.on),r=o.apply(this,arguments);try{if(I&&on0&&!I.on)fimCena(true);if(I&&!on0&&I.on)document.dispatchEvent(new CustomEvent('arton:combate'))}catch(err){}return r}}
+/* o botão ＋ (Sel./Todos) também liga a iniciativa e põe quem entra na ordem: avisa o início do combate (evento arton:combate) ou a entrada tardia.
+   🎲 Rolar iniciativa define o 1º da ordem: o turno dele começa aqui (Lin-Wu e Thyatis). */
+{const o=window.vtIniAdd;if(typeof o=='function')window.vtIniAdd=function(ids){const I=vtIni(),on0=!!I.on,t0=I.t,l0=new Set(I.l),r=o.apply(this,arguments);
+ try{if(gmI()){if(!on0&&I.on)document.dispatchEvent(new CustomEvent('arton:combate',{detail:{cedo:true}}));   // cedo: a ordem ainda não foi rolada, ninguém começou o turno
+  else if(on0&&window.COSMV)COSMV.entrou((ids||[]).filter(id=>!l0.has(id)),I.t!=t0?I.t:null)}}catch(e){}return r}}
+{const o=window.vtIniRola;if(typeof o=='function')window.vtIniRola=function(){const I=vtIni(),r=o.apply(this,arguments);try{if(gmI()&&I.on&&window.COSMV&&I.t)COSMV.turno(tokPor(I.t))}catch(e){}return r}}
 ['vtIniTurno','vtIniRodada'].forEach(nm=>{const o=window[nm];if(typeof o!='function')return;
  window[nm]=function(){const I=vtIni(),r0=I.r,x=o.apply(this,arguments);try{if(I.r>r0)tickRodada(I.r-r0);if(arguments[0]>0)inicioTurno(tokPor(I.t))}catch(e){}return x}});
 

@@ -42,6 +42,20 @@ function gastaPM(t,n){const tmp=Math.max(0,+t.pmt||0),pm=+t.pm||0;if(tmp+pm<n){t
 const imune=T=>{if(temCond(T,'imunecrit'))return true;
  if(T.am!=null&&window.AMF){const a=AMF.find(x=>x.id==T.am);if(a&&/imun[^.;]*(cr[ií]tico|furtivo)/i.test([a.dx,a.im,JSON.stringify(a.hb||'')].join(' ')))return true}return false};
 
+/* ---------- CAMUFLAGEM (leve 20%, total 50%) ----------
+   Fontes: marcador no token (Camuflagem leve / total), efeitos da ficha (alvos camufl, camuft e camufs = total só submerso,
+   valendo com o marcador Nadando) e condições da regra. Devolve {ch: limite no 1d10 (0, 2 ou 5), n: 'leve'|'total', de: origem}. */
+function camuf(T){
+ const f=deriva(ficha(T)),E=(f&&f.E)||{},sub=temCond(T,'nadando');
+ const tot=temCond(T,'camuftotal')?'marcador':E.camuft>0?'ficha':E.camufs>0&&sub?'ficha (submerso)':'';
+ if(tot)return{ch:5,n:'total',de:tot};
+ if(temCond(T,'camufleve'))return{ch:2,n:'leve',de:'marcador'};
+ if(E.camufl>0)return{ch:2,n:'leve',de:'ficha'};
+ return{ch:0,n:'',de:''}}
+/* quem ignora camuflagem leve: Instintos Aguçados; Sedento por Sangue contra alvo sangrando */
+const ignoraLeve=(A,T)=>{const f=ficha(A);return !!f&&(!!poder(f,'Instintos Aguçados')||(!!poder(f,'Sedento por Sangue')&&temCond(T,'sangrando')))};
+VX.camuf=camuf;
+
 /* ---------- ATAQUE: antes da rolagem ---------- */
 function antes(A,T,w){
  const R={def:0,atk:0,falha:false,notas:[],A,T,w,dados:0};
@@ -53,6 +67,9 @@ function antes(A,T,w){
  else if(h)R.notas.push('👁️ o alvo já tinha percebido o atacante');
  const hT=cond(T);
  if(hT&&!(hT.viu||[]).includes(A.id)){const d=1+Math.floor(Math.random()*10);R.falha=d<=5;R.notas.push(`🌫️ alvo furtivo (camuflagem total, 1d10=${d}: ${R.falha?'errou':'passou'})`)}
+ else{const cm=camuf(T);
+  if(cm.ch&&cm.n=='leve'&&ignoraLeve(A,T))R.notas.push('👁️ ignora camuflagem leve');
+  else if(cm.ch){const d=1+Math.floor(Math.random()*10);R.falha=d<=cm.ch;R.notas.push(`🌫️ alvo com camuflagem ${cm.n} (${cm.ch==5?'50':'20'}%, 1d10=${d}: ${R.falha?'errou':'passou'})`)}}
  const fl=w&&w.sk!='pont'&&w.id!='des'&&quad(A,T)<=1?flanqueia(A,T):null;
  if(fl){R.atk+=2;R.notas.push(`⚔️ flanqueando com ${pub(fl)} (+2)`)}
  const nl=nivLadino(f)+nivNinja(f);

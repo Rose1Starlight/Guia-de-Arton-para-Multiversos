@@ -1,5 +1,21 @@
 # Guia de Arton para Multiversos
 
+## v133 — Voo, nado e camuflagem no VTT; Cosmólogo: Oceano, Divinauta e limites
+
+- **Novo no VTT:** token com Voo e Nado (da ficha, do bestiário ou à mão), marcadores 🪽 Voando e 🏊 Nadando (a régua muda), Camuflagem leve (20%) e total (50%) no ataque pelo VTT. Alvos de efeito novos: `deslv`, `desln`, `natdesl`, `camufl`, `camuft`, `camufs`.
+- **Oceano** (nado = deslocamento, camuflagem leve/total submerso) e **Divinauta** (voo 18 m) agora valem sozinhos.
+- **Lin-Wu** devolve os temporários no fim da cena e vale também para quem entra depois; o botão ＋ liga a iniciativa avisando o Cosmólogo; 🎲 Rolar começa o turno do 1º. **Lena** aprimorada pergunta os PM extras.
+- Testes: `SMOKE_EXTRA=tests/vtt-movimento-camuflagem.mjs node tests/smoke.mjs` e `tests/mitos-cosmologo-combate.mjs`.
+
+## v132 — Cosmólogo: ligado ao combate do VTT
+
+- **Lin-Wu** dá PV/PM temporários sozinho quando a iniciativa é ligada (1 vez por cena) e **Thyatis** cura no início de cada turno do portador; nada mais precisa de clique.
+- **Sszzaas** tira os PV do alvo e **Lena** cura os tokens selecionados, em vez de só rolar.
+- **Guerreiro Estelar** soma a diferença de Int arma por arma (a que usa o atributo menor também).
+- Fim da cena (iniciativa desligada) desliga Glórienn, Ragnar e Hyninn e libera Lin-Wu, Cemitério e Aharadak.
+- Novo evento `arton:combate` (iniciativa ligada) e gancho `COSMV.turno` em `inicioTurno` (`vtt-combate.js`).
+- Teste: `SMOKE_EXTRA=tests/mitos-cosmologo-combate.mjs node tests/smoke.mjs`.
+
 ## v131 — Mitos: poderes gerais (Combate, Destino, Magia e Tormenta)
 
 - `js/fichas/mitos-poderes-gerais.js`: passivos, ligáveis, botões com PM e rolagem e lembretes. Os quatro de Magia estão na janela de magia (`magia-mods.js`).
