@@ -92,8 +92,10 @@ Arquivos: `mitos-hemofago.js`, `mitos-inquisidor-penitente.js`, `mitos-classes-e
 | Passivo (soma sozinho pelas cartas na mão) | Azgher (RD fogo e luz), Keenn/Arsenal (ataque, dano e Defesa com escudo), Marah (Int até o nível em PV, Defesa, resistências, testes sociais e, aprimorada, RD), Megalokk aprimorada (+1 PV por nível), Tenebra (RD frio e trevas), Thyatis (Intuição e Vontade), Valkaria (deslocamento), Tauron aprimorada (+2 Força) e Nimb (+1 e −1 em atributos, pelo d6 e pela sua escolha) |
 | Passivo de poder | Guiado pelas Estrelas (Int no PM e nas perícias das cartas; perícia repetida dá +2), Resistência Meteórica (dobra RD; resistências no 17º nível, no texto) |
 | Contadores | Afortunado (−1 PM máx. por dado rerrolado, limite por nível), Tirar do Monte (dado extra por −2 PM máx.), Trocar a Mão (usos por aventura), Carta Coringa, Sacrificar as Cartas (carta some da aventura), Cemitério de Cartas (5 PM, 1/cena) |
-| Escolhas fixas | Carta na Manga, Cartas na Manga, Três Marias (ficam sempre na mão e não mudam), Carta Repetida (resultado → outra carta), Devoto das Cartas (carta do seu deus sai aprimorada e fora do limite), Cartas Marcadas (mesmo resultado da aventura anterior), Vínculo das Almas (entregar a carta), O Nada e o Vazio (20º nível: escolhe as cartas, todas aprimoradas) |
-| Oráculos | Oráculo Errante (3 Aharadak, 5 Arsenal, 13 Hyninn, 16 Thwor) e Oráculo Primordial (13 Tilliann) trocam nome e texto das cartas |
+| Escolhas fixas | Carta na Manga, Cartas na Manga (ficam sempre na mão e não mudam), Carta Repetida (resultado → outra carta), Devoto das Cartas (carta do seu deus sai aprimorada e fora do limite), Cartas Marcadas (mesmo resultado da aventura anterior), Vínculo das Almas (entregar a carta), O Nada e o Vazio (20º nível: escolhe as cartas, todas aprimoradas) |
+| Oráculos (texto novo do livro) | Oráculo Errante: **Aharadak** (3 PM, Int até o nível em ataque, Defesa e Reflexos até o fim da cena), **Arsenal** (+2 Defesa, ataque e dano sem condição; marca proficiência em marciais e pesadas, e exóticas e escudos se aprimorada, e desmarca quando a carta sai), **Hyninn** (aprimorada: Int em Enganação e Ladinagem; furtivo de 1d6 por ponto de Int no próximo dano) e **Thwor** (+2 [+5] em Intimidação e CD de medo; 1 PM rola 1d8 [1d12]). Perícias das cartas: Reflexos, Guerra, Furtividade e Intimidação. Oráculo Primordial (13 Tilliann) só troca nome e texto, com lembrete do item (✨/🔮) |
+| Próximo ataque / dano | Botões que somam sozinhos e desligam depois de rolar: **Glórienn** (+Int no ataque, 1 PM; aprimorada +2d8 de luz no dano, 2 PM), **Ragnar** (dados de trevas no dano) e **Hyninn** (dados de furtivo no dano). "Nova cena" também desliga |
+| Cartas com painel próprio | **Allihanna** (escolhe o tipo, ou dois se aprimorada; o companheiro entra em Parceiros no nível iniciante, veterano ou mestre pelo nível e sai com a carta), **Wynna** (escolhe uma magia de 1º círculo por nível ímpar, arcana ou, aprimorada, também divina; entram em Magias e saem com a carta), **Concessão Oracular** (escolhe o poder concedido do deus de uma carta na mão; some quando a carta sai), **Divinauta** (no 13º nível Teletransporte e Viagem Planar entram em Magias; botão "fora de Arton" liga imunidade a frio) |
 | Liga/desliga | Barreira de Cartas (+1 Defesa por carta), Guerreiro Estelar (Int no ataque, em diferença sobre o maior entre For e Des), Tauron (passo de dano) |
 | Cobra PM e rola | Glórienn (+Int no ataque; aprimorada +2d8), Khalmyr (d20→10; resistência 5 PM), Lena (rola Cura e os dados de cura), Megalokk (ataque extra), Nimb aprimorada (rerrolar), Thwor |
 | Rolagem / recuperação | Ragnar (dados de trevas), Sszzaas (PV perdidos), Lin-Wu (PV e PM temporários no início do combate), Thyatis (cura acelerada) |
@@ -102,10 +104,15 @@ Arquivos: `mitos-hemofago.js`, `mitos-inquisidor-penitente.js`, `mitos-classes-e
 | Corrigido | Keenn e Arsenal só somam ataque e dano se a ficha já tem proficiência com armas marciais (e Defesa se tem escudos); aprimorada soma sempre |
 | Perícias | **Tanna-Toh**: seletor de perícias (1, +1 a cada quatro níveis); soma o treino só onde a ficha ainda não tem e, aprimorada, +2 nas treinadas |
 | Motor novo | Azgher (+1d8 ou +1d12 de luz) e Tenebra (+1d8 ou +1d12 de trevas) somam dados extras em todo ataque; Kallyadranoch dá RD/mundano e +2/+5 contra magia e medo; Sszzaas +2/+5 contra veneno; Valkaria +2/+5 contra medo e efeitos de movimento |
-| Só lembrete | Concessão Oracular, Divinauta; texto das cartas sem número para somar (Allihanna, Oceano, Wynna, Hyninn, Aharadak, Tilliann) |
+| Sentidos e deslocamentos | Linhas calculadas no cartão: Oceano (nado = deslocamento total, camuflagem), Divinauta fora de Arton (voo 18 m, sem respirar, imune a frio). No VTT, o token de quem tem **Azgher** ilumina 6 m e o de quem tem **Tenebra** enxerga no escuro a 18 m (some com a carta) |
+| Thwor | CD de medo: opção desmarcada "Thwor: CD de medo" (+2 [+5]) na janela de magia, só para magia de medo |
+| Tilliann | Escolhe o item no cartão e abre as melhorias (sem pré-requisitos) e, se aprimorada, os encantos |
 
 **Falta:**
-- Magias de Wynna e da Divinauta, companheiro de Allihanna, perícias de Tanna-Toh e poderes da Tormenta de Aharadak não viram ficha sozinhos (ficam no texto da carta).
+- Camuflagem de Oceano, voo e "sem respirar" da Divinauta são só texto no cartão (o site não tem esses campos); Lin-Wu e Thyatis seguem por botão (o site não sabe quando o combate começa).
+- O furtivo de Hyninn está como o texto do livro: 1d6 por ponto de Inteligência. Confira com o seu livro.
+- O "próximo ataque/dano" só desliga sozinho nas rolagens da ficha; no VTT, desligue à mão (ou com "Nova cena").
+- **Três Marias** foi removido (não existe mais no livro).
 - Interpretações adotadas onde o livro é ambíguo: “a cada quatro níveis” conta a partir do 5º (5, 9, 13, 17) e “a cada cinco níveis” a partir do 5º, 10º, 15º e 20º; Carta Repetida vale por resultado do d20.
 
 ## Bruxeiro (`mitos-bruxeiro.js`)

@@ -17,7 +17,7 @@
 
 ## Mitos: Cosmólogo
 
-- `js/fichas/mitos-cosmologo.js` (carregado depois de `mitos-classes-extra-2.js`): mão de cartas do Oráculo Divino no cartão Ataques (rolar 2d20 + 1d20 a cada quatro níveis, aprimoradas, limite de 4, Afortunado, Tirar do Monte, Trocar a Mão, Cemitério, Coringa, Sacrificar, Vínculo das Almas, Oráculos Errante e Primordial), passivos das cartas e de Guiado pelas Estrelas, Barreira de Cartas, Guerreiro Estelar e dano de Carta Prismática e Lançar as Cartas na janela 💥.
+- `js/fichas/mitos-cosmologo.js` (carregado depois de `mitos-classes-extra-2.js`): mão de cartas do Oráculo Divino no cartão Ataques (rolar 2d20 + 1d20 a cada quatro níveis, aprimoradas, limite de 4, Afortunado, Tirar do Monte, Trocar a Mão, Cemitério, Coringa, Sacrificar, Vínculo das Almas, Oráculos Errante e Primordial), passivos das cartas e de Guiado pelas Estrelas, Barreira de Cartas, Guerreiro Estelar e dano de Carta Prismática e Lançar as Cartas na janela 💥. Lote 2: Oráculo Errante pelo texto novo (Aharadak, Arsenal, Hyninn, Thwor), botões de próximo ataque/dano (Glórienn, Ragnar, Hyninn), Allihanna (companheiro em Parceiros), Wynna e Divinauta (magias), Concessão Oracular e Três Marias removido. Teste: `SMOKE_EXTRA=tests/mitos-cosmologo-2.mjs node tests/smoke.mjs`.
 - Teste: `SMOKE_EXTRA=tests/mitos-cosmologo.mjs node tests/smoke.mjs`.
 - Quadro completo do que está e do que falta: `automacao-classes-mitos.md`.
 

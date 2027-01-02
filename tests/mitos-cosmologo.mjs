@@ -28,7 +28,7 @@ export default async (page,ok)=>{
   /* Nova aventura limpa a mão e devolve o PM */
   o.r4=clica('Nova aventura');o.depois=f.cosm.dados.length+'|'+f.cosm.pen+'|'+f.cosm.ant.join();
   /* segunda ficha de cartas: Nimb, Tauron aprimorada, Oráculo Errante, Sacrificar */
-  f.pod=['Oráculo Divino','Oráculo Errante','Sacrificar as Cartas','Três Marias'].map(n=>P(n));f.classes=[{n:'Cosmólogo',niv:9,pv:3,pm:4}];f.cosm=null;f.ef=[];
+  f.pod=['Oráculo Divino','Oráculo Errante','Sacrificar as Cartas'].map(n=>P(n));f.classes=[{n:'Cosmólogo',niv:9,pv:3,pm:4}];f.cosm=null;f.ef=[];
   f.attr.for.b=1;const f0=derive(f).atr.for;
   dados(16,16,11,2);renderFichas();clica('Rolar as cartas');
   o.nomeErr=document.body.innerHTML.includes('16 Thwor');o.forErr=derive(f).atr.for-f0;
